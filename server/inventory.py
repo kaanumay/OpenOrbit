@@ -8,7 +8,7 @@ spend them without caring which store they sit in.
   tech_*                                  technology items (technology.py counter)
   equipment_* / drone_* / pet_*           unequipped item instances in the inventory (profile items)
   ship_*                                  inactive ships (Plus recipes spend the base ship; stage 6): the ship and its configs are deleted,
-                                          its equipped items return to the inventory, its designs go
+                                          its equipped items return to the inventory, its designs are kept (keep_designs)
   others                                  resource store (profile diger_esyalar: Assembly materials, keys, coupons ...)
 """
 import os
@@ -115,6 +115,27 @@ def missing(p, need):
     return {k: n - count(p, k) for k, n in need.items() if count(p, k) < n or not spendable(k)}
 
 
+def keep_designs(p, sid):
+    """The designs of a ship about to be spent are not lost (player report 2026-11-29: crafting Goliath Plus took all the Goliath designs): they go
+    to another ship of the same type the player owns, otherwise they wait in the store like a design that arrived while the ship was missing
+    (shop.pending_designs gives them back when such a ship is obtained again). Called outside the profile lock."""
+    s = p.d['ships'].get(sid) or {}
+    designs = [d for d in s.get('designs') or [] if d]
+    if not designs:
+        return
+    loan = on_loan(p)[0]
+    other = next((k for k, x in p.d['ships'].items() if k != sid and k not in loan and x['lootId'] == s['lootId']), None)
+    if other is not None:
+        with p.lock:
+            have = p.d['ships'][other].setdefault('designs', [])
+            have += [d for d in designs if d not in have]
+            p.dirty = True
+        return
+    for d in designs:
+        if not p.resource(d):
+            p.add_resource(d, 1)
+
+
 def spend(p, need, reason='buy_SPECIAL', detail=''):
     """Spends all together if all are present -> list of what was spent; if one is short, none (None)."""
     if missing(p, need):
@@ -138,6 +159,7 @@ def spend(p, need, reason='buy_SPECIAL', detail=''):
             TECH.add(p, loot, -n)
         elif loot.startswith('ship_'):
             for sid in spare_ships(p, loot)[:n]:
+                keep_designs(p, sid)
                 with p.lock:
                     del p.d['ships'][sid]                 # its configs go: equipped items return to the inventory
                     p.dirty = True

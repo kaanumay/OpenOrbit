@@ -2574,7 +2574,9 @@ class Shop:
         n = int(n)
         if str(n) not in ship['configs']:
             return []
-        if n != 1 and ((self.p.d.get('pve') or {}).get('astral') or {}).get('run'):     # forum 162090: in Astral only Config 1
+        # forum 162090: in Astral only Config 1. Only while inside the run (rented ship active): a run left without ending it kept Config 2 of the
+        # player's own ship closed until they went back in and died (player report 2026-11-29)
+        if n != 1 and (((self.p.d.get('pve') or {}).get('astral') or {}).get('run') or {}).get('inside'):
             self.log('   Astral: Config %d is closed' % n)
             return [legacy('0|S|CFG|1')]
         now = time.time()
