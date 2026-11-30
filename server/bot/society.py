@@ -81,6 +81,7 @@ def update(bot):
     c, u = k['credits'], k['uridium']          # read once: the copy and the mark must agree (an earn in between was taken back next time)
     pl.update(userName=bot.name, factionId=bot.company, level=k['level'], ep=k['ep'], honourPoints=k['honor'], credits=c, uridium=u,
               dailyRank=k['rank'])
+    p.d['rank'] = {'history': rank_history(bot)}
     bot._fmt_money = (c, u)
     bot._profile_t = time.time()
     ship = k['gear']['ship']
@@ -93,6 +94,20 @@ def update(bot):
     p.d['position'].update(mapId=bot.game_map, x=int(k.get('x') or 0), y=int(k.get('y') or 0))
     p.d['drones'] = [dict(lootId=loot, level=1, uid=i) for i, (loot, n) in
                       enumerate((l, n) for l, n in k['gear'].get('drone', {}).items() for _ in range(n))]
+
+
+def rank_history(bot, now=None):
+    """The bot's daily record for the Hall of Fame's weekly, climbers and monthly lists (ranks._since reads profile 'rank' 'history', like the
+    player's ranks.daily_rank): the first values seen each day, the last 40 days, kept in the bot's save. Without it those lists took the bot's whole
+    EP and honor as its gain (player report 2026-11-30)."""
+    import ranks as RT
+    h = bot.k.setdefault('rank_history', {})
+    day = RT.today(now)
+    if day not in h:
+        h[day] = dict(points=int(points(bot)), ep=int(bot.k['ep']), honor=int(bot.k['honor']))
+        for old in sorted(h)[:-40]:
+            del h[old]
+    return h
 
 
 def npc_rank_points(tip):
