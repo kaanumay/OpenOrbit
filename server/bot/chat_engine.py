@@ -81,15 +81,21 @@ class ChatEngine:
         self._last_text = []           # [(time, simplified text)]: recent spontaneous lines (repeat prevention)
         self._last_recruit = {}            # clan key (None: all) -> time of the last recruitment ad
 
-    def speak(self, b, channel, text, recipient=None, now=None, immediate=False, priority=False):
+    def speak(self, b, channel, text, recipient=None, now=None, immediate=False, priority=False, since=None):
         """A bot will write: it goes out after a human typing time (whisper: recipient). priority: a reply to the player; not subject to the channel limit.
-        If queued, returns the time the line will go out (the conversation chain adds replies on top of it), otherwise None."""
+        since: when the message being answered arrived; the reading and typing time counts from then, so the model's own latency is not
+        added on top of it (a person starts reading when the message comes, not seconds later). If queued, returns the time the line will
+        go out (the conversation chain adds replies on top of it), otherwise None."""
         if not text or not self.permission('chat'):
             return None
         now = now or self.now
         if not priority and AW.active(b, 'chat', now) and b.r.random() < 0.75:
             return None                                  # manager's chat warning: only replies, mostly stays silent
-        t = now + (0 if immediate else SPC.typing_time(text, b))
+        if immediate:
+            t = now
+        else:
+            typing = SPC.typing_time(text, b)
+            t = now + typing if since is None else max(since + typing, now + b.r.uniform(0.4, 1.5))
         self.outgoing.append((t, b, channel, text, recipient, priority, t))
         return t
 

@@ -288,7 +288,7 @@ def from_model(r, g, name):
 
 
 # ------------------------------------------------------------------------------------------------------------ applying
-def apply(y, g, e, name, now, replies=(), msg=None):
+def apply(y, g, e, name, now, replies=(), msg=None, since=None):
     """Store the order for the group, wake the group's bots so they act on it at once, and have one or two of them acknowledge it."""
     prune()
     order = dict(e, by=name, t=now, arrived=False)
@@ -315,7 +315,8 @@ def apply(y, g, e, name, now, replies=(), msg=None):
         if b not in able:
             text = SPC.template(b, 'cant_come')
         if text:
-            y.speak(b, 'group', text, now=now + order_no * b.r.uniform(1.5, 4), priority=True)
+            gap = order_no * b.r.uniform(1.5, 4)
+            y.speak(b, 'group', text, now=now + gap, priority=True, since=(since + gap) if since else None)
             spoken.add(b)
             order_no += 1
     if not spoken and members:                         # rule-based path (or the model wrote nothing usable): a short template
@@ -326,7 +327,8 @@ def apply(y, g, e, name, now, replies=(), msg=None):
                 template, f = 'coming', {'map': H.name(e['map'])}
             else:
                 template, f = 'order_done', {}
-            y.speak(b, 'group', SPC.template(b, template, **f), now=now + order_no * b.r.uniform(1.5, 4), priority=True)
+            gap = order_no * b.r.uniform(1.5, 4)
+            y.speak(b, 'group', SPC.template(b, template, **f), now=now + gap, priority=True, since=(since + gap) if since else None)
             order_no += 1
     for b in members:
         if b not in able:
@@ -353,7 +355,7 @@ def handle(y, g_msg, now):
     lm = int(k.profile.d['position'].get('mapId', 0)) if k.profile is not None else None
     rule = parse(msg, lm)
     llm = y.llm
-    usable = (llm is not None and llm.ready and y.setting('llm_chat', True) and y.permission('chat') and not llm.at_limit()
+    usable = (llm is not None and llm.ready and y.setting('llm_chat', True) and y.permission('chat') and not llm.at_limit(player=True)
               and time.time() >= getattr(llm.server, 'wait', 0))
     if usable and (rule is not None or len(msg.split()) >= 2):
         def backup():                                  # the model failed or the job went stale: the rules decide
@@ -363,7 +365,7 @@ def handle(y, g_msg, now):
             else:
                 y.incoming.append(('room', route, msg, who, 'checked'))
         from . import llm as L
-        if llm.add(L.WHISPER, {'t': now, 'fn': lambda job: _model_job(y, g, name, msg, route, who, lm), 'backup': backup}):
+        if llm.add(L.WHISPER, {'t': now, 'fn': lambda job: _model_job(y, g, name, msg, route, who, lm, job['t']), 'backup': backup}):
             return True
     if rule is None:
         return False
@@ -371,7 +373,7 @@ def handle(y, g_msg, now):
     return True
 
 
-def _model_job(y, g, name, msg, route, who, lm):
+def _model_job(y, g, name, msg, route, who, lm, since=None):
     with y.lock:
         bots = [b for b in y.bots if b.uid in g.members and b.online]
         if not bots:
@@ -390,4 +392,4 @@ def _model_job(y, g, name, msg, route, who, lm):
         if e is None:
             y.incoming.append(('room', route, msg, who, 'checked'))     # ordinary chat: the normal reply flow
             return
-        apply(y, g, e, name, y.now, replies, msg=msg)
+        apply(y, g, e, name, y.now, replies, msg=msg, since=since)

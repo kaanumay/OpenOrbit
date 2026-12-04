@@ -462,6 +462,30 @@ FALLBACK = {'welcome_back': ('wb', 'wb man', 'welcome back'), 'greeting': ('hey'
          'taunt': ('lol ok', 'cry more', 'says the guy in a phoenix', 'k')}     # if the model's reply gets caught by the filter
 
 
+def player_context(y, b, name):
+    """Where the human player is right now relative to the bot (for whisper prompts): same map, a fight, the same group -> ' ...' or ''.
+    Without it the bot answered "where are you" or "come help" as if it knew nothing about the game around it."""
+    try:
+        import community as TP
+        import group as GR
+        k = TP.find(name=name)
+        if k is None or k.profile is None or str(name).lower() in y.name_index:
+            return ''
+        w = k.world
+        m = int(k.profile.d['position'].get('mapId', 0))
+        out = []
+        if m in H.NAMES:
+            out.append('He is on %s%s.' % (H.name(m), ', the same map as you' if m == b.game_map else ''))
+        if w is not None and time.time() - getattr(w, 'last_hurt', 0) < 60:
+            out.append('He is in a fight right now (taking damage).')
+        g = GR.group_of(b.uid)
+        if g is not None and k.uid in g.members:
+            out.append('You are in his group.')
+        return (' ' + ' '.join(out)) if out else ''
+    except Exception:
+        return ''
+
+
 def shared_history(b, name):
     """The bot's history with that person: counts of events in memory ("dün birlikte gruplandık", "beni öldürmüştü"); in strong mode the memories and
     impression too."""
@@ -573,6 +597,11 @@ class Brain:
         global MULTILINGUAL, STRONG
         self.server = PRV.client(self.slot, log)              # the built-in model or the user's provider
         STRONG = not isinstance(self.server, LS.Server)
+        # optional second model for talking with real players (provider setting 'player_model'): whispers, chat replies, group orders,
+        # a bot's own whisper to a player; bot-to-bot chatter, decisions, the agent and memories stay on the cheap main model
+        pm = str((getattr(self.server, 'c', None) or {}).get('player_model') or '').strip()
+        self.player_server = PRV.Remote(dict(self.server.c, model=pm), log) if STRONG and pm and pm != self.server.c['model'] else None
+        self.local = threading.local()                   # the job the worker thread runs now: is it for a player (ask picks the model)
         # each bot in its own language: every one with another provider; with the built-in model only its LOCAL_LANGS (the other bots were
         # set to English on load), and then an English bot keeps the English-only filter (own_lang)
         MULTILINGUAL = STRONG or any(SPC.lang(b) != 'en' for b in y.bots)
@@ -611,9 +640,17 @@ class Brain:
         if not self.running:
             self.server.stop()                             # stop() came while llama-server was starting: it must not stay behind
             return
+        if self.player_server is not None:
+            try:
+                self.player_server.launch()
+                self.log('   bots: model for talking with players: %s' % self.player_server.name)
+            except Exception as e:                         # a wrong model name must not stop the bots: the main model answers players too
+                self.log('   bots: the model for talking with players could not be started (%s), using the main model' % e)
+                self.player_server = None
         self.ready = True
         for i in range(self.slot):
-            threading.Thread(target=self._worker, name='llm-%d' % i, daemon=True).start()
+            # worker 0 only runs jobs for players (with 2+ slots): a whisper never waits behind agent loops and bot-to-bot chatter
+            threading.Thread(target=self._worker, args=(i == 0 and self.slot >= 2,), name='llm-%d' % i, daemon=True).start()
         self.log('   bots: language model ready (%s, %d slots)' % (('port %d' % self.server.port) if self.server.port else self.server.name,
                                                                self.slot))
 
@@ -622,37 +659,56 @@ class Brain:
         with self.condition:
             self.condition.notify_all()
         self.server.stop()
+        if self.player_server is not None:
+            self.player_server.stop()
 
     # ------------------------------------------------------------ budget and usage
-    def at_limit(self):
+    def at_limit(self, player=False):
         """Whether the hourly request limit (llm_hourly; 0 unlimited) has been reached: if so no new job is taken (chat goes back to templates, decisions
-        to the rule-based engine)."""
+        to the rule-based engine). Part of the limit is kept for talking with real players (llm_reserve, %): background work (bot-to-bot chat,
+        decisions, the agent, memories) stops at the rest, so it can never use up the budget a whisper to the player needs."""
         if isinstance(self.server, LS.Server):
             return False                                   # the built-in model is free: the limit applies only to a remote provider
         now = time.time()
         while self.request_times and now - self.request_times[0] >= 3600:
             self.request_times.pop(0)                      # in place: a worker's append (ask) is not lost to a rebuilt list
         limit = self.y.setting('llm_hourly', 200) or 0
+        if limit and not player:
+            limit = max(1, int(limit * (1 - min(90, max(0, self.y.setting('llm_reserve', 25) or 0)) / 100.0)))
         return bool(limit) and len(self.request_times) >= limit
+
+    def _usage(self):
+        """Token counter of both models together (main + player model)."""
+        out = dict(getattr(self.server, 'usage', {}))
+        for k, v in (getattr(self.player_server, 'usage', None) or {}).items():
+            out[k] = out.get(k, 0) + v
+        return out
 
     def _usage_tick(self, now):
         if self.usage_trace and now - self.usage_trace[-1][0] < 60:
             return
-        self.usage_trace.append((now, dict(getattr(self.server, 'usage', {}))))
+        self.usage_trace.append((now, self._usage()))
         while len(self.usage_trace) > 1 and now - self.usage_trace[1][0] >= 3600:
             self.usage_trace.pop(0)
 
     def summary(self):
         """The panel's usage line (written to state.json): the requests and tokens of the last hour, the limit, the provider."""
-        now = dict(getattr(self.server, 'usage', {}))
+        now = self._usage()
         once = self.usage_trace[0][1] if self.usage_trace else {}
         hour = {k: now.get(k, 0) - once.get(k, 0) for k in ('request', 'input', 'cache', 'output')}
         duration = (time.time() - self.usage_trace[0][0]) if self.usage_trace else 0
         return {'hour': hour, 'duration_min': round(duration / 60), 'total': now, 'cap': self.y.setting('llm_hourly', 200) or 0,
-                'at_limit': self.at_limit(), 'provider': getattr(self.server, 'name', ''), 'ready': self.ready}
+                'at_limit': self.at_limit(player=True), 'background_limit': self.at_limit(),
+                'provider': getattr(self.server, 'name', '') + (' + %s' % self.player_server.name if self.player_server is not None else ''),
+                'ready': self.ready}
 
-    def add(self, priority, job):
-        if self.at_limit():
+    def add(self, priority, job, player=False):
+        """Queue a job. player: it answers or talks to a real player (whispers and room chat always are): it may use the reserved budget,
+        the express worker and the player model, and goes before background jobs."""
+        if player or priority <= ROOM:
+            job['player'] = True
+            priority = min(priority, ROOM)
+        if self.at_limit(player=job.get('player', False)):
             self.stats['cap'] = self.stats.get('cap', 0) + 1
             return False
         if time.time() < getattr(self.server, 'wait', 0):
@@ -666,15 +722,17 @@ class Brain:
             self.condition.notify()
         return True
 
-    def _worker(self):
+    def _worker(self, express=False):
         while self.running:
             with self.condition:
-                while self.running and not self.queue:
+                # (the heap's first job is a player's whenever there is one: they have the lowest priority numbers)
+                while self.running and not (self.queue and (not express or self.queue[0][2].get('player'))):
                     self.condition.wait(1.0)
                 if not self.running:
                     return
                 _, _, job = heapq.heappop(self.queue)
-            if time.time() - job.get('t', time.time()) > 90:      # gone stale (the player has long forgotten)
+            # gone stale: a player waiting 30 s for a whisper reply gets the template (a person answers in seconds); others after 90 s
+            if time.time() - job.get('t', time.time()) > (30 if job.get('player') else 90):
                 with self.y.lock:
                     for k in ('cancelled', 'backup'):              # the agent's wake-up reason back; a chat job answers with a template (so there is never no reply)
                         if job.get(k):
@@ -684,6 +742,7 @@ class Brain:
                                 self.log('   bots: could not take back the stale job:\n' + traceback.format_exc(limit=3))
                             break
                 continue
+            self.local.player = bool(job.get('player'))
             try:
                 job['fn'](job)
             except Exception:
@@ -709,11 +768,13 @@ class Brain:
         system = (system or (SYSTEM_MULTI if MULTILINGUAL else SYSTEM_PROMPT)) + AW.system_note()      # while an admin is present (admin_warnings.py)
         if MULTILINGUAL and system.startswith((SYSTEM_PROMPT, SYSTEM_MULTI)):                # a reminder at the end: the model answered a player writing in English in English (Qwen3 trial)
             user += "\n\nEvery line is written ONLY in that pilot's own chat language ('Chats in ...'), whatever language others use."
+        server = self.player_server if (getattr(self.local, 'player', False) and self.player_server is not None
+                                        and self.player_server.ready) else self.server
         try:
-            r, duration = self.server.ask(system, user, schema=schema, max_count=max_count, temperature=temperature)
+            r, duration = server.ask(system, user, schema=schema, max_count=max_count, temperature=temperature)
         except ValueError:                                   # the reply was cut off at the limit or the JSON is broken: once more, calmer
             self.stats['regenerate'] = self.stats.get('regenerate', 0) + 1
-            r, duration = self.server.ask(system, user, schema=schema, max_count=int(max_count * 1.5), temperature=0.6)
+            r, duration = server.ask(system, user, schema=schema, max_count=int(max_count * 1.5), temperature=0.6)
         self.stats['duration'] += duration
         return r
 
@@ -724,8 +785,20 @@ class Brain:
             return False
         if g[0] == 'whisper':
             b, msg, who = g[1], g[2], g[3]
-            return self.add(WHISPER, {'t': now, 'fn': self._whisper, 'bot': b, 'msg': msg, 'who': who,
-                                       'backup': lambda: y.template_whisper(b, msg, who, y.now)})
+            # several lines typed quickly to the same bot ("hey" / "u there?" / "wanna group"): one reply to all of them, as a person
+            # reads them together; before, each line got its own answer and the bot replied three times in a row
+            key = (b.name.lower(), str(who.get('userId', '')).lower())
+            waiting = self.__dict__.setdefault('waiting_whispers', {}).get(key)
+            if waiting is not None and not waiting.get('started') and now - waiting['t'] < 25:
+                waiting['msg'] += '\n' + msg
+                waiting['last'] = now
+                return True
+            job = {'t': now, 'last': now, 'fn': self._whisper, 'bot': b, 'msg': msg, 'who': who}
+            job['backup'] = lambda: y.template_whisper(b, job['msg'], who, y.now)
+            if not self.add(WHISPER, job):
+                return False
+            self.waiting_whispers[key] = job
+            return True
         route, msg, who = g[1], g[2], g[3]
         from .chat_engine import channel_name
         channel = channel_name(route)
@@ -764,12 +837,12 @@ class Brain:
         """The bot's spontaneous whisper to the player (chat_engine.start_private) -> whether it entered the queue."""
         if not y.setting('llm_chat', True):
             return False
-        return self.add(EVENT, {'t': y.now, 'fn': self._private, 'bot': b, 'name': name, 'purpose': purpose})
+        return self.add(EVENT, {'t': y.now, 'fn': self._private, 'bot': b, 'name': name, 'purpose': purpose}, player=True)
 
     def group_banter_line(self, y, b, name):
         if not y.setting('llm_chat', True):
             return False
-        return self.add(EVENT, {'t': y.now, 'fn': self._group_talk, 'bot': b, 'name': name})
+        return self.add(EVENT, {'t': y.now, 'fn': self._group_talk, 'bot': b, 'name': name}, player=True)
 
     def tick(self, now):
         """From the manager's tick: chat between bots and strategic decisions (rare, when the queue is empty)."""
@@ -801,8 +874,17 @@ class Brain:
 
     # ------------------------------------------------------------ jobs
     def _whisper(self, job):
-        y, b, msg, who = self.y, job['bot'], job['msg'], job['who']
+        y, b, who = self.y, job['bot'], job['who']
         name = who.get('userId', '')
+        while True:                                       # a burst still arriving: wait for the player to finish typing (max ~6 s)
+            with y.lock:
+                quiet = time.time() - job.get('last', job['t'])
+                if quiet >= 2.5 or time.time() - job['t'] > 6:
+                    job['started'] = True                  # (under the lock: chat() can no longer add a line to this job)
+                    msg = job['msg']
+                    break
+            time.sleep(max(0.3, 2.5 - quiet))
+        several = '\n' in msg
         fac = int(who.get('factionId') or 0) or b.company
         schema = {'type': 'object', 'properties': {'text': {'type': 'string', 'maxLength': 90}}, 'required': ['text']}
         rel = b.memory.relation(name)
@@ -824,19 +906,28 @@ class Brain:
                 incoming = y.help_call(name, who, game_map, [b], 'company', y.now, silent=True)
                 decision = ('You decided to HELP: you are flying to him now. Say it in your own words.' if incoming else
                          'You decided NOT to help (too far, too weak or busy). Say it in your own words.')
-        k = ('%sYou are %s. %s Your style: %s.\nYou feel %s about %s (a %s player).\n\nEarlier private messages (context only, '
-             'maybe already answered):\n%s\n\nNEWEST private message from %s: "%s"\n\n%s %s Reply ONLY to this newest message with '
-             'one short line (text), like a real person. Never echo his words.') % (
+            situation = player_context(y, b, name)
+        schema = {'type': 'object', 'properties': dict(schema['properties'], more={'type': 'string', 'maxLength': 70}),
+                  'required': ['text', 'more']}
+        k = ('%sYou are %s. %s Your style: %s.\nYou feel %s about %s (a %s player).%s\n\nEarlier private messages (context only, '
+             'maybe already answered):\n%s\n\n%s from %s: "%s"\n\n%s %s Reply ONLY to %s with one short line (text), like a real '
+             'person. Never echo his words. more: usually "", only sometimes a second very short line a real person would send right '
+             'after the first (a quick follow-up or afterthought), never a repeat.') % (
             (game_info(fac) + '\n\n') if kind == 'question_game' else '', b.name, chat_persona(b, y), style(b),
             'friendly' if rel > 0.2 else 'annoyed' if rel < -0.2 else 'neutral', name + shared_history(b, name),
-            COMPANY.get(fac, '?'), chat_history(y, names=[b.name, name], exclude=msg, n=10, sec=1800), name, msg,
-            '' if decision else REACTION.get(kind, ''), decision)
+            COMPANY.get(fac, '?'), situation, chat_history(y, names=[b.name, name], exclude=msg, n=10, sec=1800),
+            'NEWEST private messages (sent one after another; answer them together)' if several else 'NEWEST private message', name,
+            msg.replace('\n', '" / "'), '' if decision else REACTION.get(kind, ''), decision, 'these newest messages' if several else
+            'this newest message')
         r = self.ask(k, schema, temperature=0.6)
         with y.lock:
             b.memory.event(name, 'chat', y.now)
             text = self._text(b, r.get('text'), echo=msg)
             if text:
-                y.speak(b, 'whisper', text, recipient=name, now=y.now, priority=True)
+                at = y.speak(b, 'whisper', text, recipient=name, now=y.now, priority=True, since=job.get('last', job['t']))
+                more = self._text(b, r.get('more'), echo=msg) if r.get('more') else ''
+                if more and at and more.lower() != text.lower() and b.r.random() < 0.5 + 0.4 * b.o('talkativeness'):
+                    y.speak(b, 'whisper', more, recipient=name, now=at + b.r.uniform(0.3, 1.0), priority=True)
             self._spoke(b, name, y.now)
             if job.get('decision'):
                 IX.apply(y, b, job['decision'], delay=SPC.typing_time(text or 'ok', b) + b.r.uniform(1, 3))
@@ -931,8 +1022,9 @@ class Brain:
                     continue
                 b.memory.event(name, 'praise' if kind == 'congrats' else 'insult' if kind == 'taunt' and addressed else 'chat', y.now)
                 is_whisper = any(kb is b and dec.get('whisper') for kb, dec in decisions)
-                y.speak(b, 'whisper' if is_whisper else channel, text, recipient=name if is_whisper else None, now=y.now + order * b.r.uniform(2, 6),
-                        priority=True)
+                gap = order * b.r.uniform(2, 6)
+                y.speak(b, 'whisper' if is_whisper else channel, text, recipient=name if is_whisper else None, now=y.now + gap,
+                        priority=True, since=job['t'] + gap)
                 if addressed or decisions or responders:
                     self._spoke(b, name, y.now)              # direct conversation (not a general reply): summarized into a memory at the end
                 order += 1
@@ -1184,7 +1276,7 @@ class Brain:
         self.last_follow = now
         is_open = {k.name.lower() for k in y.online_humans()}
         for b, a in MEM.due_followups(y, now, is_open)[:2]:
-            if self.add(EVENT, {'t': now, 'fn': self._follow, 'bot': b, 'memory_log': a}):
+            if self.add(EVENT, {'t': now, 'fn': self._follow, 'bot': b, 'memory_log': a}, player=True):
                 a['followup']['finished'] = True                   # once (the job entered the queue)
 
     def _memory_summary(self, job):

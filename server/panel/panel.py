@@ -1813,7 +1813,7 @@ def bot_post(path, b):
             raise Error(_('Unknown request.'))
         if b.get('address') and not re.fullmatch(r'https?://\S+', str(b['address']).strip()):
             raise Error(_('The address must start with http:// or https://.'))
-        PRV.save(b['uid'], b.get('address'), b.get('model'), b.get('key'))
+        PRV.save(b['uid'], b.get('address'), b.get('model'), b.get('key'), player_model=b.get('player_model'))
         return bot_get('/api/bot/llm', {})
     if path == '/api/bot/llm/models':
         try:
