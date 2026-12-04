@@ -73,7 +73,9 @@ def selected():
 def full(uid, a):
     s = PROVIDERS[uid]
     return {'uid': uid, 'type': s['type'], 'address': (a.get('address') or s['address']).rstrip('/'),
-            'model': a.get('model') or s['model'], 'key': a.get('key') or ''}
+            'model': a.get('model') or s['model'], 'key': a.get('key') or '',
+            'player_model': a.get('player_model') or ''}     # optional: the model for talking with players (llm.Brain: everything else
+                                                            # uses 'model'); same address and key, e.g. two models on Vercel AI Gateway
 
 
 def multilingual(uid=None):
@@ -103,12 +105,13 @@ def status():
         a = d['providers'].get(k) or {}
         out.append({'uid': k, 'name': s['name'], 'type': s['type'], 'key_required': s['key'], 'local': s['local'],
                     'address': a.get('address') or s['address'], 'model': a.get('model') or s['model'],
-                    'default_url': s['address'], 'key': mask(a.get('key') or ''), 'has_key': bool(a.get('key'))})
+                    'default_url': s['address'], 'key': mask(a.get('key') or ''), 'has_key': bool(a.get('key')),
+                    'player_model': a.get('player_model') or ''})
     return {'selected': d['selected'], 'multilingual': multilingual(d['selected']), 'entries': out}
 
 
-def save(uid, address=None, model=None, key=None, sec=True):
-    """Write the provider's setting; if the key is None or empty the old one stays ('-' deletes)."""
+def save(uid, address=None, model=None, key=None, sec=True, player_model=None):
+    """Write the provider's setting; if the key is None or empty the old one stays ('-' deletes). player_model: '' clears it."""
     if uid not in PROVIDERS:
         raise ProviderError('Unknown provider.')
     if address is not None:
@@ -122,6 +125,8 @@ def save(uid, address=None, model=None, key=None, sec=True):
             a['address'] = address
         if model is not None:
             a['model'] = str(model).strip()[:200]
+        if player_model is not None:
+            a['player_model'] = str(player_model).strip()[:200]
         if key == '-':
             a.pop('key', None)
         elif key:
