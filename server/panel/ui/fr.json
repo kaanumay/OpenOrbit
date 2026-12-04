@@ -3499,5 +3499,7 @@
 "Your own Clan Battle Station is built at once: its modules are installed and the station is finished without waiting (bot clans still take their time).": "Ta propre station de combat de clan se construit tout de suite : ses modules s'installent et la station est terminée sans attendre (les clans des bots prennent toujours leur temps).",
 "Quests to take at once": "Quêtes à prendre d'un coup",
 "Pilot points (most)": "Points de pilote (maximum)",
-"How many pilot points (skill tree) log disks can be turned into (game value 50). The points past 50 cost the last price, 3,202 log disks each.": "Combien de points de pilote (arbre de compétences) les disques de journal peuvent donner (valeur du jeu : 50). Les points au-delà de 50 coûtent le dernier prix, 3 202 disques de journal chacun."
+"How many pilot points (skill tree) log disks can be turned into (game value 50). The points past 50 cost the last price, 3,202 log disks each.": "Combien de points de pilote (arbre de compétences) les disques de journal peuvent donner (valeur du jeu : 50). Les points au-delà de 50 coûtent le dernier prix, 3 202 disques de journal chacun.",
+"Group orders": "Ordres de groupe",
+"Bots in your group stay with you and do the job you give them in group chat (\"follow me\", \"we're farming boss kristallon on 1-7\", \"stop\") until you say something else. The model reads the order; without it simple rules do.": "Les bots de votre groupe restent avec vous et font la tâche que vous leur donnez dans le chat de groupe (« follow me », « we're farming boss kristallon on 1-7 », « stop ») jusqu'à ce que vous disiez autre chose. Le modèle lit l'ordre ; sans lui, des règles simples s'en chargent."
 }

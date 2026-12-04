@@ -35,6 +35,7 @@ from . import playstyle as PL
 from . import llm_provider as PRV
 from . import admin_warnings as AW
 from . import llm_server as LS
+from . import group_orders as GO
 
 WHISPER, ROOM, EVENT, DECISION, BOT_CHAT = 0, 1, 2, 3, 4
 MAIL = EVENT                      # mail is not urgent: if the queue is full it is answered with a template
@@ -181,7 +182,7 @@ def chat_persona(b, y=None):
         b.name, COMPANY[b.company], b.level, b.k['gear']['ship'].replace('ship_', '').replace('-', ' '), H.name(b.game_map),
         GOAL_NAME.get(b.target.name, 'flying around') if b.target is not None else 'flying around', _mood(b.mood), _social(b),
         (' Knows: %s.' % ', '.join(relation)) if relation else '', (' Just now he %s.' % '; '.join(events[-2:])) if events else '') + \
-        lang_note(b)
+        GO.describe(b) + lang_note(b)
 
 
 def _social(b):
@@ -789,7 +790,8 @@ class Brain:
         minutes = y.setting('llm_decision_min', 10) or 0
         if minutes and now - self.last_decision >= 20:
             # those on the player's map (in sight) think twice as often
-            order = [b for b in is_open if now - getattr(b, '_llm_decision', 0) >= minutes * 60 * (0.5 if b.body is not None else 1.0)]
+            order = [b for b in is_open if now - getattr(b, '_llm_decision', 0) >= minutes * 60 * (0.5 if b.body is not None else 1.0)
+                     and GO.active(b, y) is None]          # a bot under a group order makes no plans of its own
             if order:
                 self.last_decision = now
                 sec = sorted(order, key=lambda b: getattr(b, '_llm_decision', 0))[:3]
@@ -1133,6 +1135,8 @@ class Brain:
         for b in is_open:
             if now - b.__dict__.get('_agent_busy', 0) < 180:
                 continue                                   # thinking
+            if GO.active(b, y) is not None:
+                continue                                   # obeys its group's order: no own plans (group_orders.py)
             if '_llm_decision' not in b.__dict__:               # so the first thinking moments are spread out (not all thinking at once at start)
                 b._llm_decision = now - b.r.uniform(0, 0.8) * minutes * 60
             far = id(b) not in nearby

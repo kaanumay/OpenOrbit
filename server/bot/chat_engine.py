@@ -171,8 +171,16 @@ class ChatEngine:
         return True
 
     def handle_chat(self, g, now):
+        if len(g) > 4 and g[4] == 'checked':
+            # back from group_orders: the model read it and it is not an order; moderation and the rest already saw it
+            if not (self.llm is not None and self.llm.chat(self, g[:4], now)):
+                self.template_room(g[1], g[2], g[3], now)
+            return
         if g[0] == 'room':
             MOD.moderate(self, g[3].get('userId', ''), g[2], channel_name(g[1]), now, g[3].get('role') or 'chatter')
+        from . import group_orders as GO
+        if g[0] == 'room' and channel_name(g[1]) == 'group' and GO.handle(self, g, now):
+            return                                       # a group order (follow, farm X on map Y, free), or the model is reading it
         from . import clan_orders as CO
         if g[0] == 'room' and channel_name(g[1]) == 'clan' and CO.handle(self, 'clan', g[2], g[3], self.listeners('clan', g[3]), now):
             return                                       # clan order (focus, go, come, defend, take, ship, build, stop)

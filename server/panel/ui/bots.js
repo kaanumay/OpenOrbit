@@ -1015,6 +1015,8 @@ function btLlmCard(d) {
       btRow(T('Bots thinking at the same time'), T("The model's parallel slots: requests are processed in batches. Higher means more bots talk at once, but the computer is strained more."),
         btNumber(a.llm_batch, v => btSetting('llm_batch', v), { min: 1, max: 16 })),
       btRow(T('Chat with model'), T('If off, bots talk as in Normal mode; the model is only used for decisions.'), btKey(a.llm_chat, v => btSetting('llm_chat', v))),
+      btRow(T('Group orders'), T('Bots in your group stay with you and do the job you give them in group chat ("follow me", "we\'re farming boss kristallon on 1-7", "stop") until you say something else. The model reads the order; without it simple rules do.'),
+        btKey(a.group_orders ?? true, v => btSetting('group_orders', v))),
       btRow(T('Review decisions (minutes)'), T('Each bot consults the model about its situation this often, in minutes (0: never). Shorter is livelier but heavier.'),
         btNumber(a.llm_decision_min, v => btSetting('llm_decision_min', v), { min: 0, max: 120 })),
       // the tool loop only for providers other than the built-in model (bot/agent.py)
