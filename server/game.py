@@ -1036,6 +1036,11 @@ class Session:
             if self.profile is None and not self.bind_login(f):
                 self.close()
                 return
+            if self.profile is PROFILE and not CO.is_open():   # single player: a second client of the pilot takes over the first one
+                for old in [s for s in list(SESSIONS) if s is not self and s.profile is PROFILE]:
+                    old.hand_over()                            # (two worlds used to change one profile; the friend server does it in bind_login)
+                # at its login, not when the TCP connection opens: a local program probing port 8081 (Razer Synapse's RazerAppEngine, player's log
+                # 2026-11-30) cut the playing client with "Connection lost" while it never sent a byte
             self.revive_on_login()
             RT.daily_rank(self.profile)                     # daily rank (ShipInitializationCommand.dailyRank)
             self.send(self.with_quests(login_batch('entry', profile=self.profile)), 'login bundle')
@@ -1373,9 +1378,6 @@ class Session:
 
     def run(self):
         log('connect %s' % (self.addr,))
-        if self.profile is PROFILE and not CO.is_open():   # single player: a second client of the pilot takes over the first one
-            for old in [s for s in list(SESSIONS) if s is not self and s.profile is PROFILE]:
-                old.hand_over()                            # (two worlds used to change one profile; the friend server does it in bind_login)
         fr = P.Framer(client_side=True)
         last_save = time.time()
         try:
