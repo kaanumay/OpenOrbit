@@ -303,14 +303,28 @@ class Cbs:
         """The asteroids' record: the player's in single player, the shared one (in the server player's profile) in multiplayer."""
         h = self.host
         if h is None:
-            return self.st['asteroids']
+            return self.unknown_aside(self.st, self.p)
         d = h.d.setdefault('cbs', {})
         if not d.get('shared'):
             self.embed(h, d)
         if self.p is not h:
             self.bring(h, d)
         self.migrate_rival_stats(h, d)
-        return d['asteroids']
+        return self.unknown_aside(d, h)
+
+    def unknown_aside(self, d, owner):
+        """Asteroid records whose id is not in data/cbs.json go aside to 'unknown_asteroids' (kept, not deleted): every tick, the bots' station
+        clean-up and their clan turns raised KeyError on ASTEROIDS[aid] (player's log 2026-11-30: bot stations 24 and 25 in a save, the data has
+        23 asteroids). -> the asteroid record."""
+        store = d.setdefault('asteroids', {})
+        bad = [k for k in list(store) if not str(k).isdigit() or int(k) not in ASTEROIDS]
+        if bad:
+            keep = d.setdefault('unknown_asteroids', {})
+            for k in bad:
+                keep[k] = store.pop(k)
+            owner.dirty = True
+            self.log('   CBS: asteroid records not in the data put aside: %s' % ', '.join(map(str, bad)))
+        return store
 
     def bring(self, h, d):
         """Stations that the extra client (guest) builds in single player also become shared (like embed): the module in the slot onto an empty asteroid
