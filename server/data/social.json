@@ -707,6 +707,8 @@
   },
   "min_bid": 10000,
   "increase": 10000,
+  "outbid_refund": 0.5,
+  "_outbid_refund": "Share of an outbid bid that comes back (user request 2026-11-14: an outbid player or bot loses half of the bid; 10,000 outbid by 15,000 -> 5,000 back). A bid on a removed lot or a lot already owned comes back in full.",
   "history_limit": 200,
   "rivals": {
    "_description": "Virtual rivals (the panel's Auction setting auction_rivals, default 0 = off). Per level: interest (rival probability per lot), multiplier (budget = instant-buy price x range, credits), unpriced (budget on a lot without instant buy), step (max number of bids within the period), last (unanswered last bid / budget), outbids (whether it outbids the player and responds), reaction (response delay, fraction of the period). On levels without outbids the lot is always the player's.",

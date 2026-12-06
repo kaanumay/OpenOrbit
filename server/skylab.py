@@ -63,6 +63,7 @@ class Skylab:
         self.quest = None             # quest event (UPDATE_SKYLAB_TO_LEVEL; the session binds it) -> messages
         self.pending_quest = []      # (module, level): the quest event when the profile lock is released (quest_tracker takes that lock too)
         self.next_tick = 0.0
+        self.next_auto = 0.0
 
     # ------------------------------------------------------------ state
     @property
@@ -107,7 +108,8 @@ class Skylab:
 
     def capacity(self, ore):
         v = row(self.level('STORAGE_MODULE'))['storage'][ORES[ore][1]]
-        return v if SET.multiplier('skylab_storage') == 1.0 else min(SET.I32, int(v * SET.multiplier('skylab_storage')))    # panel: storage
+        # panel: storage; no 32-bit cap since 2026-11-28 (SkylabStorageOreCommand goes scaled, the plugin shows the real numbers: fit32.py)
+        return v if SET.multiplier('skylab_storage') == 1.0 else int(v * SET.multiplier('skylab_storage'))
 
     def amount(self, ore):
         return int(self.st['storage'].get(ore, 0))
@@ -223,19 +225,15 @@ class Skylab:
         return [('_receipt', key, '', [], [code])]
 
     def deliver(self, load):
-        """There was a transport: the part that fits the cargo goes to the ship ('_ores', render adds it outside the lock), the rest back to the Skylab storage.
+        """There was a transport: all of it goes to the ship ('_ores', render adds it outside the lock), even if the cargo filled up meanwhile
+        (official Skylab FAQ, as for ore rewards in shop._reward: "transferred to your ship regardless", "temporarily greater cargo capacity").
+        What did not fit used to go back to the storage capped at its capacity: with the storage refilled meanwhile it was lost.
         Can be called while holding the profile lock (only a dict changes)."""
-        free, got, back = self.p.cargo_free(), {}, {}
-        for ore, n in sorted(load.items(), key=lambda kv: ORE_ORDER.index(kv[0])):
-            take = min(int(n), free)
-            if take > 0:
-                got[CARGO[ore]] = got.get(CARGO[ore], 0) + take
-                free -= take
-            if n - take > 0:
-                back[ore] = n - take
-        for ore, n in back.items():
-            self.st['storage'][ore] = min(self.capacity(ore), self.st['storage'].get(ore, 0) + n)
-        self.log('   Skylab: transport arrived %s%s' % (got, ' (what did not fit returned to storage %s)' % back if back else ''))
+        got = {}
+        for ore, n in load.items():
+            if int(n) > 0:
+                got[CARGO[ore]] = got.get(CARGO[ore], 0) + int(n)
+        self.log('   Skylab: transport arrived %s' % got)
         return ([('_ores', got)] if got else []) + [('_receipt', 'TRANSPORT_MODULE', 'startTransport', [], [53])]
 
     # ------------------------------------------------------------ mesajlar
@@ -393,6 +391,35 @@ class Skylab:
                                                                                         c['source']))
         return [], [40]
 
+    def auto_build(self, now):
+        """Skylab auto-build (panel setting skylab_auto_build, user request 2026-11-14): timed upgrades started on their own while credits
+        (above skylab_auto_keep) and the storage's Prometium / Endurium / Terbium suffice. Order: the solar module when a module is held back
+        by energy (41), the base module when one is held back by its level (31), then the lowest level (ORDER on a tie). Several can run at
+        once, as for the player. -> the modules started."""
+        if not SET.get('skylab_auto_build'):
+            return []
+        keep = int(SET.get('skylab_auto_keep') or 0)
+        started = []
+        for _ in range(len(ORDER)):
+            errs = {k: self.check_upgrade(k) for k in ORDER if k in MODULES}
+            ready = [k for k, e in errs.items() if e is None]
+            first = (['SOLAR_MODULE'] if 41 in errs.values() else []) + (['BASE_MODULE'] if 31 in errs.values() else [])
+            order = [k for k in first if k in ready] + sorted((k for k in ready if k not in first), key=lambda k: (self.level(k), ORDER.index(k)))
+            pick = None
+            for k in order:
+                c = self.upgrade_cost(k)
+                if c and INV.count(self.p, 'currency_credits') - c['credits'] >= keep and all(self.amount(o) >= c['source'] for o, _ in UPGRADE_RES):
+                    pick = k
+                    break
+            if not pick:
+                break
+            err, _ok = self.upgrade(pick, now)
+            if err:
+                break
+            started.append(pick)
+            self.log('   Skylab auto-build: %s -> level %d' % (pick, self.level(pick) + 1))
+        return started
+
     def instant_upgrade(self, key, now):
         err = self.check_upgrade(key)
         if err:
@@ -410,6 +437,8 @@ class Skylab:
         return [], [45]
 
     def instant_finish(self, key, now):
+        if key not in MODULES:                         # module() would write the client's name into the save
+            return [30], []
         m = self.module(key)
         if not m.get('upgrade'):
             return [30 if self.level(key) >= MODULES.get(key, {}).get('maximum', 0) else 42], []
@@ -424,6 +453,8 @@ class Skylab:
         return [], [45, 46]
 
     def abort(self, key):
+        if key not in MODULES:
+            return [], []
         m = self.module(key)
         if not m.get('upgrade'):
             return [], []
@@ -436,9 +467,9 @@ class Skylab:
         return [], [43]
 
     def toggle(self, key, on):
-        m = self.module(key)
         if key not in MODULES or key in ALWAYS_ON:
             return [], []
+        m = self.module(key)
         if on:
             if m['level'] <= 0:
                 return [36], []
@@ -558,6 +589,7 @@ class Skylab:
         extra = []
         if sub == '':
             err, ok = [], []
+            self.auto_build(now)                 # window refresh (the client's window, the panel's Skylab page): auto-build if it is on
         elif sub == 'upgrade':
             err, ok = self.upgrade(key, now)
         elif sub == 'instantUpgrade':
@@ -616,8 +648,13 @@ class Skylab:
         if now < self.next_tick:
             return
         self.next_tick = now + 1.0
-        if not any(e <= now for e in self.events(0)):
+        auto = SET.get('skylab_auto_build') and now >= self.next_auto
+        if not auto and not any(e <= now for e in self.events(0)):
             return
         msgs = self.render(self.advance(now))
+        if auto:                                  # Skylab auto-build: every 10 s while in game
+            self.next_auto = now + 10.0
+            if self.auto_build(now):
+                msgs += (INV.update_msgs(self.m, self.p, ['currency_credits']) if self.m else []) + self.window()
         if msgs and self.send:
             self.send(msgs)

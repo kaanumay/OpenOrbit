@@ -1,0 +1,447 @@
+{
+ "_source": "Dark Dominion offline (user request 2026-11-23: 'добавь эти ивенты с ДД в опен орбит 1 в 1'): server/data/h5/events.json 'hitac' (the H.I.T.A.C. Generator's tickets with the live page's chances and amounts) and 'event.sb' (the Spaceball Fanshop's products and prices); h5/eventsw.py (a destroyed H.I.T.A.C. drops 3 ticket boxes, each a ticket of a random colour x the kill multiplier, which grows by 1 per kill up to 256); h5/play.py (a Spaceball goal: 30 boxes with 3-9 Spaceball Coins each). DD item names mapped to OpenOrbit lootIds (client 1.1.119); DD's ship designs Sentinel, Solace, Diminisher, Venom are ships here and Lightning is the Vengeance Lightning; one already owned gives 25,000 uridium instead (DD). DD's Old Laser Design has no item in this client and is left out. The World Editor (Events: H.I.T.A.C., Spaceball Fanshop) changes the tables (worlds._clean_dd_events).",
+ "tickets": {
+  "BlueTicket": {
+   "name": {
+    "en": "Blue Ticket",
+    "ru": "Синий билет",
+    "tr": "Mavi Bilet",
+    "de": "Blaues Ticket",
+    "es": "Billete azul",
+    "fr": "Ticket bleu",
+    "pl": "Niebieski bilet",
+    "pt": "Bilhete azul"
+   },
+   "img": "BlueTicket.png",
+   "rewards": [
+    {
+     "loot": "resource_pet-fuel",
+     "chance": 5.0,
+     "min": 500,
+     "max": 2000
+    },
+    {
+     "loot": "resource_logfile",
+     "chance": 7.5,
+     "min": 10,
+     "max": 30
+    },
+    {
+     "loot": "resource_ore_seprom",
+     "chance": 15.0,
+     "min": 60,
+     "max": 220
+    },
+    {
+     "loot": "equipment_generator_shield_sg3n-b02",
+     "chance": 1.0,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "loot": "ammunition_specialammo_emp-01",
+     "chance": 7.5,
+     "min": 1,
+     "max": 3
+    },
+    {
+     "loot": "ammunition_laser_mcb-25",
+     "chance": 24.0,
+     "min": 1400,
+     "max": 2100
+    },
+    {
+     "loot": "ammunition_laser_mcb-50",
+     "chance": 13.0,
+     "min": 400,
+     "max": 800
+    },
+    {
+     "loot": "ammunition_laser_job-100",
+     "chance": 11.0,
+     "min": 200,
+     "max": 600
+    },
+    {
+     "loot": "ammunition_rocket_plt-2021",
+     "chance": 8.0,
+     "min": 20,
+     "max": 40
+    },
+    {
+     "loot": "ammunition_mine_acm-01",
+     "chance": 7.99,
+     "min": 2,
+     "max": 8
+    },
+    {
+     "loot": "ship_sentinel",
+     "chance": 0.01,
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "GreenTicket": {
+   "name": {
+    "en": "Green Ticket",
+    "ru": "Зелёный билет",
+    "tr": "Yeşil Bilet",
+    "de": "Grünes Ticket",
+    "es": "Billete verde",
+    "fr": "Ticket vert",
+    "pl": "Zielony bilet",
+    "pt": "Bilhete verde"
+   },
+   "img": "GreenTicket.png",
+   "rewards": [
+    {
+     "loot": "resource_booty-key",
+     "chance": 7.0,
+     "min": 2,
+     "max": 4
+    },
+    {
+     "loot": "ammunition_rocket_plt-2021",
+     "chance": 8.0,
+     "min": 20,
+     "max": 40
+    },
+    {
+     "loot": "equipment_weapon_laser_lf-3",
+     "chance": 3.5,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "loot": "ammunition_laser_mcb-50",
+     "chance": 31.0,
+     "min": 150,
+     "max": 550
+    },
+    {
+     "loot": "ammunition_laser_cbo-100",
+     "chance": 24.0,
+     "min": 100,
+     "max": 500
+    },
+    {
+     "loot": "ammunition_specialammo_dcr-250",
+     "chance": 6.0,
+     "min": 2,
+     "max": 6
+    },
+    {
+     "loot": "resource_ore_promerium",
+     "chance": 19.99,
+     "min": 200,
+     "max": 800
+    },
+    {
+     "loot": "ship_solace",
+     "chance": 0.01,
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "RedTicket": {
+   "name": {
+    "en": "Red Ticket",
+    "ru": "Красный билет",
+    "tr": "Kırmızı Bilet",
+    "de": "Rotes Ticket",
+    "es": "Billete rojo",
+    "fr": "Ticket rouge",
+    "pl": "Czerwony bilet",
+    "pt": "Bilhete vermelho"
+   },
+   "img": "RedTicket.png",
+   "rewards": [
+    {
+     "loot": "resource_ore_xenomit",
+     "chance": 10.0,
+     "min": 60,
+     "max": 120
+    },
+    {
+     "loot": "ship_diminisher",
+     "chance": 0.01,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "loot": "ammunition_rocketlauncher_ubr-100",
+     "chance": 15.0,
+     "min": 15,
+     "max": 45
+    },
+    {
+     "loot": "ammunition_laser_rsb-75",
+     "chance": 5.0,
+     "min": 100,
+     "max": 300
+    },
+    {
+     "loot": "ammunition_laser_mcb-25",
+     "chance": 25.0,
+     "min": 1000,
+     "max": 2000
+    },
+    {
+     "loot": "ammunition_mine_ddm-01",
+     "chance": 10.0,
+     "min": 2,
+     "max": 8
+    },
+    {
+     "loot": "resource_logfile",
+     "chance": 10.0,
+     "min": 8,
+     "max": 16
+    },
+    {
+     "loot": "equipment_generator_speed_g3n-7900",
+     "chance": 5.0,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "loot": "equipment_extra_cpu_ish-01",
+     "chance": 9.99,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "loot": "equipment_extra_cpu_smb-01",
+     "chance": 10.0,
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "YellowTicket": {
+   "name": {
+    "en": "Yellow Ticket",
+    "ru": "Жёлтый билет",
+    "tr": "Sarı Bilet",
+    "de": "Gelbes Ticket",
+    "es": "Billete amarillo",
+    "fr": "Ticket jaune",
+    "pl": "Żółty bilet",
+    "pt": "Bilhete amarelo"
+   },
+   "img": "YellowTicket.png",
+   "rewards": [
+    {
+     "loot": "ammunition_rocketlauncher_hstrm-01",
+     "chance": 20.0,
+     "min": 6,
+     "max": 18
+    },
+    {
+     "loot": "ammunition_laser_job-100",
+     "chance": 10.0,
+     "min": 200,
+     "max": 400
+    },
+    {
+     "loot": "ammunition_laser_rsb-75",
+     "chance": 5.0,
+     "min": 150,
+     "max": 250
+    },
+    {
+     "loot": "ammunition_rocket_plt-2021",
+     "chance": 10.5,
+     "min": 16,
+     "max": 32
+    },
+    {
+     "loot": "ammunition_specialammo_emp-01",
+     "chance": 5.0,
+     "min": 2,
+     "max": 4
+    },
+    {
+     "loot": "ship_v-lightning",
+     "chance": 0.99,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "loot": "ship_venom",
+     "chance": 0.01,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "loot": "resource_extra-energy",
+     "chance": 19.0,
+     "min": 2,
+     "max": 8
+    },
+    {
+     "loot": "ammunition_specialammo_emp-01",
+     "chance": 4.0,
+     "min": 5,
+     "max": 9
+    },
+    {
+     "loot": "equipment_weapon_laser_lf-4",
+     "chance": 0.1,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "loot": "resource_ore_promerium",
+     "chance": 25.4,
+     "min": 80,
+     "max": 220
+    }
+   ]
+  }
+ },
+ "hitac_boxes": {
+  "per_kill": 3,
+  "multiplier_max": 256,
+  "life_sec": 300,
+  "spread": 250
+ },
+ "spaceball_coins": {
+  "boxes": 30,
+  "per_box": [
+   3,
+   9
+  ]
+ },
+ "spaceball_box": {
+  "life_sec": 45,
+  "radius": [
+   100,
+   900
+  ],
+  "contents": [
+   {
+    "loot": "currency_uridium",
+    "min": 1400,
+    "max": 2200,
+    "chance": 100
+   },
+   {
+    "loot": "currency_credits",
+    "min": 50000,
+    "max": 100000,
+    "chance": 100
+   },
+   {
+    "loot": "ammunition_laser_ucb-100",
+    "min": 125,
+    "max": 250,
+    "chance": 100
+   },
+   {
+    "loot": "ammunition_laser_rb-214",
+    "min": 25,
+    "max": 100,
+    "chance": 50
+   }
+  ],
+  "_source": "DD h5/play.py ball_goal / spaceball_box (live wiki/events): a goal drops 30 boxes for 45 s, 100-900 from the goal, each 1,400-2,200 uridium, 50,000-100,000 credits, 125-250 UCB-100, 3-9 Spaceball Coins and at 50% 25-100 RB-214 (user report 2026-11-24: 'нужно больше коробок после мяча'); OpenOrbit's own 7 prize boxes stay"
+ },
+ "owned_ship_uridium": 25000,
+ "spin_counts": [
+  1,
+  10
+ ],
+ "shop": {
+  "coin_img": "Spaceball_coin.png",
+  "products": [
+   {
+    "key": "extraEnergy",
+    "loot": "resource_extra-energy",
+    "mode": "each",
+    "coins": 1
+   },
+   {
+    "key": "cbo100",
+    "loot": "ammunition_laser_cbo-100",
+    "mode": "batch",
+    "coins": 1,
+    "per": 100
+   },
+   {
+    "key": "bdr1211",
+    "loot": "ammunition_rocket_bdr-1211",
+    "mode": "each",
+    "coins": 15
+   },
+   {
+    "key": "bdr1212",
+    "loot": "ammunition_rocketlauncher_bdr1212",
+    "mode": "each",
+    "coins": 5
+   },
+   {
+    "key": "greenFirework",
+    "loot": "ammunition_firework_fwx-s",
+    "mode": "each",
+    "coins": 1
+   },
+   {
+    "key": "blueFirework",
+    "loot": "ammunition_firework_fwx-m",
+    "mode": "each",
+    "coins": 2
+   },
+   {
+    "key": "redFirework",
+    "loot": "ammunition_firework_fwx-l",
+    "mode": "each",
+    "coins": 10
+   },
+   {
+    "key": "sparklingFirework",
+    "loot": "ammunition_firework_fwx-rz",
+    "mode": "each",
+    "coins": 500
+   },
+   {
+    "key": "goal",
+    "loot": "ship_g-goal",
+    "mode": "once",
+    "coins": 4000
+   },
+   {
+    "key": "referee",
+    "loot": "ship_g-referee",
+    "mode": "once",
+    "coins": 4000
+   },
+   {
+    "key": "kick",
+    "loot": "ship_g-kick",
+    "mode": "once",
+    "coins": 4000
+   },
+   {
+    "key": "vanquisher",
+    "loot": "ship_g-vanquisher",
+    "mode": "once",
+    "coins": 8000
+   },
+   {
+    "key": "sovereign",
+    "loot": "ship_g-sovereign",
+    "mode": "once",
+    "coins": 8000
+   },
+   {
+    "key": "peacemaker",
+    "loot": "ship_g-peacemaker",
+    "mode": "once",
+    "coins": 8000
+   }
+  ]
+ }
+}

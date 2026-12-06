@@ -13,7 +13,7 @@
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
-    <ClientDir Condition="'$(ClientDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\DarkOrbit_Version1.1.117</ClientDir>
+    <ClientDir Condition="'$(ClientDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\DarkOrbit_Version1.1.119</ClientDir>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(ClientDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
@@ -23,13 +23,20 @@
     <Reference Include="$(ClientDir)\BepInEx\interop\Il2Cppmscorlib.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\darkorbit-protocol.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\libcom-csharp.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\DOTween.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.TextCoreFontEngineModule.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.UI.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.AssetBundleModule.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.ImageConversionModule.dll" Private="false" />
-  </ItemGroup>
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.Physics2DModule.dll" Private="false" />  </ItemGroup>
   <Target Name="Kopyala" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)" />
   </Target>

@@ -15,6 +15,10 @@
   "patterns": [[22, "{first_name}{number}"], [20, "{adjective}{word}"], [14, "{word}{number}"], [10, "{first_name_k}{separator}{word_k}"], [12, "{single}"], [9, "{word}{suffix}"], [5, "xX{word}Xx"], [8, "{leet:single|word}"]]
  },
  "templates": {
+  "revenge_threat": ["du schießt auf die eigenen, {name}? das wirst du bereuen", "friendly fire, echt {name}? bis gleich", "ich komme dich holen {name}", "merk dir meinen namen {name}"],
+  "revenge_call": ["{name} hat mich auf {map} abgeschossen, helft mir", "hilfe! {name} schießt auf {map} die eigenen ab", "wer ist in der nähe? {name} auf {map} braucht eine lektion", "{name} hat mich gekillt, holen wir ihn auf {map}"],
+  "revenge_help": ["bin unterwegs", "komme, wo ist er?", "verstanden, jage {name}", "ok, {name} ist erledigt"],
+  "revenge_done": ["das ist dafür, dass du die eigenen abschießt, {name}", "jetzt sind wir quitt, {name}", "hab ja gesagt, ich komme wieder", "schieß nicht mehr auf die eigenen {name}"],
   "banter_kill": ["{name} zurück zur basis lol", "{name} meine oma fliegt besser", "noch wer? {name} hat schon", "{name} deinstallier lieber", "{name} auf {map} gefarmt, naechster", "danke fuer die ehre {name}"],
   "banter_harsh": ["heul leiser", "sagt der den ich jeden tag farme", "komm nach 4-4 und sag das", "reden kann jeder, kaempf", "lol traeum weiter", "tipp weiter, hilft deinem aim nicht"],
   "banter_company": ["{company} ist gratis ehre", "{company} versteckt sich wieder an der basis", "wo ist {company}? angst?", "{company} kann nicht mal die eigenen maps halten", "die ganze nacht {company} gefarmt ez"],

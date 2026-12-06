@@ -795,7 +795,213 @@
     "aegis": "synthesis_resonator_aegis"
    }
   },
-  "_adaptation": "Resonator is unreleased content: ranges divided by quality, attribute count (1,2,2,3,3,4,4), recipes (C: the type's 3 sources + 1,000 U; above that 4 lower qualities + uridium), success 100% (no rate in the window), the shop price of the sources, the \"best Strike Resonator active\" rule (no slot in the hangar)."
+  "_adaptation": "Resonator is unreleased content: ranges divided by quality, attribute count (1,2,2,3,3,4,4), recipes (C: the type's 3 sources + 1,000 U; above that 4 lower qualities + uridium), success 100% (no rate in the window), the shop price of the sources, the \"best Strike Resonator active\" rule (no slot in the hangar).",
+  "xeno": {
+   "_source": "client 1.1.119 (2026-11-23, read from its code): the UIXenoResonator window, the Synthesis window's xeno_resonator tab and the hangar's resonator slots. values: the client's own layout per effect (XenoResonatorEffectDescription.Calculate: 1/100 %, ms); ranges from its texts synthesis_resonator_strike_info / _aegis_info; recycle: the client's recipe disassemble_disassemble-xenoresonator (Xeno-Tech Fragments by level).",
+   "_adaptation": "level = quality (C 1 ... UL 7; the client's level config names each level's item); max_level 5 per effect (steps from the ranges); damage_bp (the drive's base damage / defence by level), the 50% effect chance when synthesised to UL, 100% upgrade success and equal weights are adaptations; one Strike and one Aegis slot per config.",
+   "levels": {
+    "c": 1,
+    "uc": 2,
+    "r": 3,
+    "ep": 4,
+    "ma": 5,
+    "leg": 6,
+    "ul": 7
+   },
+   "damage_bp": [
+    100,
+    200,
+    300,
+    500,
+    700,
+    1000,
+    1500
+   ],
+   "effect_chance_bp": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5000
+   ],
+   "upgrade_success_bp": [
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000
+   ],
+   "materials_per_upgrade": 4,
+   "effects": {
+    "EXPANSION": {
+     "id": 1,
+     "type": "strike",
+     "attribute": "expansion",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      1400,
+      5000,
+      900
+     ]
+    },
+    "COLLAPSE": {
+     "id": 2,
+     "type": "strike",
+     "attribute": "collapse",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      -1000,
+      200,
+      2000,
+      450
+     ]
+    },
+    "ETERNAL_NIGHT": {
+     "id": 3,
+     "type": "strike",
+     "attribute": "evernight",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      5000,
+      850,
+      4000,
+      788
+     ]
+    },
+    "AFTERSHOCK": {
+     "id": 4,
+     "type": "strike",
+     "attribute": "aftershock",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      7500,
+      2500,
+      5000,
+      850,
+      4000,
+      788
+     ]
+    },
+    "STASIS": {
+     "id": 5,
+     "type": "strike",
+     "attribute": "stagnation",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      1300,
+      4000,
+      675
+     ]
+    },
+    "ADHESION": {
+     "id": 6,
+     "type": "strike",
+     "attribute": "adhesion",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      7500,
+      3000,
+      1125
+     ]
+    },
+    "GRAVITY_RESISTANCE": {
+     "id": 7,
+     "type": "aegis",
+     "attribute": "grav_tolerance",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      650,
+      2000,
+      338
+     ]
+    },
+    "ENTRY_BUFFER": {
+     "id": 8,
+     "type": "aegis",
+     "attribute": "entry_buffer",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      2000,
+      750,
+      3000,
+      563
+     ]
+    },
+    "FIELD_ADAPTATION": {
+     "id": 9,
+     "type": "aegis",
+     "attribute": "zone_adaptation",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      500,
+      500,
+      750,
+      3000,
+      563
+     ]
+    },
+    "SLOW_RESISTANCE": {
+     "id": 10,
+     "type": "aegis",
+     "attribute": "slowing_resistance",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      1400,
+      5000,
+      900
+     ]
+    },
+    "DETACHMENT": {
+     "id": 11,
+     "type": "aegis",
+     "attribute": "detachment",
+     "max_level": 5,
+     "weight": 1,
+     "values": [
+      3000,
+      5000,
+      500
+     ]
+    }
+   },
+   "slots": [
+    {
+     "slotId": 1,
+     "type": "strike"
+    },
+    {
+     "slotId": 2,
+     "type": "aegis"
+    }
+   ],
+   "recycle_recipe": "disassemble_disassemble-xenoresonator",
+   "recycle": [
+    2,
+    10,
+    50,
+    250,
+    1250,
+    6520,
+    31250
+   ],
+   "activation_chip": "resource_resonance-activation-chip",
+   "calibration_chip": "resource_resonance-calibration-chip",
+   "fragments": "resource_xeno-tech-fragments"
+  }
  },
  "extra_recipes": {
   "group": "title_assembly",

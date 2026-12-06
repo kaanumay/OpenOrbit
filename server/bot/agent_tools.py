@@ -145,6 +145,9 @@ def go_offline(y, bot):
 def write_chat(y, bot, channel='company', text=''):
     if channel not in ('global', 'company', 'clan', 'group') or not str(text).strip():
         return _error('invalid channel or text')
+    from .chat_engine import channel_path
+    if channel_path(bot, channel) is None:                # the line went only into the history, nobody read it
+        return _error('you are not in a %s' % channel)
     y.speak(bot, channel, str(text).strip()[:200])
     return _ok()
 
@@ -233,6 +236,29 @@ def apply_to_clan(y, bot, clan=''):
     out = KL.Clan(society.profile(bot)).handle('ApplyClanRequest', {'clanId': c['id'], 'message': 'lvl %d' % bot.level})
     society.update(bot)
     return _ok() if out and out[0][1].get('success') else _error('could not apply')
+
+
+@tool('switch_clan', 'Leave your clan and apply to another one (only after you decided to move to a respected Chief General\'s clan).',
+      {'clan': 'string: the clan name or tag'}, permission='clan')
+def switch_clan(y, bot, clan=''):
+    """respect.py: a member (not the leader) of another clan leaves it and applies to the Chief General's clan."""
+    import clan as KL
+    from . import society
+    c = next((c for c in KL.CLANS.values() if str(clan).lower() in (c['name'].lower(), c['tag'].lower())), None)
+    if c is None:
+        return _error('no such clan')
+    p = society.profile(bot)
+    k = KL.clan_of(p)
+    if k is not None and k['id'] != c['id']:
+        if k['leader'] == bot.name.lower():
+            return _error('a clan leader does not leave its clan')
+        import settings as SET
+        if SET.get('clan_cooldown'):
+            return _error('the 48-hour clan rule is on: leaving now would block joining for two days')
+        KL.Clan(p).handle('LeaveClanRequest', {})
+        bot.k['clan'] = None
+        bot.event('left_clan', y.now if y is not None else None, clan=k['name'])
+    return apply_to_clan(y, bot, clan)
 
 
 # ------------------------------------------------------------------------------------------------------------ clan management

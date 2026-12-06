@@ -16,7 +16,7 @@ Object.assign(ICONS, {
   list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
 });
 
-const BT = { entries: null, pid: null, d: null, tab: 'general', timer: null, pending: {} };
+const BT = { entries: null, pid: null, d: null, tab: 'general', timer: null, pending: {}, pendingId: null };
 const BT_MODES = {
   simple: { name: N('Simple'), ic: 'bot', summary: N('Bots that wander the maps like NPCs without changing maps. They kill aliens; enemy bots attack or flee depending on strength when they see you.') },
   normal: { name: N('Normal'), ic: 'users', summary: N('Like a real player: starts at the base, does quests, grinds, buys ships and lasers, does PvP, founds a clan, makes friends, chats. Each bot has its own personality and decisions.') },
@@ -69,6 +69,7 @@ const btWorldName = id => (BT.entries?.worlds || []).find(w => w.id === id)?.nam
 
 // ------------------------------------------------------------------ entry point
 async function renderBots() {
+  await btFlush();
   const r = await act(() => api('/api/bots')); if (!r || S.page !== 'bots') return;
   BT.entries = r;
   if (BT.pid && !r.entries.some(p => p.id === BT.pid)) BT.pid = null;
@@ -86,7 +87,11 @@ function btCompanyBar(f) {
 // ================================================================== LIBRARY
 function btLibrary() {
   const r = BT.entries;
-  const card = p => h('div', { class: 'bt-card', onclick: e => { if (!e.target.closest('button')) btOpen(p.id); } },
+  const broken = p => h('div', { class: 'bt-card' },        // a pack file damaged by hand (bots.entries): it can only be deleted
+    h('div', { class: 'bt-card-top' }, h('div', null, h('b', null, p.name), h('div', null, badge(T('CORRUPT'), 'err')))),
+    h('div', { class: 'bt-card-body' }, h('div', { class: 'small muted' }, T("This pack file is damaged and can't be opened; you can delete it."))),
+    h('div', { class: 'bt-card-bottom' }, btn(T('Delete'), () => btDeletePack(p), 'sm ghost', 'trash')));
+  const card = p => p.corrupt ? broken(p) : h('div', { class: 'bt-card', onclick: e => { if (!e.target.closest('button')) btOpen(p.id); } },
     h('div', { class: 'bt-card-top k-' + p.mode }, btArt('bot_mode_' + p.mode, 'drone_editor', 'bt-card-art'),
       h('div', null, h('b', null, p.name), h('div', { class: 'small muted' }, T(BT_MODES[p.mode].name) + ' · ' + T('{0} bots', p.count)))),
     h('div', { class: 'bt-card-body' },
@@ -114,10 +119,12 @@ function btPackMenu(anchor, p) {
       const name = await promptBox(T('Rename'), T('Pack name'), p.name); if (name == null) return;
       if (await act(() => api('/api/bot/update', { id: p.id, name }), T('Saved.'))) renderBots(); } },
     '-',
-    { label: T('Delete'), ic: 'trash', danger: true, fn: async () => {
-      if (!await confirmBox(T('Delete "{0}"?', p.name), T("The pack and the bots' progress are deleted (kept in the save/botlar/_silinenler folder)."), { ok: T('Delete'), danger: true })) return;
-      const x = await act(() => api('/api/bot/delete', { id: p.id }), T('Bot pack deleted.')); if (x) { BT.entries = x; if (BT.pid === p.id) BT.pid = null; renderBots(); } } },
+    { label: T('Delete'), ic: 'trash', danger: true, fn: () => btDeletePack(p) },
   ]);
+}
+async function btDeletePack(p) {
+  if (!await confirmBox(T('Delete "{0}"?', p.name), T("The pack and the bots' progress are deleted (kept in the save/bots/_trash folder)."), { ok: T('Delete'), danger: true })) return;
+  const x = await act(() => api('/api/bot/delete', { id: p.id }), T('Bot pack deleted.')); if (x) { BT.entries = x; if (BT.pid === p.id) BT.pid = null; renderBots(); }
 }
 
 function btAssignMenu(anchor, p) {
@@ -213,9 +220,10 @@ function btSeg(options, value, onchange) {
 // the language of names and chat (bot/languages/<code>.json); language names in their own languages
 const BT_LANGS = [['tr', 'Türkçe'], ['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['pl', 'Polski'],
   ['pt', 'Português'], ['ru', 'Русский']];
-function btPickLang(value, onchange, mixedName, locked) {
+// only: the language codes offered (all when not given)
+function btPickLang(value, onchange, mixedName, locked, only) {
   return h('select', { class: 'input bt-lang', disabled: !!locked, onchange: e => onchange(e.target.value) },
-    [['mixed', mixedName]].concat(BT_LANGS).map(([v, name]) => h('option', { value: v, selected: v === value }, name)));
+    [['mixed', mixedName]].concat(BT_LANGS).filter(([v]) => !only || only.includes(v)).map(([v, name]) => h('option', { value: v, selected: v === value }, name)));
 }
 // the source of names (panel/botlar.AD_KAYNAKLARI): the generator in the style of real servers, or real players from dostats.info
 const BT_NAME_SOURCE_DESCRIPTION = N("Generated names are decorated like on real servers (-»Λd«-, ツ, ᵀᴹ). With DOStats, names and clan tags are taken from real players on dostats.info (needs internet; applies to newly added bots and regeneration).");
@@ -223,10 +231,13 @@ function btNameSource(value, onchange) {
   return h('select', { class: 'input', onchange: e => onchange(e.target.value) },
     [['production', T('Generated')], ['dostats', T('DOStats (real players)')]].map(([v, name]) => h('option', { value: v, selected: v === value }, name)));
 }
-// the built-in language model is English only; if another provider is chosen the language is free in Advanced mode too (bot/llm_provider.py)
+// the built-in language model speaks English and Russian (bot/llm_provider.LOCAL_LANGS); if another provider is chosen every language is free in
+// Advanced mode too
+const BT_LOCAL_LANGS = ['en', 'ru'];
 const btLangLocked = mode => mode === 'advanced' && !BT.entries?.llm_multilingual;
 function btChatLang(mode, value, onchange) {
-  return btLangLocked(mode) ? btPickLang('en', () => {}, T("Each bot in its name's language"), true) : btPickLang(value, onchange, T("Each bot in its name's language"));
+  return btLangLocked(mode) ? btPickLang(BT_LOCAL_LANGS.includes(value) ? value : 'en', onchange, '', false, BT_LOCAL_LANGS)
+    : btPickLang(value, onchange, T("Each bot in its name's language"));
 }
 function btDistribution(f, onchange) {
   return h('div', { class: 'row bt-distribution', style: { gap: '8px' } }, btCompany.map((x, i) => h('label', { class: 'row', style: { gap: '4px' } },
@@ -249,7 +260,7 @@ function btStep3(w, render) {
     field(T('Name source'), btNameSource(w.name_source, v => { w.name_source = v; }),
       h('div', { class: 'small muted' }, T(BT_NAME_SOURCE_DESCRIPTION))),
     field(T('Chat language'), btChatLang(w.mode, w.lang, v => { w.lang = v; }),
-      h('div', { class: 'small muted' }, btLangLocked(w.mode) ? T('In Advanced mode bots speak English only (the language model is weak in other languages).')
+      h('div', { class: 'small muted' }, btLangLocked(w.mode) ? T('With the built-in language model bots speak English or Russian (it is weak in other languages); with another provider any language.')
         : T('The language bots use in chat. With "Each bot in its name\'s language", a bot with a German name speaks German.'))),
     field(T('Your own bots (optional)'), btCustomField(w.special, v => { w.special = v; })));
 }
@@ -282,6 +293,7 @@ const BT_TABS = [
 ];
 
 async function btEditor() {
+  await btFlush();
   const [d] = await Promise.all([act(() => api('/api/bot?id=' + encodeURIComponent(BT.pid))), loadGameImages()]);   // the game's images: ship, rank
   if (!d || S.page !== 'bots') return;
   BT.d = d;
@@ -311,22 +323,29 @@ function btSaveStatus(state) {
   el.className = 'we-save-status ' + state;
   btFill(el, ...(state === 'saving' ? [h('span', { class: 'spin' }), T('Saving…')] : state === 'saved' ? [icon('check'), T('Saved')] : []));
 }
-// a change: waits 450 ms and goes in a single request (settings are merged)
+// a change: waits 450 ms and goes in a single request (settings are merged); it belongs to the pack it was made on (BT.pendingId), even
+// if another pack, tab or page is opened meanwhile (btFlush sends it first)
+async function btFlush(redraw) {
+  clearTimeout(BT.timer);
+  if (!BT.pendingId) return;
+  const body = Object.assign({ id: BT.pendingId }, BT.pending); BT.pending = {}; BT.pendingId = null;
+  const x = await act(() => api('/api/bot/update', body));
+  if (!x) return btSaveStatus('');
+  if (x.id !== BT.pid || !BT.d) return;
+  const mode = BT.d.mode;
+  BT.d = x; btSaveStatus('saved');
+  if (redraw && (body.mode && body.mode !== mode || body.name)) btEditor();
+}
 function btPatch(fields) {
+  if (BT.pendingId && BT.pendingId !== BT.pid) btFlush();
   for (const [k, v] of Object.entries(fields)) {
     if (k === 'settings') BT.pending.settings = Object.assign(BT.pending.settings || {}, v);
     else BT.pending[k] = v;
   }
+  BT.pendingId = BT.pid;
   btSaveStatus('saving');
   clearTimeout(BT.timer);
-  BT.timer = setTimeout(async () => {
-    const body = Object.assign({ id: BT.pid }, BT.pending); BT.pending = {};
-    const x = await act(() => api('/api/bot/update', body));
-    if (!x) return btSaveStatus('');
-    const mode = BT.d.mode;
-    BT.d = x; btSaveStatus('saved');
-    if (body.mode && body.mode !== mode || body.name) btEditor();
-  }, 450);
+  BT.timer = setTimeout(() => btFlush(true), 450);
 }
 const btSetting = (k, v) => btPatch({ settings: { [k]: v } });
 
@@ -391,7 +410,7 @@ function btRoster(d) {
       btRow(T('Name language'), T('Applies to newly added bots and to regeneration; existing bots keep their names.'),
         btPickLang(nameLang, v => { nameLang = v; }, T('Mixed'))),
       btRow(T('Name source'), T(BT_NAME_SOURCE_DESCRIPTION), btNameSource(nameSource, v => { nameSource = v; })),
-      btRow(T('Chat language'), btLangLocked(d.mode) ? T('In Advanced mode bots speak English only (the language model is weak in other languages).')
+      btRow(T('Chat language'), btLangLocked(d.mode) ? T('With the built-in language model bots speak English or Russian (it is weak in other languages); with another provider any language.')
         : T('After Apply, all bots speak this language.'), btChatLang(d.mode, lang, v => { lang = v; })),
       field(T('Your own bots'), btCustomField('', v => { special = v; }), h('div', { class: 'small muted' }, T('Apply: names not in the roster are added as new bots. Regenerate: they come first in the roster.'))),
       h('div', { class: 'row wrap', style: { justifyContent: 'flex-end' } },
@@ -535,29 +554,185 @@ function btChat(d) {
 }
 
 // bot clans (bot/clan_management.py, bot/clan_stations.py): logo (Orders.md OP-017; otherwise the tag), leader, vault, budget, station, diplomacy
-const BT_DIPLOMACY = { 1: N('alliance'), 2: N('non-aggression'), 3: N('war') };
 function btClanLogo(k) {
   if (!k.logo) return h('div', { class: 'bt-clan-logo vacant' }, String(k.tag || '?').slice(0, 4));
-  const im = h('img', { class: 'bt-clan-logo', src: 'images/clan_logo/' + k.logo + '.webp', sub: '' });
+  const im = h('img', { class: 'bt-clan-logo', src: 'images/clan_logo/' + k.logo + '.webp', alt: '' });
   im.onerror = () => im.replaceWith(btClanLogo({ tag: k.tag }));
   return im;
 }
+// The clans as the game's clan window (user request 2026-11-23): the clan list on top (yours first), on the left the game's menu
+// (Information, Players, Management, Messages, Diplomacy, Company, Battle Station), on the right that section with gold headings,
+// light-blue table headings and the Overview / Log tabs. Read only: the bots run their clans themselves (bots.py clans).
+const CW_MENU = [['info', N('Information')], ['members', N('Players')], ['management', N('Management')], ['messages', N('Messages')],
+  ['diplomacy', N('Diplomacy')], ['company', N('Faction')], ['station', N('Battle Station')]];
+const CW_RIGHT = { hiremember: N('Accept members'), firemember: N('Dismiss members'), editranks: N('Edit ranks'), news: N('Write news'),
+  roundmail: N('Circular mail'), tax: N('Set the tax'), payout: N('Pay out from the treasury'), diplo_start: N('Start diplomacy'),
+  diplo_end: N('End diplomacy'), diplo_war: N('Declare war'), battle_station_replace_module: N('Replace station modules'),
+  battle_station_deflector: N('Station deflector'), battle_station_build: N('Build stations') };
+const CW_DIPLO = { 0: [N('Peace'), ''], 1: [N('Alliance'), 'cw-ally'], 2: [N('Non-aggression pact'), 'cw-pact'], 3: [N('War'), 'cw-war'] };
+const CW_MONEY = { payout: N('Payout'), cbs: N('Battle station'), tax: N('Tax'), deposit: N('Deposit'), war: N('War') };
+const CW_COMPANY = { 1: ['mmo', 'MMO'], 2: ['eic', 'EIC'], 3: ['vru', 'VRU'] };
+const CW_LOG = { BUILD_START: N('Construction started'), BUILD_FINISHED: N('Station built'), DEFLECTOR_ON: N('Deflector on'), DEFLECTOR_OFF: N('Deflector off'),
+  EMERGENCY_REPAIR: N('Emergency repair'), MODULE_REPLACED: N('Module replaced'), MODULE_REMOVED: N('Module removed'), DESTROYED: N('Station destroyed') };
+const CW = { clan: null, section: 'info', tab: {} };
+const cwDate = s => { const d = parseDate(s); return d ? d.toLocaleString(LOC(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; };
+const cwDay = s => { const d = parseDate(s); return d ? d.toLocaleDateString(LOC()) : '—'; };
+const cwEpoch = sec => new Date(sec * 1000).toLocaleString(LOC(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const cwHead = text => h('div', { class: 'cw-head' }, text);
+const cwRows = rows => h('div', { class: 'cw-rows' }, rows.filter(Boolean).map(([l, v]) => [h('div', { class: 'cw-l' }, l), h('div', { class: 'cw-v' }, v)]));
+const cwEmpty = text => h('div', { class: 'cw-empty' }, text);
+// a table with the game's light-blue headings; empty: the game's bold line under the headings (heads: keep the headings then too)
+function cwTable(cols, rows, empty, limit = 0, heads = false) {
+  if (!rows.length && !heads) return cwEmpty(empty);
+  const shown = limit ? rows.slice(0, limit) : rows;
+  return [h('div', { class: 'cw-table-wrap' }, h('table', { class: 'cw-table' },
+    h('thead', null, h('tr', null, cols.map(c => h('th', { class: c.num ? 'num' : null }, c.name)))),
+    h('tbody', null, shown.map(r => h('tr', null, r.map((v, i) => h('td', { class: cols[i].num ? 'num' : null }, v))))))),
+    !rows.length ? cwEmpty(empty) : null,
+    rows.length > shown.length ? h('div', { class: 'cw-more' }, T('and {0} more', fmtN(rows.length - shown.length))) : null];
+}
+// the Battle Station picture of the game's window (a blue schematic drawn here: the station, its eight satellites, the deflector ring)
+function cwStationArt() {
+  const hex = (x, y, r) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i + Math.PI / 6; return (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1); }).join(' ');
+  const cx = 300, cy = 86, R = 56;
+  const sats = Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 4 * i; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  const box = h('div', { class: 'cw-art' });
+  box.innerHTML = '<svg viewBox="0 0 420 172" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+    + '<defs><pattern id="cwg" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" fill="none" stroke="#173f60" stroke-width=".6"/></pattern>'
+    + '<radialGradient id="cwr" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3aa8ff" stop-opacity=".42"/><stop offset="1" stop-color="#3aa8ff" stop-opacity="0"/></radialGradient></defs>'
+    + '<rect width="420" height="172" fill="#05101b"/><rect width="420" height="172" fill="url(#cwg)"/>'
+    + '<g fill="none" stroke="#4fb8ff" stroke-width="1.2">'
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="78" fill="url(#cwr)" stroke="none"/>'
+    + '<path d="M' + (cx - 82) + ' ' + cy + ' A82 82 0 0 1 ' + (cx + 82) + ' ' + cy + '" stroke-dasharray="2 5" opacity=".7"/>'
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" stroke-dasharray="3 4" opacity=".8"/>'
+    + sats.map(([x, y]) => '<line x1="' + cx + '" y1="' + cy + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '" opacity=".35"/>'
+      + '<polygon points="' + hex(x, y, 9) + '" fill="#0b2a44"/>').join('')
+    + '<polygon points="' + hex(cx, cy, 24) + '" fill="#0d3354" stroke-width="1.6"/><circle cx="' + cx + '" cy="' + cy + '" r="11" fill="#1b5f92"/>'
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="#bfe6ff" stroke="none"/>'
+    + '<rect x="22" y="22" width="70" height="78" rx="4"/><path d="M38 86 L56 40 L74 86 M44 70 H68 M57 40 V28 H70"/>'
+    + '<rect x="104" y="22" width="34" height="24"/><rect x="104" y="54" width="34" height="24"/><rect x="104" y="86" width="34" height="24"/>'
+    + '<path d="M22 118 L60 112 L84 122 L120 104" opacity=".6"/>'
+    + [0, 1, 2, 3, 4].map(i => '<rect x="' + (22 + i * 36) + '" y="136" width="30" height="24" fill="#0b2338"/>').join('')
+    + '<polygon points="' + hex(390, 140, 10) + '"/><polygon points="' + hex(402, 158, 10) + '"/><polygon points="' + hex(378, 158, 10) + '"/>'
+    + '</g></svg>';
+  return box;
+}
+
 function btClans(d) {
   const clans = d.clans || [];
-  const card = k => h('div', { class: 'bt-clan' }, btClanLogo(k),
-    h('div', { class: 'bt-clan-body' },
-      h('div', { class: 'bt-clan-name' }, h('b', null, '[' + k.tag + '] ' + k.name), badge(T('{0} members', k.member), '')),
-      h('div', { class: 'small muted' }, [T('Leader: {0}', k.leader), T('Treasury: {0} credits', fmtN(k.treasury)), T('Tax: {0}%', k.tax)].join(' · ')),
-      k.budget ? h('div', { class: 'small muted' }, T('Budget: station {0}%, payouts {1}%, war {2}%', ...['cbs', 'payment', 'combat'].map(a => Math.round(100 * (k.budget[a] || 0))))) : null,
-      k.ranks.length ? h('div', { class: 'small muted' }, T('Ranks: {0}', k.ranks.join(', '))) : null,
-      h('div', { class: 'small' }, k.stations.length ? T('Station: {0}', k.stations.join(', ')) : k.race ? T('Racing for a station: {0}', k.race) : T('No station')),
-      k.diplomacy.length ? h('div', { class: 'small muted' }, k.diplomacy.map(x => T(BT_DIPLOMACY[x.type] || '?') + ': ' + x.name).join(' · ')) : null,
-      k.clan_news.length ? h('div', { class: 'small muted bt-clan-news' }, '“' + k.clan_news[0] + '”') : null));
-  return h('div', { class: 'stack' }, h('div', { class: 'card' }, h('h2', null, icon('star'), T('Clans')),
-    h('p', { class: 'desc' }, T("Clans founded or joined by the bots (from the server's last save). Leaders manage ranks, description, news, tax, the treasury budget and Clan Battle Stations themselves.")),
-    clans.length ? h('div', { class: 'bt-clans' }, clans.map(card))
-      : h('div', { class: 'small muted' }, T('No bot clans yet: leader-minded bots found one once they have the level and the money.'))));
+  if (!clans.length)
+    return h('div', { class: 'card' }, h('h2', null, icon('star'), T('Clans')),
+      h('div', { class: 'small muted' }, T('No bot clans yet: leader-minded bots found one once they have the level and the money.')));
+  const root = h('div', { class: 'stack cw' });
+  const render = () => {
+    if (!clans.some(k => k.id === CW.clan)) CW.clan = clans[0].id;
+    const k = clans.find(x => x.id === CW.clan);
+    const body = h('div', { class: 'cw-body' }, cwSection(k, render));
+    btFill(root,
+      h('div', { class: 'card' }, h('div', { class: 'row between wrap', style: { gap: '8px' } }, h('h2', null, icon('star'), T('Clans')),
+        h('span', { class: 'small muted' }, T("From the server's last save; the bots run their clans themselves."))),
+        h('div', { class: 'cw-picker', style: { marginTop: '10px' } }, clans.map(x => h('button', { type: 'button', class: 'cw-pick' + (x.id === k.id ? ' on' : ''),
+          title: x.name, onclick: () => { CW.clan = x.id; render(); } }, btClanLogo(x), h('span', null, '[' + x.tag + ']'),
+          x.mine ? h('span', { class: 'cw-tag me' }, T('yours')) : null)))),
+      h('div', { class: 'cw-frame' },
+        h('div', { class: 'cw-menu' }, CW_MENU.map(([id, name]) => h('button', { type: 'button', class: 'cw-btn' + (CW.section === id ? ' on' : ''),
+          onclick: () => { CW.section = id; render(); } }, T(name)))),
+        body));
+  };
+  render();
+  return root;
 }
+
+// one section: the title bar (with tabs when it has them) and its content
+function cwSection(k, render) {
+  const tabs = (id, list) => { const cur = list.some(t => t[0] === CW.tab[id]) ? CW.tab[id] : list[0][0];
+    return [cur, h('div', { class: 'cw-tabs' }, list.map(([t, name]) => h('button', { type: 'button', class: 'cw-tab' + (t === cur ? ' on' : ''),
+      onclick: () => { CW.tab[id] = t; render(); } }, name)))]; };
+  const bar = (title, tabBox) => h('div', { class: 'cw-titlebar' }, h('span', { class: 'cw-title' }, title), tabBox || null);
+  const comp = CW_COMPANY[k.company];
+  const who = x => [x.name, x.leader ? h('span', { class: 'cw-tag lead' }, T('leader')) : null, x.me ? h('span', { class: 'cw-tag me' }, T('you')) : null,
+    x.bot ? h('span', { class: 'cw-tag bot' }, T('bot')) : null];
+  if (CW.section === 'info') return [bar(T('Information')), cwHead(T('Clan information')),
+    h('div', { class: 'cw-info' }, btClanLogo(k), cwRows([
+      [T('Clan name:'), k.name], [T('Clan tag:'), '[' + k.tag + ']'], [T('Leader:'), k.leader], [T('Founded:'), cwDay(k.founded)],
+      [T('Members:'), fmtN(k.member) + ' / ' + fmtN(k.member_max || 50)], [T('Company:'), comp ? [art('company_' + comp[0], 'cw-crest-sm'), comp[1]] : '—'],
+      [T('Clan ranking:'), k.position ? fmtN(k.position) + ' / ' + fmtN(k.clan_count) : '—'], [T('Clan points:'), fmtN(k.points)],
+      [T('Treasury:'), fmtN(k.treasury) + ' C.'], [T('Tax:'), k.tax + '%'], [T('Recruitment:'), k.recruit ? T('open') : T('closed')]])),
+    cwHead(T('Clan description')), h('div', { class: 'cw-desc' }, k.description || '—'),
+    cwHead(T('Latest news')), k.news.length ? k.news.slice(0, 3).map(cwNews) : cwEmpty(T('No news.'))];
+  if (CW.section === 'members') {
+    const [t, box] = tabs('members', [['list', T('Members') + ' (' + k.members.length + ')'], ['apply', T('Applications') + ' (' + k.applications.length + ')']]);
+    if (t === 'apply') return [bar(T('Players'), box), cwHead(T('Applications')),
+      cwTable([{ name: T('Pilot') }, { name: T('Message') }, { name: T('Date') }], k.applications.map(x => [x.name, x.text || '—', cwDate(x.date)]),
+        T('There are no applications.'), 60)];
+    return [bar(T('Players'), box), cwHead(T('Clan members')),
+      cwTable([{ name: T('Pilot') }, { name: T('Clan rank') }, { name: T('Level'), num: true }, { name: T('Points'), num: true }, { name: T('Honor'), num: true },
+        { name: T('Experience'), num: true }, { name: T('Map') }, { name: T('Joined') }],
+        k.members.map(x => [who(x), x.leader ? T('Leader') : x.rank || T('Member'), x.level ?? '—', fmtN(x.points), fmtN(x.honor), fmtN(x.ep), x.map || '—', cwDay(x.joined)]),
+        T('The clan has no members.'))];
+  }
+  if (CW.section === 'management') {
+    const bud = k.budget ? [['cbs', T('Battle station')], ['payment', T('Payouts')], ['combat', T('War')]].map(([a, name]) =>
+      [name, h('div', { class: 'row', style: { gap: '10px' } }, h('div', { class: 'cw-bar' }, h('span', { style: { width: Math.round(100 * (k.budget[a] || 0)) + '%' } })),
+        Math.round(100 * (k.budget[a] || 0)) + '%')]) : [];
+    return [bar(T('Management')), cwHead(T('Ranks')),
+      cwTable([{ name: T('Clan rank') }, { name: T('Rights') }], [[T('Leader'), T('All rights')], ...k.ranks.map(r => [r.name,
+        r.rights.length ? r.rights.map(x => CW_RIGHT[x] ? T(CW_RIGHT[x]) : x).join(', ') : T('No rights')])], ''),
+      cwHead(T('Treasury')), cwRows([[T('Treasury:'), fmtN(k.treasury) + ' C.'], [T('Tax:'), k.tax + '%'], [T('Income today:'), fmtN(k.income) + ' C.'], ...bud]),
+      cwHead(T('Treasury log')), cwTable([{ name: T('Date') }, { name: T('From') }, { name: T('To') }, { name: T('Credits'), num: true }, { name: T('Type') }, { name: T('Reason') }],
+        k.treasury_log.map(x => [cwDate(x.date), x.from || '—', x.to || '—', fmtN(x.credits), CW_MONEY[x.type] ? T(CW_MONEY[x.type]) : x.type || '—', x.reason || '—']),
+        T('No entries yet.'))];
+  }
+  if (CW.section === 'messages') {
+    const [t, box] = tabs('messages', [['news', T('News')], ['mail', T('Mail')]]);
+    if (t === 'mail') return [bar(T('Messages'), box), cwHead(T('Clan mail')),
+      k.mail.length ? k.mail.map(x => h('div', { class: 'cw-entry' }, h('b', null, x.subject || T('(no subject)')),
+        h('div', { class: 'cw-meta' }, cwDate(x.date) + ' · ' + (x.name || '—')), h('div', { class: 'cw-text' }, x.text))) : cwEmpty(T('No messages.'))];
+    return [bar(T('Messages'), box), cwHead(T('Clan news')), k.news.length ? k.news.map(cwNews) : cwEmpty(T('No news.'))];
+  }
+  if (CW.section === 'diplomacy') {
+    const [t, box] = tabs('diplomacy', [['rel', T('Relations')], ['req', T('Requests') + ' (' + k.requests.length + ')']]);
+    const kind = type => { const v = CW_DIPLO[type] || ['?', '']; return h('span', { class: v[1] }, T(v[0])); };
+    if (t === 'req') return [bar(T('Diplomacy'), box), cwHead(T('Diplomacy requests')),
+      cwTable([{ name: T('Clan') }, { name: T('Request') }, { name: T('Direction') }, { name: T('Date') }, { name: T('Message') }],
+        k.requests.map(x => [x.name || '—', kind(x.type), x.incoming ? T('incoming') : T('outgoing'), cwDate(x.date), x.text || '—']), T('There are no requests.'))];
+    return [bar(T('Diplomacy'), box), cwHead(T('Diplomatic relations')),
+      cwTable([{ name: T('Clan') }, { name: T('Status') }, { name: T('Since') }, { name: T('Until') }, { name: T('Message') }],
+        k.diplomacy.map(x => [x.name || '—', kind(x.type), cwDate(x.date), x.end ? cwEpoch(x.end) : '—', x.text || '—']),
+        T('The clan has no diplomatic relations.'))];
+  }
+  if (CW.section === 'company') {
+    const total = Math.max(1, k.member);
+    return [bar(T('Faction')), cwHead(T('Company of the clan')),
+      h('div', { class: 'cw-info' }, comp ? art('company_' + comp[0], 'cw-crest') : null, cwRows([[T('Company:'), comp ? comp[1] : '—'],
+        [T('Home map:'), comp ? k.company + '-1' : '—'], [T('Members of this company:'), fmtN(k.companies[String(k.company)] || 0) + ' / ' + fmtN(k.member)]])),
+      cwHead(T('Members by company')), cwRows(Object.entries(CW_COMPANY).map(([c, [firm, name]]) => [[art('company_' + firm, 'cw-crest-sm'), name],
+        h('div', { class: 'row', style: { gap: '10px' } }, h('div', { class: 'cw-bar' }, h('span', { style: { width: Math.round(100 * (k.companies[c] || 0) / total) + '%' } })),
+          fmtN(k.companies[c] || 0))]))];
+  }
+  // Battle Station: Overview (statistics, the stations) and Log
+  const [t, box] = tabs('station', [['overview', T('Overview')], ['log', T('Log')]]);
+  if (t === 'log') return [bar(T('Battle Station'), box), cwHead(T('Battle station log')),
+    cwTable([{ name: T('Date') }, { name: T('Station') }, { name: T('Event') }, { name: T('Pilot') }],
+      k.station_log.map(x => [cwDate(x.date), x.station + (x.map ? ' (' + x.map + ')' : ''), CW_LOG[x.type] ? T(CW_LOG[x.type]) : x.type, x.user || x.opponent || '—']),
+      T('No entries yet.'))];
+  const st = k.station_stats, longest = Math.max(st.longest_sec || 0, ...k.stations.map(x => x.held || 0));
+  const hms = s => { s = Math.max(0, s | 0); const hh = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return hh ? T('{0}h {1}m', hh, m) : m ? T('{0}m {1}s', m, s % 60) : s + 's'; };
+  return [bar(T('Battle Station'), box), cwHead(T('Battle station statistics')),
+    h('div', { class: 'cw-split' }, cwRows([[k.mine ? T('Your stations:') : T('Stations:'), fmtN(k.stations.filter(x => x.built).length)],
+      [T('All stations (since the start):'), fmtN(st.all)], [T('Most stations at once:'), fmtN(st.max_count)], [T('Longest ownership:'), hms(longest)],
+      [T('Destroyed stations:'), fmtN(st.demolished)]]), cwStationArt()),
+    cwHead(T('Battle station overview')),
+    cwTable([{ name: T('Station') }, { name: T('Deflector status') }, { name: T('Module') }, { name: T('Honor'), num: true }, { name: T('XP'), num: true }, { name: T('Damage'), num: true }],
+      k.stations.map(x => [x.name + (x.map ? ' (' + x.map + ')' : ''),
+        !x.built ? T('Under construction ({0})', hms(x.build_left)) : x.deflector ? T('On ({0})', hms(x.deflector_sec)) : x.deflector_down ? T('Off ({0})', hms(x.deflector_down)) : T('Off'),
+        x.modules + ' / 10', x.honor + '%', x.ep + '%', x.damage + '%']),
+      k.mine ? T('Your clan has no battle stations.') : T('This clan has no battle stations.'), 0, true),
+    k.race || k.plan.length ? [cwHead(T('Station plans')), cwRows([k.race ? [T('Racing for the asteroid:'), k.race] : null,
+      k.seen_stations.length ? [T('Built before:'), k.seen_stations.join(', ')] : null]),
+      k.plan.length ? h('div', { class: 'cw-plan' }, k.plan.map(l => gameIcon(l, 40, null, 'shield'))) : null] : null];
+}
+const cwNews = x => h('div', { class: 'cw-entry' }, h('div', { class: 'cw-meta' }, cwDate(x.date) + ' · ' + (x.name || '—')), h('div', { class: 'cw-text' }, x.text));
 
 // chat moderators (bot/moderation.py): whoever breaks the rule is warned first, then muted, then banned
 function btModeration(d) {
@@ -615,7 +790,6 @@ const BT_STATS = { npc: N('Aliens killed'), player: N('Players killed'), death: 
 const BT_STATS_FEATURED = ['npc', 'player', 'death', 'quest', 'gate_done', 'duration_sec'];          // the big boxes of the Statistics section
 const BT_WARNING = { chat: N('chat'), pvp: N('PvP'), box: N('cargo box') };
 const seDurationBt = sec => sec ? (sec >= 3600 ? Math.floor(sec / 3600) + ':' : '') + String(Math.floor(sec / 60) % 60).padStart(sec >= 3600 ? 2 : 1, '0') + ':' + String(Math.round(sec) % 60).padStart(2, '0') : '—';
-const btShort = l => String(l || '').split('_').pop().toUpperCase();
 const btCapitalize = m => m ? m.charAt(0).toLocaleUpperCase(LOC()) + m.slice(1) : m;
 const BT_EVENT = { killed_me: N('shot me down'), i_killed: N('I shot him down'), helped_me: N('helped me'), i_helped: N('I helped'),
   chat: N('chat'), insult: N('insult'), praise: N('praise'), group: N('group'), clan: N('clan'), friend: N('friendship'), declined: N('turned me down'),
@@ -828,7 +1002,7 @@ async function btBotDetail(no, tab = 'profile') {
     const addSelect = (options, on) => h('select', { class: 'input bt-add', disabled: lock, onchange: ev => { if (ev.target.value) on(ev.target.value); } },
       [h('option', { value: '' }, T('Add…'))].concat(options.map(x => h('option', { value: x.loot }, x.name))));
     const category = ([k, name_, slot_info]) => {
-      const owner = Object.assign({}, e[k], (value.gear || {})[k]);
+      const fresh = () => Object.assign({}, e[k], (value.gear || {})[k]), owner = fresh();     // fresh(): two edits without a redraw both stay
       const write = new_ => { value.gear = Object.assign({}, value.gear, { [k]: new_ }); handle(); };
       const var_ = Object.entries(owner).filter(([, n]) => n > 0);
       const equipped = x => Object.values(Object.assign({}, e[x], (value.gear || {})[x])).reduce((a, n) => a + n, 0);
@@ -836,9 +1010,9 @@ async function btBotDetail(no, tab = 'profile') {
       const total = slot_info === 'gen' ? equipped('shield') + equipped('speed') : k === 'extras' ? var_.length : equipped(k);
       return h('div', { class: 'bt-cat' },
         h('div', { class: 'bt-cat-head' }, h('b', null, T(name_)), h('span', { class: 'se-count' }, slot_info && slot[slot_info] != null ? T('{0} / {1} slots', total, slot[slot_info]) : fmtN(total)),
-          h('span', { class: 'spacer' }), addSelect(multiplier[k].filter(x => !owner[x.loot]), l => { write(Object.assign({}, owner, { [l]: (multiplier[k].find(x => x.loot === l) || {}).right || 1 })); render(); })),
-        var_.length ? h('div', { class: 'bt-items' }, var_.map(([l, n]) => item(l, n, x => write(Object.assign({}, owner, { [l]: x })),
-          () => { const y = Object.assign({}, owner); delete y[l]; write(y); render(); }, k === 'extras' ? 100000 : k === 'drone' ? 10 : 100))) : empty(T('Nothing equipped.')));
+          h('span', { class: 'spacer' }), addSelect(multiplier[k].filter(x => !owner[x.loot]), l => { write(Object.assign(fresh(), { [l]: (multiplier[k].find(x => x.loot === l) || {}).right || 1 })); render(); })),
+        var_.length ? h('div', { class: 'bt-items' }, var_.map(([l, n]) => item(l, n, x => write(Object.assign(fresh(), { [l]: x })),
+          () => { const y = fresh(); delete y[l]; write(y); render(); }, k === 'extras' ? 100000 : k === 'drone' ? 10 : 100))) : empty(T('Nothing equipped.')));
     };
     const stock = Object.assign({}, v.stock, value.stock);
     const cargo = Object.values(v.cargo).reduce((a, n) => a + n, 0), capacity = v.cargo_capacity || 1;
@@ -897,16 +1071,31 @@ async function btBotDetail(no, tab = 'profile') {
     });
     const ledger = get_value('ledger', v.ledger);
     const notebookRow = (m, i) => h('div', { class: 'bt-ledger' }, h('span', { class: 'bt-ledger-no' }, i + 1),
-      h('input', { class: 'input', value: m, disabled: lock, oninput: e => { const d = ledger.slice(); d[i] = e.target.value; change('ledger', d); } }),
-      remove(() => { change('ledger', ledger.filter((_, j) => j !== i)); render(); }));
+      h('input', { class: 'input', value: m, disabled: lock, oninput: e => { const d = get_value('ledger', v.ledger).slice(); d[i] = e.target.value; change('ledger', d); } }),
+      remove(() => { change('ledger', get_value('ledger', v.ledger).filter((_, j) => j !== i)); render(); }));
+    // the attitude toward you: only a bot in your clan; a value set here is pinned (events and time no longer move it)
+    const at = v.attitude || {}, atSet = Object.prototype.hasOwnProperty.call(value, 'attitude');
+    const atVal = atSet ? value.attitude : null, shown = atVal ?? at.value ?? 0;
+    const atText = h('b', { class: shown >= 0 ? 'good' : 'bad' }, (shown > 0 ? '+' : '') + Number(shown).toFixed(2));
+    const atSlider = slider({ min: -100, max: 100, step: 5, value: Math.round(shown * 100), disabled: lock || !at.in_clan, oninput: e => {
+      const y = +e.target.value / 100; atText.textContent = (y > 0 ? '+' : '') + y.toFixed(2); atText.className = y >= 0 ? 'good' : 'bad'; change('attitude', y); } }, 'bt-relation-range');
+    const attitude = card(T('Attitude toward you'), 'users',
+      h('p', { class: 'desc' }, at.in_clan ? T('This bot is in your clan: set how it treats you. The value stays as you set it; neither events nor time change it.')
+        : T('Only a bot in your clan can be set.')),
+      h('div', { class: 'bt-relation' }, h('div', null, h('b', null, at.name || T('You')),
+        h('div', { class: 'small dim' }, atSet ? (atVal === null ? T('Will be released on save.') : T('Will be pinned on save.')) : at.pinned ? T('Pinned') : T('Not pinned: changes with events'))),
+        h('div', { class: 'bt-relation-scale' }, h('span', { class: 'small dim' }, T('Enemy')), atSlider, h('span', { class: 'small dim' }, T('Friend'))), atText,
+        at.pinned || (atSet && atVal !== null) ? btn(T('Release'), () => { change('attitude', null); render(); }, 'ghost sm', null, { disabled: lock || !at.in_clan,
+          title: T('The attitude changes with events again.') }) : null));
     return [
+      attitude,
       card(T('Relationships'), 'users', h('p', { class: 'desc' }, T('How it sees people: it helps friends and attacks enemies.')), relation.length ? relation : empty()),
       card(T('Impressions of people'), 'note', impression.length ? h('div', { class: 'bt-notes' }, impression) : empty()),
       card(T('Memories'), 'clock', memories.length ? h('div', { class: 'bt-memories' }, memories) : empty()),
       h('div', { class: 'grid g2' },
         card(T('Goal list'), 'target', ...(ledger.length ? ledger.map(notebookRow) : [empty()]),
           h('div', { class: 'row', style: { justifyContent: 'flex-end', marginTop: '8px' } },
-            btn(T('Add goal'), () => { change('ledger', ledger.concat([''])); render(); }, 'ghost sm', 'plus', { disabled: lock }))),
+            btn(T('Add goal'), () => { change('ledger', get_value('ledger', v.ledger).concat([''])); render(); }, 'ghost sm', 'plus', { disabled: lock }))),
         card(T('Reminders and savings'), 'bell',
           v.reminder.length && !value.clear_reminder
             ? [h('ul', { class: 'bt-mind' }, v.reminder.map(x => h('li', null, x.text, h('span', { class: 'dim' }, ' (' + T('in {0}', fmtDur(x.time_left_sec)) + ')')))),

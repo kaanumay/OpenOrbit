@@ -17,13 +17,30 @@ import json, math, os, random, time
 from legacy_protocol import legacy, stm
 import settings as SET
 import map_links as H
+import status_effects as SE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'ship_abilities.json'), encoding='utf8'))
+import game_data as DATA
+D = DATA.load('ship_abilities.json')          # the world's (World Editor cooldowns: ship ability cooldown and duration)
+_STANDARD = DATA.raw('ship_abilities.json')['skills']      # world_ratio: the standard values
 ABILITIES = D['skills']
 SHIPS = D['ships']
 READY, ACTIVE, COOLING = 0, 1, 2           # the client's TimerState
 VISUAL_HOLD = 1.0                          # the visual of instant abilities is removed after this long
+# AbilityStartCommandHandler ignores these ids (it routes only 101/104 sounds and 102/103/110/111/146 visuals): Target Marker 106, Citadel
+# Travel Mode 107 (GameDefine.ShipAbilityCitadelTravelMode: SpeedBuffEffect, AbilityStopCommand 107 removes it) and Citadel Protection 108
+# are drawn by AbilityEffectActivationCommand's default branch (AbilityEffectActivationAssemblyHelper)
+ACTIVATION_ONLY = (106, 107, 108)
+# Ultimate Cloaking (GameDefine.ShipAbilitySpearheadUltimateCloaking): AbilityStartCommand 103 only plays sound 99 and AbilityStopCommand 103
+# sets ShipInfo.Cloaked false; the only server command that sets it true is 0|n|INV|uid|1 (MapEventsAssemblyHelper.AssembleTargetInvisible)
+ULTIMATE_CLOAK = 103
+# Retiarus Plus visuals (VisualModifierAssemblyHelper): CHSP_UP 147 "charge_shot_plus_charge_up", SPCP_UP 148 "supercharge_plus"; the
+# *_W_UP 149/150 variants load the "_wyvern" prefabs (ChargeShotUpEffect/SuperchargeEffect type 1): the Wyvern design
+WYVERN = {147: 149, 148: 150}
+WYVERN_DESIGN = 'ship_retiarus-plus_design_retiarus-plus-wyvern'
+# Super Charge Shot's discharge (PlayVisualEffectCommand.VisualEffectType; PlayVisualEffectCommandHandler): CHSP_OUT_BREAK 12 at the
+# shooter's cannon point, CHSP_SHOT 11 from the shooter to each target, CHSP_HIT 13 on each unit hit; the Wyvern ones 15/14/16
+CHSP_VISUALS = {False: (12, 11, 13), True: (15, 14, 16)}
 
 
 def mod(name, **f):
@@ -67,15 +84,21 @@ def effect_def(p, item):
     return dict(e, **o) if o else e
 
 
+def world_ratio(item, key):
+    """World Editor: the ability's value in the world / the standard one (1 if unchanged): a ship's own value (special) changes by the same share."""
+    std = _STANDARD.get(item, {}).get(key) or 0
+    return ABILITIES[item][key] / std if std else 1.0
+
+
 def duration(p, item):
     o = special(p, item)
-    return o['duration_sec'] if 'duration_sec' in o else ABILITIES[item]['duration_sec'] * factor(p, item, 'duration')
+    return o['duration_sec'] * world_ratio(item, 'duration_sec') if 'duration_sec' in o else ABILITIES[item]['duration_sec'] * factor(p, item, 'duration')
 
 
 def cooldown(p, item):
     """Cooldown: the ship's own value or the design multiplier, CD booster (ABILITY_COOLDOWN_TIME, booster.py 'cooldown')."""
     o = special(p, item)
-    base = o['cooldown_sec'] if 'cooldown_sec' in o else ABILITIES[item]['cooldown_sec'] * factor(p, item, 'cooldown')
+    base = o['cooldown_sec'] * world_ratio(item, 'cooldown_sec') if 'cooldown_sec' in o else ABILITIES[item]['cooldown_sec'] * factor(p, item, 'cooldown')
     return base * max(0.0, 1 - p.mods().get('cooldown', 0)) * SET.multiplier('skill_cooldown', 'skill')       # panel: ability cooldown
 
 
@@ -176,6 +199,9 @@ GROUP_RANGE = 1000          # range of the group abilities (not in the source: a
 PVP_SLOW = 0.4             # forum 160373: Hyperion Anchor slows the player by 40%
 ALLY_REPAIR = {'ability_aegis_hp-repair': {'hp_repair': 280000}, 'ability_aegis_shield-repair': {'shield_repair': 125000}}
 REPEAT_END = ('ability_retiarus-plus_chsp', 'ability_solaris-plus_incinerate-plus')
+# targeted abilities whose whole effect also works on a clan base module (player report 2026-12-03: "Singularity (Venom/Cyborg) cannot be
+# used on clan bases"): Singularity's poison goes to the module's hull once a second, like an alien's
+ON_MODULES = {'poison'}
 
 
 def tartarus_set(p, pet):
@@ -220,13 +246,22 @@ class Engine:
     """Abilities in the world: activation, effects over the duration (repair, poison), end and cooldown notifications."""
 
     def __init__(self, world, laser_range=700):
-        self.w, self.p, self.range = world, world.p, laser_range
+        self.w, self.p, self.base_range = world, world.p, laser_range
+        self._init_state()
+
+    @property
+    def range(self):
+        """The abilities' reach (target slow, Charge Shot, beams …): the laser range with the panel's weapon range."""
+        return self.base_range * SET.multiplier('weapon_range', 'laser')
+
+    def _init_state(self):
         self.pods = {}             # ability -> the id of its object on the map (Repair Pod)
         self.ending = {}           # ability -> end moment (when it ends the visual is removed, the cooldown starts)
         self.charging = {}         # ability -> [target, start] (Charge Shot charge)
         self.beams = {}            # Hecate Particle Beam: ability -> {target, start, last}
         self.shown = {}            # ability -> (unit, attribute, additionalAttribute) of its VisualModifierCommand (removed the same way)
         self.flash = {}            # ability -> moment its brief visual is removed (Last Stand on the lethal hit)
+        self.module_fx = {}        # clan base module id -> its effects (Singularity's poison; tick)
         self.waiting = set()       # those on cooldown: READY when it ends
         self.next_heal = 0.0
         self.flags = dict(cloak=False, vision=1.0, rocket=None)   # frequently asked: computed once per loop (refresh)
@@ -280,8 +315,12 @@ class Engine:
         uid, a, extra = self.shown.pop(item, (None, 0, '')) if not on else self.shown[item]
         if uid is None:
             return []
-        return [('VisualModifierCommand', dict(userId=uid, modifier=g['appearance'], attribute=int(a), additionalAttribute=extra,
+        m = WYVERN.get(g['appearance'], g['appearance']) if self.wyvern() else g['appearance']
+        return [('VisualModifierCommand', dict(userId=uid, modifier=m, attribute=int(a), additionalAttribute=extra,
                                                count=0, activated=on))]
+
+    def wyvern(self):
+        return self.p.ship().get('design') == WYVERN_DESIGN
 
     def visual_on(self, item, target):
         g = ABILITIES[item].get('visual', {})
@@ -302,7 +341,13 @@ class Engine:
             return [('AbilityEffectActivationCommand', dict(selectedAbilityId=g['effect'], activatorId=self.w.hid,
                                                             isPersistent=persistent, targetIds=[target or self.w.hid]))]
         if 'launch' in g:
-            return [('AbilityStartCommand', dict(selectedAbilityId=g['launch'], activatorId=self.w.hid, noStopCommand=False))]
+            msgs = [('AbilityStartCommand', dict(selectedAbilityId=g['launch'], activatorId=self.w.hid, noStopCommand=False))]
+            if g['launch'] in ACTIVATION_ONLY:
+                msgs.append(('AbilityEffectActivationCommand', dict(selectedAbilityId=g['launch'], activatorId=self.w.hid,
+                                                                    isPersistent=True, targetIds=[target or self.w.hid])))
+            if g['launch'] == ULTIMATE_CLOAK:
+                msgs.append(legacy('0|n|INV|%d|1' % self.w.hid))
+            return msgs
         return []
 
     def visual_off(self, item, target):
@@ -318,7 +363,10 @@ class Engine:
             return [('AbilityEffectDeActivationCommand', dict(selectedAbilityId=g['effect'], activatorId=self.w.hid,
                                                               targetIds=[target or self.w.hid]))]
         if 'launch' in g:
-            return [('AbilityStopCommand', dict(selectedAbilityId=g['launch'], activatorId=self.w.hid, targetIds=[target or self.w.hid]))]
+            msgs = [('AbilityStopCommand', dict(selectedAbilityId=g['launch'], activatorId=self.w.hid, targetIds=[target or self.w.hid]))]
+            if g['launch'] == ULTIMATE_CLOAK and self.p.d.get('cpu_hidden'):
+                msgs.append(legacy('0|n|INV|%d|1' % self.w.hid))          # the cloaking CPU still hides the ship (Stop 103 uncloaked it)
+            return msgs
         return []
 
     def mates(self, now, radius=GROUP_RANGE):
@@ -377,9 +425,43 @@ class Engine:
             else:
                 s0 = other_ship.get('shield', 0)
                 o.p.set_hull(shield=s0 + amount / stop)
-                o.send([('AttributeShieldUpdateCommand', {'shieldNow': int(other_ship['shield']), 'shieldMax': other_ship.get('shieldMax', 0)})])
+                o.send([('AttributeShieldUpdateCommand', {'shieldNow': int(other_ship['shield']), 'shieldMax': other_ship.get('shieldMax', 0)})]
+                       + o.heal_msgs(sh0=s0))       # the blue "+amount" like the HP repair's green one (user request 2026-12-04)
         for n in self.mate_bots(now):
             self.heal_bot(n, **{('hp' if key == 'hp_repair' else 'shield'): amount / stop})
+
+    def base_module(self, e, now):
+        """The selected clan base module as the target of an ability whose whole effect works on it (ON_MODULES: Venom / Cyborg
+        Singularity) -> (module id, None); (None, the client's refusal) if it cannot be attacked (own clan, deflector up); (None, [])
+        out of range or not such a target. Only Battle Station modules (cbs.asset_damage), not the LoW relay that charges from hits."""
+        w = self.w
+        uid = w.target
+        if not e or not set(e) <= ON_MODULES or uid is None or uid in w.npcs or not hasattr(w.asset_targets, 'asset_damage'):
+            return None, []
+        pos = w.asset_at(uid)
+        if not pos:
+            return None, []
+        denied = w.asset_targets.asset_attackable(uid)
+        if denied:
+            return None, denied
+        hx, hy = w.hero_pos(now)
+        if math.hypot(pos[0] - hx, pos[1] - hy) > self.range:
+            return None, []
+        return uid, None
+
+    def module_tick(self, now):
+        """Singularity on clan base modules: the poison hits the module's hull once a second (World.hit_asset: damage number, the base's
+        HP bar, destruction and reward). It ends when the module is gone or can no longer be attacked (deflector up)."""
+        w = self.w
+        for uid, fx in list(self.module_fx.items()):
+            if not w.asset_at(uid) or w.asset_targets.asset_attackable(uid):
+                del self.module_fx[uid]
+                continue
+            for dmg in fx.poison_due(now):
+                w.hit_asset(uid, dmg, 1, hull_only=True)
+            fx.expired(now)
+            if not fx.d:
+                del self.module_fx[uid]
 
     def near(self, radius, now, center=None):
         """Live aliens within radius of the ship (or the center point)."""
@@ -457,16 +539,23 @@ class Engine:
             self.send([timer_msg(p, item, now)])
             w.log('   ability does not work on this map: %s' % item)
             return False
-        target = None
+        target = module = None
         if a.get('targeted'):
             n = w.npcs.get(w.target)
             hx, hy = w.hero_pos(now)
-            if not n or not n.alive or (math.hypot(*(c - h for c, h in zip(n.mover.pos(now), (hx, hy)))) > self.range
-                                        and not e.get('teleport_to_target')):         # Sleight: teleports to the selected target with no range limit
+            if not n or not n.alive:
+                module, denied = self.base_module(e, now)       # Singularity on a clan base module
+                if module is None:
+                    self.send((denied or []) + [timer_msg(p, item, now)])
+                    w.log('   no target in range for ability: %s' % item)
+                    return False
+            elif (math.hypot(*(c - h for c, h in zip(n.mover.pos(now), (hx, hy)))) > self.range
+                  and not e.get('teleport_to_target')):         # Sleight: teleports to the selected target with no range limit
                 self.send([timer_msg(p, item, now)])
                 w.log('   no target in range for ability: %s' % item)
                 return False
-            target = n
+            else:
+                target = n
         if a.get('toggle'):                     # Speed Boost: on/off, cooldown between two presses
             with p.lock:
                 st = state(p).setdefault(item, {})
@@ -488,13 +577,14 @@ class Engine:
         stop, cd = duration(p, item), cooldown(p, item)
         with p.lock:
             st = state(p).setdefault(item, {})
-            st.update(end_time=now + stop, ready=now + stop + cd, duration_ms=int(stop * 1000), cooldown_ms=int(cd * 1000), target=target.id if target else None)
+            st.update(end_time=now + stop, ready=now + stop + cd, duration_ms=int(stop * 1000), cooldown_ms=int(cd * 1000),
+                      target=target.id if target else module)
             if e.get('cargo'):
                 st['spent'], st['cargo'] = st.get('cargo', 0), 0       # range to its initial value, charges to zero
             if 'next_gsp' in e:
                 st['pending'] = e['next_gsp']
             p.dirty = True
-        msgs = self.visual_on(item, target.id if target else None) + [timer_msg(p, item, now)] + line(item)
+        msgs = self.visual_on(item, target.id if target else module) + [timer_msg(p, item, now)] + line(item)
         g = p.d['ship']
         if 'hp_percent' in e:                      # Solace: instantly 35% of the maximum HP
             hp0 = g.get('hitPoints', 0)
@@ -519,10 +609,10 @@ class Engine:
             msgs.append(w.selection(target))
         if 'target_fire_interval' in e:             # DDoL: the target's laser cooldown 3-5 s
             target.effect.add('shot_disrupted', stop, 0, item, now, interval=e['target_fire_interval'])
-        if 'poison' in e:                          # Venom: to the hull once a second
+        if 'poison' in e:                          # Venom: to the hull once a second (an alien's, or a clan base module's: module_tick)
             z = e['poison']
-            target.effect.add('poison', stop + 1, z['first'], item, now, increase=z['increase'], max_count=z['max_count'], remaining=z['total'],
-                            next=now)
+            fx = target.effect if target else self.module_fx.setdefault(module, SE.Effects())
+            fx.add('poison', stop + 1, z['first'], item, now, increase=z['increase'], max_count=z['max_count'], remaining=z['total'], next=now)
         if 'target_damage' in e:
             target.effect.add('damage_bonus', stop, e['target_damage'], item, now)
             tx, ty = target.mover.pos(now)               # Target Marker / Neutralizing Marker: a red ping on the minimap (MarkTargetCommandHandler)
@@ -587,7 +677,8 @@ class Engine:
         self.send(msgs)
         p.ach('ability', type=a.get('achievement'))
         w.log('   ability: %s (%s s, cooldown %d s)%s' % (a['name'], ('%.1f' % stop) if stop else 'instant', cd,
-                                                          ' -> %s' % target.d['name'] if target else ''))
+                                                          ' -> %s' % target.d['name'] if target else
+                                                          ' -> clan base module %s' % module if module else ''))
         return True
 
     # ------------------------------------------------------------ duration
@@ -620,6 +711,11 @@ class Engine:
         n = w.npcs.get(s.get('target'))
         if n:
             n.effect.remove(source=item)            # effects on the target (weakened shield, poison, marker) are removed early
+        fx = self.module_fx.get(s.get('target'))
+        if fx:
+            fx.remove(source=item)                  # Singularity on a clan base module ends with the ability too
+            if not fx.d:
+                self.module_fx.pop(s.get('target'), None)
         if duration(p, item) > 0:                 # instant abilities (Solace) have no end line
             msgs += [timer_msg(p, item, now)] + line(item, stop=True)
         if 'mods' in e:
@@ -636,6 +732,11 @@ class Engine:
         if not n or not n.alive or dmg <= 0:
             return
         hit = [n] + ([m for m in self.near(d['split_radius'], now, n.mover.pos(now)) if m is not n] if d.get('split_radius') else [])
+        if ABILITIES[item].get('visual', {}).get('appearance') == 147:     # Super Charge Shot: CHSP_UP fires nothing when it ends (CHARGESHOT 94 did)
+            out, shot, hv = CHSP_VISUALS[self.wyvern()]
+            self.send([('PlayVisualEffectCommand', dict(activatorId=self.w.hid, targetIds=[], visualEffect=out)),
+                       ('PlayVisualEffectCommand', dict(activatorId=self.w.hid, targetIds=[n.id], visualEffect=shot))] +
+                      [('PlayVisualEffectCommand', dict(activatorId=m.id, targetIds=[], visualEffect=hv)) for m in hit])
         for m in hit:
             self.w.hit_npc(m.id, int(dmg / len(hit)), 1)
         self.w.log('   Charge Shot: %d damage, %d targets' % (dmg, len(hit)))
@@ -714,6 +815,8 @@ class Engine:
                     self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})]
                               + w.heal_msgs(sh0=sh0))
                     self.heal_mates(i, 'shield_repair', stop, now)
+        if self.module_fx:
+            self.module_tick(now)
         for i, b in list(self.beams.items()):          # Hecate: 8,050 + 6,000 x elapsed s per second (forum 143093)
             h = HECATE_BEAM[i]
             if now - b['start'] > h['duration_sec'] or w.hero_dead:

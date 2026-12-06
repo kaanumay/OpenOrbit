@@ -32,15 +32,226 @@ public class Plugin : BasePlugin
         Apply("otomatik kuşanma ayarı", () => AutoEquip.Apply(h));
         Apply("gemi motor izi", () => ShipTrail.Apply(h));
         Apply("görev metinleri", () => QuestTexts.Apply(h));
+        Lang.Log = Log;                                   // the plugin's own texts in the client's language (plugin_texts.json, 2026-12-06)
+        Apply("özel harita adları ve arka planları", () =>
+        {
+            MapLooks.Log = Log;
+            MapLooks.Apply(h);
+            AddComponent<MapLooksWatcher>();
+        });
+        Apply("eşya yuvaları (gemi, drone)", () =>
+        {
+            ItemSlots.Log = Log;
+            ItemSlots.Apply(h);
+            AddComponent<ItemSlotsWatcher>();
+            DroneDesignSlots.Log = Log;
+            DroneDesignSlots.Apply(h);
+            AddComponent<DroneDesignSlots>();
+        });
+        Apply("yıldız haritasında özel haritalar", () =>
+        {
+            SpaceMap.Log = Log;
+            SpaceMap.Apply(h);
+        });
         Apply("eski yükseltme sistemi", () =>
         {
             OldUpgrade.Apply(h);
             AddComponent<OldUpgradeWatcher>();
         });
+        Apply("the Upgrade tab's hit points line (UGS-HP01)", () =>
+        {
+            UpgradeHpBuff.Log = Log;
+            UpgradeHpBuff.Apply(h);
+        });
+        Apply("yakınlaştırma (+ / -)", () =>
+        {
+            Zoom.Log = Log;
+            Zoom.Apply(h);
+            AddComponent<ZoomKeys>();
+        });
+        Apply("GM konsolu (Ctrl+Shift)", () =>
+        {
+            GmHotkey.Log = Log;
+            GmHotkey.Apply(h);                              // the old client's GM window (gm_window_ui.bundle)
+            AddComponent<GmHotkey>();
+        });
+        Apply("bonus kutusu süpürgesi (Z / X)", () =>
+        {
+            VacuumKeys.Log = Log;
+            AddComponent<VacuumKeys>();
+        });
+        Apply("otomatik hedef (Q)", () =>
+        {
+            AutolockKeys.Log = Log;
+            QOnly.Apply(h);                                 // nothing but the auto-lock on Q
+            AddComponent<AutolockKeys>();
+        });
+        Apply("kullanıcı penceresinde euro jackpot", () =>
+        {
+            JackpotRow.Log = Log;
+            JackpotRow.Apply(h);
+            AddComponent<JackpotRow>();
+        });
+        Apply("eksik eşya resimleri (kırmızı / mavi anahtar)", () =>
+        {
+            MissingIcons.Log = Log;
+            MissingIcons.Apply(h);
+        });
+        Apply("sohbetten isim kopyalama", () =>
+        {
+            ChatCopyName.Log = Log;
+            ChatCopyName.Apply(h);
+        });
+        Apply("cephane adlarında dünyanın hasarı", () =>
+        {
+            AmmoNames.Log = Log;
+            AmmoNames.Apply(h);
+        });
+        Apply("ship, drone and P.E.T. descriptions with the world's numbers", () =>
+        {
+            ItemDescriptions.Log = Log;
+            ItemDescriptions.Apply(h);
+        });
+        Apply("klan penceresi (panelin görünümü)", () =>
+        {
+            ClanWindow.Log = Log;
+            ClanWindow.Apply(h);
+            AddComponent<ClanWindow>();
+        });
+        Apply("galaksi kapısı jetonları (GG penceresi)", () =>
+        {
+            GateTokens.Log = Log;
+            GateTokens.Apply(h);
+            AddComponent<GateTokens>();
+        });
+        Apply("dünyanın montaj tarifleri", () =>
+        {
+            AssemblyRecipes.Log = Log;
+            AssemblyRecipes.Read();
+            AddComponent<AssemblyRecipes>();
+        });
         Apply("görsel dökümü", () =>
         {
             ImageDump.Log = Log;
             AddComponent<ImageDump>();
+        });
+        Apply("başlat düğmesine bir kez basma (start_once.txt)", () =>
+        {
+            StartOnce.Log = Log;
+            AddComponent<StartOnce>();
+        });
+        Apply("Xeno Resonator live check (live_check.json)", () =>
+        {
+            LiveCheck.Log = Log;
+            AddComponent<LiveCheck>();
+            HealSeen.Log = Log;
+            HealSeen.Apply(h);                  // LiveCheck counts the "+amount" numbers the client drew (it changes nothing)
+        });
+        Apply("reaktörler haritada (Dark Dominion)", () =>
+        {
+            ReactorVisual.Log = Log;
+            AddComponent<ReactorVisual>();
+        });
+        Apply("reaktör penceresi (menü öğesi)", () =>
+        {
+            ReactorWindow.Log = Log;
+            ReactorWindow.Apply(h);
+            AddComponent<ReactorWindow>();
+        });
+        Apply("dispatch window without the GATE tab", () =>
+        {
+            DispatchNoGate.Log = Log;
+            DispatchNoGate.Apply(h);
+            AddComponent<DispatchNoGate>();
+        });
+        Apply("lab upgrade without the 1,000,000 cap", () =>
+        {
+            LabNoCap.Log = Log;
+            LabNoCap.Apply(h);
+        });
+        Apply("Assembly keeps the chosen amount", () =>
+        {
+            AssemblyKeepAmount.Log = Log;
+            AssemblyKeepAmount.Apply(h);
+        });
+        Apply("Event Center window (Dark Dominion's H.I.T.A.C. Generator, Spaceball Fanshop)", () =>
+        {
+            EventWindow.Log = Log;
+            EventWindow.Apply(h);
+            AddComponent<EventWindow>();
+        });
+        Apply("clickable ships with clickRadius 0 (EM Freighter, IceMinos)", () =>
+        {
+            ClickableShips.Log = Log;
+            ClickableShips.Apply(h);
+        });
+        Apply("battle station modules: Ctrl attack and HP bars", () =>
+        {
+            AssetTarget.Log = Log;
+            AssetTarget.Apply(h);
+            AddComponent<AssetTarget>();
+        });
+        Apply("no red warning frame (RedAlert)", () =>
+        {
+            NoRedAlert.Log = Log;
+            NoRedAlert.Apply(h);
+        });
+        Apply("Russian letters missing from client fonts (fallback font) and letters no client font has (look-alike font)", () =>
+        {
+            FontFallback.Log = Log;
+            FontFallback.Apply(h);
+            AddComponent<FontFallback>();
+        });
+        Apply("Hermes Gate as the 12th gate of the Galaxy Gates window", () =>
+        {
+            GateTwelve.Log = Log;
+            GateTwelve.Apply(h);
+            AddComponent<GateTwelve>();
+        });
+        Apply("have / need cells: whole numbers fit, 999.999.999 grouping, real amounts above 2,147,483,647", () =>
+        {
+            CostCells.Log = Log;
+            CostCells.Apply(h);
+        });
+        Apply("shields, hit points and Skylab storage above 2,147,483,647: the real numbers in the windows", () =>
+        {
+            BigNumbers.Log = Log;
+            BigNumbers.Apply(h);
+        });
+        Apply("buff timers (Asmodeus Fervor, IDB-125, company bonuses, effects on the ship)", () =>
+        {
+            BuffPanel.Log = Log;
+            AddComponent<BuffPanel>();
+        });
+        Apply("P.E.T. kamikaze key (the panel's choice, F by default: F then leaves the performance monitor alone)", () =>
+        {
+            PetKamikazeKey.Log = Log;
+            PetKamikazeKey.Apply(h);
+            AddComponent<PetKamikazeKey>();
+        });
+        Apply("EMP, Smart Bomb and Insta-Shield effects: old (2D) or new (3D) as the panel says (old Smart Bomb with its blast wave)", () =>
+        {
+            EffectStyle.Log = Log;
+            SmartBombWave.Log = Log;
+            EffectStyle.Apply(h);
+            AddComponent<SmartBombWave>();
+        });
+        Apply("Omega AutoTactic window only on the player's click", () =>
+        {
+            OmegaWindowGuard.Log = Log;
+            OmegaWindowGuard.Apply(h);
+            AddComponent<OmegaWindowGuard>();
+        });
+        Apply("event score box (Infiltration …) folds on a click on its title", () =>
+        {
+            ScoreCollapse.Log = Log;
+            ScoreCollapse.Apply(h);
+        });
+        Apply("group window in columns (the panel's choice, two by default)", () =>
+        {
+            GroupColumns.Log = Log;
+            GroupColumns.Apply(h);
+            AddComponent<GroupColumns>();
         });
     }
 
@@ -176,17 +387,27 @@ static class RankWindow
 //   without rounding ("0.000000001 U."); when the quantity changes the client rounds the amount to 2 digits (CalculatePurchaseCost: Decimal.Round(x,
 //   2, AwayFromZero)). M1: ReturnPriceName's ReturnCostStr call goes through the same rounding ("0 U."). The shop's other prices have no more than 2
 //   decimals: unchanged.
+//   Euro products (World Editor currency E, paid from the bonus-box euro jackpot; user report 2026-11-27: "ЭМГВ" for 10 € showed
+//   "10 URI" in the total): ReturnCostStr names the total by the product's currency ('real' = pricetag_uridium_compact "URI", otherwise
+//   CRE) and the client knows no euro. The server writes € in such a product's cost text (shop.py world_price), so the total of a product
+//   whose cost has € gets € in place of URI.
+//   Booster subscription button (user request 2026-11-27: "удали полностью кнопку" on "Отменить подписку"): RefreshBooster shows the
+//   Subscribe / Cancel subscription button by canBeSubscribedTo; the server no longer offers subscriptions (shop.py) and here the button
+//   stays hidden even for a list the client still holds.
 static class ShopAmount
 {
     static bool inPrice;                // ReturnPriceName is running
+    static string uri;                  // the uridium word of pricetag_uridium_compact ("%VALUE% URI")
 
     internal static void Apply(Harmony h)
     {
         MethodBase price = AccessTools.Method(typeof(UIShopSystem), nameof(UIShopSystem.ReturnPriceName)),
-            amount = AccessTools.Method(typeof(UIShopSystem), nameof(UIShopSystem.ReturnCostStr));
-        Plugin.Find(price, amount);
+            amount = AccessTools.Method(typeof(UIShopSystem), nameof(UIShopSystem.ReturnCostStr)),
+            booster = AccessTools.Method(typeof(UIShopSystem), nameof(UIShopSystem.RefreshBooster));
+        Plugin.Find(price, amount, booster);
         h.Patch(price, prefix: Y(nameof(PriceBefore)), finalizer: Y(nameof(PriceAfter)));
-        h.Patch(amount, prefix: Y(nameof(AmountBefore)));
+        h.Patch(amount, prefix: Y(nameof(AmountBefore)), postfix: Y(nameof(AmountAfter)));
+        h.Patch(booster, prefix: Y(nameof(NoSubscription)));
     }
 
     static HarmonyMethod Y(string name) => new HarmonyMethod(typeof(ShopAmount), name);
@@ -199,6 +420,111 @@ static class ShopAmount
     {
         if (inPrice)
             cost = Il2CppSystem.Decimal.Round(cost, 2, Il2CppSystem.MidpointRounding.AwayFromZero);
+    }
+
+    static void AmountAfter(UIShop self, ref string __result)
+    {
+        try
+        {
+            var info = self?.ShopItemInfo;
+            string cost = info?.cost;
+            if (string.IsNullOrEmpty(__result) || cost == null || cost.IndexOf('€') < 0)
+                return;
+            string word = Uri();
+            int i = __result.LastIndexOf(word, StringComparison.Ordinal);
+            __result = i >= 0 ? __result.Substring(0, i) + "€" + __result.Substring(i + word.Length) : __result + " €";
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    static string Uri()
+    {
+        if (uri != null)
+            return uri;
+        string t = null;
+        try
+        {
+            t = LocalizationManager.GetTextById("pricetag_uridium_compact", Category.All);
+        }
+        catch (Exception)
+        {
+        }
+        t = t != null && t.Contains("%VALUE%") ? t.Replace("%VALUE%", "").Trim() : "";
+        return uri = t.Length > 0 ? t : "URI";
+    }
+
+    static void NoSubscription(ref bool __1, ref bool __2, ref bool __3)
+    {
+        __1 = false;                    // canBeSubscribedTo
+        __2 = false;                    // isSubscriptionPaused
+        __3 = false;                    // isSubscriptionRunning
+    }
+}
+
+// Clickable ships (user report 2026-11-27: "не кликабельный моб" -=[ Command Freighter ]=- on 7-2): a ship is selected by a 2D raycast on the
+//   CircleCollider2D of its ShipBase, whose radius AfterUnitCreateCreateUnitView.RunAsync takes from the ship pattern's clickRadius (game.xml
+//   <ship ... clickRadius>). Two patterns have 0 there: type 277 "EM Freighter" (the Deep Space Echoes ally the server's Command Freighter
+//   uses) and 322 "IceMinos (Winter Event)"; on a map of the World Editor they are aliens to shoot. A pattern with 0 gets the radius the
+//   client gives such a ship (EM Freighter's moveRadius, Charopos' clickRadius: 70). Whether one may be attacked stays the server's rule.
+static class ClickableShips
+{
+    internal static BepInEx.Logging.ManualLogSource Log;
+    const int RADIUS = 70;
+
+    internal static void Apply(Harmony h)
+    {
+        MethodBase m = AccessTools.Method(typeof(XMLComponentSystem), nameof(XMLComponentSystem.GetShipPatternByTypeId));
+        Plugin.Find(m);
+        h.Patch(m, postfix: new HarmonyMethod(typeof(ClickableShips), nameof(After)));
+    }
+
+    static void After(ShipPattern __result)
+    {
+        try
+        {
+            if (__result == null || __result.ClickRadius > 0)
+                return;
+            __result.ClickRadius = RADIUS;
+            Log?.LogInfo($"clickable ships: pattern {__result.TypeId} ({__result.Name}) clickRadius 0 -> {RADIUS}");
+        }
+        catch (Exception)
+        {
+        }
+    }
+}
+
+// No red warning frame (user report 2026-11-27: "через 30 мин игры появились красные полосы с лево и на верху"): on a warning of the server's
+//   BeaconCommand (low hull, radiation) BeaconCommandHandler.UpdateWarnings calls MapViewComponentSystem.OnWarning -> PlayWarningPulse, which
+//   builds a "RedAlert" overlay canvas with a red picture, a fade loop and a scale tween; RemoveWarning ends it. The frame stayed on the screen
+//   as two red stripes along the left and the top edge. The pulse is not drawn any more (the hull and radiation still show in the HUD).
+static class NoRedAlert
+{
+    internal static BepInEx.Logging.ManualLogSource Log;
+    static int said;
+
+    internal static void Apply(Harmony h)
+    {
+        MethodBase m = AccessTools.Method(typeof(MapViewComponentSystem), nameof(MapViewComponentSystem.PlayWarningPulse));
+        Plugin.Find(m);
+        h.Patch(m, prefix: new HarmonyMethod(typeof(NoRedAlert), nameof(Before)));
+    }
+
+    static bool Before(MapViewComponent __0)
+    {
+        try
+        {
+            var old = __0?.RedAlert;
+            if (old != null)
+                UnityEngine.Object.Destroy(old);
+            if (said++ < 3)
+                Log?.LogInfo("red warning frame not drawn");
+        }
+        catch (Exception)
+        {
+        }
+        return false;
     }
 }
 

@@ -15,7 +15,8 @@ The levels are in data/social.json rivals. In every period of every lot there is
 within the period and its name are seeded by lot, period and level (recomputed, not stored).
   Timid, Moderate ('outbids' false): place a few small bids; they freeze once the player bids and never outbid the player -> the lot goes to the player.
   Competitive, Aggressive: when the player outbids them they answer after a reaction time (the player's bid + increase, up to the budget; not
-  later than the last 5 seconds of the period). A bid over the budget wins. The credits of the outbid player come back at once, the bid record is dropped
+  later than the last 5 seconds of the period). A bid over the budget wins. Half the credits of the outbid player come back at once (outbid_back;
+  the other half is lost, user request 2026-11-14), the bid record is dropped
   (they bid again with the full amount; official forum 127234) and, if confirmation mail is on, an "outbid" mail.
 When bot players arrive (stage 11), rival() will return their bids.
 The panel's Auction page (panel_channel.py; user request 2026-10-28): the rules are in the profile and work in the session's tick even when the panel
@@ -28,13 +29,18 @@ is closed (Social.tick -> settle + auto):
 On a multiplayer server the lots are the same for everyone: the other players' bids compete too (highest bid; on a tie, whoever bid first), and the
 winner of the period is decided once, in the session that computes it first (RESULT): before, every player could win the same lot with their own bid.
 """
-import json, os, random, threading, time
+import os, random, threading, time
 import game_data as DATA
 
 import settings as SET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = DATA.load('social.json')['auction']
+
+
+def outbid_back(bid):
+    """The credits that come back from an outbid bid (social.json outbid_refund: half; the rest is lost, user request 2026-11-14)."""
+    return int(int(bid) * float(D.get('outbid_refund', 0.5)))
 LOTS = {(l[2], l[0]): {'loot': l[0], 'group': l[1], 'type': l[2], 'count': l[3], 'instant': l[4], 'price': l[5]} for l in D['lots']}
 
 
@@ -83,14 +89,36 @@ SCREEN = {'outbid': ('Açık artırma: %s teklifin geçildi.', 'Auction: you wer
          'auto_limit': ('Açık artırma: %s otomatik teklif sınırına ulaştı.', 'Auction: %s reached the auto-bid limit.')}
 
 
-def bids(lot, end, skip=None):
-    """Bids of the players on the server for this period of this lot -> [(bid, time, name, id)] (skip: except this profile)."""
+INDEX_SEC = 1.0          # how old the other players' bids may be for the list, the lead and the outbid checks (fresh: a winner, a bid's check)
+_INDEX = {'t': -1e9, 'd': {}}
+
+
+def bids(lot, end, skip=None, fresh=False):
+    """Bids of the players on the server for this period of this lot -> [(bid, time, name, id)] (skip: except this profile). From an
+    index of every running bid rebuilt at most every INDEX_SEC: each call built and scanned the whole directory, and the auction list
+    asks it for every lot; with 3000 bots at level 16-18 (they bid once they are rich) the player's auto bids and list held the world loop
+    for 3-5 s (live check 2026-11-23). fresh: a scan now, for what decides money (a period's winner, the check of a new bid)."""
+    key = '%s|%s' % (lot['type'], lot['loot'])
+    if fresh:
+        idx = bid_index()
+    else:
+        now = time.monotonic()
+        idx = _INDEX['d']
+        if now - _INDEX['t'] >= INDEX_SEC:
+            idx = bid_index()
+            _INDEX.update(t=now, d=idx)
+    return [r[:4] for r in idx.get((key, end), ()) if r[4] is not skip]
+
+
+def bid_index():
+    """Every running bid on the server in one pass -> {(lot key, end_time): [(bid, time, name, id, profile)]}: bids() for many lots
+    at once (society.burn_outbid; bids() builds and scans the whole directory on every call)."""
     import community as TP
-    key, out = '%s|%s' % (lot['type'], lot['loot']), []
+    out = {}
     for k in TP.all_().values():
-        b = ((k.profile.d.get('auction') or {}).get('bids') or {}).get(key)
-        if k.profile is not skip and b and b.get('end_time') == end:
-            out.append((int(b['bid']), int(b.get('time', 0)), k.name, k.uid))
+        for key, b in list(((k.profile.d.get('auction') or {}).get('bids') or {}).items()):
+            if b and b.get('end_time') is not None:
+                out.setdefault((key, b.get('end_time')), []).append((int(b['bid']), int(b.get('time', 0)), k.name, k.uid, k.profile))
     return out
 
 
@@ -296,8 +324,12 @@ class Auction:
         price = int(f.get('price') or 0)
         empty = mod('AuctionDataCommand', instantBuy=False, price=0, highestBid=0, highestBidderName='', id='', myBid=0, type='',
                     highestBidderId=0, group='', amount=0)
-        fail = lambda key, **a: [('AuctionBidCommand', {'success': False, 'myBid': empty, 'curBid': empty, 'stack': stack_msg(key, **a)}),
-                                 self.list_cmd(now), self.flag_cmd()]
+        # a standing bid that was outbid in the meantime is settled first (half back, outbid_back): bidding again does not reuse its full amount
+        pre, back = self.outbid(now)
+        if back and self.m:
+            pre += self.m.money_msgs()
+        fail = lambda key, **a: pre + [('AuctionBidCommand', {'success': False, 'myBid': empty, 'curBid': empty, 'stack': stack_msg(key, **a)}),
+                                       self.list_cmd(now), self.flag_cmd()]
         if not lot:
             return fail('auction_error_generic')
         if self.owned(lot) and not self.bid_rec(lot, now):
@@ -305,7 +337,7 @@ class Auction:
         end = period_end(lot['type'], now)
         rec = self.bid_rec(lot, now)
         mine = rec['bid'] if rec else 0
-        top = max([mine, rival(lot, end, now, rec)[0]] + [x[0] for x in bids(lot, end, self.p)])
+        top = max([mine, rival(lot, end, now, rec)[0]] + [x[0] for x in bids(lot, end, self.p, fresh=True)])
         if price < D['min_bid'] or price <= top or (mine and price < mine + D['increase']):
             return fail('auction_bid_minBid_not_reached', _MINIMUM_BID_='{:,}'.format(D['increase']))
         import inventory as INV
@@ -313,11 +345,12 @@ class Auction:
             return fail('auction_bid_credits_to_little')
         with self.p.lock:
             self.d['bids']['%s|%s' % (lot['type'], lot['loot'])] = {'bid': price, 'end_time': end, 'time': int(now)}
+            _INDEX['t'] = -1e9                           # the bots see the new bid at once
             self.p.dirty = True
         self.log('   auction bid: %s %s %d credits' % (lot['type'], lot['loot'], price))
         cur = self.data(lot, now)
-        return [('AuctionBidCommand', {'success': True, 'myBid': cur, 'curBid': cur, 'stack': stack_msg('auction_bid_saved')}),
-                self.list_cmd(now), self.flag_cmd()] + (self.m.money_msgs() if self.m else [])
+        return pre + [('AuctionBidCommand', {'success': True, 'myBid': cur, 'curBid': cur, 'stack': stack_msg('auction_bid_saved')}),
+                      self.list_cmd(now), self.flag_cmd()] + (self.m.money_msgs() if self.m else [])
 
     def quick(self, f, now):
         from shop import stack_msg
@@ -401,9 +434,10 @@ class Auction:
                     msgs += self.event('auto_limit', lot, screen=True, maximum=r['maximum'], required=price)
                 continue
             out = self.bid({'type': lot['type'], 'lootId': lot['loot'], 'price': price}, now)
-            if out and out[0][1].get('success'):
+            res = next((m for m in out if m[0] == 'AuctionBidCommand'), None)
+            if res and res[1].get('success'):
                 self.log('   auction auto bid: %s %d (maximum %d)' % (lot['loot'], price, r['maximum']))
-                msgs += self.event('auto_bid', lot, price=price) + [m for m in out[1:]]
+                msgs += self.event('auto_bid', lot, price=price) + [m for m in out if m is not res]
         return msgs
 
     def outbid(self, now):
@@ -421,8 +455,10 @@ class Auction:
             with self.p.lock:
                 self.d['bids'].pop(key, None)
                 self.p.dirty = True
-            self.p.gain(credits=b['bid'], reason='auction_bookMoneyBack', detail=loot)
-            self.log('   auction bid outbid: %s (%d credits back)' % (loot, b['bid']))
+            back_cr = outbid_back(b['bid'])
+            if back_cr:
+                self.p.gain(credits=back_cr, reason='auction_bookMoneyBack', detail=loot)
+            self.log('   auction bid outbid: %s (%d of %d credits back)' % (loot, back_cr, b['bid']))
             msgs += self.mail(lot, b, 1) + self.event('outbid', lot, screen=bool(self.d['alarms'].get(key, {}).get('when_outbid')),
                                                        price=b['bid'], auto=key in self.d['auto'])
             back = True
@@ -449,16 +485,18 @@ class Auction:
                 win = RESULT.get((kind, loot, b['end_time']))
                 if win is None:
                     me = (int(b['bid']), int(b.get('time', 0)), self.p.d['pilot'].get('userName', ''), self.p.user_id)
-                    win = RESULT[(kind, loot, b['end_time'])] = best(bids(lot, b['end_time'], self.p) + [me])
+                    win = RESULT[(kind, loot, b['end_time'])] = best(bids(lot, b['end_time'], self.p, fresh=True) + [me])
             if win[3] != self.p.user_id and win[0] > riv:                # another player won
                 riv, rname, rid = win[0], win[2], win[3]
-            if b['bid'] <= riv or win[3] != self.p.user_id:         # a rival or the player won: credits back, its name in history
-                self.p.gain(credits=b['bid'], reason='auction_bookMoneyBack', detail=loot)
+            if b['bid'] <= riv or win[3] != self.p.user_id:         # a rival or the player won: half the credits back, its name in history
+                back_cr = outbid_back(b['bid'])
+                if back_cr:
+                    self.p.gain(credits=back_cr, reason='auction_bookMoneyBack', detail=loot)
                 with self.p.lock:
                     self.d['history'].insert(0, {'group': lot['group'], 'who': rid, 'bid': riv, 'date': stamp(b['end_time'] - span),
                                                 'loot': loot, 'type': kind, 'name': rname})
                     del self.d['history'][D['history_limit']:]
-                self.log('   auction lost: %s (%s %d credits; %d of the bid back)' % (loot, rname, riv, b['bid']))
+                self.log('   auction lost: %s (%s %d credits; %d of the bid %d back)' % (loot, rname, riv, back_cr, b['bid']))
                 msgs += self.mail(lot, b, 1) + self.event('lost', lot, price=riv, name=rname)
                 continue
             if self.owned(lot):                                      # already owned by now (bought, won elsewhere): the bid is not burned

@@ -25749,6 +25749,7 @@
    "ore_price": 0.05,
    "bonus_box": 0.02
   },
+  "bonus_hours": 24,
   "window_sec": 10,
   "speeds": [
    80,

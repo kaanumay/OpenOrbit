@@ -32,6 +32,7 @@ UI_TICKET, UI_RESET, UI_LEAVE = 1, 2, 5
 # only send a request, the server's command closes the window; it was not sent before, so both windows stayed open even in the level
 # (at 1280x720 the roster window's X is off screen; live test H74)
 UI_CLOSE_ROSTER, UI_CLOSE_START = 3, 4
+UI_SELECT_ERR = 6                 # the client's SELECT_ERR tip ("You must choose a ship ..."): ExpeditionSelectShipCommand has an empty handler
 # Command Hall layout (player report 2026-10-28, official client screenshot and mini map): the portals are in the middle of the hall,
 # on the same screen; left starts, the building in the middle (lower left) is ship selection, the ring on the right exit/reset. Arrival is where the player stands.
 # Ship selection is not a portal but a station hangar (AssetType 48; the yellow-arrowed arms are the same as in the screenshot, tried live):
@@ -133,14 +134,14 @@ class Echoes:
         """ExpeditionSelectShipRequest {hangarId [...]}: the roster (at most 5; does not change once confirmed)."""
         from shop import stack_msg
         ids = [int(x) for x in f.get('hangarId', [])]
-        ok = bool(ids) and len(ids) <= D['roster'] and not self.st['roster'] and all(self.sid_of(h) for h in ids)
+        ok = bool(ids) and len(set(ids)) == len(ids) <= D['roster'] and not self.st['roster'] and all(self.sid_of(h) for h in ids)
         if ok:
             with self.p.lock:
                 self.st['roster'] = ids
                 self.p.dirty = True
             self.log('   Echoes kadrosu: %s' % ids)
         return [('ExpeditionSelectShipCommand', dict(result=ok, stack=stack_msg('eqt_error_generic') if not ok else
-                                                     mod('BaseStackCommand', type=0, enumBaseKey=0, stringBasekey='', argsList=[])))] +             ([('ExpeditionShowUiCommand', dict(type=UI_CLOSE_ROSTER, param0='', param1=''))] if ok else [])
+                                                     mod('BaseStackCommand', type=0, enumBaseKey=0, stringBasekey='', argsList=[])))] +             [('ExpeditionShowUiCommand', dict(type=UI_CLOSE_ROSTER if ok else UI_SELECT_ERR, param0='', param1=''))]
 
     def roster_cmd(self):
         cur = next((int(s['hangarId']) for k, s in self.p.d['ships'].items() if k == self.p.d['active_ship']), 0)
@@ -274,9 +275,7 @@ class Echoes:
                                           victimHitpoints=int(a.hp), victimShield=int(a.shield), victimNanoHull=0, damage=dmg,
                                           skilled=False, strike=False, cannonType=0))])
         if a.hp <= 0:
-            a.alive = False
-            w.npcs.pop(a.id, None)
-            w.send([('ShipDestroyedCommand', dict(destroyedUserId=a.id, explosionTypeId=0)), ('ShipRemoveCommand', {'userId': a.id})])
+            w.send([('ShipDestroyedCommand', dict(destroyedUserId=a.id, explosionTypeId=0))] + w.remove_npc(a))   # view, target, P.E.T.
             self.fail('The protected ship was destroyed.')
         return True
 

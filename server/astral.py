@@ -16,7 +16,7 @@ boss fight (3 per 1%, at most 300) and time (450 - 0.25 x sec); the ranking is t
 player).
 In the profile: pve.astral {gate, run {ship, shipId, sid, rift, type, frenzied, points, atlas, inventory, items, inside, rented, backup}, runs [points]}.
 """
-import json, math, os, random, time
+import json, os, random, time
 
 import settings as SET
 import galaxy_gates as GALAXY
@@ -27,7 +27,6 @@ import pve_common as PS
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(HERE, 'data', 'pve_modes.json'), encoding='utf8'))['astral']
 PORTAL = 154900000                 # the gate in X-1; + 10 + i reward gates; + 50 exit
-PICK = ('weapon', 'generator', 'module', 'booster')
 SALVAGE_CHANCE, KEY_CHANCE = 1.0, 0.5          # at the end of a rift: Salvage Core every time (official forum); the key is an adaptation
 
 
@@ -197,7 +196,7 @@ class Astral:
         r, p = self.run, self.p
         self.swap_out()
         with p.lock:
-            sh = p.d['ships'].pop(r['sid'], None)
+            p.d['ships'].pop(r['sid'], None)
             for iid in r['items'] + r['inventory']:
                 p.d['items'].pop(str(iid), None)
                 p.d.get('upgrade_level', {}).pop(str(iid), None)
@@ -314,10 +313,11 @@ class Astral:
 
     def heal(self, f):
         g = self.p.d['ship']
-        hp = min(g.get('hitMax', 0), int(g.get('hitPoints', 0) + g.get('hitMax', 0) * f))
+        hp0 = g.get('hitPoints', 0)
+        hp = min(g.get('hitMax', 0), int(hp0 + g.get('hitMax', 0) * f))
         self.p.set_hull(hp=hp)
         return [('HitpointInfoCommand', dict(hitpoints=int(hp), hitpointsMax=g['hitMax'], nanoHull=int(g.get('nanoHull', 0)),
-                                              nanoHullMax=g.get('maxNanoHull', 0)))]
+                                              nanoHullMax=g.get('maxNanoHull', 0)))] + (self.world.heal_msgs(hp0) if self.world else [])
 
     def bounty(self):
         """This rift's (the chosen gate's) reward."""
@@ -385,7 +385,6 @@ class Astral:
             return False
         sid = self.run['sid']
         cfg = self.p.config(None, sid)
-        cap = {'laser': 'laser', 'generators': 'generators', 'extra': 'extra', 'upgrades': None}
         row = ITEMS['ships'].get(self.run['ship'], {})
         limit = row.get(slot, 0) if slot != 'upgrades' else 3
         if len(cfg.get(slot, [])) >= limit:

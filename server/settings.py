@@ -31,13 +31,15 @@ GROUPS = (('ship', 'Your ship'), ('combat', 'Combat and aliens'), ('reward', 'Re
            ('manager', 'Admin'), ('developer', 'Developer'))
 RIVAL_LEVELS = ('Off', 'Timid', 'Moderate', 'Competitive', 'Aggressive')
 UPPER_LIMIT = 10000.0             # the largest value multipliers can be typed by hand ('limit' if not given)
-I32 = 2 ** 31 - 1               # the upper bound of values that go to the client in a 32-bit field (the protocol would overflow: HP, shield, price)
+I32 = 2 ** 31 - 1               # the upper bound of a 32-bit field; values are not capped at it since 2026-11-28 (fit32.py scales the fields)
 
 
-def _c(key, name, group, description, apply_mode='instant', lo=0.0, hi=10.0, step=0.1, default=1.0, limit=UPPER_LIMIT, condition=None):
-    """Multiplier: a slider (lo..hi, recommended) and a number box (lo..limit) in the panel. condition: visible only while that on/off setting is on."""
+def _c(key, name, group, description, apply_mode='instant', lo=0.0, hi=10.0, step=0.1, default=1.0, limit=UPPER_LIMIT, condition=None, base=None):
+    """Multiplier: a slider (lo..hi, recommended) and a number box (lo..limit) in the panel. condition: visible only while that on/off setting is on.
+    base [[units, label], ...]: the panel shows and takes the value as distance units (the first one: x1 = units) instead of x1, x2 …
+    (user request 2026-11-12); the file keeps the multiplier."""
     return dict(key=key, name=name, group=group, type='multiplier', default=default, min=lo, max=hi, cap=max(hi, limit), step=step,
-                description=description, apply_mode=apply_mode, **({'condition': condition} if condition else {}))
+                description=description, apply_mode=apply_mode, **({'condition': condition} if condition else {}), **({'base': base} if base else {}))
 
 
 def _b(key, name, group, description, apply_mode='instant', default=False):
@@ -64,6 +66,19 @@ SCHEMA = [
     _c('player_hit_chance', 'Your hit chance', 'ship', "Hit chance of your lasers, rockets and P.E.T. (game value 80%, at most 100%). x1.25: every shot "
                                                        "hits.", lo=0.1, hi=2.0, limit=100.0),
     _c('rocket_cooldown', 'Rocket cooldown', 'ship', 'Cooldown and reload time of rockets and the rocket launcher. Lower value: more frequent shots.', lo=0.05, hi=5.0, limit=100.0),
+    _c('view_range', 'View range', 'ship', 'How far around your ship the server shows ships, aliens, boxes and ores (game value 1,800 units, boxes 1,000). Raise it '
+                                           'when you zoom out with - in the game. Bots still decide what to attack at the game distance.', lo=1.0, hi=4.0, limit=6.0,
+       base=[[1800, 'ships'], [1000, 'boxes']]),
+    _c('weapon_range', 'Weapon range', 'ship', 'How far your weapons reach: lasers (game value 700), rockets (900), rocket launcher (650), '
+                                               'particle cannons and Singularity drives (600) and the P.E.T.\'s lasers.', lo=0.5, hi=5.0, limit=10.0,
+       base=[[700, 'lasers'], [900, 'rockets']]),
+    _b('box_vacuum', 'Bonus box vacuum', 'ship', 'Bonus boxes, resource boxes (Scrapium, Mucosum …), the cargo boxes you may take (yours, your '
+                                                 "group's or nobody's) and everything events drop (Spaceball, H.I.T.A.C., Chromin, map events, "
+                                                 'Vortex, world boss, Galactic Strife …) around your ship are collected by themselves, without '
+                                                 'flying to them; boxes opened with a key are opened only by your ship. In the game: Z turns it '
+                                                 'on, X turns it off.'),
+    _n('box_vacuum_radius', 'Vacuum radius', 'ship', 'How far around your ship the bonus box vacuum collects boxes (boxes are shown up to 1,000 '
+                                                     'units: raise View range for more).', lo=100, hi=5000, default=1000, unit='units', limit=20000),
     _b('immune_until', 'Invulnerable ship', 'ship', 'Alien shots are shown, but your ship loses no hit points or shield.'),
     _b('infinite_ammo', 'Infinite ammo', 'ship', 'Laser ammo, rockets, launcher ammo and mines are not used up (you need at least one).'),
     _b('infinite_technology', 'Infinite tech', 'ship', 'Tech items (Energy Leech, Battle Repair Bot, Speed Burst …) are not used up when activated (you '
@@ -92,9 +107,10 @@ SCHEMA = [
                                                    'for Kristallons, 1,000 for stationary ones; world boss attacks included).', lo=0.1, hi=3.0, limit=20.0),
     _b('slowing_shots', 'Slowing alien shots', 'combat', 'Shots from aliens such as Barb, The Stinger, Saboteur and Mindfire Behemoth slow your ship down. '
                                                         'When off, they only deal damage.', default=True),
-    _b('company_pvp', 'Attacking your own company', 'combat', "You can attack players and bots from your own company (as in the game): forbidden on your company's "
-                                                             'X-1 and X-2 maps, destroying them brings a penalty. When off, you cannot attack your own company '
-                                                             '(except clans at war).', default=True),
+    _b('company_pvp', 'Attacking your own company', 'combat', 'You can attack players and bots of your own company and of allied clans (alliance or '
+                                                             'non-aggression pact): forbidden on the X-1 and X-2 maps; destroying your own company\'s '
+                                                             'pilots brings a penalty. Your own clan and group are never attacked. When off, you cannot '
+                                                             'attack them (except clans at war).', default=True),
     _c('radiation', 'Radiation damage', 'combat', 'Hull damage from radiation outside the map border. 0: radiation does no harm.', lo=0.0, hi=5.0, limit=100.0),
     _c('cbs_hp', 'Clan Battle Station HP', 'combat', "Health and shield of every Clan Battle Station module (yours, bot clans' and rival clans'). When "
                                                      "changed, the modules' current health scales proportionally; in-game bars refresh when you re-enter "
@@ -134,6 +150,12 @@ SCHEMA = [
                                                            "Display option for other players' cargo boxes is on). Collecting the box of someone from your own "
                                                            "company costs honor: 10 for the first that day, twice as much each time. If off, anyone can collect "
                                                            "it with no penalty.", default=True),
+    _b('jackpot', 'Euro jackpot in bonus boxes', 'reward', 'As in the old game, bonus boxes sometimes hold a few euro cents. The total '
+                                                            'shows in the User window in the game (under the booty keys) and in the log.',
+       default=True),
+    _n('jackpot_chance', 'Jackpot chance', 'reward', 'Chance that a bonus box holds euro cents.', lo=0, hi=100, default=5, unit='%'),
+    _n('jackpot_cents', 'Jackpot per box', 'reward', 'Largest amount in one box, in euro cents (each find is 1 cent up to this).',
+       lo=1, hi=100, default=5, unit='cents', limit=10000),
     # ---------------------------------------------------------------- progress
     _c('drone_xp', 'Drone experience', 'progress', 'Points your drones earn when you kill aliens: how fast drones level up.',
        hi=50.0),
@@ -143,10 +165,17 @@ SCHEMA = [
     _n('season_duration', 'Season Pass duration', 'progress', "Length of a season. The season starts from day 1 on the save's first login; when it ends, unclaimed "
                                                               'rewards are booked and the next season starts (about 3 months in the real game). A change also '
                                                               'applies to the running season.',
-       lo=1, hi=180, default=90, unit='days', limit=3650),
+       lo=1, hi=180, default=7, unit='days', limit=3650),            # 7 days (user request 2026-11-24: "длительность 7 дней а не 90")
     _n('battle_pass_duration', 'Battle Pass duration', 'progress', "Length of the Battle Pass. When an event with a pass opens, the save's pass starts from day 1 and "
                                                                    "runs together with the event for this long (even if its calendar period ends sooner); one pass at a "
                                                                    "time (about 2 weeks in the real game).", lo=1, hi=60, default=14, unit='days', limit=365),
+    # user request 2026-11-24 "сделать дни и для пропусков Voyagers и Trinity" (mode_passes.py)
+    _n('mode_pass_duration', "Voyagers' and Trinity pass duration", 'progress', "Length of the Voyagers' Ascent and Trinity Trials passes. 0: the "
+                                                                              "calendar month (a new pass on the 1st, as in the real game); otherwise a new "
+                                                                              "pass every N days, counted from Monday 1 January 2024 (7: every Monday). When "
+                                                                              "a pass ends, its points, level, claimed rewards and VIP reset. A change keeps "
+                                                                              "the running pass until the end of the current period of the new length.",
+       lo=0, hi=90, default=0, unit='days', limit=3650),
     _c('booster_power', 'Booster strength', 'progress', 'The bonus of boosters (damage, HP, shield, EP, honor …) and the cap of each type. x2: a 10% damage '
                                                         'booster gives 20%.', hi=10.0, limit=100.0),
     _b('level_rank_threshold', 'Level Based Rank Threshold', 'progress', 'The old rank system: your rank cannot go above the one your rank points '
@@ -178,6 +207,11 @@ SCHEMA = [
                                                       "real game only at the station). When off, only at the station.", default=True),
     _b('clan_cooldown', 'Clan 48-hour rules', 'world', 'After leaving a clan you cannot found or join another clan for 48 hours; the clan name/tag can only '
                                                        'be changed every 48 hours. When off there is no waiting time.', default=True),
+    # clan and group size (player requests 2026-11-28: "Option in panel to increase clan members from 50 to 300", "... group members to 32")
+    _n('clan_max_members', 'Clan members', 'world', 'Most players in one clan (game value 50): your clan, rival and bot clans. Lowering it removes '
+                                                    'nobody; a full clan just takes no new member.', lo=5, hi=300, default=50, unit='players', limit=300),
+    _n('group_max_members', 'Group members', 'world', 'Most players in one group (game value 8). The game\'s group window grows with every member.',
+       lo=2, hi=32, default=8, unit='players', limit=32),
     # ---------------------------------------------------------------- gates and modes
     _c('gate_part', 'Gate part chance', 'gate', "Chance of getting a gate part per energy in the Galaxy Gate generator (the game's value is 13%; the "
                                                 "window's odds list changes too).", lo=0.1, hi=7.0, limit=1000.0),
@@ -232,15 +266,22 @@ SCHEMA = [
     _c('pet_fuel', 'P.E.T. fuel use', 'economy', "The P.E.T.'s fuel use per minute. 0: it uses no fuel.", lo=0.0, hi=5.0,
        limit=100.0),
     _c('skylab_production', 'Skylab production', 'economy', 'Hourly output of Skylab collectors and refineries.', hi=20.0),
+    _b('skylab_auto_build', 'Skylab auto-build', 'economy', 'Skylab modules are upgraded by themselves whenever the credits and the ore in the '
+                                                           'Skylab storage are enough: the solar module first when energy runs short, the base module '
+                                                           'when it holds the others back, then the lowest module. Works in the game and on the '
+                                                           "panel's Skylab page."),
+    _n('skylab_auto_keep', 'Credits kept by auto-build', 'economy', 'Skylab auto-build never spends below this many credits.', lo=0,
+       hi=100000000, default=0, unit='C', limit=10 ** 15),       # credits are 64-bit: up to 10^15 like the editors (was 2,000,000,000)
     _c('skylab_storage', 'Skylab storage capacity', 'economy', 'Capacity of the Skylab storage for each resource.', hi=20.0,
        limit=1000.0),
     # ---------------------------------------------------------------- timers
-    _c('cooldown', 'Crafting and waiting times', 'duration', 'Assembly crafting, Skylab upgrades and transport, Dispatch missions, item upgrades. Lower value: '
+    _c('cooldown', 'Crafting and waiting times', 'duration', 'Assembly crafting, Skylab upgrades and transport, Dispatch missions, item upgrades, reactor delivery and research. Lower value: '
                                                          'faster (applies to newly started ones).', lo=0.0, hi=5.0, limit=100.0),
     _c('skill_cooldown', 'Ability and item cooldowns', 'duration', "Cooldown of ship abilities, CPUs, mines, Smart Bomb, Insta-Shield, tech items and special rockets.", lo=0.05, hi=5.0, limit=100.0),
     _c('booster_duration', 'Booster duration', 'duration', 'How long boosters stay active (applies to newly activated ones).', lo=0.1,
        hi=10.0, limit=1000.0),
-    _b('no_level_limit', 'No level restrictions', 'duration', "Portals and the jump CPU have no level requirement: you can enter every map."),
+    _b('no_level_limit', 'No level restrictions', 'duration', "Portals and the jump CPU have no level requirement: you can enter every map. "
+                                                              "Reactors, their cargo generators and research need no pilot level either."),
     _b('session_always_open', 'Session events always open', 'duration', 'Events that open at set hours (Vortex of Greed, Treacherous Domain, Mimesis Mutiny) stay open for '
                                                                     'the whole event: the portal is always open, and a session, battle or run starts when you enter. '
                                                                     "Event aliens (Curcubitor, Agatus, Lanatum, Chaos Protegit) also spawn outside the game's hourly "
@@ -270,6 +311,32 @@ SCHEMA = [
                                                          'Boss" announcement and sound (3, 6, 10, 15 kills; at most 10 s apart).'),
     _b('no_ads', 'Hide login pop-ups', 'ui', 'The daily bonus, tip and Season Pass windows that open at login are not sent (you can still open '
                                              'them from the menus).', apply_mode='login'),
+    # player requests 2026-11-28 (buff_panel.py and the plugin's BuffPanel.cs, PetKamikazeKey.cs, EffectStyle.cs)
+    _b('buff_timers', 'Buff timers', 'ui', "A small panel in the game lists the buffs the game shows no timer for, with their level and the time "
+                                          'left: Asmodeus Fervor, the IDB-125 ramp, company winner bonuses and the effects on your ship (slowed, '
+                                          'frozen, weakness …).', default=True),
+    # F added and made the default on 2026-11-28 ("Добавь камикадзе на клавишу F"); appended so that a choice already saved keeps its letter
+    dict(key='pet_kamikaze_key', name='P.E.T. kamikaze key', group='ui', type='level', default=8,
+         options=['Off', 'K', 'G', 'B', 'N', 'V', 'M', 'T', 'F'], colors=['', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info'],
+         apply_mode='instant',
+         description="In the game this key switches your P.E.T. to its Kamikaze gear (G-KK1 fitted; a P.E.T. in the hangar is launched first): it "
+                     "flies at the nearest enemy and explodes. F is the game's key for the performance monitor (FPS): while F is chosen the "
+                     "monitor is on G (from the next login). The other letters are free in the game's key bindings."),
+    # 2026-11-28 "Сделай в 2 столбика группу если такого нету" (the plugin's GroupColumns.cs)
+    dict(key='group_columns', name='Group window', group='ui', type='level', default=1, options=['One column', 'Two columns', 'Three columns'],
+         colors=['', 'info', 'info'], apply_mode='instant',
+         description="How the game's group window lists its members: in one column as the game, or in two or three columns side by side, so "
+                     "a big group (up to 32, see Group members) stays low on the screen. With one member it is always one column."),
+    dict(key='fx_emp', name='EMP effect', group='ui', type='level', default=0, options=['As the graphics mode', 'Old (2D)', 'New (3D)'],
+         colors=['', 'info', 'info'], apply_mode='instant',
+         description="How the EMP-01 burst looks: the 2D mode's effect (the classic one) or the 3D mode's, whichever graphics mode you play in."),
+    dict(key='fx_smart_bomb', name='Smart Bomb effect', group='ui', type='level', default=0, options=['As the graphics mode', 'Old (2D)', 'New (3D)'],
+         colors=['', 'info', 'info'], apply_mode='instant',
+         description="How the Smart Bomb's blast looks: Old (2D) is the 2D mode's effect with the old game's blast wave, a fiery ring running out "
+                     "to the bomb's reach; New (3D) is the 3D mode's effect; whichever graphics mode you play in."),
+    dict(key='fx_insta_shield', name='Insta-Shield effect', group='ui', type='level', default=0, options=['As the graphics mode', 'Old (2D)', 'New (3D)'],
+         colors=['', 'info', 'info'], apply_mode='instant',
+         description="How the Insta-Shield looks: the 2D mode's effect (the classic one) or the 3D mode's, whichever graphics mode you play in."),
     # ---------------------------------------------------------------- admin (admin_mode.py)
     _b('admin_mode', 'Admin mode', 'manager', 'You become an administrator in the game: an admin badge (yellow A) before your name, and you are '
                                               'left out of the rank system, the Hall of Fame rankings and the company ranking. Bots know you as an '
@@ -287,7 +354,7 @@ SCHEMA = [
     _b('admin_spectator', 'Spectator (invulnerable)', 'manager', 'In admin mode aliens and bots do not attack you and you take no damage; you can roam the maps '
                                                                  'freely and watch the bots.', apply_mode='instant'),
     _b('admin_chat', 'Admin in chat', 'manager', "In admin mode your chat messages show as an admin's (in the game's admin colour).", apply_mode='login', default=True),
-    _b('gm_console', 'GM console', 'manager', "The game's hidden admin window: in game press Ctrl, then Shift, then Z. Teleport to maps, spawn "
+    _b('gm_console', 'GM console', 'manager', "The game's hidden admin window: in game press Ctrl+Shift (the old Ctrl, then Shift, then Z works too). Teleport to maps, spawn "
                                               'aliens and boxes, give items and packages, finish quests, set up gates, reset cooldowns, '
                                               'invulnerability. While on, an admin badge shows before your name (the client recognises the admin '
                                               'by rank 6000).', apply_mode='login'),
@@ -335,14 +402,24 @@ SUBS = {
     'cooldown': (('assembly', 'Assembly crafting', "Crafting items in the Assembly."),
                 ('skylab', 'Skylab', 'Module upgrades and transport.'),
                 ('dispatch', 'Dispatch', 'Missions and gate runs.'),
-                ('upgrade', 'Item upgrades', 'Level upgrades of lasers, generators, drones and modules.')),
+                ('upgrade', 'Item upgrades', 'Level upgrades of lasers, generators, drones and modules.'),
+                ('reactor', 'Reactors', 'Delivery of ordered reactors and cargo generators, reactor research.')),
     'skill_cooldown': (('skill', 'Ship abilities', "Your ship's own abilities."),
                         ('item', "Combat items and CPUs", "Mines, Smart Bomb, Insta-Shield, EMP, special rockets and CPUs."),
                         ('technology', 'Tech items', 'Energy Leech, Chain Impulse, Battle Repair Bot, Speed Burst …'),
                         ('particle', 'Particle cannons and drive', 'Particle weapons and the Singularity Drive.')),
+    # distances (user request 2026-11-12): a 4th element is the source's own base [[units, label]] (the panel shows its total in units)
+    'weapon_range': (('laser', 'Lasers', "Your ship's and drones' lasers, and the reach of ship abilities (game value 700).", [[700, 'lasers']]),
+                     ('rocket', 'Rockets', 'Rockets (game value 900).', [[900, 'rockets']]),
+                     ('launcher', 'Rocket launcher', 'Rocket launcher salvos (game value 650).', [[650, 'launcher']]),
+                     ('particle', 'Particle cannons and drive', 'Particle cannons and the Singularity Drive (game value 600).', [[600, 'cannons']]),
+                     ('pet', 'P.E.T.', "The P.E.T.'s lasers (game value 700).", [[700, 'P.E.T.']])),
+    'view_range': (('ships', 'Ships and aliens', 'Ships, aliens and bots around you (game value 1,800).', [[1800, 'ships']]),
+                   ('boxes', 'Boxes and ores', 'Bonus boxes, cargo boxes, booty chests and ores (game value 1,000).', [[1000, 'boxes']])),
 }
-SCHEMA = [x for s in SCHEMA for x in [s] + [dict(s, key='%s_%s' % (s['key'], k), name=name, description=description, default=1.0,
-                                                 parent=s['key'], source=k) for k, name, description in SUBS.get(s['key'], ())]]
+SCHEMA = [x for s in SCHEMA for x in [s] + [dict(s, key='%s_%s' % (s['key'], sub[0]), name=sub[1], description=sub[2],
+                                                 default=1.0, parent=s['key'], source=sub[0], **({'base': sub[3]} if len(sub) > 3 else {}))
+                                            for sub in SUBS.get(s['key'], ())]]
 SUB = {(s['parent'], s['source']): s['key'] for s in SCHEMA if s.get('parent')}
 BY_KEY = {s['key']: s for s in SCHEMA}
 DEFAULTS = {s['key']: s['default'] for s in SCHEMA}
@@ -457,8 +534,13 @@ def _current():
         except OSError:
             m = 0
         if m != _state['mtime']:
-            _state['mtime'] = m
-            _state['d'] = read(_state['route']) if m else {}
+            if m:
+                try:
+                    with open(_state['route'], encoding='utf8') as fh:
+                        d = clean(json.load(fh))
+                except (OSError, ValueError):     # locked for a moment (a virus scanner, the panel's replace) or half written: the last good
+                    return _state['d']            # settings stay and it is read again at the next look (it used to stay at the defaults)
+            _state['mtime'], _state['d'] = m, d if m else {}
         return _state['d']
 
 
@@ -481,9 +563,10 @@ def version():
 
 
 def price(key, n, source=None):
-    """Scale a price by the multiplier (service fees ...): integer, at least 0, fits a 32-bit field."""
+    """Scale a price by the multiplier (service fees ...): integer, at least 0. No 32-bit cap since 2026-11-28 ("везде убери макс лимит в
+    2.14 лярда"): the server charges the real price (with the panel's limits the dearest one, a Skylab upgrade's credits x1000, is ~1.2 billion)."""
     m = multiplier(key, source)
-    return n if m == 1.0 or not n else min(I32, max(0, int(round(n * m))))
+    return n if m == 1.0 or not n else max(0, int(round(n * m)))
 
 
 def count(key, n, source=None):

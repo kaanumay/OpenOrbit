@@ -77,13 +77,39 @@ class PvpHunt(Goal):
             p += 0.25 * o['aggression']
         if b.y is not None and b.y.prime(b.now):
             p *= float(b.setting('prime_pvp', 2.0) or 1.0)           # evening rush hour: PvP picks up
+        from .. import revenge as REV
+        if REV.active(bot, b.now):
+            # a vendetta (revenge.py) comes first, whatever the pilot's taste for PvP and above a map event (event_rush: 4.0, urgent; the
+            # running goal +0.55): brain.decision multiplies by playstyle.goal_factor, so the bonus is set to come out at 5.2 (live
+            # 2026-11-28: the friends called for help stayed on an event, a taste factor of 0.47 had cut +2 to 1.3). A gate or mode run is
+            # never split (brain.decision)
+            from .. import playstyle as PL
+            p = max(p + 2.0, 5.2 / max(0.25, PL.goal_factor(bot, self.name, b.now)))
         return p
 
     def start(self, bot, b):
         y = b.y
         target_map = None
+        from .. import revenge as REV
+        v = REV.active(bot, b.now)
+        if v is not None and y is not None:
+            # vendetta (revenge.py): to the pilot who shot it (or its friend / clan mate) down, also of its own company; the pilot is looked for
+            # among the real players too (online_name knows only the bots)
+            t = find_target(y, v['name'])
+            bot.plan['hunt'] = v['name']
+            if t is not None and t[2] and K.can_enter(t[2], bot.company, bot.level) and K.route(bot.game_map, t[2], bot.company, bot.level):
+                bot.plan['map'] = int(t[2])
+                S.go(bot, t[2], y, b.now)
+                return
         grudge = y.online_name(bot.memory.grudges()) if y is not None else None
         order = order_target(bot, y, b.now) if y is not None else None
+        intent = bot.k.get('intent') or {}
+        asked = (intent.get('plan') or {}).get('map') if intent.get('target') == 'pvp' and b.now < intent.get('end_time', 0) else None
+        # an order's map ("хант в 4-4": clan_orders git + pvp): the hunt goes there
+        if order is None and asked and K.can_enter(int(asked), bot.company, bot.level) and K.route(bot.game_map, int(asked), bot.company, bot.level):
+            bot.plan['map'] = int(asked)
+            S.go(bot, int(asked), y, b.now)
+            return
         if order is not None:
             target_map = order[1]                           # clan order: goes to find the named person (or a member of the focus clan)
             bot.plan['hunt'] = order[0]

@@ -24,7 +24,7 @@ MP-1, SG3N-A01, Flax) a quarter (today's ABRs are ~1/4 of class2's); CBS modules
 402,750, outer modules 268,500). Multiplier: legacy_upgrade_price. The client shows the cost from its own recipe: the panel writes legacy_table()
 to the client's BepInEx/openorbit/legacy_upgrade.json, and the plugin's LegacyUpgrade patch turns the recipes into uridium.
 """
-import datetime, json, os, time
+import json, os, time
 
 import inventory as INV
 import settings as SET
@@ -34,6 +34,58 @@ import ranks as RT
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(HERE, 'data', 'client_items.json'), encoding='utf8'))
 UP, DIS, ITEMS = D['upgrades'], D['disassembly'], D['items']
+CLIENT_LEVELS = {k: c['levels'] for k, c in UP.items()}        # the client's own rows (15 / 19): the skip cost (jump_to) comes from them
+CURRENCY = {'credits': 'currency_credits', 'uridium': 'currency_uridium'}
+I32 = 2147483647
+
+
+def table_rows(t):
+    """Item upgrades like Dark Dominion's (user request 2026-11-27; data/upgrade_levels.json, World Editor > Upgrades) -> {class: rows}:
+    max_level - 1 steps per class (the game shows the protocol's level + 1: 30 = 29 steps); step n costs n x price in the class's currency
+    plus n x each material, takes n x time_sec; the skip cost is the client's row of that step (beyond its last row: the last one, scaled).
+    No 32-bit cap (user request 2026-11-27: "что бы макс число небыло 2.14 лярда"): the client keeps a recipe part's amount in an int
+    (BuildPart.Ammount), so the plugin's recipe holds at most I32 per step while its have / need cells (CostCells.cs) show the real amount,
+    and the server charges the real amount. Before, every step was capped at I32 here."""
+    steps = max(1, min(int(t.get('max_level', 30)), 100) - 1)
+    out = {}
+    for k, own in CLIENT_LEVELS.items():
+        spec = (t.get('classes') or {}).get(k)
+        if not spec:
+            out[k] = own
+            continue
+        rows = []
+        for n in range(1, steps + 1):
+            cost = {}
+            price = int(spec.get('price', 0) or 0) * n
+            if price > 0:
+                cost[CURRENCY.get(spec.get('currency'), 'currency_uridium')] = price
+            for loot, a in spec.get('materials') or []:
+                if int(a) > 0:
+                    cost[str(loot)] = cost.get(str(loot), 0) + int(a) * n
+            i = min(n, len(own))
+            jump = {l: max(1, int(round(v * n / float(i)))) for l, v in (own[i - 1].get('jump_to') or {}).items()} if own else {}
+            rows.append({'level': n, 'duration_sec': int(spec.get('time_sec', 0) or 0) * n, 'cost': cost, 'jump_to': jump})
+        out[k] = rows
+    return out
+
+
+def load_table():
+    import game_data as GD
+    try:
+        return GD.load('upgrade_levels.json')
+    except (OSError, ValueError):
+        return {}
+
+
+TABLE = load_table()
+for _k, _rows in table_rows(TABLE).items():
+    UP[_k]['levels'] = _rows
+# items the client's own classes leave out (upgrade_levels.json extra_items; user requests 2026-12-05: UGS-HP01, first with the best
+# shield generators in class2, then like LF-5 in class6): the server upgrades them with the class; the plugin adds them to the client's
+# recipe (LegacyUpgrade.cs)
+for _k, _extra in (TABLE.get('extra_items') or {}).items():
+    if _k in UP:
+        UP[_k]['items'] = list(UP[_k]['items']) + [str(_l) for _l in _extra if str(_l) not in UP[_k]['items'] and str(_l) in ITEMS]
 INGREDIENTS = {loot for groups in (UP, DIS) for recipe in groups.values() for level in recipe['levels']
                for costs in (level.get('cost', {}), level.get('jump_to', {})) for loot in costs}
 UP_OF = {loot: k for k, c in UP.items() for loot in c['items']}
@@ -338,6 +390,9 @@ class Upgrade:
     def disassemble(self, f, now=None):
         key, iid = f.get('recipeLootId', ''), int(f.get('itemId') or 0)
         loot = self.p.d['items'].get(str(iid))
+        import resonator as RS
+        if key == RS.RECYCLE_RECIPE and self.m:            # 1.1.119 Xeno Resonator window: recycled into Xeno-Tech Fragments
+            return RS.recycle(self.m, iid)
         if key not in DIS or not loot or loot not in DIS[key]['items']:
             self.log('   no Disassembly: %s item %s' % (key, iid))
             return [self.update(key, iid)] if key in DIS else []
@@ -349,6 +404,8 @@ class Upgrade:
             return [legacy('0|A|STM|msg_cannot_disassemble_equipped_item'), self.update(key, iid)]
         lv = item_level(self.p, iid)
         row = next((r for r in DIS[key]['levels'] if r['level'] == lv), None)
+        if not row and lv > 0:      # above the client's table (upgrades go to 30 since 2026-11-27): its top row
+            row = max((r for r in DIS[key]['levels'] if r['level'] <= lv), key=lambda r: r['level'], default=None)
         if not row:
             self.log('   Disassembly: %s level %d cannot be disassembled' % (loot, lv))
             return [self.update(key, iid)]
@@ -391,6 +448,7 @@ class Upgrade:
         if not self.m:
             return []
         items = [f['item'] for n, f in self.m.count_msgs()]
+        self.m.sent_discount = (round(bonus_hour(now), 4), round(self.m.discount(), 4))
         return [('UserInventoryModule', dict(activePremiumDiscount=int(round(self.m.discount() * 100)),
                                              activeRebateSubDiscount=0, inventoryItemModules=items,
                                              activeHappyUpgradeDiscount=int(round(bonus_hour(now) * 100))))]
@@ -419,6 +477,13 @@ class Upgrade:
                 from legacy_protocol import legacy
                 msgs = [legacy('0|A|STM|bn_upgradeBounsHour_content')] if on else []     # "%25 uridyum indirimi" (the client's text)
                 self.send(msgs + self.discount_msgs(now))
+        # a Shop Discount or Premium starting or ending while the game is open (an auction win, a login reward, its end): the client prices
+        # upgrades with the discount it was last given (live 2026-12-05: a Shop Discount won at the auction a second after the login, the
+        # Upgrade tab showed 104,595 U. with 5% while the server charged 77,070 with 30%)
+        sent = getattr(self.m, 'sent_discount', None) if self.m else None
+        if sent is not None and self.send and (round(bonus_hour(now), 4), round(self.m.discount(), 4)) != sent:
+            self.log('   upgrade discount for the client: %s -> %s%%' % (int(round(sent[1] * 100)), int(round(self.m.discount() * 100))))
+            self.send(self.discount_msgs(now))
         done = [k for k, b in self.st.items() if not b.get('notified') and now >= b['end_time']]
         for k in done:
             with self.p.lock:

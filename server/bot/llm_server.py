@@ -14,6 +14,7 @@ MODEL_FILE = 'Qwen3-4B-Q4_K_M.gguf'
 CONTEXT_SIZE = 8192
 DEFAULT_PORT = 8095
 _THINK = re.compile(r'<think>.*?</think>\s*', re.S)
+_USAGE_LOCK = threading.Lock()
 
 
 def folder():
@@ -88,13 +89,13 @@ class Server:
 
     def stop(self):
         self.ready = False
-        if self.proc is not None and self.proc.poll() is None:
-            self.proc.terminate()
+        p, self.proc = self.proc, None                   # taken first: Brain._open and Brain.stop may both stop it (AttributeError on None)
+        if p is not None and p.poll() is None:
+            p.terminate()
             try:
-                self.proc.wait(5)
+                p.wait(5)
             except subprocess.TimeoutExpired:
-                self.proc.kill()
-        self.proc = None
+                p.kill()
 
     def ask(self, system, user, schema=None, max_count=220, temperature=0.8, timestamp=60):
         """One call -> (text or JSON object, duration in s). If schema is given the reply conforms to that JSON schema (llama-server grammar)."""
@@ -109,14 +110,17 @@ class Server:
         with urlopen(req, timeout=timestamp) as r:
             d = json.loads(r.read())
         u, k = d.get('usage') or {}, self.usage
-        k['request'] += 1
-        k['input'] += int(u.get('prompt_tokens') or 0)
-        k['cache'] += int((u.get('prompt_tokens_details') or {}).get('cached_tokens') or 0)
-        k['output'] += int(u.get('completion_tokens') or 0)
+        with _USAGE_LOCK:                                  # several llm-N worker threads count at once (+= is not atomic)
+            k['request'] += 1
+            k['input'] += int(u.get('prompt_tokens') or 0)
+            k['cache'] += int((u.get('prompt_tokens_details') or {}).get('cached_tokens') or 0)
+            k['output'] += int(u.get('completion_tokens') or 0)
         text = _THINK.sub('', d['choices'][0]['message'].get('content') or '').strip()
         if schema is not None:                     # the first valid JSON object (the model sometimes writes a second one after it)
             i = text.find('{')
             text = json.JSONDecoder().raw_decode(text[i if i >= 0 else 0:])[0]
+            if not isinstance(text, dict):
+                raise ValueError('the reply is not a JSON object')     # like llm_provider._json: Brain.ask asks once more
         return text, time.time() - t0
 
 

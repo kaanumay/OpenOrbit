@@ -189,7 +189,7 @@ const SE_AMMO = [['laser', N('Laser ammo')], ['rocket', N('Rockets')], ['rocket_
 const SE_RESET = [['hints', N('Show tips again (closed and already shown ones, event notices)')],
   ['ui', N('Reset menu bars and window positions')], ['game_settings', N("Reset the game's Settings window (graphics, sound, gameplay)")],
   ['active_quests', N('Drop accepted missions (finished ones stay)')], ['history', N('Clear the logbook and account history')]];
-const SE_FIELD = { name: N('Pilot name'), company: N('Company'), level: N('Level'), ep: N('Experience (EP)'), credits: N('Credits'), uridium: N('Uridium'), honor: N('Honor'),
+const SE_FIELD = { name: N('Pilot name'), id: N('Pilot ID'), company: N('Company'), level: N('Level'), ep: N('Experience (EP)'), credits: N('Credits'), uridium: N('Uridium'), honor: N('Honor'),
   premium: 'Premium', active_ship: N('Active ship'), map: N('Map'), hp: N('Ship hit points') };
 
 function seOpen(k) {
@@ -369,10 +369,26 @@ function seSlotBox(name, c, tgt, extra) {
     h('div', { class: 'se-slot-head' }, h('b', null, name), h('span', { class: 'row', style: { gap: '6px' } }, extra, h('span', { class: 'mono' }, c.items.length + ' / ' + c.capacity))),
     h('div', { class: 'se-cells' }, c.items.map(e => seCell(e, tgt)), Array.from({ length: Math.max(0, c.capacity - c.items.length) }, () => seEmptyCell(tgt))));
 }
+// copies of an item with the same characteristics (upgrade level, P.E.T. level, random attributes, Xeno Resonator effect;
+// save_editor.op_duplicate): to the inventory, up to 1000 at once (100 before 2026-11-28)
+function seCopyItems(e) {
+  if (/^(ship_|drone_)/.test(e.lootId)) return [];
+  return [
+    { label: T('Copy (same characteristics)'), ic: 'copy', fn: () => seApply({ operation: 'duplicate', item: e.id, count: 1 }) },
+    { label: T('Copy several…'), ic: 'copy', fn: async () => {
+      const n = await promptBox(T('How many copies?'), T('1-1000, with the same characteristics, to the inventory'), '5');
+      if (n == null) return;
+      const k = Math.max(1, Math.min(1000, parseInt(n, 10) || 0));
+      if (k) seApply({ operation: 'duplicate', item: e.id, count: k });
+    } },
+  ];
+}
+
 function seItemMenu(anchor, e, tgt) {
   popMenu(anchor, [
     { label: T('Unequip (to inventory)'), ic: 'download', fn: () => seApply(moveOp(e.id, 'kick', tgt)) },
     seIsEditable(e) ? { label: T('Edit…'), ic: 'edit', fn: () => seEdit(e) } : null,
+    ...seCopyItems(e),
     '-',
     { label: T('Unequip and delete'), ic: 'trash', danger: true, fn: () => seApply(moveOp(e.id, 'kick', tgt), { operation: 'delete', items: [e.id] }) },
   ].filter(Boolean));
@@ -547,7 +563,7 @@ async function seCatalog(o = {}) {
 function sePilot(v) {
   const p = v.pilot, ro = v.read_only;
   const op = x => seApply(Object.assign({ operation: 'pilot' }, x));
-  const name = h('input', { class: 'input', value: p.name, maxlength: 20, disabled: ro, onchange: e => e.target.value.trim() !== p.name && op({ name: e.target.value }) });
+  const name = h('input', { class: 'input', value: p.name, maxlength: 20, disabled: ro, onchange: e => e.target.value.trim() !== p.name && op({ name: e.target.value }).then(ok => { if (!ok) e.target.value = p.name; }) });   // rejected name: back to the save's
   const companies = h('div', { class: 'radio-cards' }, FIRMS.map(([id, k, n, c, m]) => h('div', { class: 'radio-card' + (id === p.company ? ' on' : ''), style: { '--c': c },
     onclick: async () => { if (ro || id === p.company) return;
       if (await confirmBox(T('Change company?'), T('{0} becomes a {1} pilot; the ship moves to the {2} home station.', p.name, k, m), { ok: T('Switch') })) op({ company: id }); } },
@@ -567,10 +583,21 @@ function sePilot(v) {
   return h('div', { class: 'stack' },
     h('div', { class: 'grid g2' },
       seCard(T('Identity'), 'user', field(T('Pilot name (shown in the game)'), name),
-        h('label', { class: 'row small', style: { marginTop: '12px' } }, h('span', { class: 'switch' }, prem, h('span')), T('Premium membership'))),
+        h('div', { style: { marginTop: '12px' } }, field(T('Pilot ID (shown in the game)'),
+          ro ? h('input', { class: 'input', value: p.id ?? '', disabled: true })
+            : numberBox(p.id || 1, x => x !== p.id && op({ id: x }), { min: 1, max: p.id_max || 150000000, cls: 'wide' })),
+          h('div', { class: 'small dim', style: { marginTop: '4px' } }, T('From 1 to {0}. Takes effect at the next login.', fmtN(p.id_max || 150000000)))),
+        h('label', { class: 'row small', style: { marginTop: '12px' } }, h('span', { class: 'switch' }, prem, h('span')), T('Premium membership')),
+        h('div', { style: { marginTop: '8px' } }, field(T('Premium days left (0 = no end)'),
+          ro ? h('input', { class: 'input', value: p.premium_days || 0, disabled: true })
+            : h('input', { class: 'input num wide', type: 'number', min: 0, max: 36500, step: 1, value: p.premium_days || 0,
+                onchange: e => { const n = Math.max(0, Math.min(36500, +e.target.value || 0)); op({ premium_days: n }); },
+                onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } })),
+          h('div', { class: 'small dim', style: { marginTop: '4px' } },
+            p.premium ? (p.premium_days ? T('Premium ends in {0} days; in the game the timer is in the Boosters tab.', p.premium_days) : T('Premium has no end.')) : T('Premium is off.')))),
       seCard(T('Level and honor'), 'star', lv,
         h('div', { class: 'grid g2', style: { marginTop: '12px' } },
-          field(T('Experience (EP)'), numberBox(p.ep, x => op({ ep: x }), { max: 2 ** 53, cls: 'wide' })),
+          field(T('Experience (EP)'), numberBox(p.ep, x => op({ ep: x }), { max: 2 ** 62, cls: 'wide' })),
           field(T('Honor'), numberBox(p.honor, x => op({ honor: x }), { min: -1e12, max: 1e12, cls: 'wide' }))),
         h('div', { class: 'small dim', style: { marginTop: '8px' } }, p.next_level ? T('Next level at {0} EP.', fmtN(p.next_level)) : T('Highest level')))),
     seCard(T('Company'), 'globe', h('p', { class: 'desc' }, T("When the company changes, the ship moves to the new company's home station.")), companies),
@@ -708,6 +735,7 @@ function seInventory(v) {
     return seItemButton({ class: 'se-inv-item', type: 'button', onclick: ev => !ro && popMenu(ev.currentTarget, [
       e.targets.includes('ship') ? { label: T('Equip on the selected ship ({0}, config {1})', itemName(g.lootId), SE.config), ic: 'download', fn: () => seApply(moveOp(e.id, 'equip', { target: 'ship' })) } : null,
       seIsEditable(e) ? { label: T('Edit…'), ic: 'edit', fn: () => seEdit(e) } : null,
+      ...seCopyItems(e),
       '-',
       { label: T('Delete one'), ic: 'trash', danger: true, fn: () => seApply({ operation: 'delete', items: [e.id] }) },
       gr.length > 1 ? { label: T('Delete all ({0})', gr.length), ic: 'trash', danger: true, fn: () => seApply({ operation: 'delete', items: gr.map(x => x.id) }) } : null,
@@ -742,7 +770,7 @@ function seAmmo(v) {
 function seResources(v) {
   const ro = v.read_only, d = v.state, q = SE.resourceSearch.toLowerCase();
   const ore = ([t, l, n]) => h('div', { class: 'se-pocket' + (n ? '' : ' zero') }, itemIcon(l, 44), h('div', { class: 'grow', style: { minWidth: 0 } },
-    h('div', { class: 'se-pocket-name' }, itemName(l)), numberBox(n, x => seApply({ operation: 'ore', counts: { [t]: x } }), { max: 1e9, cls: 'wide' })));
+    h('div', { class: 'se-pocket-name' }, itemName(l)), numberBox(n, x => seApply({ operation: 'ore', counts: { [t]: x } }), { max: 1e15, cls: 'wide' })));
   const sources = v.sources.filter(([l]) => !q || l.includes(q) || itemName(l).toLowerCase().includes(q));
   return h('div', { class: 'stack' },
     seCard(null, null, h('div', { class: 'row between', style: { marginBottom: '12px' } }, h('h2', { style: { margin: 0 } }, icon('gem'), T('Ores')),
@@ -793,6 +821,12 @@ function seMaintenance(v) {
       if (!b.length) return toast(T('Pick something to reset.'), 'err');
       seApply({ operation: 'reset', sections: b });
     }, 'sm', 'refresh', { disabled: ro }))),
+    seCard(T('Reset all progress'), 'trash', h('p', { class: 'desc' },
+      T('Starts the pilot over: level 1, starting money, ship and equipment; no clan, quests, history, P.E.T. or drones. The pilot name, ID, company and key bindings stay.')),
+      h('div', { class: 'row', style: { justifyContent: 'flex-end' } }, btn(T('Reset all progress'), async () => {
+        if (!await confirmBox(T('Reset all progress?'), T('{0} starts over from level 1. If you led a clan, it is dissolved. Until you press Save, the draft can still be discarded; after saving, the previous state stays in the backups.', v.pilot.name), { ok: T('Reset everything') })) return;
+        seApply({ operation: 'full_reset' });
+      }, 'sm danger', 'trash', { disabled: ro }))),
     h('div', { class: 'small dim' }, T('All changes stay in a draft first; pressing Save writes them to the save and backs up its previous state.')));
 }
 

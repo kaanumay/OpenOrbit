@@ -126,6 +126,8 @@ class HitacLottery:
         elif npc.tip in MOTHERSHIPS:
             b = D.get('mothership_box', {'type': 'HITAC', 'capsule_at': 1})
             self.drop(w, b['type'], x, y, [[CAPSULE, b['capsule_at']]] + b.get('guaranteed', []), chance=b.get('chance'))      # + 50 ACM-1, 1,000 PLT-3030, lucky technology
+            import dd_events as DDE                  # + Dark Dominion's H.I.T.A.C. Generator ticket boxes (user request 2026-11-23)
+            return DDE.hitac_kill(self.p, w, x, y, b['type'], DDE.lang_of(self.m))
         else:
             for prefix, (kind, chance, *pool) in (D.get('letter_extra') or {}).items():
                 if not npc.tip.startswith(prefix):

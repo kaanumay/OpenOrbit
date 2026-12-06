@@ -36,10 +36,26 @@ Safe zone: in game equipment changes only at the station (with the panel's "Hang
   POST /auction/auto {type, loot, maximum}  auto-bid rule (maximum 0: off; auction.auto)
   POST /auction/alarm {type, loot, when_outbid, min}  alarm rule (removed if both are empty)
   GET  /auction/events?last=<no>  events after this number (the panel's notifications)
+  GET  /reactors  Dark Dominion's reactors for the plugin's window (reactors.view: reactors, cargo generators, research, orders, logbook)
+  POST /reactor/action {op, type, kind, key, slot, line}  order, buy, sell, gem_in, gem_out, upgrade, repair, research, place, collect
+                 (reactor_world.action) -> {done, error | message, state}
   GET  /season   the seasons of the Season Pass (season.catalog: running, paused, new, finished); the panel changes the season
-                 only while the game is closed (profile_tool.py season)
+                 only while the game is closed (profile_tool.py season). ?days=N: the times counted with the panel's season length
+  GET  /gates    the Galaxy Gate auto-complete page: tokens (GGEU), jackpot, the token's shop product, every gate (completions, completed by
+                 playing it, rewards) (galaxy_gates.Gates.auto_list)
+  POST /gates/complete {gate}  1 token -> the gate's rewards (Gates.auto_complete) -> {done, error, currency, lucky, tokens}
+  GET  /clans    the clans with the player or a bot in them (clan_view.summarize): the game's clan window drawn in the panel's style
+  POST /clan/action {action, ...}  the clan window's buttons as the client's clan requests (CLAN_ACTIONS: applications, diplomacy, payout,
+                 removal, tax, news, description, ranks, leadership, mail, leaving / dissolving, company, clan info) -> {done, message}
+  POST /clan/logo {png: base64 PNG | ''}  the leader's clan picture (the plugin shrinks any picture to 256 x 256 first; '' removes it):
+                 save/clan_logos/custom_<clan>_<time>.png, k['logo'] = its name -> {done, logo, message}
+  GET  /clan/logo?name=custom_<clan>_<time>  that picture -> {png: base64}
+  GET  /ddevents  Dark Dominion's H.I.T.A.C. Generator and Spaceball Fanshop (dd_events.view): tickets, coins, logbook, ticket tables,
+                 products (the panel's Event Center page, the plugin's EventWindow.cs)
+  POST /ddevents/spin {ticket, times}  1 or 10 tickets -> rewards (dd_events.spin) -> {ok, msg | rewards, state}
+  POST /ddevents/buy {item, qty}  a Fanshop product for Spaceball Coins (dd_events.buy) -> {ok, msg, state}
 """
-import json, os, secrets, threading, time
+import json, os, re, secrets, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -61,9 +77,11 @@ class Error(Exception):
 
 
 def session(game):
+    """The connected client's session; without a client the server's offline session (game.offline_session: the panel's menus work
+    without entering the game, user request 2026-11-14)."""
     s = game.CURRENT
     if s is None or s.profile is None or getattr(s, 'shop', None) is None:
-        raise Error(409, 'game not connected')
+        s = game.offline_session()
     return s
 
 
@@ -133,15 +151,19 @@ def edit_bot(game, b):
         return ED.appearance(bot.k, roster_row, online=bot.online)
 
 
-def handle(s, name, f):
-    """As if the client sent it (like game.Session.inject) -> the messages sent to the client in the meantime."""
+def handle(s, name, f, hide=()):
+    """As if the client sent it (like game.Session.inject) -> the messages sent to the client in the meantime. hide: commands that are kept
+    from the client (the clan window's replies: the plugin shows the result itself, the client would open its system window)."""
     outgoing = []
     with s.packet_lock:
         original = s.send
 
         def capture(msgs, *a, **k):
+            msgs = list(msgs)
             outgoing.extend(msgs)
-            return original(msgs, *a, **k)
+            shown = [m for m in msgs if not (isinstance(m, tuple) and m and m[0] in hide)] if hide else msgs
+            if shown:
+                return original(shown, *a, **k)
         s.send = capture              # subsystems look up self.send at call time (lambda m: self.send(...)): all of them are caught
         try:
             s.on_packet(name, -1, f, None)
@@ -242,12 +264,19 @@ def hangar(game, q):
                                  'selling': list(sale) if sale and not place else None, 'configs': sorted(place[1]) if place else []})
         ships = [{'id': k, 'lootId': g['lootId'], 'design': g.get('design'), 'active': k == p.d['active_ship'],
                     'favorite': bool(g.get('favorite')), 'registered': bool(g.get('saved_config'))} for k, g in p.d['ships'].items()]
+        # ammo for the panel's sale tab (user request 2026-11-14): the client's ammo item id (shop.item_id, as HangarShipSellItemRequest wants it),
+        # the count and the value of one
+        ammo = []
+        for l in sorted(p.d.get('ammunition') or {}):
+            n, val = p.ammo(l), shop.sale_value(l)
+            if n > 0 and val:
+                ammo.append({'id': shop.item_id(l), 'lootId': l, 'count': int(n), 'selling': list(val)})
         petd = shop.pet.d if shop.pet.owned else None
         return dict(wallet(s), ship=sid, active_config=str(ship['active_config']), ships=ships, slots=slots,
                     configs=configs, drones=drones, pet=pet or None, pet_slots=list(PETM.ALL_SLOTS),
                     pet_info={'name': petd.get('name'), 'level': petd.get('level'), 'rename_price': shop.pet.rename_price(),
                                'heat_unlocked': shop.pet.heat_lv() >= PETM.HEAT['slot_level']} if petd else None,
-                    designs=shop.designs(sid), appearance=p.ship_look(sid), inventory=inventory, cpus=cpus(s),
+                    designs=shop.designs(sid), appearance=p.ship_look(sid), inventory=inventory, ammo=ammo, cpus=cpus(s),
                     in_station=in_station(s), portal_hangar=bool(SET.get('portal_hangar')))
 
 
@@ -298,7 +327,9 @@ OPS = {
               'HangarShipImportConfigCommand'),
     'favorite': ('HangarShipFavouriteRequest', lambda b, p: {'shipId': str(b.get('ship')), 'favourite': bool(b.get('favorite'))},
                'HangarShipFavouriteCommand'),
-    'sell': ('HangarShipSellItemRequest', lambda b, p: {'itemList': [{'itemId': int(i), 'quantity': 1} for i in b.get('items') or []]},
+    # items: item ids (one each) or [id, count] pairs (ammo: how many to sell)
+    'sell': ('HangarShipSellItemRequest', lambda b, p: {'itemList': [{'itemId': int(i[0]), 'quantity': max(1, int(i[1]))} if isinstance(i, (list, tuple))
+                                                                     else {'itemId': int(i), 'quantity': 1} for i in b.get('items') or []]},
             'HangarShipSellItemCommand'),
     'drone_sell': ('HangarShipSellDroneRequest', lambda b, p: {'droneId': int(b.get('drone') or 0)}, 'HangarShipSellDroneCommand'),
     'pet_name': ('HangarShipRenamePetRequest', lambda b, p: {'name': str(b.get('name') or '')}, 'HangarShipRenamePetCommand'),
@@ -362,7 +393,8 @@ def skylab(game):
         return dict(wallet(s), modules=modules, energy={'used': skylab.consumption(), 'solar': skylab.solar()},
                     storage=[{'id': o, 'name': SKY.ORES[o][0], 'amount': skylab.amount(o), 'capacity': skylab.capacity(o)} for o in SKY.ORE_ORDER],
                     transport={'remaining': max(0, int(t['end_time'] - now)), 'cargo': t['cargo']} if t else None,
-                    instant_price=SET.price('service_price', SKY.TRANSPORT['fast_uridium'], 'skylab'))
+                    instant_price=SET.price('service_price', SKY.TRANSPORT['fast_uridium'], 'skylab'),
+                    auto_build=bool(SET.get('skylab_auto_build')), auto_keep=int(SET.get('skylab_auto_keep') or 0))
 
 
 SKYLAB_ACTIONS = ('upgrade', 'instantUpgrade', 'instantFinishUpgrade', 'abortUpgrade', 'setActive', 'setInactive', 'startTransport')
@@ -474,11 +506,314 @@ def events(game, q):
     return {'events': [o for o in s.social.auction.d['events'] if o['no'] > last]}
 
 
-def season_list(game):
+def gates(game):
+    """The panel's Galaxy Gates page (user request 2026-11-22): the auto-complete tokens (GGEU), the euro jackpot, every gate with its
+    completions and rewards; the token's shop product (the world's price) so the page can sell it."""
+    s = session(game)
+    with s.packet_lock:
+        d = s.gates.auto_list()
+        loot = d['token']
+        s.shop.add_world_products()                   # a product the world added since the last list
+        it = s.shop.catalog.get(loot)
+        price = s.shop.world_price(loot) if it else None
+        d['product'] = {'lootId': loot, 'category': it.get('category') if it else None, 'price': price[1] if price else None,
+                        'currency': price[0] if price else None} if it else None
+        d['jackpot'] = round(float(s.profile.d['pilot'].get('jackpot', 0) or 0), 2)
+        # the gates the client's builder window does not have (Hermes, 2026-11-27): built on this page
+        d['builders'] = [s.gates.builder_state(k) for k in s.gates.builder_gates()]
+        return dict(wallet(s), **d)
+
+
+def gate_build(game, b):
+    """POST /gates/build {gate, op: spin | prepare | life, amount, multiplier}: the panel's builder of a gate the client's window does not
+    have (Hermes); the money, ammo and cargo updates also go to the client."""
+    s = session(game)
+    key = str(b.get('gate') or '').strip().lower()
+    with s.packet_lock:
+        msgs, r = s.gates.builder_action(key, str(b.get('op') or ''), b.get('amount') or 1, bool(b.get('multiplier')))
+        if msgs:
+            s.send(msgs)
+        return dict(wallet(s), **r)
+
+
+def gate_complete(game, b):
+    """Complete gate: 1 token -> the gate's rewards; the messages also go to the client (counters, log lines, the big notification).
+    The gate: its key (the panel), or the uid / name the client's Galaxy Gates window shows (the plugin's Complete now button, GateTokens.cs)."""
+    import galaxy_gates as GALAXY
+    s = session(game)
+    key = str(b.get('gate') or '').strip().lower()
+    if key not in GALAXY.GATES:
+        try:
+            key = GALAXY.BY_ID.get(int(b.get('id') or 0), key)
+        except (TypeError, ValueError):
+            pass
+    if key not in GALAXY.GATES:
+        name = str(b.get('name') or '').strip().lower().replace(' gate', '')
+        key = next((k for k, g in GALAXY.GATES.items() if name and (name == k or name == g['name'].lower().replace(' gate', ''))), key)
+    with s.packet_lock:
+        msgs, r = s.gates.auto_complete(key)
+        if msgs:
+            s.send(msgs)
+        return dict(wallet(s), **r)
+
+
+def ddevents_get(game):
+    """Dark Dominion's H.I.T.A.C. Generator and Spaceball Fanshop (dd_events.py): the panel's Event Center page and the plugin's EventWindow.cs."""
+    import dd_events as DDE
+    s = session(game)
+    with s.packet_lock:
+        return dict(wallet(s), lang=DDE.lang_of(getattr(s, 'shop', None)), **DDE.view(s.profile, DDE.lang_of(getattr(s, 'shop', None))))
+
+
+def ddevents_spin(game, b):
+    """Spin x1 / x10 {ticket, times}: the rewards go to the game at once (messages to the client) -> the new state + the rewards."""
+    import dd_events as DDE
+    s = session(game)
+    with s.packet_lock:
+        lg = DDE.lang_of(getattr(s, 'shop', None))
+        try:
+            times = int(b.get('times') or 1)
+        except (TypeError, ValueError):
+            times = 1
+        msgs, r = DDE.spin(s.profile, getattr(s, 'shop', None), str(b.get('ticket') or ''), times, lg)
+        if msgs:
+            s.send(msgs)
+        return dict(wallet(s), lang=lg, **dict(DDE.view(s.profile, lg), **r))
+
+
+def ddevents_buy(game, b):
+    """A Fanshop purchase {item, qty} -> the new state + the message."""
+    import dd_events as DDE
+    s = session(game)
+    with s.packet_lock:
+        lg = DDE.lang_of(getattr(s, 'shop', None))
+        try:
+            qty = int(b.get('qty') or 1)
+        except (TypeError, ValueError):
+            qty = 0
+        msgs, r = DDE.buy(s.profile, getattr(s, 'shop', None), str(b.get('item') or ''), qty, lg)
+        if msgs:
+            s.send(msgs)
+        return dict(wallet(s), lang=lg, **dict(DDE.view(s.profile, lg), **r))
+
+
+def reactors_get(game):
+    """The plugin's reactor window (ReactorWindow.cs; Dark Dominion's reactors, reactors.py): reactors, cargo generators, research, orders,
+    logbook, the pilot's map. Due orders and research end here too (their message goes to the client)."""
+    import reactors as RE, reactor_world as RW
+    s = session(game)
+    with s.packet_lock:
+        lg = RE.lang_of(getattr(s, 'shop', None))
+        done = RE.deliver(s.profile)
+        if done and s is game.CURRENT:
+            s.send([RW.screen(t) for t in RE.done_texts(done, lg)])
+        return dict(wallet(s), **RE.view(s.profile, lg, here=RW.here(s)))
+
+
+def reactor_action(game, b):
+    """POST /reactor/action {op: order | buy | sell | gem_in | gem_out | upgrade | repair | research | place | collect, type, kind, key, slot,
+    line} -> {done, error | message, state (as GET /reactors)}; the messages (screen text, cargo, money) also go to the client."""
+    import reactors as RE, reactor_world as RW
+    s = session(game)
+    with s.packet_lock:
+        msgs, r = RW.action(s, b)
+        if msgs and s is game.CURRENT:
+            s.send(msgs)
+        lg = RE.lang_of(getattr(s, 'shop', None))
+        return dict(r, state=dict(wallet(s), **RE.view(s.profile, lg, here=RW.here(s))))
+
+
+def clans(game):
+    """The game's own clan window in the panel's style (user request 2026-11-23; the plugin's ClanWindow.cs): the clans with the player or a
+    bot in them, as clan_view.summarize (the live main records clan.CLANS, the bots of the running pack, the player's profile)."""
+    import copy
+    import clan as KL
+    import clan_view as CV
+    s = session(game)
+    with KL.LOCK:
+        every = copy.deepcopy(KL.CLANS)
+    names = set()
+    try:
+        from bot import manager as MGR
+        y = MGR.ACTIVE
+        if y is not None:
+            names = {str(x.get('name', '')).lower() for x in (y.package.get('roster') or [])}
+    except Exception:
+        pass
+    with s.profile.lock:
+        prof = {'pilot': dict(s.profile.d.get('pilot') or {}), 'cbs': copy.deepcopy(s.profile.d.get('cbs') or {}),
+                'position': dict(s.profile.d.get('position') or {})}
+    return {'clans': CV.summarize(every, names, prof, KL.max_members()), 'lang': None}
+
+
+# the clan window's actions (the plugin's ClanWindow.cs): the client's own clan requests, sent as if the client sent them (rights, limits,
+# news and the other clans' copies as in game); action -> (request, its fields from the body, the reply command)
+CLAN_ACTIONS = {
+    'accept': ('ApplyAcceptRequest', lambda b: {'applyId': int(b.get('id') or 0)}, 'ApplyAcceptCommand'),
+    'decline': ('ApplyDeclineRequest', lambda b: {'applyId': int(b.get('id') or 0)}, 'ApplyDeclineCommand'),
+    'diplo_allow': ('ClanEditDiploOfferRequest', lambda b: {'diploId': int(b.get('id') or 0), 'status': 'allow'}, 'ClanEditDiploOfferCommand'),
+    'diplo_deny': ('ClanEditDiploOfferRequest', lambda b: {'diploId': int(b.get('id') or 0), 'status': 'deny'}, 'ClanEditDiploOfferCommand'),
+    'diplo_new': ('ClanNewDiplomacyRequest', lambda b: {'diploClanID': int(b.get('clan') or 0), 'diploForm': int(b.get('form') or 0),
+                                                        'desc': str(b.get('text') or '')[:500]}, 'ClanNewDiplomacyCommand'),
+    'diplo_end': ('ClanDeleteDiploRequest', lambda b: {'diploId': int(b.get('id') or 0)}, 'ClanDeleteDiploCommand'),
+    'diplo_cancel': ('ClanDeleteOpenDiploRequest', lambda b: {'diploId': int(b.get('id') or 0)}, 'ClanDeleteOpenDiploCommand'),
+    'payout': ('PayoutClanRequest', lambda b: {'amount': int(b.get('amount') or 0), 'payoutUserId': int(b.get('uid') or 0),
+                                               'reason': str(b.get('text') or '')[:100]}, 'PayoutClanCommand'),
+    'kick': ('DeleteClanMemberRequest', lambda b: {'removeUserID': int(b.get('uid') or 0)}, 'DeleteClanMemberCommand'),
+    'tax': ('ChangeClanTaxRequest', lambda b: {'tax': int(b.get('amount') or 0)}, 'ChangeClanTaxCommand'),
+    'news': ('ClanAddNewsRequest', lambda b: {'newsMessage': str(b.get('text') or '')[:500]}, 'ClanAddNewsCommand'),
+    'description': ('ChangeClanDescriptionRequest', lambda b: {'desc': str(b.get('text') or '')[:2000]}, 'ChangeClanDescriptionCommand'),
+    # the rest of the client's old window (user request 2026-11-23: ranks, leadership, mail, leaving, company, clan info)
+    'rank_new': ('ClanNewRankRequest', lambda b: {'newRank': str(b.get('text') or '').strip()[:30]}, 'ClanNewRankCommand'),
+    'rank_delete': ('ClanDeleteRankRequest', lambda b: {'deleteRankId': int(b.get('id') or 0)}, 'ClanDeleteRankCommand'),
+    'rank_edit': ('EditClanRanksRequest', lambda b: {'ranks': [{'rankId': int(b.get('id') or 0), 'rankName': str(b.get('text') or '').strip()[:30],
+                                                                'rights': [str(x) for x in b.get('rights') or []]}]}, 'EditClanRanksCommand'),
+    'member_rank': ('EditClanMemberRequest', lambda b: {'rankId': int(b.get('id') or 0), 'memberId': int(b.get('uid') or 0)}, 'EditClanMemberCommand'),
+    'leader': ('ChangeClanLeaderRequest', lambda b: {'newLeaderId': int(b.get('uid') or 0)}, 'ChangeClanLeaderCommand'),
+    'mail': ('ClanSendMessageRequest', lambda b: {'subject': str(b.get('subject') or '')[:50], 'msgText': str(b.get('text') or '')[:5000],
+                                                  'toUserId': int(b.get('uid') or 0)}, 'ClanSendMessageCommand'),
+    'mail_all': ('ClanSendAllMessageRequest', lambda b: {'subject': str(b.get('subject') or '')[:50], 'msgText': str(b.get('text') or '')[:5000]},
+                 'ClanSendAllMessageCommand'),
+    'mail_delete': ('ClanDeleteMessageRequest', lambda b: {'messageId': int(b.get('id') or 0)}, 'ClanDeleteMessageCommand'),
+    'mail_delete_all': ('ClanDeleteAllMessageRequest', lambda b: {}, 'ClanDeleteAllMessageCommand'),
+    'leave': ('LeaveClanRequest', lambda b: {}, 'LeaveClanCommand'),
+    'dissolve': ('DeleteClanRequest', lambda b: {}, 'DeleteClanCommand'),
+    'company': ('ChangeClanFirmaRequest', lambda b: {'firma': int(b.get('firma') or 0)}, 'ChangeClanFirmaCommand'),
+    'info': ('EditClanInfoRequest', lambda b: {'clanName': str(b.get('name') or '').strip(), 'clanTag': str(b.get('tag') or '').strip(),
+                                               'clanTS': str(b.get('ts') or '')[:100], 'recruitingStatus': int(b.get('recruit_status') or 0),
+                                               'recuritingInfo': int(b.get('recruit_info') or 0), 'newFraction': int(b.get('company') or 0),
+                                               'clanHp': 0}, 'EditClanInfoCommand'),
+}
+
+
+ARG_NAMES = {v: k for k, v in SHP.ARG_KEYS.items()}       # ArgKey number -> its placeholder ("_X_" is %X% in the text)
+
+
+def stack_text(e):
+    """A reply's BaseStackCommand -> {key: the client's localization key (type 0) | None, text: the raw text (type 1, "XXX..."), args: [[placeholder,
+    value]]}: the plugin localizes the key (LocalizationManager.GetTextById) and fills the placeholders from the last one (":res:<key>" values
+    are localized too), like the client's ShowCallBackText.ReturnTipString."""
+    if not isinstance(e, dict):
+        return {'key': None, 'text': str(e) if e else None, 'args': []}
+    args = []
+    for a in e.get('argsList') or []:
+        n = ARG_NAMES.get(a.get('key'), '')
+        args.append(['%' + n.strip('_') + '%' if len(n) > 2 and n.startswith('_') and n.endswith('_') else n,
+                     '' if a.get('value') is None else str(a.get('value'))])
+    if e.get('type') == 1:
+        return {'key': None, 'text': e.get('stringBasekey') or '', 'args': args}
+    return {'key': KEY_NAMES.get(e.get('enumBaseKey')), 'text': None, 'args': args}
+
+
+def clan_uridium(s, action, b):
+    """The clan's uridium (clan.set_tax_uri / payout_uri: the client has no request for it) -> {done, message}; the money update of a payout
+    to oneself goes to the client."""
+    c = getattr(getattr(s, 'social', None), 'clan', None)
+    if c is None or not c.k:
+        return {'done': False, 'message': {'key': 'err_clan_no_access', 'text': None, 'args': []}}
+    msgs = []
+    with s.packet_lock:
+        if action == 'tax_uri':
+            ok, key, args = c.set_tax_uri(int(b.get('amount') or 0))
+        else:
+            ok, key, args, msgs = c.payout_uri(int(b.get('amount') or 0), int(b.get('uid') or 0))
+        if msgs:
+            s.send(msgs, 'clan uridium payout')
+    return {'done': ok, 'message': {'key': key, 'text': None, 'args': [[ph, v] for ph, v in args.items()]}}
+
+
+def clan_action(game, b):
+    """POST /clan/action {action, id | uid | clan + form | amount | text} -> {done, message: stack_text of the reply's error/success text}."""
+    if str(b.get('action') or '') in ('tax_uri', 'payout_uri'):
+        return clan_uridium(session(game), str(b['action']), b)
+    act = CLAN_ACTIONS.get(str(b.get('action') or ''))
+    if act is None:
+        raise Error(400, 'action')
+    name, fields, reply = act
+    s = session(game)
+    # the reply itself stays here (the client showed it in its system window: user report 2026-11-23, "remove that window"); the rest
+    # (money, tag, the clan's new state) goes on. The company switch's reply refreshes the client's own company: it goes on too.
+    cmd = response(handle(s, name, fields(b), hide=() if b.get('action') == 'company' else (reply,)), reply)
+    if cmd is None:
+        return {'done': False, 'message': {'key': 'err_clan_no_access', 'text': None, 'args': []}}
+    e = cmd.get('errorMsg') or cmd.get('stack') or cmd.get('baseStackCommand')
+    return {'done': bool(cmd.get('success')), 'message': stack_text(e)}
+
+
+# the clan's picture (user request 2026-11-23: "a button to change the clan portrait; any picture size, 4K too, shrunk by itself"): the
+# client's own upload is not supported by the server (ClanInfoCommand.clanIcon is empty), so the plugin's clan window picks a file, shrinks it
+# to a 256 x 256 PNG and sends it here; the picture is a file in save/clan_logos, the clan record keeps its name (k['logo'], beside the bot
+# clans' clan_001..clan_060 pictures of the panel). A new name on every change: no window shows an old picture from its cache.
+LOGO_NAME = re.compile(r'^custom_\d+_\d+$')
+LOGO_MAX = 2 * 1024 * 1024
+PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
+
+
+def logo_folder():
+    import paths as PTH
+    return os.path.join(PTH.SAVE, 'clan_logos')
+
+
+def clan_logo_set(game, b):
+    """POST /clan/logo {png: base64 PNG | ''}: the leader's clan picture (an empty png removes it) -> {done, logo, message}."""
+    import base64, glob
+    import clan as KL
+    s = session(game)
+    c = getattr(getattr(s, 'social', None), 'clan', None)
+    k = c.k if c is not None else None
+    if not k or k.get('leader') != c.me:
+        return {'done': False, 'logo': None, 'message': {'key': 'err_clan_no_access', 'text': None, 'args': []}}
+    data = b''
+    if b.get('png'):
+        try:
+            data = base64.b64decode(str(b['png']), validate=True)
+        except ValueError:
+            raise Error(400, 'png')
+        if not data.startswith(PNG_SIGNATURE) or len(data) > LOGO_MAX:
+            raise Error(400, 'png')
+    folder = logo_folder()
+    os.makedirs(folder, exist_ok=True)
+    cid = int(k['id'])
+    name = 'custom_%d_%d' % (cid, int(time.time())) if data else None
+    if name:
+        path = os.path.join(folder, name + '.png')
+        with open(path + '.tmp', 'wb') as fh:
+            fh.write(data)
+        os.replace(path + '.tmp', path)
+    for old in glob.glob(os.path.join(folder, 'custom_%d_*.png' % cid)):        # the clan's earlier pictures
+        if name is None or os.path.basename(old) != name + '.png':
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+    with s.packet_lock:
+        with KL.LOCK:
+            k['logo'] = name
+        c.changed(k)                                     # the copies (the player's profile too) and the other members' open windows
+    return {'done': True, 'logo': name, 'message': {'key': 'oo_clan_logo_set' if name else 'oo_clan_logo_removed', 'text': None, 'args': []}}
+
+
+def clan_logo_get(q):
+    """GET /clan/logo?name=custom_<clan>_<time> -> {png: base64} (404 if there is no such picture)."""
+    import base64
+    name = str(q.get('name') or '')
+    if not LOGO_NAME.match(name):
+        raise Error(400, 'name')
+    try:
+        with open(os.path.join(logo_folder(), name + '.png'), 'rb') as fh:
+            return {'png': base64.b64encode(fh.read()).decode('ascii')}
+    except OSError:
+        raise Error(404, 'logo')
+
+
+def season_list(game, q=None):
+    """q['days']: the panel's season length (just changed in the season window, user request 2026-11-24: the game reads the settings file at
+    most once a second); otherwise the game's own."""
     import season as SZN
     s = session(game)
     s.season.ensure()
-    return SZN.catalog(s.season.st)
+    days = str((q or {}).get('days') or '')
+    return SZN.catalog(s.season.st, length=max(1, int(days)) * 86400 if days.isascii() and days.isdigit() and len(days) < 7 else None)
 
 
 def start(game, folder, log=print):
@@ -521,13 +856,25 @@ def start(game, folder, log=print):
             if u.path == '/auction/events':
                 return self._handle(lambda: events(game, q))
             if u.path == '/season':
-                return self._handle(lambda: season_list(game))
+                return self._handle(lambda: season_list(game, q))
+            if u.path == '/gates':
+                return self._handle(lambda: gates(game))
+            if u.path == '/clans':
+                return self._handle(lambda: clans(game))
+            if u.path == '/reactors':
+                return self._handle(lambda: reactors_get(game))
+            if u.path == '/ddevents':
+                return self._handle(lambda: ddevents_get(game))
+            if u.path == '/clan/logo':
+                return self._handle(lambda: clan_logo_get(q))
             self._reply(404, {'error': 'none'})
 
         def do_POST(self):
-            n = int(self.headers.get('Content-Length') or 0)
+            if not secrets.compare_digest(self.headers.get('X-Anahtar') or '', key):
+                return self._reply(403, {'error': 'key'})           # before the body: an unauthenticated request reads nothing
             try:
-                b = json.loads(self.rfile.read(n).decode('utf8') or '{}') if n else {}
+                n = int(self.headers.get('Content-Length') or 0)
+                b = json.loads(self.rfile.read(n).decode('utf8') or '{}') if n > 0 else {}
             except ValueError:
                 return self._reply(400, {'error': 'json'})
             paths = {'/shop/buy': buy, '/shop/subscribe': subscriber, '/hangar/move': carry, '/hangar/activate': active, '/hangar/design': design,
@@ -535,7 +882,9 @@ def start(game, folder, log=print):
                       '/skylab/action': skylab_action, '/skylab/robot': robot, '/auction/bid': bid, '/auction/all': all_,
                       '/auction/instant': instant, '/auction/auto': lambda g, b: rule(g, b, 'auto'),
                       '/auction/alarm': lambda g, b: rule(g, b, 'alarms'), '/bot/name_log': bot_name_log,
-                      '/bot/detail': bot_detail, '/bot/edit': edit_bot}
+                      '/bot/detail': bot_detail, '/bot/edit': edit_bot, '/gates/complete': gate_complete, '/gates/build': gate_build,
+                      '/clan/action': clan_action,
+                      '/clan/logo': clan_logo_set, '/reactor/action': reactor_action, '/ddevents/spin': ddevents_spin, '/ddevents/buy': ddevents_buy}
             if self.path in paths and isinstance(b, dict):
                 return self._handle(lambda: paths[self.path](game, b))
             self._reply(404, {'error': 'none'})

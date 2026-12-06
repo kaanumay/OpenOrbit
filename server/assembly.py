@@ -26,6 +26,7 @@ filters: {}}.
 """
 import json, math, os, time
 
+import game_data as DATA
 import inventory as INV
 import settings as SET
 import technology as TECH
@@ -34,7 +35,9 @@ import ranks as RT
 from legacy_protocol import legacy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-T = json.load(open(os.path.join(HERE, 'data', 'recipes.json'), encoding='utf8'))['recipes']
+# the world's recipes (World Editor, Assembly section 2026-11-22: materials, result, time, limits; a recipe deleted by the world is gone,
+# one with "shown" is always in the window)
+T = DATA.load('recipes.json')['recipes']
 DRONES = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))['drones']
 # titles for distinct items assembled (the client's achievement_assembly_item-crafting_1/2 texts: two / four different items; no achievement
 # XML in the client, so the title is granted directly, like the ranking titles)
@@ -163,7 +166,9 @@ class Assembly:
         save (event_recipes) and ones with production in progress or uncollected (even if the event has ended)."""
         out = sorted((k for k, r in T.items() if 'recorded' in r and k not in BOT), key=lambda k: T[k]['recorded'])
         out += sorted(k for k, r in T.items() if 'recorded' not in r and r['visibility'] == 'ONLY_WHEN_OWNED' and self.p.resource(k) > 0)
-        out += [k for k, cond in UNLOCK.items() if k not in out and cond(self.p)]
+        out += [k for k, cond in UNLOCK.items() if k in T and k not in out and cond(self.p)]
+        seen = set(out)
+        out += sorted(k for k, r in T.items() if r.get('shown') and k not in seen)      # added to the window by the world
         seen = set(out)
         out += [k for k in event_recipes(self.p) if k not in seen]
         seen = set(out)
@@ -285,6 +290,9 @@ class Assembly:
             # before upgrading."); the client code that shows this warning (AssemblyViewSystem.PromptShipChange) is never called
             return ([legacy('0|A|STM|assembly_warning_ship_in_use')] if in_use else []) + [self.update(key)]
         removed = INV.spend(self.p, need, reason='buy_SPECIAL', detail=key)
+        if removed is None:                      # spent elsewhere between the check and the spending: no result without the ingredients
+            self.log('   Assembly: materials gone before %s could start' % key)
+            return [self.update(key)]
         now = time.time()
         with self.p.lock:
             self.st['production'][key] = dict(count=amount, end_time=now + SET.duration(r['duration_sec'] * amount, 'assembly'), previous=self.st['counter'].get(key, 0))
@@ -301,6 +309,8 @@ class Assembly:
         key = f.get('recipeLootId', '')
         b = self.st['production'].get(key)
         now = now or time.time()
+        if b and key not in T:                      # the world deleted the recipe while it was in production: nothing to collect
+            return []
         if not b or now < b['end_time']:
             return [self.update(key)] if key in T else []
         with self.p.lock:
@@ -417,7 +427,7 @@ class Assembly:
             self.shown = set(keys)
         self.up.m, self.up.send, self.up.refresh = self.m, self.send, self.content
         self.up.tick(now)
-        done = [k for k, b in self.st['production'].items() if not b.get('notified') and now >= b['end_time']]
+        done = [k for k, b in self.st['production'].items() if not b.get('notified') and now >= b['end_time'] and k in T]
         for k in done:
             with self.p.lock:
                 self.st['production'][k]['notified'] = True

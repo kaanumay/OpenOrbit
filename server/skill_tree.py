@@ -12,7 +12,8 @@ import json, os
 import ranks as RT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-Y = json.load(open(os.path.join(HERE, 'data', 'skills.json'), encoding='utf8'))
+import game_data as DATA
+Y = DATA.load('skills.json')          # the world's (World Editor economy: log disk cost of each pilot point; its length = the most points)
 SKILLS = Y['skills']
 SEPROM = 7                       # ore type
 SKYLAB_SEPROM = '14'             # its id in the Skylab storage (skylab.json ores)

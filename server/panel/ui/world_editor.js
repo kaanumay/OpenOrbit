@@ -4,6 +4,10 @@
    Views: library (world cards, pilots' worlds) and editor (world bar, section menu, section). Changes are saved
    automatically (patch: file + JSON Pointer -> full value). */
 'use strict';
+// an alien's hit points and shield (worlds.py HP_MAX, SHIELD_MAX): exact here up to 2^53 - 1; the client's 32-bit shield fields get a
+// bigger shield scaled (server/fit32.py; it stopped at 2,147,483,647 before 2026-11-28); the 50,000,000 cap was below the game's own
+// aliens (Plutus Beacon 2,000,000,000)
+const WE_HP_MAX = Number.MAX_SAFE_INTEGER, WE_SHIELD_MAX = Number.MAX_SAFE_INTEGER;
 
 Object.assign(ICONS, {
   map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
@@ -33,9 +37,25 @@ const WE_SECTIONS = [
   ['boxes', N('Boxes and Loot'), 'gift', N('Contents of bonus boxes and booty boxes.'), true],
   ['gates', N('Galaxy Gates'), 'ring', N('Waves, aliens and gate rewards.'), true],
   ['events', N('Events'), 'calendar', N('Which event is on when in this world; the aliens of map events.'), true],
-  ['economy', N('Rewards and Economy'), 'star', N('Level thresholds, rank point formula and rank thresholds.'), true],
+  ['reactors', N('Reactors'), 'zap', N('Reactors: prices, delivery and the pilot level they need, mining and capacity by level, strength, upgrades, cargo generators, research and rules.'), true],
+  ['upgrades', N('Upgrades'), 'star', N('Item upgrades up to level 30: the price per level in credits or uridium, the upgrade time and the materials of each upgrade class.'), true],
+  ['economy', N('Rewards and Economy'), 'star', N('Level thresholds, rank point formula, rank thresholds and the log disk cost of pilot points.'), true],
+  ['weapons', N('Weapons'), 'zap', N('Laser fire rate, damage of laser ammunition and rockets, ammunition and rocket cooldowns.'), true],
+  ['ships', N('Ships and Slots'), 'ship', N('Laser, generator and CPU slots of the ships; P.E.T. slots; drone item slots and the drone limit.'), true],
+  ['cooldowns', N('Cooldowns'), 'clock', N('Cooldown and duration of P.E.T. gears, ship abilities, tech items and combat items (mines, Smart Bomb, Insta-Shield, EMP, CPUs).'), true],
+  ['assembly', N('Assembly'), 'wand', N('Recipes of the Assembly window: materials, result, build time and limits; add the game\'s other recipes to the window or delete one.'), true],
+  ['designs', N('Designs'), 'star', N('Bonuses of ship, drone and P.E.T. designs: damage, shield, HP, speed, cooldowns and more.'), true],
 ];
-const weIcon = (id, cls = 'we-icon') => art('ed_' + id, cls);         // section icon (images/ed_<section>.webp, OP-009)
+// section icon (images/ed_<section>.webp, OP-009); the weapons and ships sections have no painted icon: the game's PLT-2021 rocket, Goliath
+const WE_GAME_ICONS = { weapons: 'ammunition_rocket_plt-2021', ships: 'ship_goliath', cooldowns: 'tech_energy-leech', assembly: 'resource_collectable_scrapium', designs: 'drone_designs_havoc',
+  upgrades: 'equipment_weapon_laser_lf-4' };
+const weIcon = (id, cls = 'we-icon') => {
+  if (id === 'reactors') return h('img', { class: cls, src: 'images/reactors/menu_reactors_normal.png', alt: '' });   // Dark Dominion's XENO-R01
+  if (!WE_GAME_ICONS[id]) return art('ed_' + id, cls);
+  const el = gameIcon(WE_GAME_ICONS[id], cls.includes('large') || cls.includes('medium') ? 30 : 24);
+  cls.split(' ').forEach(c => el.classList.add(c));
+  return el;
+};
 const WE_COVER_IMAGES = new Set(['standard', 'nebula', 'crimson', 'ice', 'mining', 'crystal', 'toxic', 'void']);   // images/world_<cover>.webp (OP-010)
 // replaceChildren would add null/false as text ("null"): conditional children are filtered out
 const fill = (el, ...k) => el.replaceChildren(...k.flat(Infinity).filter(x => x != null && x !== false));
@@ -167,7 +187,19 @@ async function weEditor() {
   root.append(weBar(), h('div', { id: 'we-warning' }), h('div', { class: 'we-layout' }, deMenu(), h('div', { class: 'we-field', id: 'we-field' })));
   weWarning();
   weRenderSection();
+  weMenuHeight();
 }
+
+// the section list's own scrollbar: it ends at the bottom of the visible page (the scrolling #content), wherever its top is now
+// (below the world bar at first, at the top once it sticks), so the whole scrollbar is always on screen
+function weMenuHeight() {
+  const c = $('#content'), m = document.querySelector('.de-menu');
+  if (!c || !m) return;
+  const bottom = c.getBoundingClientRect().bottom, top = m.getBoundingClientRect().top;
+  document.documentElement.style.setProperty('--we-menu-h', Math.max(160, Math.floor(bottom - top - 14)) + 'px');
+}
+window.addEventListener('resize', weMenuHeight);
+document.addEventListener('scroll', e => { if (e.target && e.target.id === 'content') weMenuHeight(); }, true);
 
 function weBar() {
   const w = DE.summary;
@@ -238,20 +270,21 @@ function weRenderSection() {
   const area = $('#we-field'); if (!area) return;
   area.parentNode.classList.toggle('narrow', b[0] === 'maps');          // room for the map canvas: menu icon strip
   fill(area, h('div', { class: 'empty' }, h('div', { class: 'spin', style: { margin: '30px auto' } })));
-  ({ general: weGeneral, maps: weMaps, alien_spawns: weAliens, quests: weQuests, shop: weShop, auction: weAuction, boxes: weBoxes, gates: weGates, events: weEvents, economy: weEconomy }[b[0]])(area, b);
+  ({ general: weGeneral, maps: weMaps, alien_spawns: weAliens, quests: weQuests, shop: weShop, auction: weAuction, boxes: weBoxes, gates: weGates, events: weEvents, reactors: weReactors, upgrades: weUpgrades, economy: weEconomy, weapons: weWeapons, ships: weShips, cooldowns: weCooldowns, assembly: weAssembly, designs: weDesigns }[b[0]])(area, b);
 }
 const weTitle = (b, ...extras) => h('div', { class: 'row between wrap we-section-head' }, h('div', null, h('h2', null, weIcon(b[0], 'we-icon large'), T(b[1])),
   h('div', { class: 'muted small' }, T(b[3]))), h('div', { class: 'row wrap', style: { gap: '8px' } }, ...extras));
 
 // change: patch (file + path -> full value); on standard, to the draft. Debounced (for the same key the last value goes).
 function wePatch(file, route, value, { ms = 450, after } = {}) {
-  const k = file + route;
+  const did = DE.did, k = did + file + route;
   clearTimeout(DE.timer[k]); weSaveStatus('saving');
   return new Promise(res => {
     DE.timer[k] = setTimeout(async () => {
       delete DE.timer[k];
-      const r = await act(() => api('/api/world/patch', { world: DE.did, file, route, value }));
-      if (r) { DE.summary = Object.assign(DE.summary, r); weMenuCount(); weWarning(); weSaveStatus('saved'); if (after) after(r); }
+      const r = await act(() => api('/api/world/patch', { world: did, file, route, value }));
+      if (r && did !== DE.did) { /* another world is open now: its view stays */ }
+      else if (r) { DE.summary = Object.assign(DE.summary, r); weMenuCount(); weWarning(); weSaveStatus('saved'); if (after) after(r); }
       else weSaveStatus('ready');
       res(r);
     }, ms);
@@ -263,10 +296,10 @@ async function weRevert(file, route, section) {
   return r;
 }
 
-// number field: −/+ buttons, manual entry; cb(value) on change
-function weNumber(v, cb, { min = 0, max = 1e9, step = 1, width = 92 } = {}) {
+// number field: −/+ buttons, manual entry; cb(value) on change (decimals: digits kept after the point, whole numbers by default)
+function weNumber(v, cb, { min = 0, max = 1e9, step = 1, width = 92, decimals = 0 } = {}) {
   const inp = h('input', { class: 'input num', type: 'number', min, max, step: step, value: v, style: { width: width + 'px' } });
-  const set = x => { x = Math.max(min, Math.min(max, Math.round(+x || 0))); inp.value = x; cb(x); };
+  const set = x => { x = Math.max(min, Math.min(max, +(+x || 0).toFixed(decimals))); inp.value = x; cb(x); };
   inp.addEventListener('change', () => set(inp.value));
   return h('div', { class: 'we-number' }, h('button', { type: 'button', onclick: () => set(+inp.value - step), tabindex: -1 }, icon('minus')), inp,
     h('button', { type: 'button', onclick: () => set(+inp.value + step), tabindex: -1 }, icon('plus')));
@@ -280,14 +313,31 @@ const ITEM_CATEGORY = [['all', N('All')], ['ammunition', N('Ammunition')], ['equ
   ['drone', N('Drones')], ['resource', N('Resources')], ['booster', N('Boosters')], ['currency', N('Currency')], ['other', N('More')]];
 const itemCategory = l => { const p = l.split('_')[0]; return ITEM_CATEGORY.some(k => k[0] === p) ? p : 'other'; };
 
-async function pickItem(title = T('Select item')) {
+// the euro jackpot as a box reward (shop.JACKPOT_LOOT, user request 2026-11-23): counted in euro cents. Not a client item: only the box
+// reward pickers offer it (quest rewards and auction lots are drawn by the client's own windows)
+const WE_JACKPOT = 'currency_jackpot';
+// the most of an amount the server keeps (worlds.BIG; user request 2026-11-28 "везде убери макс лимит в 2.14 лярда"): rewards, prices,
+// item counts, recipe amounts ...; exact in a JavaScript number (below 2^53)
+const WE_BIG = 1e15;
+const WE_UPG_MAX = 1e15;               // upgrade prices and materials: no 32-bit cap (the plugin shows the real amount, the server charges it)
+const weEuroHint = (loot, n) => loot !== WE_JACKPOT ? null
+  : h('span', { class: 'small', style: { color: 'var(--ok)' } }, '= ' + [].concat(n).map(c => fmtEuro((+c || 0) / 100)).join(' – '));
+const weStartCount = l => l === WE_JACKPOT ? 10 : l.startsWith('ammunition_') ? 100 : 1;
+async function pickBoxReward(title) {
   if (!DE.items) { const r = await act(() => api('/api/world/items')); if (!r) return null; DE.items = r.items; }
+  return pickItem(title, [WE_JACKPOT, ...DE.items]);
+}
+
+// items: the list to pick from (all of the client's items when not given)
+async function pickItem(title = T('Select item'), items = null) {
+  if (!items && !DE.items) { const r = await act(() => api('/api/world/items')); if (!r) return null; DE.items = r.items; }
+  const source = items || DE.items;
   return new Promise(res => {
     let multiplier = 'all', q = '', limit = 120, done = false;
     const grid = h('div', { class: 'we-picker-grid' });
     const render = () => {
       const s = q.trim().toLowerCase();
-      const list = DE.items.filter(l => (multiplier === 'all' || itemCategory(l) === multiplier) && (!s || l.includes(s) || itemName(l).toLowerCase().includes(s)));
+      const list = source.filter(l => (multiplier === 'all' || itemCategory(l) === multiplier) && (!s || l.includes(s) || itemName(l).toLowerCase().includes(s)));
       fill(grid, ...list.slice(0, limit).map(l => h('button', { type: 'button', class: 'we-picker-item', title: l,
         onclick: () => { done = true; m.close(); res(l); } }, gameIcon(l, 44, null, 'box'), h('span', null, itemName(l)))),
         list.length > limit ? h('button', { type: 'button', class: 'btn sm we-more', onclick: () => { limit += 240; render(); } }, T('{0} more items', fmtN(list.length - limit))) : null,
@@ -303,8 +353,32 @@ async function pickItem(title = T('Select item')) {
 }
 
 async function alienList() {
-  if (!DE.alien) { const r = await act(() => api('/api/world/section?section=alien_spawns&world=' + encodeURIComponent(DE.did))); if (!r) return null; DE.alien = r.alien_spawns; }
+  if (!DE.alien) { const r = await act(() => api('/api/world/section?section=alien_spawns&world=' + encodeURIComponent(DE.did))); if (!r) return null; DE.alien = r.alien_spawns; npcIconFill(DE.alien); }
   return DE.alien;
+}
+// aliens whose model has no npc_<model>_icon in the client (event copies, Saturn ships, Emperors, Uber pirates ...): a picture found by the model
+// (ships), by the name in the client's sprite names (lanatum_icon, pirate_uber_barracuda_icon, npc_hitac-underboss) or by another alien of the
+// same / shorter name that has one (Emperor Kristallon -> Kristallon); else the client's unknown alien picture (user request 2026-11-10)
+function npcIconFill(list) {
+  const S = GI.index?.sprite; if (!S) return;
+  const words = u => (u.name || '').toLowerCase().replace(/[^a-z0-9\- ]+/g, ' ').split(/\s+/).map(x => x.replace(/^-+|-+$/g, '')).filter(Boolean);
+  const own = u => u.icon && S[u.icon] ? u.icon : null;
+  const byName = {};
+  for (const u of list) { const k = words(u).join(' '); if (own(u) && !byName[k]) byName[k] = own(u); }
+  const named = w => { const j = (s) => w.join(s);
+    return byName[j(' ')] || [j('_') + '_icon', j('-') + '_icon', 'pirate_' + j('_') + '_icon', 'npc_' + j('-'), 'npc_' + j('_') + '_icon', j('_') + '_pink_icon'].find(k => S[k]); };
+  for (const u of list) {
+    if (own(u)) continue;
+    let pic = null;
+    const m = String(u.model || '');
+    if (m.startsWith('ship_') || m === 'player') pic = itemSprite(m === 'player' ? 'ship_goliath' : m);
+    const w = words(u);
+    for (let n = w.length; n > 0 && !pic; n--)                 // the longest part of the name first: "boss kristallon oddity" -> "kristallon oddity" ... "kristallon"
+      for (let i = 0; i + n <= w.length && !pic; i++) pic = named(w.slice(i, i + n));
+    if (!pic && w.includes('mimesis')) pic = S.elite_ai_npc_mimesis_icon ? 'elite_ai_npc_mimesis_icon' : null;
+    if (!pic && w.includes('cyborg')) pic = S.ai_npc_cyborg_red_icon ? 'ai_npc_cyborg_red_icon' : null;
+    u.icon = pic || (S.npc_unknown_placeholder_icon ? 'npc_unknown_placeholder_icon' : u.icon);
+  }
 }
 const npcIcon = (u, size) => u && u.icon && GI.index?.sprite[u.icon] ? sprite(u.icon, size) : h('span', { class: 'sprite vacant we-npc-empty', style: { width: size + 'px', height: size + 'px' } }, icon('alien'));
 const npcName = u => (u?.name || '').replace(/^[-=\[\]:.{}\s]+|[-=\[\]:.{}\s]+$/g, '') || u?.tip || '?';
@@ -429,18 +503,25 @@ function alienDetail(u, entries, refresh) {
     std ? weStd(std[fieldName], t[fieldName], () => { t[fieldName] = std[fieldName]; save(); refreshRows(); }) : null);
   const box = h('div', { class: 'stack', style: { gap: '8px' } });
   const refreshRows = () => fill(box, 
-    row(T('Hit points'), 'hp', { max: 50000000, step: 100, width: 110 }), row(T('Shield'), 'shield', { max: 50000000, step: 100, width: 110 }),
+    row(T('Hit points'), 'hp', { max: WE_HP_MAX, step: 100, width: 150 }), row(T('Shield'), 'shield', { max: WE_SHIELD_MAX, step: 100, width: 120 }),
     row(T('Damage'), 'damage', { max: 1000000, step: 10 }), row(T('Speed'), 'speed', { max: 2000, step: 5 }),
     h('div', { class: 'we-field-row' + (std && std.aggressive !== t.aggressive ? ' changed' : '') }, h('label', null, T('Hostile')),
       h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: t.aggressive, onchange: e => { t.aggressive = e.target.checked; save(); refreshRows(); } }), h('span')),
       h('span', { class: 'small muted' }, t.aggressive ? T('Attacks you on sight.') : T('Fights back only when attacked.'))),
     h('div', { class: 'we-subtitle' }, T('Kill reward')),
     h('div', { class: 'we-reward-grid' }, REWARD_FIELD.map(([k, name, g]) => h('div', { class: 'we-reward' + (std && (std.reward || {})[k] !== t.reward[k] ? ' changed' : '') },
-      art(g, 'we-reward-icon'), h('div', null, h('div', { class: 'small muted' }, T(name)), weNumber(t.reward[k] || 0, v => { t.reward[k] = v; save(); }, { max: 1e9, step: k === 'uridium' ? 1 : 10, width: 86 }))))),
+      art(g, 'we-reward-icon'), h('div', null, h('div', { class: 'small muted' }, T(name)), weNumber(t.reward[k] || 0, v => { t.reward[k] = v; save(); }, { max: WE_BIG, step: k === 'uridium' ? 1 : 10, width: 110 }))))),
     h('div', { class: 'we-subtitle' }, T('Cargo box (ore)')),
-    h('div', { class: 'we-cargo' }, Object.entries(ORE_NAME).filter(([i]) => t.cargo[i] || +i < 8).map(([i, loot]) =>
+    // the ores in the box (× takes one out) and "+ Add ore" for the others (Osmium, Palladium ...); a new ore starts at 1
+    h('div', { class: 'we-cargo' }, Object.entries(ORE_NAME).filter(([i]) => i in t.cargo).map(([i, loot]) =>
       h('div', { class: 'we-cargo-item' + (t.cargo[i] ? ' var' : '') }, gameIcon(loot, 26, null, 'box'), h('span', { class: 'small' }, itemName(loot)),
-        weNumber(t.cargo[i] || 0, v => { if (v) t.cargo[i] = v; else delete t.cargo[i]; save(); }, { max: 100000, step: 1, width: 64 })))));
+        weNumber(t.cargo[i] || 0, v => { t.cargo[i] = v; save(); }, { max: 100000, step: 1, width: 64 }),
+        h('button', { type: 'button', class: 'chip link', title: T('Remove'), onclick: () => { delete t.cargo[i]; save(); refreshRows(); } }, '×'))),
+      !Object.keys(t.cargo).length ? h('div', { class: 'small muted' }, T('No ore in the cargo box.')) : null),
+    (() => { const free = Object.entries(ORE_NAME).filter(([i]) => !(i in t.cargo));
+      return free.length ? h('div', { class: 'row', style: { gap: '8px' } }, h('select', { class: 'input', style: { width: '200px' }, onchange: e => {
+        const i = e.target.value; if (!i) return; t.cargo[i] = 1; save(); refreshRows(); } },
+        h('option', { value: '' }, '+ ' + T('Add ore')), free.map(([i, loot]) => h('option', { value: i }, itemName(loot))))) : null; })());
   refreshRows();
   const nameInp = h('input', { class: 'input we-name-input', value: t.name, maxlength: 60, onchange: e => { t.name = e.target.value; save(); } });
   const deriveAlien = async () => {
@@ -469,6 +550,30 @@ function alienDetail(u, entries, refresh) {
 }
 
 // ================================================================== MAPS
+// "New map": a free client map id (its look in the game comes from the client) -> a custom map at the end of the chain C-1 ... (map_links.py)
+async function weNewMap() {
+  const r = await act(() => api('/api/world/map_slots?world=' + encodeURIComponent(DE.did))); if (!r) return;
+  const free = r.slots.filter(s => s.free);
+  if (!free.length) return toast(T('No free map ids left.'), 'warn');
+  await alienList();
+  const name = h('input', { class: 'input', value: '', maxlength: 24, placeholder: 'Nova' });
+  const slot = h('select', { class: 'input' }, free.map(s => h('option', { value: s.id }, s.id + (s.client_name ? ' · ' + s.client_name : ''))));
+  let level = 23;
+  const hostSel = h('select', { class: 'input' }, ...(WE_MAPS || []).map(x => h('option', { value: x.id }, x.name)));
+  const copy = h('select', { class: 'input' }, h('option', { value: '' }, T('Empty (no aliens)')), ...(WE_MAPS || []).map(x => h('option', { value: x.id }, x.name)));
+  const m = modal({ title: T('New map'), body: h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'small muted' }, T('A portal on the map you pick leads to the new map, and a back portal leads back. The look of the map (background, planets) comes from the client map id you pick.')),
+    field(T('Name'), name), field(T('Entry portal on the map'), hostSel), field(T('Map id (client)'), slot),
+    field(T('Pilot level required'), weNumber(level, v => { level = v; }, { min: 1, max: 100, width: 70 })),
+    field(T('Copy the spawn list from'), copy)),
+    foot: [btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Create'), async () => {
+      const x = await act(() => api('/api/world/new_map', { world: DE.did, name: name.value, slot: +slot.value, level, copy_from: copy.value, host: +hostSel.value }));
+      if (!x) return;
+      m.close(); DE.summary = Object.assign(DE.summary, x); weMenuCount(); weWarning();
+      (DE.sec.hr || (DE.sec.hr = {})).selected = x.new_map; WE_MAPS = null; weRenderSection();
+      toast(T('Map created.'), 'ok');
+    }, 'primary')] });
+}
 const MAP_TOOL = [['sec', N('Select and move'), 'move'], ['region', N('Spawn zone'), 'target'], ['in', N('Lair (fixed spawn point)'), 'nest'], ['safe', N('Safe zone'), 'shield']];
 const MAP_LAYER = [['gridline', N('Grid')], ['block', N('Obstacles')], ['safe', N('Safe zones')], ['portal', N('Portals')], ['region', N('Spawn zones')], ['in', N('Lairs')]];
 const MAP_COMPANY = { mmo: N('MMO'), eic: N('EIC'), vru: N('VRU'), combat: N('Battle'), pirate: N('Pirate'), bl: N('Black Light'), other: N('More') };
@@ -487,7 +592,7 @@ async function weMaps(area, b) {
     h('div', { class: 'we-map-group-chips' }, xs.map(x => h('button', { type: 'button', class: 'we-map-chip f-' + x.company + (x.id === f.selected ? ' on' : '') + (x.changed ? ' changed' : ''),
       title: T('{0} aliens', fmtN(x.alien)), onclick: () => { f.selected = x.id; f.object = null; weRenderSection(); } }, x.name))))));
   const canvas = h('div', { class: 'we-canvas-card' }), panel = h('div', { class: 'we-map-panel' });
-  fill(area, h('div', { class: 'card we-map-card' }, weTitle(b), entries, h('div', { class: 'we-map' }, canvas, panel)));
+  fill(area, h('div', { class: 'card we-map-card' }, weTitle(b, btn(T('New map'), weNewMap, 'sm primary', 'plus')), entries, h('div', { class: 'we-map' }, canvas, panel)));
   const hm = await act(() => api('/api/world/map?world=' + encodeURIComponent(DE.did) + '&id=' + f.selected)); if (!hm || DE.section !== 'maps') return;
   mapEditor(hm, canvas, panel, f);
 }
@@ -618,7 +723,18 @@ function mapEditor(hm, canvas, panel, f) {
     };
     const totalEl = h('span', { class: 'badge info' }, T('{0} aliens', fmtN(total)));
     const std = hm.standard;
-    fill(panel, h('div', { class: 'stack', style: { gap: '10px' } },
+    const cm = hm.custom, cmSave = (ch) => { const sp = Object.assign({}, cm.spec || {}, { name: cm.name, level: cm.level }, ch);
+      Object.assign(cm, ch); return wePatch('custom_maps.json', jp('maps', hm.id), sp, { ms: 0 }); };
+    const customBlock = cm ? h('div', { class: 'stack', style: { gap: '8px' } },
+      h('div', { class: 'we-subtitle' }, T('Custom map')),
+      h('div', { class: 'we-field-row' }, h('label', null, T('Name')), h('input', { class: 'input', value: cm.name, maxlength: 24, style: { width: '150px' },
+        onchange: async e => { const r = await cmSave({ name: e.target.value }); if (r) { WE_MAPS = null; weRenderSection(); } else weRenderSection(); } })),
+      h('div', { class: 'we-field-row' }, h('label', null, T('Pilot level required')), weNumber(cm.level, v => cmSave({ level: v }), { min: 1, max: 100, width: 60 })),
+      cm.new ? btn(T('Delete the map'), async () => {
+        if (!await confirmBox(T('Delete {0}?', hm.name), T('The map, its spawn list and its portals are removed; the previous map loses its forward portal.'), { ok: T('Delete'), danger: true })) return;
+        const r = await act(() => api('/api/world/delete_map', { world: DE.did, id: hm.id })); if (!r) return;
+        DE.summary = Object.assign(DE.summary, r); weMenuCount(); weWarning(); WE_MAPS = null; (DE.sec.hr || {}).selected = null; weRenderSection(); }, 'sm danger', 'trash') : null) : null;
+    fill(panel, h('div', { class: 'stack', style: { gap: '10px' } }, customBlock,
       h('div', { class: 'row between' }, h('div', { class: 'we-subtitle', style: { margin: 0 } }, T('Spawning aliens')), totalEl),
       npc.length ? h('div', { class: 'stack', style: { gap: '6px' } }, npc.map(row)) : h('div', { class: 'small muted' }, T('No aliens spawn on this map.')),
       btn(T('Add alien'), async () => { const u = await pickAlien(T('Add an alien to the map')); if (!u) return;
@@ -707,11 +823,12 @@ async function questDetail(qid, box, updated) {
   if (box.dataset.q !== String(qid)) fill(box, h('div', { class: 'empty' }, h('div', { class: 'spin', style: { margin: '30px auto' } })));
   box.dataset.q = qid;
   const g = await act(() => api('/api/world/quest?world=' + encodeURIComponent(DE.did) + '&id=' + qid)); if (!g || box.dataset.q !== String(qid)) return;
-  const std = g.standard;
+  const std = g.standard, did = DE.did;
   const save = async (changes, regenerate = true) => {
     weSaveStatus('saving');
-    const x = await act(() => api('/api/world/quest', { world: DE.did, id: qid, changes }));
+    const x = await act(() => api('/api/world/quest', { world: did, id: qid, changes }));
     if (!x) return weSaveStatus('ready');
+    if (did !== DE.did) return;                 // a delayed change finished after another world opened
     const summary = await api('/api/world?world=' + encodeURIComponent(DE.did)).catch(() => null); if (summary) { DE.summary = summary; weMenuCount(); weWarning(); }
     weSaveStatus('saved'); updated({ id: x.id, rewards: x.rewards, level: x.level, conditions: x.conditions.map(c => ({ type: c.type, target: c.target, matches: c.matches })), changed: x.changed, off: x.off, name: x.name });
     if (regenerate) questDetail(qid, box, updated);
@@ -742,7 +859,7 @@ async function questDetail(qid, box, updated) {
           sc && sc.target !== c.target && kind !== 'duration' ? weStd(sc.target, c.target, () => save({ conditions: [{ id: c.id, target: sc.target }] })) : null)));
   };
   const reward = ([l, n], i) => h('div', { class: 'we-reward-chip' }, gameIcon(l, 36, null, 'gift'), h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis', title: l }, itemName(l)),
-    weNumber(n, v => { g.rewards[i][1] = Math.max(1, v); delay(() => save({ rewards: g.rewards }, false)); }, { min: 1, max: 1e9, width: 84 })),
+    weNumber(n, v => { g.rewards[i][1] = Math.max(1, v); delay(() => save({ rewards: g.rewards }, false)); }, { min: 1, max: WE_BIG, width: 110 })),
     btn('', () => { g.rewards.splice(i, 1); save({ rewards: g.rewards }); }, 'sm ghost icon', 'x', { title: T('Remove reward') }));
   const fast = [['currency_credits', 10000], ['currency_uridium', 500], ['currency_experience', 5000], ['currency_honour', 100]];
   fill(box, h('div', { class: 'stack', style: { gap: '14px' } },
@@ -830,7 +947,7 @@ function newQuest() {
       g.targets.length ? h('div', { class: 'stack', style: { gap: '8px', marginTop: '14px' } }, g.targets.map(targetRow)) : null];
     else if (step === 1) iconEl = [h('p', { class: 'desc' }, T('What does the pilot earn when the quest is done?')),
       h('div', { class: 'we-rewards' }, g.rewards.map(([l, n], i) => h('div', { class: 'we-reward-chip' }, gameIcon(l, 36, null, 'gift'), h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(l)),
-        weNumber(n, v => { g.rewards[i][1] = Math.max(1, v); }, { min: 1, max: 1e9, width: 84 })), btn('', () => { g.rewards.splice(i, 1); render(); }, 'sm ghost icon', 'x'))),
+        weNumber(n, v => { g.rewards[i][1] = Math.max(1, v); }, { min: 1, max: WE_BIG, width: 110 })), btn('', () => { g.rewards.splice(i, 1); render(); }, 'sm ghost icon', 'x'))),
         h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickItem(T('Add reward')); if (l) { g.rewards.push([l, l.startsWith('currency_') ? 1000 : 1]); render(); } } }, icon('plus'), T('Add reward')))];
     else iconEl = [field(T('Quest name'), h('input', { class: 'input', value: g.name, maxlength: 60, placeholder: T('e.g. Streuner Hunt'), oninput: e => { g.name = e.target.value; } })),
       h('div', { class: 'we-field-row' }, h('label', null, T('Required level')), weNumber(g.level, v => { g.level = v; }, { min: 1, max: 40, width: 56 })),
@@ -858,20 +975,22 @@ async function weShop(area, b) {
   const f = DE.sec.shop || (DE.sec.shop = { multiplier: cats[0], q: '', filter_by: 'all' });
   if (!cats.includes(f.multiplier)) f.multiplier = cats[0];
   const grid = h('div', { class: 'shop-grid we-shop' });
-  const priceText = (u, p) => fmtN(u) + (p === 'C' ? ' C.' : ' U.');
+  const priceText = (u, p) => fmtN(u) + (p === 'C' ? ' C.' : p === 'E' ? ' €' : ' U.');
   const render = () => {
     const s = f.q.trim().toLowerCase();
     const l = r.categories[f.multiplier].filter(it => (f.filter_by === 'all' || (f.filter_by === 'changed' ? it.world : it.world?.on_sale === false)) && (!s || itemName(it.lootId).toLowerCase().includes(s) || it.lootId.includes(s)));
     fill(grid, ...l.map(it => { const d = it.world || {}, closed = d.on_sale === false, changed = d.price != null;
-      return h('button', { type: 'button', class: 'shop-card we-shop-card' + (closed ? ' off' : '') + (it.world ? ' changed' : ''), onclick: () => editProduct(it, render) },
+      return h('button', { type: 'button', class: 'shop-card we-shop-card' + (closed ? ' off' : '') + (it.world ? ' changed' : ''), onclick: () => editProduct(it, render, r.categories[f.multiplier]) },
         gameIcon(it.lootId, 64, null, 'cart'), h('div', { class: 'shop-name', title: it.lootId }, itemName(it.lootId)),
-        h('div', { class: 'shop-price ' + ((changed ? d.currency : it.currency) === 'C' ? 'cred' : 'uri') }, closed ? T('Not for sale') : priceText(changed ? d.price : it.price, changed ? d.currency : it.currency)),
-        changed && !closed ? h('div', { class: 'small dim we-strikethrough' }, priceText(it.price, it.currency)) : null); }),
+        h('div', { class: 'shop-price ' + weCurClass(changed ? d.currency : it.currency) }, closed ? T('Not for sale') : priceText(changed ? d.price : it.price, changed ? d.currency : it.currency)),
+        it.added ? h('div', { class: 'small', style: { color: 'var(--amber)' } }, T('Added in this world'))
+          : changed && !closed ? h('div', { class: 'small dim we-strikethrough' }, priceText(it.price, it.currency)) : null); }),
       !l.length ? h('div', { class: 'empty small muted' }, T('No products.')) : null);
   };
   const CAT = typeof SHP_CATEGORY !== 'undefined' ? SHP_CATEGORY : {};
   fill(area, h('div', { class: 'stack' }, h('div', { class: 'card' },
     weTitle(b, h('input', { class: 'input', style: { width: '180px' }, placeholder: T('Search…'), value: f.q, oninput: e => { f.q = e.target.value; render(); } }),
+      btn(T('Add item'), () => addProduct(r, f.multiplier, CAT), 'sm primary', 'plus'),
       btn(T('Bulk price'), () => bulkPrice(r.categories[f.multiplier], render), 'sm', 'sliders')),
     h('div', { class: 'row wrap', style: { gap: '10px', marginTop: '12px' } },
       h('div', { class: 'seg' }, cats.map(c => h('button', { class: c === f.multiplier ? 'on info' : '', onclick: () => { f.multiplier = c; weRenderSection(); } }, CAT[c] ? T(CAT[c]) : c,
@@ -883,24 +1002,73 @@ async function weShop(area, b) {
   render();
 }
 
-function editProduct(it, refresh) {
+// shop currencies: credits, uridium and the bonus-box euro jackpot (E, shop.WORLD_CURRENCY; UGS-HP01 for 5,000 €, 2026-12-05)
+const WE_CURRENCY = [['C', N('Credits')], ['U', N('Uridium')], ['E', N('Euro jackpot')]];
+const weCurClass = c => c === 'C' ? 'cred' : c === 'E' ? 'euro' : 'uri';
+
+// the template of an added product, the row the game copies (its look in the shop: frame, quantity box): any other product of the tab, also
+// one this world added there (UGS-HP01 drawn like SG3N-B03, user request 2026-12-05 "сделай что бы редактор принял образец"); Automatic:
+// the tab's product whose id starts most like it (shop.Shop.template_for)
+function weTemplateSelect(products, loot, value, onchange) {
+  return h('select', { class: 'input', style: { maxWidth: '280px' }, onchange: e => onchange(e.target.value) },
+    h('option', { value: '', selected: !value }, T('Automatic')),
+    products.filter(p => p.lootId !== loot).map(p => h('option', { value: p.lootId, selected: p.lootId === value },
+      itemName(p.lootId) + (p.added ? ' · ' + T('Added in this world') : ''))));
+}
+
+// a product the client's shop does not have (LF-4 ...): the items the server can give, into a tab with a price; the game copies a similar row of that
+// tab (shop.Shop.add_world_products). The suggested tab: the one whose products share the longest start of the item id.
+function addProduct(r, current, CAT) {
+  const cats = Object.keys(r.categories);
+  const common = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+  const suggest = loot => cats.reduce((best, c) => { const n = Math.max(0, ...r.categories[c].map(it => common(loot, it.lootId))); return n > best[1] ? [c, n] : best; }, [current, -1])[0];
+  pickItem(T('Add item to the shop'), r.sellable.filter(l => !cats.some(c => r.categories[c].some(it => it.lootId === l)))).then(loot => {
+    if (!loot) return;
+    let cat = suggest(loot), price = 10000, currency = 'U', template = '';
+    const tplBox = h('div');
+    const fillTemplates = () => fill(tplBox, weTemplateSelect(r.categories[cat], loot, template, v => { template = v; }));
+    const tabs = h('select', { class: 'input', onchange: e => { cat = e.target.value; template = ''; fillTemplates(); } },
+      cats.map(c => h('option', { value: c, selected: c === cat }, CAT[c] ? T(CAT[c]) : c)));
+    fillTemplates();
+    const seg = h('div', { class: 'seg' }, WE_CURRENCY.map(([k, name]) => h('button', { class: currency === k ? 'on info' : '',
+      onclick: e => { currency = k; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === e.currentTarget)); seg.querySelectorAll('button').forEach(x => x.classList.toggle('info', x === e.currentTarget)); } }, T(name))));
+    const m = modal({ title: itemName(loot), sub: loot, body: h('div', { class: 'stack', style: { gap: '14px' } },
+      h('div', { class: 'row', style: { gap: '14px' } }, gameIcon(loot, 72, null, 'cart'),
+        h('div', { class: 'small muted' }, T('The item is not in the game\'s shop. It is added to the chosen tab with this price.'))),
+      h('div', { class: 'we-field-row' }, h('label', null, T('Shop tab')), tabs),
+      h('div', { class: 'we-field-row' }, h('label', null, T('Price')), weNumber(price, v => { price = v; }, { min: 0, max: WE_BIG, step: 1000, width: 150 }), seg),
+      h('div', { class: 'we-field-row wrap' }, h('label', null, T('Template')), tplBox,
+        h('span', { class: 'small muted' }, T('The shop draws it like this product.')))),
+      foot: [h('span', { class: 'spacer' }), btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Add'), async () => {
+        const res = await wePatch('shop', jp('products', loot), Object.assign({ price, currency, category: cat }, template ? { template } : {}), { ms: 0 });
+        if (res) { m.close(); DE.sec.shop.multiplier = cat; toast(T('{0} added to the shop.', itemName(loot)), 'ok'); weRenderSection(); }
+      }, 'primary', 'check')] });
+  });
+}
+
+function editProduct(it, refresh, products) {
   const d = Object.assign({}, it.world || {}), fixed = it.fixed;
-  let price = d.price ?? it.price, currency = d.currency || it.currency, on_sale = d.on_sale !== false;
+  let price = d.price ?? it.price, currency = d.currency || it.currency, on_sale = d.on_sale !== false, template = d.template || '';
   const save = async () => {
     const value = {}; if (!fixed && (price !== it.price || currency !== it.currency)) { value.price = price; value.currency = currency; } if (!on_sale) value.on_sale = false;
+    if (it.added) Object.assign(value, { price, currency, category: d.category }, template ? { template } : {});   // an added product keeps its tab
     const empty = !Object.keys(value).length;
     const r = empty ? await weRevert('shop', jp('products', it.lootId)) : await wePatch('shop', jp('products', it.lootId), value, { ms: 0 });
-    if (r) { it.world = empty ? null : value; refresh(); m.close(); }
+    if (r) { it.world = empty ? null : value; if (it.added) { it.price = price; it.currency = currency; } refresh(); m.close(); }
   };
-  const seg = h('div', { class: 'seg' }, [['C', N('Credits')], ['U', N('Uridium')]].map(([k, name]) => h('button', { class: currency === k ? 'on info' : '', disabled: fixed,
+  const seg = h('div', { class: 'seg' }, WE_CURRENCY.map(([k, name]) => h('button', { class: currency === k ? 'on info' : '', disabled: fixed,
     onclick: e => { currency = k; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === e.currentTarget)); seg.querySelectorAll('button').forEach(x => x.classList.toggle('info', x === e.currentTarget)); } }, T(name))));
   const m = modal({ title: itemName(it.lootId), sub: it.lootId, body: h('div', { class: 'stack', style: { gap: '14px' } },
-    h('div', { class: 'row', style: { gap: '14px' } }, gameIcon(it.lootId, 72, null, 'cart'), h('div', { class: 'small muted' }, T('Standard price: {0}', fmtN(it.price) + (it.currency === 'C' ? ' C.' : ' U.')))),
+    h('div', { class: 'row', style: { gap: '14px' } }, gameIcon(it.lootId, 72, null, 'cart'), h('div', { class: 'small muted' }, it.added
+      ? T('Added in this world: not in the game\'s own shop.') : T('Standard price: {0}', fmtN(it.price) + (it.currency === 'C' ? ' C.' : ' U.')))),
     fixed ? h('div', { class: 'alert info' }, icon('info'), h('div', null, T("This product's price is calculated by its own rule (drone count, P.E.T. level); you can only remove it from sale."))) : null,
-    h('div', { class: 'we-field-row' }, h('label', null, T('Price')), weNumber(price, v => { price = v; }, { min: 0, max: 1e10, step: currency === 'C' ? 1000 : 10, width: 130 }), seg),
+    h('div', { class: 'we-field-row' }, h('label', null, T('Price')), weNumber(price, v => { price = v; }, { min: 0, max: WE_BIG, step: currency === 'C' ? 1000 : 10, width: 150 }), seg),
     h('div', { class: 'we-field-row' }, h('label', null, T('For sale')), h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: on_sale, onchange: e => { on_sale = e.target.checked; } }), h('span')),
-      h('span', { class: 'small muted' }, T("If off, it doesn't appear in the shop and can't be bought.")))),
-    foot: [it.world ? btn(T('Reset to standard'), async () => { if (await weRevert('shop', jp('products', it.lootId))) { it.world = null; refresh(); m.close(); } }, 'ghost', 'undo') : null,
+      h('span', { class: 'small muted' }, T("If off, it doesn't appear in the shop and can't be bought."))),
+    it.added && products ? h('div', { class: 'we-field-row wrap' }, h('label', null, T('Template')),
+      weTemplateSelect(products, it.lootId, template, v => { template = v; }), h('span', { class: 'small muted' }, T('The shop draws it like this product.'))) : null),
+    foot: [it.added ? btn(T('Remove from the shop'), async () => { if (await weRevert('shop', jp('products', it.lootId))) { m.close(); weRenderSection(); } }, 'ghost danger', 'trash')
+      : it.world ? btn(T('Reset to standard'), async () => { if (await weRevert('shop', jp('products', it.lootId))) { it.world = null; refresh(); m.close(); } }, 'ghost', 'undo') : null,
       h('span', { class: 'spacer' }), btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Save'), save, 'primary', 'check')] });
 }
 
@@ -910,10 +1078,11 @@ function bulkPrice(products, refresh) {
     h('div', { class: 'we-field-row' }, h('label', null, T('Standard price')), weNumber(percent, v => { percent = v; }, { min: 0, max: 1000, step: 10, width: 70 }), h('span', null, '%')),
     h('div', { class: 'chips' }, [25, 50, 75, 150, 200].map(p => h('button', { type: 'button', class: 'chip link', onclick: e => { percent = p; e.currentTarget.closest('.body').querySelector('input').value = p; } }, '%' + p)))),
     foot: [btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Apply'), async () => {
-      m.close(); const l = products.filter(it => !it.fixed && it.world?.on_sale !== false);
+      m.close(); const l = products.filter(it => !it.fixed && !it.added && it.world?.on_sale !== false), did = DE.did;     // added products have no standard price
       for (const it of l) {
+        if (did !== DE.did) return;               // another world was opened meanwhile: the rest are not written to it
         const value = { price: Math.round(it.price * percent / 100), currency: it.currency };
-        const r = percent === 100 ? await weRevert('shop', jp('products', it.lootId)) : await act(() => api('/api/world/patch', { world: DE.did, file: 'shop', route: jp('products', it.lootId), value }));
+        const r = percent === 100 ? await weRevert('shop', jp('products', it.lootId)) : await act(() => api('/api/world/patch', { world: did, file: 'shop', route: jp('products', it.lootId), value }));
         if (r) { it.world = percent === 100 ? null : value; DE.summary = Object.assign(DE.summary, r); }
       }
       weMenuCount(); weWarning(); weSaveStatus('saved'); toast(T('Price of {0} products updated.', l.length), 'ok'); refresh();
@@ -946,7 +1115,7 @@ async function weAuction(area, b) {
         h('div', { class: 'we-lot-name', title: l.loot }, itemName(l.loot)),
         weNumber(l.count, v => { l.count = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 76 }),
         h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: l.instant, onchange: e => { l.instant = e.target.checked; save(); render(); } }), h('span')),
-        l.instant ? weNumber(l.price, v => { l.price = v; save(); }, { min: 0, max: 1e9, step: 100, width: 86 }) : h('span', { class: 'small dim' }, T('bid only')),
+        l.instant ? weNumber(l.price, v => { l.price = v; save(); }, { min: 0, max: WE_BIG, step: 100, width: 110 }) : h('span', { class: 'small dim' }, T('bid only')),
         btn('', () => { lots.splice(lots.indexOf(l), 1); save(); render(); }, 'sm ghost icon', 'x', { title: T('Remove lot') }))))
         : h('div', { class: 'empty small muted' }, T('No lots in this period.')));
   };
@@ -1004,20 +1173,44 @@ async function weBoxes(area, b) {
     const o = items.find(x => x.id === f.selected) || items[0];
     fill(detail, o.box ? boxDetail(o, r) : bonusDetail(o, r));
   };
-  fill(area, h('div', { class: 'card' }, weTitle(b), h('div', { class: 'we-two-col narrow-list' }, entries, detail)));
+  // opening time of every keyed box (boxes.json open_sec -> loot.OPEN_SEC): the ship waits on the box with the collection beam; 0 = at once like a bonus box
+  const sec = { v: r.open_sec };
+  const saveSec = v => { sec.v = v; return wePatch('boxes.json', jp('open_sec'), v); };
+  const fmtOpen = s => s ? s + ' ' + T('s') : T('Instantly');
+  const openTime = h('div', { class: 'we-field-row' + (r.open_sec !== r.open_sec_default ? ' changed' : ''), style: { marginTop: '10px' } },
+    h('label', { style: { width: '260px' } }, T('Opening time of booty boxes')),
+    weNumber(sec.v, saveSec, { min: 0, max: 60, step: 0.1, width: 56, decimals: 1 }), h('span', { class: 'muted small' }, T('s')),
+    weStd(r.open_sec_default, sec.v, () => saveSec(r.open_sec_default).then(() => weRenderSection()), fmtOpen),
+    h('div', { class: 'chips' }, [0, 0.5, 1, 3, 5].map(s => h('button', { type: 'button', class: 'chip link', onclick: () => saveSec(s).then(() => weRenderSection()) }, fmtOpen(s)))),
+    h('span', { class: 'small muted', style: { flexBasis: '100%' } }, T('All boxes opened with a key (pirate booty, Black Light, Astral ...): the ship stays on the box this long. 0 = picked up at once like a bonus box.')));
+  // all event boxes at once: always on the maps / only during their event
+  const eventBoxes = r.boxes.filter(k => k.event);
+  const allWhen = v => async () => {
+    for (const k of eventBoxes)
+      await wePatch('boxes.json', jp('boxes', k.type), { count: k.count, renew_sec: k.renew_sec, maps: k.maps, reward: k.reward, always: v }, { ms: 0 });
+    toast(T('{0} boxes updated.', eventBoxes.length), 'ok'); weRenderSection();
+  };
+  const allRow = eventBoxes.length ? h('div', { class: 'we-field-row' },
+    h('label', { style: { width: '260px' } }, T('Event boxes ({0})', eventBoxes.length)),
+    h('span', { class: 'small muted' }, T('{0} of them always on the maps', eventBoxes.filter(k => k.always).length)),
+    btn(T('All always'), allWhen(true), 'sm', 'check'), btn(T('All during the event'), allWhen(false), 'sm ghost', 'calendar')) : null;
+  fill(area, h('div', { class: 'card' }, weTitle(b), openTime, allRow, h('div', { class: 'we-two-col narrow-list' }, entries, detail)));
   render();
 }
 
 function bonusDetail(o, r) {
   const route = jp(o.id === 'bonus' ? 'bonus_boxes' : 'bonus_box_4x'), rows = r[o.id].map(x => x.slice());
   const box = h('div', { class: 'stack', style: { gap: '6px' } });
-  const save = () => { o.changed = true; wePatch('npc.json', route, rows); };
+  // the section's data gets the change too: picking another box and coming back drew this one again from the data loaded when the section
+  // opened, so an added reward vanished from view and the next change saved the old list over it (user report 2026-11-25)
+  const save = () => { o.changed = true; r[o.id] = rows.map(x => x.slice()); wePatch('npc.json', route, rows); };
   const render = () => fill(box, ...rows.map((x, i) => h('div', { class: 'we-box-row' }, gameIcon(x[0], 32, null, 'gift'),
     h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name', title: x[0] }, itemName(x[0])),
-      h('div', { class: 'we-box-controls' }, h('span', { class: 'small muted' }, T('Quantity')), weNumber(x[1], v => { x[1] = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 70 }),
+      h('div', { class: 'we-box-controls' }, h('span', { class: 'small muted' }, x[0] === WE_JACKPOT ? T('Cents') : T('Quantity')),
+        weNumber(x[1], v => { x[1] = Math.max(1, v); save(); if (x[0] === WE_JACKPOT) render(); }, { min: 1, max: 1e7, width: 70 }), weEuroHint(x[0], x[1]),
         h('span', { class: 'we-percent' }, '%' + (100 / rows.length).toFixed(1)))),
     btn('', () => { if (rows.length < 2) return toast(T('A bonus box needs at least one reward.'), 'info'); rows.splice(i, 1); save(); render(); }, 'sm ghost icon', 'x'))),
-    h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickItem(T('Add reward')); if (!l) return; rows.push([l, l.startsWith('ammunition_') ? 100 : 1]); save(); render(); } },
+    h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickBoxReward(T('Add reward')); if (!l) return; rows.push([l, weStartCount(l)]); save(); render(); } },
       icon('plus'), T('Add reward')));
   render();
   return h('div', { class: 'stack', style: { gap: '12px' } },
@@ -1029,7 +1222,17 @@ function bonusDetail(o, r) {
 
 function boxDetail(o, r) {
   const k = JSON.parse(JSON.stringify(o.box)), route = jp('boxes', k.type);
-  const save = () => { o.changed = true; wePatch('boxes.json', route, { count: k.count, renew_sec: k.renew_sec, maps: k.maps, reward: k.reward }); };
+  const save = () => {
+    const v = { count: k.count, renew_sec: k.renew_sec, maps: k.maps, reward: k.reward, always: !!k.always };
+    o.changed = true;
+    Object.assign(o.box, JSON.parse(JSON.stringify(v)));   // the section's data too (see bonusDetail): coming back shows the change
+    return wePatch('boxes.json', route, v);
+  };
+  // an event box: on the maps only while its event runs, or always (World Editor)
+  const when = k.event ? h('div', { class: 'we-field-row' }, h('label', null, T('On the maps')),
+    h('div', { class: 'seg' }, [[false, N('During the event')], [true, N('Always')]].map(([v, name]) => h('button', { class: !!k.always === v ? 'on info' : '',
+      onclick: async () => { k.always = v; o.box.always = v; o.box.calendar = v ? null : k.event; await save(); weRenderSection(); } }, T(name)))),
+    h('span', { class: 'small muted' }, T('Event: {0}', [].concat(k.event).join(', ')))) : null;
   const table = h('div', { class: 'stack', style: { gap: '6px' } });
   const percent = w => { const t = k.reward.reduce((a, x) => a + (+x[2] || 0), 0); return t ? (100 * w / t).toFixed(w * 100 / t < 1 ? 2 : 1) : '0'; };
   const render = () => fill(table, ...k.reward.map((x, i) => {
@@ -1039,14 +1242,15 @@ function boxDetail(o, r) {
     return h('div', { class: 'we-box-row' }, pack ? h('span', { class: 'we-bundle' }, x[1].slice(0, 4).map(([l]) => gameIcon(l, 16, null, 'gift'))) : gameIcon(x[0], 32, null, 'gift'),
       h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name', title: pack ? x[1].map(([l, n]) => n + ' × ' + l).join('\n') : x[0] }, pack ? T('Bundle ({0} items)', x[1].length) : itemName(x[0])),
         h('div', { class: 'we-box-controls' },
-          pack ? null : h('span', { class: 'small muted' }, T('Quantity')),
-          pack ? null : Array.isArray(x[1]) ? [weNumber(x[1][0], v => { x[1][0] = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 52 }), '–',
-            weNumber(x[1][1], v => { x[1][1] = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 52 })]
-            : weNumber(x[1], v => { x[1] = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 70 }),
+          pack ? null : h('span', { class: 'small muted' }, x[0] === WE_JACKPOT ? T('Cents') : T('Quantity')),
+          pack ? null : Array.isArray(x[1]) ? [weNumber(x[1][0], v => { x[1][0] = Math.max(1, v); save(); if (x[0] === WE_JACKPOT) render(); }, { min: 1, max: 1e7, width: 52 }), '–',
+            weNumber(x[1][1], v => { x[1][1] = Math.max(1, v); save(); if (x[0] === WE_JACKPOT) render(); }, { min: 1, max: 1e7, width: 52 })]
+            : weNumber(x[1], v => { x[1] = Math.max(1, v); save(); if (x[0] === WE_JACKPOT) render(); }, { min: 1, max: 1e7, width: 70 }),
+          pack ? null : weEuroHint(x[0], x[1]),
           h('span', { class: 'small muted' }, T('Weight')), weight, h('span', { class: 'we-percent' }, '%' + percent(+x[2] || 0)))),
       btn('', () => { if (k.reward.length < 2) return toast(T('A box needs at least one reward.'), 'info'); k.reward.splice(i, 1); save(); render(); }, 'sm ghost icon', 'x'));
   }), h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
-    const l = await pickItem(T('Add reward')); if (!l) return; k.reward.push([l, 1, 5]); save(); render(); } }, icon('plus'), T('Add reward')));
+    const l = await pickBoxReward(T('Add reward')); if (!l) return; k.reward.push([l, weStartCount(l), 5]); save(); render(); } }, icon('plus'), T('Add reward')));
   render();
   const classes = h('div', { class: 'chips' });
   const renderClass = () => fill(classes, ...r.classes.map(s => h('button', { type: 'button', class: 'chip link we-class' + (k.maps.includes(s) ? ' on' : ''),
@@ -1056,6 +1260,7 @@ function boxDetail(o, r) {
   return h('div', { class: 'stack', style: { gap: '12px' } },
     h('div', { class: 'we-detail-head' }, boxIcon(k, 56), h('div', null, h('div', { class: 'de-h3' }, k.name),
       h('div', { class: 'small muted' }, T('To open: {0}', itemName(k.key)), k.calendar ? ' · ' + T('spawns only while the event is running') : ''))),
+    when,
     h('div', { class: 'we-field-row' }, h('label', null, T('Quantity on map')), weNumber(k.count, v => { k.count = v; save(); }, { min: 0, max: 100, width: 56 }),
       h('span', { class: 'small muted' }, T('at the same time on each map'))),
     k.renew_sec ? h('div', { class: 'we-field-row' }, h('label', null, T('Respawn')),
@@ -1073,26 +1278,62 @@ const GATE_REWARD_FIELD = [['ep', N('Experience'), 'source_experience'], ['honor
   ['xenomit', N('Xenomit'), 'resource_ore_xenomit'], ['log_disk', N('Log disk'), 'resource_logfile'], ['voucher', N('Coupon'), '']];
 const ROMAN = n => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'][n] || String(n + 1);
 
+// a gate's picture (worlds.gates 'pic' / 'sprites'): its portal (ui/images/gates, from Dark Dominion's portal sheets), else the client's own
+// picture from its image dump (the Galaxy Gates window's gate art, the event's top-menu icon), else the section's art
+function gatePic(g, large) {
+  const size = large ? 56 : 36, cls = 'we-gate-icon' + (large ? ' large' : '');
+  if (g.pic) return h('img', { class: cls, src: g.pic, alt: '' });
+  const s = (g.sprites || []).find(n => GI.index?.sprite[n]);
+  return s ? sprite(s, size) : art('ed_gates', cls);
+}
+
 async function weGates(area, b) {
   const r = await act(() => api('/api/world/section?section=gates&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'gates') return;
   const f = DE.sec.qp || (DE.sec.qp = { selected: r.gates[0]?.key, on: {} });
   const entries = h('div', { class: 'we-npc-list' }), detail = h('div', { class: 'we-detail' });
+  const item = g => h('button', { type: 'button', class: 'de-npc' + (f.selected === g.key ? ' on' : '') + (g.changed ? ' changed' : ''),
+    onclick: () => { f.selected = g.key; render(); } }, gatePic(g),
+    h('div', { class: 'we-npc-name' }, h('b', null, g.name), h('div', { class: 'small muted' },
+      g.kind === 'event' ? T('{0} waves · {1} lives', g.waves.length, fmtN(g.hp)) : T('{0} waves · {1} parts', g.waves.length, g.part))));
+  const group = (title, list) => list.length ? [h('div', { class: 'we-subtitle', style: { margin: '6px 2px 2px' } }, title), ...list.map(item)] : [];
   const render = () => {
-    fill(entries, ...r.gates.map(g => h('button', { type: 'button', class: 'de-npc' + (f.selected === g.key ? ' on' : '') + (g.changed ? ' changed' : ''),
-      onclick: () => { f.selected = g.key; render(); } }, art('ed_gates', 'we-gate-icon'),
-      h('div', { class: 'we-npc-name' }, h('b', null, g.name), h('div', { class: 'small muted' }, T('{0} waves · {1} parts', g.waves.length, g.part))))));
+    fill(entries, ...group(T('Galaxy Gates'), r.gates.filter(g => g.kind !== 'event')), ...group(T('Event gates'), r.gates.filter(g => g.kind === 'event')));
     const g = r.gates.find(x => x.key === f.selected) || r.gates[0];
-    fill(detail, gateDetail(g, f));
+    fill(detail, g.kind === 'event' ? eventGateDetail(g, f, r.items) : gateDetail(g, f, r.items));
   };
   fill(area, h('div', { class: 'card' }, weTitle(b), h('div', { class: 'we-two-col narrow-list' }, entries, detail)));
   render();
 }
 
-function gateDetail(g, f) {
+// one wave of a gate (a Galaxy Gate or an event gate: the same wave format): its aliens, switch type, quantity, hit points, shield, damage
+function gateWave(g, f, w, n, save) {
+  const is_open = !!f.on[g.key + n], total = w.alien_spawns.reduce((a, x) => a + x.count, 0);
+  const value = (name, v, cb, opts) => h('label', { class: 'we-wave-value' }, h('span', null, name), weNumber(v, cb, opts));
+  const body = is_open ? h('div', { class: 'we-wave-body' }, w.alien_spawns.map(a => h('div', { class: 'we-wave-row' }, npcIcon(a, 30),
+    h('div', { class: 'we-box-body' }, h('div', { class: 'we-npc-name' }, h('b', null, npcName(a)), a.permanent ? badge(T('Boss'), 'orange') : null,
+        a.changed_kind ? badge(T('Changed'), 'orange') : null, h('span', { class: 'spacer' }),
+        a.fixed ? null : btn(T('Switch'), async () => {
+          const u = await pickAlien(T('Which alien should this wave have?'), { numeric: true }); if (!u) return;
+          Object.assign(a, { type: u.tip, name: u.name, icon: u.icon, hp: u.hp, shield: u.shield, damage: u.damage, speed: u.speed, changed_kind: true });
+          await save(); weRenderSection(); }, 'sm ghost', 'refresh', { title: T('Replace the alien with a different type (quantity and position stay the same)') })),
+      h('div', { class: 'we-box-controls' },
+        value(T('Quantity'), a.count, v => { a.count = Math.max(a.min_value, v); save(); summary.textContent = T('{0} aliens', fmtN(w.alien_spawns.reduce((t, x) => t + x.count, 0))); }, { min: a.min_value, max: 5000, width: 46 }),
+        value(T('Hit points'), a.hp, v => { a.hp = v; save(); }, { max: WE_HP_MAX, step: 1000, width: 110 }),
+        value(T('Shield'), a.shield, v => { a.shield = v; save(); }, { max: WE_SHIELD_MAX, step: 1000, width: 100 }),
+        value(T('Damage'), a.damage, v => { a.damage = v; save(); }, { max: 1000000, step: 50, width: 62 })))))) : null;
+  const summary = h('span', { class: 'small muted' }, T('{0} aliens', fmtN(total)));
+  return h('div', { class: 'we-wave' + (is_open ? ' open' : '') }, h('button', { type: 'button', class: 'we-wave-title', onclick: () => { f.on[g.key + n] = !is_open; weRenderSection(); } },
+    icon(is_open ? 'chevR' : 'chevR'), h('b', null, T('Wave {0}', ROMAN(n))), h('span', { class: 'we-wave-icons' }, w.alien_spawns.slice(0, 6).map(a => npcIcon(a, 22))), h('span', { class: 'spacer' }), summary), body);
+}
+
+// items: the items the server can give (a new lucky reward is picked from them)
+function gateDetail(g, f, items) {
   const route = jp('gates', g.key), std = g.standard;
+  // lucky rewards: the whole list; a standard row by its index (std: its special fields stay), a row added here by its item
+  const chanceOut = x => x.std != null ? { std: x.std, count: x.count, probability: x.probability } : { item: x.item, count: x.count, probability: x.probability };
   const save = () => {
     g.changed = true;
-    return wePatch('gates.json', route, { part: g.part, hp: g.hp, reward: Object.assign({}, g.reward, { ammunition: g.ammunition, chance: g.chance.map(x => ({ count: x.count, probability: x.probability })) }),
+    return wePatch('gates.json', route, { part: g.part, hp: g.hp, reward: Object.assign({}, g.reward, { ammunition: g.ammunition, chance: g.chance.map(chanceOut) }),
       waves: g.waves.map(w => ({ alien_spawns: w.alien_spawns.map(a => ({ type: a.type, count: a.count, hp: a.hp, shield: a.shield, damage: a.damage, speed: a.speed })) })) });
   };
   const row = (name, k, opts) => h('div', { class: 'we-field-row' + (std && std[k] !== g[k] ? ' changed' : '') }, h('label', null, name),
@@ -1104,47 +1345,83 @@ function gateDetail(g, f) {
     h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickItem(T('Add reward')); if (!l) return; g.ammunition[l] = (g.ammunition[l] || 0) + 1000; save(); renderAmmo(); } },
       icon('plus'), T('Add reward')));
   renderAmmo();
-  const wave = (w, n) => {
-    const is_open = !!f.on[g.key + n], total = w.alien_spawns.reduce((a, x) => a + x.count, 0);
-    const value = (name, v, cb, opts) => h('label', { class: 'we-wave-value' }, h('span', null, name), weNumber(v, cb, opts));
-    const body = is_open ? h('div', { class: 'we-wave-body' }, w.alien_spawns.map(a => h('div', { class: 'we-wave-row' }, npcIcon(a, 30),
-      h('div', { class: 'we-box-body' }, h('div', { class: 'we-npc-name' }, h('b', null, npcName(a)), a.permanent ? badge(T('Boss'), 'orange') : null,
-          a.changed_kind ? badge(T('Changed'), 'orange') : null, h('span', { class: 'spacer' }),
-          a.fixed ? null : btn(T('Switch'), async () => {
-            const u = await pickAlien(T('Which alien should this wave have?'), { numeric: true }); if (!u) return;
-            Object.assign(a, { type: u.tip, name: u.name, icon: u.icon, hp: u.hp, shield: u.shield, damage: u.damage, speed: u.speed, changed_kind: true });
-            await save(); weRenderSection(); }, 'sm ghost', 'refresh', { title: T('Replace the alien with a different type (quantity and position stay the same)') })),
-        h('div', { class: 'we-box-controls' },
-          value(T('Quantity'), a.count, v => { a.count = Math.max(a.min_value, v); save(); summary.textContent = T('{0} aliens', fmtN(w.alien_spawns.reduce((t, x) => t + x.count, 0))); }, { min: a.min_value, max: 5000, width: 46 }),
-          value(T('Hit points'), a.hp, v => { a.hp = v; save(); }, { max: 50000000, step: 1000, width: 80 }),
-          value(T('Shield'), a.shield, v => { a.shield = v; save(); }, { max: 50000000, step: 1000, width: 80 }),
-          value(T('Damage'), a.damage, v => { a.damage = v; save(); }, { max: 1000000, step: 50, width: 62 })))))) : null;
-    const summary = h('span', { class: 'small muted' }, T('{0} aliens', fmtN(total)));
-    return h('div', { class: 'we-wave' + (is_open ? ' open' : '') }, h('button', { type: 'button', class: 'we-wave-title', onclick: () => { f.on[g.key + n] = !is_open; weRenderSection(); } },
-      icon(is_open ? 'chevR' : 'chevR'), h('b', null, T('Wave {0}', ROMAN(n))), h('span', { class: 'we-wave-icons' }, w.alien_spawns.slice(0, 6).map(a => npcIcon(a, 22))), h('span', { class: 'spacer' }), summary), body);
-  };
+  const wave = (w, n) => gateWave(g, f, w, n, save);
   return h('div', { class: 'stack', style: { gap: '12px' } },
-    h('div', { class: 'we-detail-head' }, art('ed_gates', 'we-gate-icon large'), h('div', null, h('div', { class: 'de-h3' }, g.name), h('div', { class: 'small muted' }, T('{0} waves', g.waves.length)))),
+    h('div', { class: 'we-detail-head' }, gatePic(g, true), h('div', null, h('div', { class: 'de-h3' }, g.name), h('div', { class: 'small muted' }, T('{0} waves', g.waves.length)))),
     row(T('Parts required'), 'part', { min: 1, max: 10000, width: 64 }), row(T('Hit points'), 'hp', { min: 1, max: 100, width: 50 }),
     h('div', { class: 'we-subtitle' }, T('Gate reward')),
     h('div', { class: 'we-reward-grid' }, GATE_REWARD_FIELD.filter(([k]) => k in g.reward).map(([k, name, looks]) => h('div', { class: 'we-reward' + (std && std.reward[k] !== g.reward[k] ? ' changed' : '') },
       looks.startsWith('source_') ? art(looks, 'we-reward-icon') : gameIcon(looks || null, 30, null, 'gift'), h('div', null, h('div', { class: 'small muted' }, T(name)),
-        weNumber(g.reward[k] || 0, v => { g.reward[k] = v; save(); }, { max: 1e10, step: k === 'ep' ? 10000 : k === 'honor' ? 1000 : 10, width: 92 }))))),
+        weNumber(g.reward[k] || 0, v => { g.reward[k] = v; save(); }, { max: WE_BIG, step: k === 'ep' ? 10000 : k === 'honor' ? 1000 : 10, width: 110 }))))),
     h('div', { class: 'we-subtitle' }, T('Ammo and item reward')), ammo,
-    g.chance.length ? [h('div', { class: 'we-subtitle' }, T('Lucky rewards')), h('div', { class: 'stack', style: { gap: '6px' } }, g.chance.map(x => h('div', { class: 'we-box-row' },
-      x.package ? icon('gift') : gameIcon(x.item, 32, null, 'gift'), h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, x.package ? T('Ore bundle') : itemName(x.item)),
+    h('div', { class: 'we-subtitle' }, T('Lucky rewards')),
+    h('div', { class: 'stack', style: { gap: '6px' } }, g.chance.map((x, i) => h('div', { class: 'we-box-row' + (x.std == null ? ' changed' : '') },
+      x.package ? icon('gift') : gameIcon(x.item, 32, null, 'gift'), h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' },
+        x.package ? T('Ore bundle') : x.item === 'design_choice' ? T('Design (one of several)') : itemName(x.item), x.std == null ? badge(T('Added'), 'orange') : null),
         h('div', { class: 'we-box-controls' },
           typeof x.count === 'number' && !x.package ? [h('span', { class: 'small muted' }, T('Quantity')), weNumber(x.count, v => { x.count = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 60 })] : null,
           h('span', { class: 'small muted' }, T('Chance')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any', value: +(x.probability * 100).toFixed(3),
-            onchange: e => { x.probability = Math.max(0, Math.min(100, +e.target.value || 0)) / 100; save(); } }), h('span', { class: 'we-percent' }, '%'))), h('span'))))] : null,
+            onchange: e => { x.probability = Math.max(0, Math.min(100, +e.target.value || 0)) / 100; save(); } }), h('span', { class: 'we-percent' }, '%'))),
+      btn('', async () => { g.chance.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }))),
+      h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
+        const l = await pickItem(T('Add lucky reward'), items); if (!l) return;
+        g.chance.push({ item: l, count: 1, probability: 0.1, std: null, package: false }); await save(); weRenderSection(); } },
+        icon('plus'), T('Add reward'))),
     h('div', { class: 'we-subtitle' }, T('Waves')),
     h('p', { class: 'small muted', style: { margin: 0 } }, T("When the quantity changes, the wave's subgroups are split proportionally. The wave alien multiplier from Game Settings is applied on top of this.")),
     h('div', { class: 'stack', style: { gap: '6px' } }, g.waves.map(wave)),
     g.changed ? btn(T('Reset the gate to standard'), async () => { if (await weRevert('gates.json', route)) weRenderSection(); }, 'sm ghost', 'undo') : null);
 }
 
+// an event gate (event_gates.json: Gauntlet of Plutus, Trial of Terrors, Birthday, Quarantine Zone, Invasion, Permafrost, The Breach,
+// Devolarium; user request 2026-11-23): lives, the completion reward (EP, honor, uridium, items, lucky rewards) and the waves
+// (worlds._clean_event_gate); maps, rules and texts stay the game's
+function eventGateDetail(g, f, items) {
+  const route = jp('gates', g.key), std = g.standard;
+  const save = () => {
+    g.changed = true;
+    return wePatch('event_gates.json', route, { hp: g.hp, reward: Object.assign({}, g.reward, { items: g.items, chance: g.chance.map(x => [x.item, x.count, x.probability]) }),
+      waves: g.waves.map(w => ({ alien_spawns: w.alien_spawns.map(a => ({ type: a.type, count: a.count, hp: a.hp, shield: a.shield, damage: a.damage, speed: a.speed })) })) });
+  };
+  const lives = h('div', { class: 'we-field-row' + (std && std.hp !== g.hp ? ' changed' : '') }, h('label', null, T('Lives')),
+    weNumber(g.hp, v => { g.hp = v; save(); }, { min: 1, max: 1000000, width: 80 }), std ? weStd(std.hp, g.hp, () => { g.hp = std.hp; save(); weRenderSection(); }) : null);
+  const itemsBox = h('div', { class: 'we-rewards' });
+  const renderItems = () => fill(itemsBox, ...g.items.map((row, i) => h('div', { class: 'we-reward-chip' }, gameIcon(row[0], 32, null, 'gift'),
+    h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(row[0])), weNumber(row[1], v => { row[1] = Math.max(1, v); save(); }, { min: 1, max: 1e8, step: 100, width: 80 })),
+    btn('', () => { g.items.splice(i, 1); save(); renderItems(); }, 'sm ghost icon', 'x'))),
+    h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickItem(T('Add reward'), items); if (!l) return; g.items.push([l, 1]); save(); renderItems(); } },
+      icon('plus'), T('Add reward')));
+  renderItems();
+  return h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'we-detail-head' }, gatePic(g, true), h('div', null, h('div', { class: 'de-h3' }, g.name),
+      h('div', { class: 'small muted' }, T('Event gate') + ' · ' + T('{0} waves', g.waves.length)))),
+    lives,
+    h('div', { class: 'we-subtitle' }, T('Gate reward')),
+    h('div', { class: 'we-reward-grid' }, GATE_REWARD_FIELD.filter(([k]) => k in g.reward).map(([k, name, looks]) => h('div', { class: 'we-reward' + (std && std.reward[k] !== g.reward[k] ? ' changed' : '') },
+      looks.startsWith('source_') ? art(looks, 'we-reward-icon') : gameIcon(looks || null, 30, null, 'gift'), h('div', null, h('div', { class: 'small muted' }, T(name)),
+        weNumber(g.reward[k] || 0, v => { g.reward[k] = v; save(); }, { max: WE_BIG, step: k === 'ep' ? 10000 : k === 'honor' ? 1000 : 10, width: 110 }))))),
+    h('div', { class: 'we-subtitle' }, T('Ammo and item reward')), itemsBox,
+    h('div', { class: 'we-subtitle' }, T('Lucky rewards')),
+    h('div', { class: 'stack', style: { gap: '6px' } }, g.chance.map((x, i) => h('div', { class: 'we-box-row' },
+      gameIcon(x.item, 32, null, 'gift'), h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, itemName(x.item)),
+        h('div', { class: 'we-box-controls' },
+          h('span', { class: 'small muted' }, T('Quantity')), weNumber(x.count, v => { x.count = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 60 }),
+          h('span', { class: 'small muted' }, T('Chance')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any', value: +(x.probability * 100).toFixed(3),
+            onchange: e => { x.probability = Math.max(0, Math.min(100, +e.target.value || 0)) / 100; save(); } }), h('span', { class: 'we-percent' }, '%'))),
+      btn('', async () => { g.chance.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }))),
+      h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
+        const l = await pickItem(T('Add lucky reward'), items); if (!l) return;
+        g.chance.push({ item: l, count: 1, probability: 0.1 }); await save(); weRenderSection(); } },
+        icon('plus'), T('Add reward'))),
+    h('div', { class: 'we-subtitle' }, T('Waves')),
+    h('p', { class: 'small muted', style: { margin: 0 } }, T("When the quantity changes, the wave's subgroups are split proportionally. The wave alien multiplier from Game Settings is applied on top of this.")),
+    h('div', { class: 'stack', style: { gap: '6px' } }, g.waves.map((w, n) => gateWave(g, f, w, n, save))),
+    g.changed ? btn(T('Reset the gate to standard'), async () => { if (await weRevert('event_gates.json', route)) weRenderSection(); }, 'sm ghost', 'undo') : null);
+}
+
 // ================================================================== EVENTS
-const EVENT_FILTER = [['map', N('Map events')], ['yearly', N('Yearly')], ['weekly', N('Weekly')], ['changed', N('Modified')]];
+const EVENT_FILTER = [['map', N('Map events')], ['yearly', N('Yearly')], ['weekly', N('Weekly')], ['spaceball', N('Spaceball')], ['hitac', N('H.I.T.A.C.')],
+  ['fanshop', N('Spaceball Fanshop')], ['changed', N('Modified')]];
 const EVENT_STATUS = [['calendar', N('By calendar'), 'info'], ['on', N('Always on'), 'ok'], ['off', N('Off'), 'err']];
 const today = (day = 0) => new Date(Date.now() + day * 86400000).toISOString().slice(0, 10);
 
@@ -1154,6 +1431,8 @@ async function weEvents(area, b) {
   const f = DE.sec.label || (DE.sec.label = { filter_by: 'map', q: '', selected: null, history: false });
   const entries = h('div', { class: 'we-npc-list' }), detail = h('div', { class: 'we-detail' });
   const render = () => {
+    if (f.filter_by === 'hitac' || f.filter_by === 'fanshop') return weDDEvents(r, f, entries, detail, render);      // Dark Dominion's events
+    if (f.filter_by === 'spaceball') return weSpaceball(r, f, entries, detail, render);                        // company bonus, goal boxes
     const s = f.q.trim().toLowerCase();
     const l = r.events.filter(e => (f.filter_by === 'changed' ? e.changed : e.type === f.filter_by) && (!s || e.name.toLowerCase().includes(s)));
     fill(entries, ...l.map(e => h('button', { type: 'button', class: 'de-npc' + (f.selected === e.key ? ' on' : '') + (e.changed ? ' changed' : ''),
@@ -1189,7 +1468,9 @@ function eventDetail(e, r, f) {
       fill(box, ...lines.map(([d, i]) => {
         const yearly = d[0].length === 5;
         const entry = (j) => h('input', { class: 'input we-date', type: yearly ? 'text' : 'date', value: d[j], placeholder: yearly ? T('MM-DD') : null,
-          onchange: ev => { d[j] = ev.target.value; save(); } });
+          onchange: ev => {        // an emptied or malformed date snaps back (an empty end hid the row while every later save of the event failed)
+            if (!(yearly ? /^\d\d-\d\d$/ : /^\d{4}-\d\d-\d\d$/).test(ev.target.value.trim())) { ev.target.value = d[j]; return; }
+            d[j] = ev.target.value.trim(); save(); } });
         return h('div', { class: 'we-period' + (!yearly && d[1] < todayStr ? ' past' : '') + (!yearly && d[0] <= todayStr && todayStr <= d[1] ? ' now' : '') },
           entry(0), h('span', { class: 'muted' }, '–'), entry(1), yearly ? badge(T('Every year'), 'info') : null,
           !yearly && d[0] <= todayStr && todayStr <= d[1] ? badge(T('Now'), 'ok') : null, h('span', { class: 'spacer' }),
@@ -1229,6 +1510,470 @@ function eventDetail(e, r, f) {
   return h('div', { class: 'stack', style: { gap: '12px' } }, out);
 }
 
+// Dark Dominion's H.I.T.A.C. Generator and Spaceball Fanshop (user request 2026-11-23: "в панели для редактирования наград"; dd_events.json,
+// worlds._clean_dd_events): the four tickets' reward tables (chance, from, to), the Fanshop's products and the drop rules; the game server reads
+// them when it starts. DD's editor shows each reward as "<item>: chance, %", "from", "to".
+const DD_IMG = n => 'images/ddevents/' + n;
+const DD_MODES = [['each', N('per piece')], ['batch', N('in packs')], ['once', N('once')]];
+
+function weDDEvents(r, f, entries, detail, render) {
+  const d = r.dd, hitac = f.filter_by === 'hitac';
+  const pick = k => { f.selected = k; render(); };
+  const entry = (k, pic, name, sub, changed) => h('button', { type: 'button', class: 'de-npc' + (f.selected === k ? ' on' : '') + (changed ? ' changed' : ''),
+    onclick: () => pick(k) }, pic, h('div', { class: 'we-npc-name' }, h('b', null, name), sub ? h('div', { class: 'small muted' }, sub) : null));
+  const rulesPic = weIcon('events', 'we-gate-icon');
+  if (hitac) {
+    if (!f.selected || !(f.selected === 'rules' || d.tickets.some(t => t.key === f.selected))) f.selected = d.tickets[0]?.key || 'rules';
+    fill(entries, entry('rules', rulesPic, T('Drop rules'), T('Ticket boxes per destroyed H.I.T.A.C.'), d.rules_changed),
+      ...d.tickets.map(t => entry(t.key, h('img', { src: DD_IMG(t.img), class: 'we-dd-ticket', alt: '' }), t.name[I18N.lang] || t.name.en || t.key,
+        T('{0} rewards', t.rewards.length), t.changed)));
+    fill(detail, f.selected === 'rules' ? ddRules(d, true, r.items) : ddTicket(d.tickets.find(t => t.key === f.selected), r.items));
+    return;
+  }
+  if (!f.selected || !(f.selected === 'rules' || d.products.some(p => p.key === f.selected))) f.selected = 'rules';
+  fill(entries, entry('rules', h('img', { src: DD_IMG(d.coin_img), class: 'we-dd-ticket', alt: '' }), T('Drop rules'), T('Spaceball Coins per goal'), d.rules_changed),
+    ...d.products.map(p => entry(p.key, gameIcon(p.loot, 34, null, 'gift'), itemName(p.loot),
+      p.mode === 'once' ? T('Price: {0} Coins', fmtN(p.coins)) : p.mode === 'batch' ? T('Price: {0} Coin = {1} shots', fmtN(p.coins), fmtN(p.per || 100))
+        : T('Price: {0} Coin = 1', fmtN(p.coins)), false)),
+    h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
+      const l = await pickItem(T('Which item?'), r.items); if (!l) return;
+      d.products.push({ key: l.replace(/^[a-z]+_/, '').replace(/[^\w-]/g, ''), loot: l, mode: 'each', coins: 1 });
+      f.selected = d.products[d.products.length - 1].key; await ddSaveProducts(d); weRenderSection(); } }, icon('plus'), T('Add product')),
+    d.products_changed ? btn(T('Reset to standard'), async () => { if (await weRevert('dd_events.json', '/shop/products')) weRenderSection(); }, 'sm ghost', 'undo') : null);
+  fill(detail, f.selected === 'rules' ? ddRules(d, false, r.items) : ddProduct(d, d.products.find(p => p.key === f.selected)));
+}
+
+async function ddSaveProducts(d) {
+  d.products_changed = true;
+  const r = await wePatch('dd_events.json', '/shop/products', d.products.map(p => Object.assign({ key: p.key, loot: p.loot, mode: p.mode, coins: p.coins },
+    p.mode === 'batch' ? { per: p.per || 100 } : {})));
+  return r;
+}
+
+function ddTicket(t, items) {
+  if (!t) return h('div', { class: 'empty muted' }, T('Pick an event on the left.'));
+  const route = jp('tickets', t.key);
+  const save = () => { t.changed = true; return wePatch('dd_events.json', route, { rewards: t.rewards.map(x => ({ loot: x.loot, chance: x.chance, min: x.min, max: x.max })) }); };
+  const total = () => t.rewards.reduce((a, x) => a + (+x.chance || 0), 0);
+  const sum = h('span', { class: 'small muted' });
+  const showSum = () => { sum.textContent = T('Chances are relative: the generator picks one row by its share of the total ({0}).', +total().toFixed(2)); };
+  showSum();
+  const num = (v, cb, opts) => weNumber(v, cb, Object.assign({ width: 78 }, opts));
+  const row = (x, i) => h('div', { class: 'we-box-row' + (JSON.stringify(t.standard[i]) !== JSON.stringify(x) ? ' changed' : '') }, gameIcon(x.loot, 32, null, 'gift'),
+    h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, itemName(x.loot)),
+      h('div', { class: 'we-box-controls' },
+        h('span', { class: 'small muted' }, T('{0}: chance, %', '')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any', value: x.chance,
+          onchange: e => { x.chance = Math.max(0, Math.min(100, +e.target.value || 0)); save(); showSum(); } }),
+        h('span', { class: 'small muted' }, T('from')), num(x.min, v => { x.min = Math.max(1, v); if (x.max < x.min) x.max = x.min; save(); }, { min: 1, max: WE_BIG }),
+        h('span', { class: 'small muted' }, T('to')), num(x.max, v => { x.max = Math.max(x.min, v); save(); }, { min: 1, max: WE_BIG }))),
+    btn('', async () => { if (t.rewards.length <= 1) return; t.rewards.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }));
+  return h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'we-detail-head' }, h('img', { src: DD_IMG(t.img), class: 'we-dd-ticket large', alt: '' }),
+      h('div', null, h('div', { class: 'de-h3' }, 'H.I.T.A.C.: ' + (t.name[I18N.lang] || t.name.en || t.key)),
+        h('div', { class: 'small muted' }, T('Rewards, chances and amounts of the four tickets (H.I.T.A.C. Generator).')))),
+    sum, h('div', { class: 'stack', style: { gap: '6px' } }, t.rewards.map(row),
+      h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
+        const l = await pickItem(T('Add reward'), items); if (!l) return;
+        t.rewards.push({ loot: l, chance: 1, min: 1, max: 1 }); await save(); weRenderSection(); } }, icon('plus'), T('Add reward'))),
+    h('p', { class: 'small muted', style: { margin: 0 } }, T('Changes apply when the game server starts.')),
+    t.changed ? btn(T('Reset to standard'), async () => { if (await weRevert('dd_events.json', route)) weRenderSection(); }, 'sm ghost', 'undo') : null);
+}
+
+function ddProduct(d, p) {
+  if (!p) return h('div', { class: 'empty muted' }, T('Pick an event on the left.'));
+  const save = () => ddSaveProducts(d);
+  const mode = h('div', { class: 'seg' }, DD_MODES.map(([k, name]) => h('button', { class: p.mode === k ? 'on info' : '',
+    onclick: () => { p.mode = k; if (k === 'batch' && !p.per) p.per = 100; save(); weRenderSection(); } }, T(name))));
+  return h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'we-detail-head' }, gameIcon(p.loot, 56, null, 'gift'), h('div', null, h('div', { class: 'de-h3' }, itemName(p.loot)),
+      h('div', { class: 'small muted' }, T('Products and prices of the Spaceball Fanshop (Spaceball Coins).')))),
+    h('div', { class: 'we-field-row' }, h('label', null, T('Sold')), mode),
+    h('div', { class: 'we-field-row' }, h('label', null, T('Price (coins)')), weNumber(p.coins, v => { p.coins = Math.max(0, v); save(); }, { min: 0, max: WE_BIG, width: 110 })),
+    p.mode === 'batch' ? h('div', { class: 'we-field-row' }, h('label', null, T('Pieces per price')), weNumber(p.per || 100, v => { p.per = Math.max(1, v); save(); },
+      { min: 1, max: 1e6, width: 90 })) : null,
+    h('p', { class: 'small muted', style: { margin: 0 } }, T('Changes apply when the game server starts.')),
+    btn(T('Remove product'), async () => { d.products = d.products.filter(x => x !== p); await save(); weRenderSection(); }, 'sm ghost', 'x'));
+}
+
+function ddRules(d, hitac, items) {
+  const R = d.rules, S0 = d.rules_standard;
+  const field = (name, v, cb, opts, std) => h('div', { class: 'we-field-row' + (std != null && std !== v ? ' changed' : '') }, h('label', null, name),
+    weNumber(v, cb, Object.assign({ width: 80 }, opts)));
+  const out = [h('div', { class: 'we-detail-head' }, hitac ? weIcon('events', 'we-gate-icon large') : h('img', { src: DD_IMG(d.coin_img), class: 'we-dd-ticket large', alt: '' }),
+    h('div', null, h('div', { class: 'de-h3' }, T('Drop rules')), h('div', { class: 'small muted' }, hitac ? T('H.I.T.A.C. tickets') : T('Spaceball Coins per goal'))))];
+  if (hitac) {
+    const hb = R.hitac_boxes;
+    const saveHb = () => wePatch('dd_events.json', '/hitac_boxes', hb);
+    out.push(field(T('Ticket boxes per destroyed H.I.T.A.C.'), hb.per_kill, v => { hb.per_kill = v; saveHb(); }, { min: 0, max: 50 }, S0.hitac_boxes.per_kill),
+      field(T('Highest multiplier'), hb.multiplier_max, v => { hb.multiplier_max = Math.max(1, v); saveHb(); }, { min: 1, max: 100000 }, S0.hitac_boxes.multiplier_max),
+      h('p', { class: 'small muted', style: { margin: 0 } }, T('Each box holds one ticket of a random colour x the kill multiplier (+1 per kill).')),
+      field(T('Uridium for a ship already owned'), R.owned_ship_uridium, v => { R.owned_ship_uridium = v; wePatch('dd_events.json', '/owned_ship_uridium', v); },
+        { min: 0, max: WE_BIG, step: 1000, width: 110 }, S0.owned_ship_uridium));
+  } else {
+    const sc = R.spaceball_coins;
+    const saveSc = () => wePatch('dd_events.json', '/spaceball_coins', sc);
+    out.push(field(T('Boxes'), sc.boxes, v => { sc.boxes = v; saveSc(); }, { min: 0, max: 1000 }, S0.spaceball_coins.boxes),
+      field(T('Coins per box: from'), sc.per_box[0], v => { sc.per_box[0] = v; if (sc.per_box[1] < v) sc.per_box[1] = v; saveSc(); }, { min: 0, max: 1e6 }, S0.spaceball_coins.per_box[0]),
+      field(T('to'), sc.per_box[1], v => { sc.per_box[1] = Math.max(sc.per_box[0], v); saveSc(); }, { min: 0, max: 1e6 }, S0.spaceball_coins.per_box[1]));
+    // what each goal box holds besides the coins (Dark Dominion's goal: uridium, credits, UCB-100, RB-214 at 50%), its lifetime, its distance
+    const sb = R.spaceball_box, S1 = S0.spaceball_box || {};
+    if (sb) {
+      const saveSb = () => wePatch('dd_events.json', '/spaceball_box', { life_sec: sb.life_sec, radius: sb.radius, contents: sb.contents });
+      out.push(field(T('Box lifetime, s'), sb.life_sec, v => { sb.life_sec = Math.max(10, v); saveSb(); }, { min: 10, max: 3600 }, S1.life_sec),
+        field(T('Distance from the goal: from'), sb.radius[0], v => { sb.radius[0] = v; if (sb.radius[1] < v) sb.radius[1] = v; saveSb(); }, { min: 0, max: 3000 },
+          (S1.radius || [])[0]),
+        field(T('to'), sb.radius[1], v => { sb.radius[1] = Math.max(sb.radius[0], v); saveSb(); }, { min: 0, max: 5000 }, (S1.radius || [])[1]),
+        h('div', { class: 'we-subtitle' }, T('Each box also holds')),
+        h('div', { class: 'stack', style: { gap: '6px' } }, sb.contents.map((x, i) => h('div', {
+          class: 'we-box-row' + (JSON.stringify((S1.contents || [])[i]) !== JSON.stringify(x) ? ' changed' : '') }, gameIcon(x.loot, 32, null, 'gift'),
+          h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, itemName(x.loot)),
+            h('div', { class: 'we-box-controls' },
+              h('span', { class: 'small muted' }, T('Chance')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any', value: x.chance,
+                onchange: e => { x.chance = Math.max(0, Math.min(100, +e.target.value || 0)); saveSb(); } }), h('span', { class: 'we-percent' }, '%'),
+              h('span', { class: 'small muted' }, T('from')), weNumber(x.min, v => { x.min = Math.max(1, v); if (x.max < x.min) x.max = x.min; saveSb(); }, { min: 1, max: WE_BIG, width: 110 }),
+              h('span', { class: 'small muted' }, T('to')), weNumber(x.max, v => { x.max = Math.max(x.min, v); saveSb(); }, { min: 1, max: WE_BIG, width: 110 }))),
+          btn('', async () => { sb.contents.splice(i, 1); await saveSb(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }))),
+          h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
+            const l = await pickItem(T('Add reward'), items); if (!l) return;
+            sb.contents.push({ loot: l, min: 1, max: 1, chance: 100 }); await saveSb(); weRenderSection(); } }, icon('plus'), T('Add reward'))));
+    }
+  }
+  out.push(h('p', { class: 'small muted', style: { margin: 0 } }, T('Changes apply when the game server starts.')));
+  if (d.rules_changed) out.push(btn(T('Reset to standard'), async () => {
+    for (const route of hitac ? ['/hitac_boxes', '/owned_ship_uridium'] : ['/spaceball_coins', '/spaceball_box']) await weRevert('dd_events.json', route);
+    weRenderSection(); }, 'sm ghost', 'undo'));
+  return h('div', { class: 'stack', style: { gap: '12px' } }, out);
+}
+
+// Spaceball (spaceball.py, extra_events.json "spaceball"; user request 2026-11-24: "редактирование спейсбола по типу бонуса для корп после
+// победы и количество ящиков после забивания голов"): the bonuses the day's winning company gets and for how long, the prize boxes a goal
+// drops (one box per row) and Dark Dominion's goal boxes (worlds.spaceball / _clean_spaceball)
+const SB_BONUS_NAMES = { ep: N('Experience from aliens'), honor: N('Honor from aliens'), credits: N('Credits from aliens'), ore_price: N('Ore selling price'),
+  bonus_box: N('Bonus box contents'), speed: N('Ship speed'), laser: N('Laser damage'), rocket: N('Rocket damage'), hp: N('Hit points'), shield: N('Shield'),
+  repair: N('Repair speed'), cargo: N('Resources from aliens') };
+
+function weSpaceball(r, f, entries, detail, render) {
+  const s = r.spaceball, d = r.dd;
+  if (f.selected !== 'bonus' && f.selected !== 'boxes') f.selected = 'bonus';
+  const entry = (k, pic, name, sub, changed) => h('button', { type: 'button', class: 'de-npc' + (f.selected === k ? ' on' : '') + (changed ? ' changed' : ''),
+    onclick: () => { f.selected = k; render(); } }, pic, h('div', { class: 'we-npc-name' }, h('b', null, name), h('div', { class: 'small muted' }, sub)));
+  const nb = Object.keys(s.company_bonus || {}).length, boxes = (s.prizes || []).length + (d.rules.spaceball_coins.boxes || 0);
+  fill(entries,
+    entry('bonus', art('source_experience', 'we-gate-icon'), T('Company bonus'), T('{0} bonuses for {1} h', nb, s.bonus_hours),
+      s.changed.company_bonus || s.changed.bonus_hours),
+    entry('boxes', h('img', { src: DD_IMG(d.coin_img), class: 'we-dd-ticket', alt: '' }), T('Boxes after a goal'), T('{0} boxes per goal', fmtN(boxes)),
+      s.changed.prizes || s.changed.box_life_sec || JSON.stringify(d.rules.spaceball_coins) !== JSON.stringify(d.rules_standard.spaceball_coins)));
+  fill(detail, f.selected === 'bonus' ? sbBonus(s) : sbBoxes(s, d, r.items));
+}
+
+function sbBonus(s) {
+  const b = s.company_bonus || (s.company_bonus = {}), S0 = s.standard.company_bonus || {};
+  const save = () => wePatch('extra_events.json', '/spaceball/company_bonus', b);
+  const free = s.bonus_types.filter(k => !(k in b));
+  return h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'we-detail-head' }, art('source_experience', 'we-gate-icon large'), h('div', null, h('div', { class: 'de-h3' }, T('Company bonus')),
+      h('div', { class: 'small muted' }, T('The company with the most goals of a day gets these bonuses afterwards (a tie: nobody).')))),
+    Object.keys(b).map(k => h('div', { class: 'we-field-row' + (S0[k] !== b[k] ? ' changed' : '') }, h('label', null, T(SB_BONUS_NAMES[k] || k)),
+      weNumber(+(b[k] * 100).toFixed(2), v => { b[k] = +(v / 100).toFixed(4); save(); }, { min: -90, max: 1000, step: 1, decimals: 2, width: 80 }),
+      h('span', { class: 'small muted' }, '%'),
+      btn('', async () => { delete b[k]; await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove') }))),
+    !Object.keys(b).length ? h('div', { class: 'small muted' }, T('No bonus: winning gives nothing.')) : null,
+    free.length ? h('select', { class: 'input we-rx-add', onchange: async e => { const k = e.target.value; if (!k) return; b[k] = 0.05; await save(); weRenderSection(); } },
+      h('option', { value: '' }, T('Add a bonus…')), free.map(k => h('option', { value: k }, T(SB_BONUS_NAMES[k] || k)))) : null,
+    h('div', { class: 'we-field-row' + (s.bonus_hours !== s.standard.bonus_hours ? ' changed' : '') }, h('label', null, T('Bonus lasts, hours')),
+      weNumber(s.bonus_hours, v => { s.bonus_hours = v; wePatch('extra_events.json', '/spaceball/bonus_hours', v); }, { min: 1, max: 720, width: 70 })),
+    h('p', { class: 'small muted', style: { margin: 0 } }, T('Changes apply when the game server starts.')),
+    s.changed.company_bonus || s.changed.bonus_hours ? btn(T('Reset to standard'), async () => {
+      for (const route of ['/spaceball/company_bonus', '/spaceball/bonus_hours']) await weRevert('extra_events.json', route);
+      weRenderSection(); }, 'sm ghost', 'undo') : null);
+}
+
+function sbBoxes(s, d, items) {
+  const P = s.prizes || (s.prizes = []), S0 = s.standard.prizes || [], sc = d.rules.spaceball_coins;
+  const save = () => wePatch('extra_events.json', '/spaceball/prizes', P);
+  const total = h('b', null, fmtN(P.length + sc.boxes));
+  return h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'we-detail-head' }, h('img', { src: DD_IMG(d.coin_img), class: 'we-dd-ticket large', alt: '' }), h('div', null,
+      h('div', { class: 'de-h3' }, T('Boxes after a goal')),
+      h('div', { class: 'small muted' }, T('A goal drops the prize boxes (one per row) at the scoring company\'s portal and the goal boxes around it.')))),
+    h('div', { class: 'we-field-row' }, h('label', null, T('Boxes per goal')), total),
+    h('div', { class: 'we-subtitle' }, T('Prize boxes')),
+    h('div', { class: 'we-rewards' }, P.map((x, i) => h('div', { class: 'we-reward-chip' + (JSON.stringify(S0[i]) !== JSON.stringify(x) ? ' changed' : '') },
+      gameIcon(x[0], 32, null, 'gift'), h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(x[0])),
+        weNumber(x[1], v => { x[1] = Math.max(1, v); save(); }, { min: 1, max: WE_BIG, step: 10, width: 110 })),
+      btn('', async () => { P.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove') }))),
+      h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
+        const l = await pickItem(T('Add reward'), items); if (!l) return; P.push([l, 1]); await save(); weRenderSection(); } }, icon('plus'), T('Add a prize box'))),
+    h('div', { class: 'we-field-row' + (s.box_life_sec !== s.standard.box_life_sec ? ' changed' : '') }, h('label', null, T('Prize boxes stay, s')),
+      weNumber(s.box_life_sec, v => { s.box_life_sec = v; wePatch('extra_events.json', '/spaceball/box_life_sec', v); }, { min: 10, max: 3600, step: 10, width: 80 })),
+    h('div', { class: 'we-subtitle' }, T('Goal boxes')),
+    h('div', { class: 'we-field-row' + (sc.boxes !== d.rules_standard.spaceball_coins.boxes ? ' changed' : '') }, h('label', null, T('Boxes')),
+      weNumber(sc.boxes, v => { sc.boxes = v; total.textContent = fmtN(P.length + v); wePatch('dd_events.json', '/spaceball_coins', sc); }, { min: 0, max: 1000, width: 80 })),
+    h('p', { class: 'small muted', style: { margin: 0 } }, T('Their coins, contents and lifetime: the Spaceball Fanshop tab, Drop rules.')),
+    h('p', { class: 'small muted', style: { margin: 0 } }, T('Changes apply when the game server starts.')),
+    s.changed.prizes || s.changed.box_life_sec ? btn(T('Reset to standard'), async () => {
+      for (const route of ['/spaceball/prizes', '/spaceball/box_life_sec']) await weRevert('extra_events.json', route);
+      weRenderSection(); }, 'sm ghost', 'undo') : null);
+}
+
+// ================================================================== UPGRADES
+// Item upgrades up to level 30 (user request 2026-11-27: "30 уровней и прокачка в уридиуме и кредитами ... в редакторе что бы смог изменить
+// цену и добавить материалы"): data/upgrade_levels.json (worlds.upgrades / _clean_upgrades; the server's upgrades.table_rows; the plugin's
+// LegacyUpgrade.cs gives the client's Assembly these steps and the maximum). Level n costs n x the price of level 1 (and n x each material)
+// and takes n x its time. The client's upgrades are per class: a class's items share its prices.
+const UPG_SAVE = (route, value) => wePatch('upgrade_levels.json', route, value);
+const UPG_CURRENCY = { credits: ['currency_credits', N('Credits')], uridium: ['currency_uridium', N('Uridium')] };
+
+async function weUpgrades(area, b) {
+  const r = await act(() => api('/api/world/section?section=upgrades&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'upgrades') return;
+  const f = DE.sec.upg || (DE.sec.upg = { open: null });
+  const list = h('div', { class: 'stack', style: { gap: '10px' } });
+  const render = () => fill(list, r.classes.map(c => upgCard(r, c, f, render)));
+  fill(area, h('div', { class: 'card' }, weTitle(b),
+    h('p', { class: 'small muted', style: { margin: '0 0 10px' } }, T('Level n costs n × the price of level 1 (and n × each material) and takes n × its time. The items of a class share its prices: the game\'s Assembly upgrades are per class.')),
+    rxField(T('Highest level'), r.max_level, v => { r.max_level = v; UPG_SAVE('/max_level', v); render(); }, { min: 2, max: 60, width: 70 }, r.max_standard),
+    list,
+    h('p', { class: 'small muted', style: { margin: '14px 0 0' } }, T('Changes apply when the game server starts and the game is started from the panel.'))));
+  render();
+}
+
+function upgCard(r, c, f, render) {
+  const route = jp('classes', c.key), S0 = c.standard, open = f.open === c.key;
+  const steps = Math.max(1, r.max_level - 1), sum = steps * (steps + 1) / 2;
+  // user request 2026-11-27: no 2,147,483,647 cap per step (the client's recipe keeps at most that, the plugin's cells show the real
+  // amount and the server charges it: upgrades.table_rows)
+  const total = per => per * sum;
+  const cur = () => UPG_CURRENCY[c.currency] || UPG_CURRENCY.uridium;
+  const headLine = h('div', { class: 'small muted' }), sumLine = h('div', { class: 'small muted' });
+  const totals = () => {
+    headLine.textContent = T('Level 1: {0} {1} · total to level {2}: {3} {1}', fmtN(c.price), T(cur()[1]), r.max_level, fmtN(total(c.price)));
+    sumLine.textContent = T('To level {0}: {1} {2}, {3} of upgrading (before the panel\'s waiting time multiplier).', r.max_level, fmtN(total(c.price)),
+      [T(cur()[1])].concat(c.materials.map(m => fmtN(total(m[1])) + ' ' + itemName(m[0]))).join(' + '), fmtDur(c.time_sec * sum));
+  };
+  const save = () => { c.changed = true; totals(); UPG_SAVE(route, { currency: c.currency, price: c.price, time_sec: c.time_sec, materials: c.materials }); };
+  const names = c.items.slice(0, 3).map(itemName).join(', ') + (c.items.length > 3 ? ' ' + T('+{0} more', c.items.length - 3) : '');
+  totals();
+  const head = h('button', { type: 'button', class: 'we-upg-head', onclick: () => { f.open = open ? null : c.key; render(); } },
+    h('div', { class: 'we-upg-icons' }, c.items.slice(0, 4).map(l => gameIcon(l, 30, null, 'box'))),
+    h('div', { class: 'grow', style: { minWidth: 0 } }, h('div', { class: 'ellipsis' }, h('b', null, names)), headLine),
+    icon(open ? 'minus' : 'plus'));
+  if (!open) return h('div', { class: 'we-rx-card we-upg' + (c.changed ? ' changed' : '') }, head);
+  const mats = h('div', { class: 'stack', style: { gap: '6px' } });
+  const drawMats = () => fill(mats, c.materials.map((m, i) => h('div', { class: 'we-rx-price' }, gameIcon(m[0], 26, null, 'box'),
+      h('span', { class: 'we-rx-price-name' }, itemName(m[0]) + ' · ' + T('per level ×n')),
+      weNumber(m[1], v => { m[1] = Math.max(1, v); save(); }, { min: 1, max: WE_UPG_MAX, step: 1, width: 130 }),
+      btn('', () => { c.materials.splice(i, 1); save(); drawMats(); }, 'sm ghost icon', 'x', { title: T('Remove') }))),
+    !c.materials.length ? h('div', { class: 'small muted' }, T('No materials: only the price.')) : null,
+    c.materials.length < 10 ? btn(T('Add a material'), async () => {
+      if (!DE.items) { const it = await act(() => api('/api/world/items')); if (!it) return; DE.items = it.items; }
+      const l = await pickItem(T('Add a material'), DE.items.filter(i => i.startsWith('resource_') && !c.materials.some(m => m[0] === i)));
+      if (!l || !l.startsWith('resource_') || c.materials.some(m => m[0] === l)) return;
+      c.materials.push([l, 1]); save(); render(); }, 'sm ghost', 'plus') : null);
+  drawMats();
+  return h('div', { class: 'we-rx-card we-upg open' + (c.changed ? ' changed' : '') }, head,
+    h('div', { class: 'we-upg-items small muted' }, c.items.map(itemName).join(', ')),
+    h('div', { class: 'we-field-row' + (S0.currency !== c.currency ? ' changed' : '') }, h('label', null, T('Paid in')),
+      h('select', { class: 'input', onchange: e => { c.currency = e.target.value; save(); render(); } },
+        Object.entries(UPG_CURRENCY).map(([k, v]) => h('option', { value: k, selected: k === c.currency }, T(v[1]))))),
+    rxField(T('Price of level 1'), c.price, v => { c.price = v; save(); render(); }, { min: 0, max: WE_UPG_MAX, step: 100, width: 150 }, S0.price),
+    rxField(T('Time of level 1, s'), c.time_sec, v => { c.time_sec = v; save(); render(); }, { min: 0, max: 1e7, step: 10, width: 100 }, S0.time_sec),
+    h('div', { class: 'we-subtitle' }, T('Materials per level')),
+    mats,
+    sumLine,
+    c.changed ? btn(T('Reset to standard'), async () => { await weRevert('upgrade_levels.json', route); weRenderSection(); }, 'sm ghost', 'undo') : null);
+}
+
+// ================================================================== REACTORS
+// Dark Dominion's reactors (server reactors.py / reactor_world.py, data/reactors.json; user request 2026-11-24: "редактирование вкладки
+// Реакторы ... цен и добычу и вместимость и уровень доступа, короче чтоб смог редактировать все"): the reactors' prices and pilot level,
+// the level table (mining, capacity, strength, repair and upgrade), the cargo generators, the research lines and the rules
+// (worlds.reactors / _clean_reactors). The game reads them when its server starts.
+const RX_IMG = n => 'images/reactors/' + n;
+const RX_TABS = [['types', N('Reactors')], ['levels', N('Levels')], ['gems', N('Cargo generators')], ['research', N('Research')], ['rules', N('Rules')]];
+const RX_LEVEL_COLS = [['hitpoints', N('Hit points')], ['shield', N('Shield')], ['damage', N('Damage')], ['rate', N('Mining per minute')],
+  ['cargo', N('Capacity')], ['repair', N('Repair, uridium')], ['upgrade', N('Upgrade to the next, uridium')],
+  ['overall_xeno', N('Research needed: XENO')], ['overall_other', N('Research needed: SEP, OSM')]];
+const RX_RULE_ROUTES = ['/slots', '/allowed_maps', '/place', '/collect_cooldown_sec', '/npc', '/bots', '/log_max'];
+const rxSave = (route, value) => wePatch('reactors.json', route, value);
+const rxReset = routes => btn(T('Reset to standard'), async () => { for (const r of [].concat(routes)) await weRevert('reactors.json', r); weRenderSection(); },
+  'sm ghost', 'undo');
+const rxField = (label, v, cb, opts, std) => h('div', { class: 'we-field-row' + (std != null && JSON.stringify(std) !== JSON.stringify(v) ? ' changed' : '') },
+  h('label', null, label), weNumber(v, cb, opts), std != null && JSON.stringify(std) !== JSON.stringify(v) ? h('span', { class: 'small muted' }, T('Standard: {0}', fmtN(std))) : null);
+
+async function weReactors(area, b) {
+  const r = await act(() => api('/api/world/section?section=reactors&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'reactors') return;
+  const f = DE.sec.rx || (DE.sec.rx = { tab: 'types', line: r.research[0]?.key });
+  const seg = h('div', { class: 'seg' }), body = h('div', { class: 'stack', style: { gap: '14px', marginTop: '14px' } });
+  const render = () => {
+    fill(seg, RX_TABS.map(([k, name]) => h('button', { class: f.tab === k ? 'on info' : '', onclick: () => { f.tab = k; render(); } }, T(name))));
+    fill(body, ({ types: rxTypes, levels: rxLevels, gems: rxGems, research: rxResearch, rules: rxRules })[f.tab](r, f, render));
+  };
+  fill(area, h('div', { class: 'card' }, weTitle(b), seg, body,
+    h('p', { class: 'small muted', style: { margin: '14px 0 0' } }, T('Changes apply when the game server starts.'))));
+  render();
+}
+
+// a price {lootId: count} (ores and currencies, worlds.RX_COSTS): a row per resource; a resource is added from the list
+function rxPrice(cost, costs, save) {
+  const box = h('div', { class: 'stack', style: { gap: '6px' } });
+  const draw = () => {
+    const free = costs.filter(l => !(l in cost));
+    fill(box, Object.entries(cost).map(([l, n]) => h('div', { class: 'we-rx-price' }, gameIcon(l, 26, null, 'box'), h('span', { class: 'we-rx-price-name' }, itemName(l)),
+      weNumber(n, v => { cost[l] = v; save(); }, { min: 0, max: 1e12, step: 1000, width: 130 }),
+      btn('', () => { delete cost[l]; save(); draw(); }, 'sm ghost icon', 'x', { title: T('Remove') }))),
+      !Object.keys(cost).length ? h('div', { class: 'small muted' }, T('Free')) : null,
+      free.length ? h('select', { class: 'input we-rx-add', onchange: e => { const l = e.target.value; if (!l) return; cost[l] = 1000; save(); draw(); } },
+        h('option', { value: '' }, T('Add a resource…')), free.map(l => h('option', { value: l }, itemName(l)))) : null);
+  };
+  draw();
+  return box;
+}
+
+function rxTypes(r) {
+  return h('div', { class: 'we-rx-cards' }, r.types.map(t => {
+    const route = jp('types', t.key), S0 = t.standard;
+    const save = () => { t.changed = true; return rxSave(route, { pilot_level: t.pilot_level, order: t.order, buy: t.buy }); };
+    return h('div', { class: 'we-rx-card' + (t.changed ? ' changed' : '') },
+      h('div', { class: 'we-detail-head' }, gameIcon(t.loot, 44, null, 'box'), h('div', null, h('div', { class: 'de-h3' }, t.name),
+        h('div', { class: 'small muted' }, T('Mines {0}', t.resource[I18N.lang] || t.resource.en || itemName(t.loot))))),
+      rxField(T('Pilot level required'), t.pilot_level, v => { t.pilot_level = v; save(); }, { min: 1, max: 100, width: 64 }, S0.pilot_level),
+      h('div', { class: 'we-subtitle' }, T('Order (delivered later)')),
+      rxPrice(t.order.cost, r.costs, save),
+      rxField(T('Delivery, hours'), t.order.hours, v => { t.order.hours = v; save(); }, { min: 0, max: 10000, step: 1, decimals: 2, width: 80 }, S0.order.hours),
+      h('div', { class: 'we-subtitle' }, T('Buy at once')),
+      rxPrice(t.buy, r.costs, save),
+      t.changed ? rxReset(route) : null);
+  }));
+}
+
+function rxLevels(r) {
+  const L = r.levels, S0 = r.levels_standard;
+  const save = () => rxSave('/levels', L);
+  let col = 'rate', factor = 2;
+  const cell = (row, k, i) => {
+    const differs = () => !!S0[i] && S0[i][k] !== row[k];
+    const inp = h('input', { class: 'input num we-rx-num' + (differs() ? ' changed' : ''), type: 'number', min: 0, value: row[k] });
+    inp.addEventListener('change', () => { row[k] = Math.max(k === 'hitpoints' ? 1 : 0, Math.round(+inp.value || 0)); inp.value = row[k];
+      inp.classList.toggle('changed', differs()); save(); });
+    return h('td', null, inp);
+  };
+  return [h('p', { class: 'small muted', style: { margin: 0 } }, T('One table for XENO, SEP and OSM. Mining is per minute; capacity is the cargo before the generators; "research needed" is the Reactor Overall level a reactor needs to reach this level.')),
+    h('div', { class: 'row wrap', style: { gap: '8px', alignItems: 'center' } }, h('span', { class: 'small muted' }, T('Multiply a column')),
+      h('select', { class: 'input we-rx-add', onchange: e => { col = e.target.value; } }, RX_LEVEL_COLS.map(([k, n]) => h('option', { value: k, selected: k === col }, T(n)))),
+      h('span', { class: 'small muted' }, '×'),
+      h('input', { class: 'input num', type: 'number', step: 'any', min: 0, value: factor, style: { width: '80px' }, onchange: e => { factor = Math.max(0, +e.target.value || 0); } }),
+      btn(T('Apply'), async () => { L.forEach(x => { x[col] = Math.max(col === 'hitpoints' ? 1 : 0, Math.round(x[col] * factor)); }); await save(); weRenderSection(); }, 'sm', 'zap')),
+    h('div', { class: 'table-wrap we-rx-wrap' }, h('table', { class: 'table we-rx-table' },
+      h('thead', null, h('tr', null, h('th', null, T('Level')), RX_LEVEL_COLS.map(([, n]) => h('th', null, T(n))))),
+      h('tbody', null, L.map((row, i) => h('tr', null, h('td', null, h('b', null, row.level)), RX_LEVEL_COLS.map(([k]) => cell(row, k, i))))))),
+    r.levels_changed ? rxReset('/levels') : null];
+}
+
+function rxGems(r) {
+  return h('div', { class: 'we-rx-cards' }, r.gems.map(g => {
+    const route = jp('gems', g.key), S0 = g.standard;
+    const save = () => { g.changed = true; return rxSave(route, { capacity: g.capacity, pilot_level: g.pilot_level, sell: g.sell, order: g.order, buy: g.buy }); };
+    return h('div', { class: 'we-rx-card' + (g.changed ? ' changed' : '') },
+      h('div', { class: 'we-detail-head' }, h('img', { src: RX_IMG(g.icon), class: 'we-rx-icon', alt: '' }), h('div', null, h('div', { class: 'de-h3' }, g.name),
+        h('div', { class: 'small muted' }, T('Cargo generator: more capacity in a reactor slot')))),
+      rxField(T('Capacity'), g.capacity, v => { g.capacity = v; save(); }, { min: 0, max: WE_BIG, step: 10000, width: 140 }, S0.capacity),
+      rxField(T('Pilot level required'), g.pilot_level, v => { g.pilot_level = v; save(); }, { min: 1, max: 100, width: 64 }, S0.pilot_level),
+      rxField(T('Sells for, credits'), g.sell, v => { g.sell = v; save(); }, { min: 0, max: WE_BIG, step: 100000, width: 150 }, S0.sell),
+      h('div', { class: 'we-subtitle' }, T('Order (delivered later)')),
+      rxPrice(g.order.cost, r.costs, save),
+      rxField(T('Delivery, hours'), g.order.hours, v => { g.order.hours = v; save(); }, { min: 0, max: 10000, step: 1, decimals: 2, width: 80 }, S0.order.hours),
+      h('div', { class: 'we-subtitle' }, T('Buy at once')),
+      rxPrice(g.buy, r.costs, save),
+      g.changed ? rxReset(route) : null);
+  }));
+}
+
+function rxResearch(r, f, render) {
+  const line = r.research.find(x => x.key === f.line) || r.research[0];
+  f.line = line.key;
+  const name = x => x.name[I18N.lang] || x.name.en || x.key;
+  const list = h('div', { class: 'we-npc-list' }, r.research.map(x => h('button', { type: 'button',
+    class: 'de-npc' + (x.key === line.key ? ' on' : '') + (x.changed ? ' changed' : ''), onclick: () => { f.line = x.key; render(); } },
+    h('img', { src: RX_IMG(x.icon), class: 'we-gate-icon', alt: '' }), h('div', { class: 'we-npc-name' }, h('b', null, name(x)), h('div', { class: 'small muted' }, T('{0} levels', x.max))))));
+  const route = jp('research', line.key), S0 = line.standard;
+  const save = () => { line.changed = true; return rxSave(route, { levels: line.levels }); };
+  const res = [...new Set(line.levels.flatMap(x => Object.keys(x.cost)))];
+  const input = (row, i, get, set, std, opts = {}) => {
+    const differs = () => S0[i] != null && JSON.stringify(std(S0[i])) !== JSON.stringify(get(row));
+    const inp = h('input', { class: 'input num we-rx-num' + (differs() ? ' changed' : ''), type: 'number', min: opts.min ?? 0, step: opts.step ?? 1, value: get(row) });
+    inp.addEventListener('change', () => { set(row, Math.max(opts.min ?? 0, opts.decimals ? +(+inp.value || 0).toFixed(opts.decimals) : Math.round(+inp.value || 0)));
+      inp.value = get(row); inp.classList.toggle('changed', differs()); save(); });
+    return h('td', null, inp);
+  };
+  let what = 'cost', factor = 2;
+  const bulk = h('div', { class: 'row wrap', style: { gap: '8px', alignItems: 'center' } }, h('span', { class: 'small muted' }, T('Multiply')),
+    h('select', { class: 'input we-rx-add', onchange: e => { what = e.target.value; } }, [['cost', N('All costs')], ['seconds', N('All times')], ['bonus', N('All bonuses')]]
+      .map(([k, n]) => h('option', { value: k }, T(n)))),
+    h('span', { class: 'small muted' }, '×'),
+    h('input', { class: 'input num', type: 'number', step: 'any', min: 0, value: factor, style: { width: '80px' }, onchange: e => { factor = Math.max(0, +e.target.value || 0); } }),
+    btn(T('Apply'), async () => {
+      line.levels.forEach(x => {
+        if (what === 'cost') Object.keys(x.cost).forEach(l => { x.cost[l] = Math.round(x.cost[l] * factor); });
+        else if (what === 'seconds') x.seconds = Math.round(x.seconds * factor);
+        else x.bonus = +(x.bonus * factor).toFixed(4);
+      });
+      await save(); weRenderSection(); }, 'sm', 'zap'));
+  const table = h('div', { class: 'table-wrap we-rx-wrap' }, h('table', { class: 'table we-rx-table' },
+    h('thead', null, h('tr', null, h('th', null, T('Level')), h('th', null, T('Pilot level')), h('th', null, T('Time, s')),
+      res.map(l => h('th', null, itemName(l))), h('th', null, T('Bonus, %')))),
+    h('tbody', null, line.levels.map((row, i) => h('tr', null, h('td', null, h('b', null, row.level)),
+      input(row, i, x => x.pilot_level, (x, v) => { x.pilot_level = Math.max(1, v); }, x => x.pilot_level, { min: 1 }),
+      input(row, i, x => x.seconds, (x, v) => { x.seconds = v; }, x => x.seconds),
+      res.map(l => input(row, i, x => x.cost[l] || 0, (x, v) => { if (v > 0) x.cost[l] = v; else delete x.cost[l]; }, x => x.cost[l] || 0, { step: 100 })),
+      input(row, i, x => x.bonus, (x, v) => { x.bonus = v; }, x => x.bonus, { step: 0.05, decimals: 4 }))))));
+  return [h('div', { class: 'we-two-col narrow-list' }, list, h('div', { class: 'we-detail' }, h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'we-detail-head' }, h('img', { src: RX_IMG(line.icon), class: 'we-rx-icon', alt: '' }), h('div', null, h('div', { class: 'de-h3' }, name(line)),
+      h('div', { class: 'small muted' }, line.description[I18N.lang] || line.description.en || ''))),
+    h('p', { class: 'small muted', style: { margin: 0 } }, T('Each level: the pilot level it needs, its research time, its cost and the bonus it adds (the bonuses of the levels reached add up).')),
+    bulk, table, line.changed ? rxReset(route) : null)))];
+}
+
+function rxRules(r) {
+  const R = r.rules, S0 = r.rules_standard;
+  const sub = text => h('div', { class: 'we-subtitle' }, T(text));
+  const bots = R.bots, B0 = S0.bots;
+  const saveBots = () => rxSave('/bots', bots);
+  const perMap = h('input', { class: 'input', value: bots.per_map.join(', '), style: { width: '200px' }, onchange: e => {
+    const v = e.target.value.split(/[^0-9]+/).filter(x => x !== '').map(x => Math.min(10, +x)).slice(0, 20);
+    if (!v.length) { e.target.value = bots.per_map.join(', '); return; }
+    bots.per_map = v; e.target.value = v.join(', '); saveBots(); } });
+  const mapBox = h('div', { class: 'we-rx-maps' }, r.maps.map(([id, nm]) => h('label', null, h('input', { type: 'checkbox', checked: R.allowed_maps.includes(id),
+    onchange: e => { R.allowed_maps = e.target.checked ? [...new Set([...R.allowed_maps, id])] : R.allowed_maps.filter(x => x !== id); rxSave('/allowed_maps', R.allowed_maps); } }), nm)));
+  const allMaps = on => { R.allowed_maps = on ? r.maps.map(x => x[0]) : []; mapBox.querySelectorAll('input').forEach(i => { i.checked = on; }); rxSave('/allowed_maps', R.allowed_maps); };
+  return [h('div', { class: 'we-rx-rules' },
+    h('div', { class: 'we-rx-card' }, sub(N('Reactor')),
+      rxField(T('Generator slots per reactor'), R.slots, v => { R.slots = v; rxSave('/slots', v); }, { min: 1, max: 10, width: 60 }, S0.slots),
+      rxField(T('Placing again after, s'), R.place.cooldown_sec, v => { R.place.cooldown_sec = v; rxSave('/place', R.place); }, { min: 0, max: 86400, step: 10, width: 90 }, S0.place.cooldown_sec),
+      rxField(T('Placed this far from the ship'), R.place.offset, v => { R.place.offset = v; rxSave('/place', R.place); }, { min: 0, max: 5000, step: 50, width: 90 }, S0.place.offset),
+      rxField(T('Collecting again after, s'), R.collect_cooldown_sec, v => { R.collect_cooldown_sec = v; rxSave('/collect_cooldown_sec', v); }, { min: 0, max: 3600, width: 80 }, S0.collect_cooldown_sec),
+      rxField(T('Logbook lines'), R.log_max, v => { R.log_max = v; rxSave('/log_max', v); }, { min: 1, max: 500, width: 70 }, S0.log_max)),
+    h('div', { class: 'we-rx-card' }, sub(N('Reactor\'s fire')),
+      rxField(T('Range'), R.npc.range, v => { R.npc.range = v; rxSave('/npc', R.npc); }, { min: 0, max: 10000, step: 50, width: 90 }, S0.npc.range),
+      rxField(T('A shot every, s'), R.npc.shot_interval_sec, v => { R.npc.shot_interval_sec = v; rxSave('/npc', R.npc); }, { min: 0.1, max: 60, step: 0.1, decimals: 2, width: 80 }, S0.npc.shot_interval_sec),
+      rxField(T('Hit chance, %'), +(R.npc.hit * 100).toFixed(2), v => { R.npc.hit = +(v / 100).toFixed(4); rxSave('/npc', R.npc); }, { min: 0, max: 100, step: 1, decimals: 2, width: 80 }, +(S0.npc.hit * 100).toFixed(2))),
+    h('div', { class: 'we-rx-card' }, sub(N('Bots\' reactors')),
+      h('div', { class: 'small muted' }, T('Only bots that have reached a reactor\'s pilot level own one of that type.')),
+      h('div', { class: 'we-field-row' + (JSON.stringify(bots.per_map) !== JSON.stringify(B0.per_map) ? ' changed' : '') }, h('label', null, T('Per map (one picked per map and day)')), perMap),
+      rxField(T('Level from'), bots.levels[0], v => { bots.levels[0] = v; if (bots.levels[1] < v) bots.levels[1] = v; saveBots(); }, { min: 1, max: r.levels.length, width: 60 }, B0.levels[0]),
+      rxField(T('to'), bots.levels[1], v => { bots.levels[1] = Math.max(bots.levels[0], v); saveBots(); }, { min: 1, max: r.levels.length, width: 60 }, B0.levels[1]),
+      rxField(T('Filled from, %'), Math.round(bots.filled[0] * 100), v => { bots.filled[0] = v / 100; if (bots.filled[1] < bots.filled[0]) bots.filled[1] = bots.filled[0]; saveBots(); }, { min: 0, max: 100, width: 60 }, Math.round(B0.filled[0] * 100)),
+      rxField(T('to'), Math.round(bots.filled[1] * 100), v => { bots.filled[1] = Math.max(bots.filled[0], v / 100); saveBots(); }, { min: 0, max: 100, width: 60 }, Math.round(B0.filled[1] * 100)),
+      rxField(T('Back after destruction, min'), Math.round(bots.respawn_sec / 60), v => { bots.respawn_sec = v * 60; saveBots(); }, { min: 0, max: 10080, width: 70 }, Math.round(B0.respawn_sec / 60)),
+      rxField(T('Attack on your reactors, % a second'), +(bots.attack_chance_per_sec * 100).toFixed(2), v => { bots.attack_chance_per_sec = +(v / 100).toFixed(4); saveBots(); }, { min: 0, max: 100, step: 0.5, decimals: 2, width: 70 }, +(B0.attack_chance_per_sec * 100).toFixed(2)),
+      h('div', { class: 'small muted' }, T('Reward for destroying one, per reactor level')),
+      [['ep', N('Experience')], ['honor', N('Honor')], ['credits', N('Credits')], ['uridium', N('Uridium')]].map(([k, n]) =>
+        rxField(T(n), bots.reward_per_level[k] || 0, v => { bots.reward_per_level[k] = v; saveBots(); }, { min: 0, max: WE_BIG, step: 1000, width: 130 }, B0.reward_per_level[k] || 0)))),
+    sub(N('Maps where reactors may stand')),
+    h('div', { class: 'row', style: { gap: '8px' } }, btn(T('All'), () => allMaps(true), 'sm ghost'), btn(T('None'), () => allMaps(false), 'sm ghost')),
+    mapBox,
+    r.rules_changed ? rxReset(RX_RULE_ROUTES) : null];
+}
+
 // ================================================================== REWARDS AND ECONOMY
 const RANK_FORMULA = [['ep', N('Per experience point')], ['honor', N('Per honor point')], ['level', N('Per level')], ['npc', N('Per alien point')],
   ['quest', N('Per completed quest')], ['player', N("Per defeated player's points")], ['ship', N('Per ship point')], ['day', N('Per day since the save was created')],
@@ -1242,7 +1987,7 @@ async function weEconomy(area, b) {
   const saveLevels = () => wePatch('levels.json', jp('levels'), lv.map(x => x[1]));
   const limit = f.all ? lv.length : 26;
   const levels = h('div', { class: 'we-level-grid' }, lv.slice(1, limit).map((x, i) => h('label', { class: 'we-wave-value' + (x[1] !== r.levels_default[i + 1][1] ? ' changed' : '') },
-    h('span', { class: 'we-lv' }, x[0]), weNumber(x[1], v => { x[1] = v; saveLevels(); }, { min: 1, max: 1e15, step: 1000, width: 112 }))));
+    h('span', { class: 'we-lv' }, x[0]), weNumber(x[1], v => { x[1] = v; saveLevels(); }, { min: 1, max: 2 ** 62, step: 1000, width: 112 }))));
   const percent = h('div', { class: 'chips' }, [50, 75, 125, 200].map(p => h('button', { type: 'button', class: 'chip link', onclick: () => {
     lv.forEach((x, i) => { if (i) x[1] = Math.max(lv[i - 1][1] + 1, Math.round(r.levels_default[i][1] * p / 100)); }); saveLevels().then(() => weRenderSection()); } }, '%' + p)));
   const formula = h('div', { class: 'stack', style: { gap: '4px' } }, RANK_FORMULA.filter(([k]) => k in fo).map(([k, name]) => h('div', { class: 'we-field-row' + (fo[k] !== r.formula_default[k] ? ' changed' : '') },
@@ -1251,8 +1996,33 @@ async function weEconomy(area, b) {
     weStd(r.formula_default[k], fo[k], () => { fo[k] = r.formula_default[k]; wePatch('ranks.json', jp('formula'), fo).then(() => weRenderSection()); }, x => String(x)))));
   const thresholds = h('div', { class: 'we-level-grid wide' }, es.slice(1).map((n, i) => h('label', { class: 'we-wave-value' + (n !== r.thresholds_default[i + 1] ? ' changed' : '') },
     h('span', { class: 'ellipsis', style: { width: '150px' } }, r.ranks[i + 1] || i + 2),
-    weNumber(n, v => { es[i + 1] = v; wePatch('ranks.json', jp('thresholds'), es); }, { min: 1, max: 1e9, step: 100, width: 92 }))));
+    weNumber(n, v => { es[i + 1] = v; wePatch('ranks.json', jp('thresholds'), es); }, { min: 1, max: 1e12, step: 100, width: 110 }))));
   const back = (file, route, name) => btn(T('Reset to standard'), async () => { if (await weRevert(file, route)) weRenderSection(); }, 'sm ghost', 'undo', { title: name });
+  // pilot points (skill tree): skills.json log_disk = the log disks each next point costs; its length is the most points there are
+  const ld = (r.log_disk || []).slice(), ldStd = r.log_disk_default || [];      // an older panel process sends none: no card
+  const saveLd = () => wePatch('skills.json', jp('log_disk'), ld);
+  const setLdCount = n => {
+    n = Math.max(1, Math.min(500, n));
+    while (ld.length > n) ld.pop();
+    while (ld.length < n) {                      // a new point: the price keeps growing like the last two (at most x1.5)
+      const a = ld[ld.length - 1] || 30, b = ld[ld.length - 2] || a;
+      ld.push(Math.max(a + 1, Math.round(a * Math.min(1.5, Math.max(1, a / b)))));
+    }
+    return saveLd().then(() => weRenderSection());
+  };
+  const ldLimit = f.all_ld ? ld.length : 50;
+  const ldGrid = h('div', { class: 'we-level-grid' }, ld.slice(0, ldLimit).map((n, i) => h('label', { class: 'we-wave-value' + (n !== ldStd[i] ? ' changed' : '') },
+    h('span', { class: 'we-lv' }, i + 1), weNumber(n, v => { ld[i] = Math.max(1, v); saveLd(); }, { min: 1, max: 1e7, step: 10, width: 92 }))));
+  const ldPercent = h('div', { class: 'chips' }, [25, 50, 75, 150, 200].map(p => h('button', { type: 'button', class: 'chip link', onclick: () => {
+    ld.forEach((n, i) => { ld[i] = Math.max(1, Math.round((ldStd[i] ?? n) * p / 100)); }); saveLd().then(() => weRenderSection()); } }, '%' + p)));
+  const ldCard = !r.log_disk ? null : h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('zap'), T('Pilot points (skill tree)')),
+      h('div', { class: 'row', style: { gap: '6px' } }, ldPercent, back('skills.json', jp('log_disk')))),
+    h('p', { class: 'desc' }, T('Log disks needed for each next pilot point (point 1, 2, 3 ...). The number of rows is the most pilot points a pilot can get.')),
+    h('div', { class: 'we-field-row' + (ld.length !== ldStd.length ? ' changed' : '') }, h('label', { style: { width: '240px' } }, T('Most pilot points')),
+      weNumber(ld.length, v => setLdCount(v), { min: 1, max: 500, step: 1, width: 70 }),
+      weStd(ldStd.length, ld.length, () => setLdCount(ldStd.length))),
+    ldGrid,
+    ld.length > 50 ? btn(f.all_ld ? T('Show less') : T('All points ({0})', ld.length), () => { f.all_ld = !f.all_ld; weRenderSection(); }, 'sm ghost', 'chevR') : null);
   fill(area, h('div', { class: 'stack' },
     h('div', { class: 'card' }, weTitle(b)),
     h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('star'), T('Level thresholds')), h('div', { class: 'row', style: { gap: '6px' } }, percent, back('levels.json', jp('levels')))),
@@ -1262,7 +2032,591 @@ async function weEconomy(area, b) {
       h('p', { class: 'desc' }, T('Rank points are summed with these coefficients; negative coefficients lower the points.')), formula),
     h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('shield'), T('Rank thresholds')), back('ranks.json', jp('thresholds'))),
       h('p', { class: 'desc' }, T('Minimum rank points required for each rank (in single-player, the rank is awarded by these thresholds).')), thresholds),
+    ldCard,
     h('div', { class: 'alert info' }, icon('info'), h('div', null, T("The rewards of the daily login calendar are shown from the game's own file, so they can't be changed here (a changed reward would still look the old way in the calendar).")))));
+}
+
+// ================================================================== WEAPONS (laser ammo and rocket damage, rocket cooldown)
+// items.json laser_ammo.<loot>.multiplier (pvp_multiplier, shield_multiplier), rockets.<loot>.damage (pvp_damage, cooldown_sec of the special
+// rockets), npc.json combat.rocket_cooldown_ms (the shared cooldown of the ordinary rockets). One patch per value (worlds.py clean_up).
+const WEAPON_PERCENT = [50, 75, 125, 150, 200, 300];
+async function weWeapons(area, b) {
+  const r = await act(() => api('/api/world/section?section=weapons&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'weapons') return;
+  const f = DE.sec.weapons || (DE.sec.weapons = { all: false });
+  const route = (group, loot, k) => jp(group, loot, k);
+  const put = (group, row, k, v) => { row[k] = v; return wePatch('items.json', route(group, row.loot, k), v); };
+  const changed = (row, keys) => keys.some(k => k in row && row[k] !== row[k + '_default']);
+  const fmtX = x => 'x' + String(x);
+  const fmtSec = x => String(x) + ' ' + T('s');
+  // one value: the number field, the standard hint (click = back to standard)
+  const value = (group, row, k, opt, fmt) => h('div', { class: 'row', style: { gap: '6px' } },
+    weNumber(row[k], v => put(group, row, k, v), opt),
+    weStd(row[k + '_default'], row[k], () => put(group, row, k, row[k + '_default']).then(() => weRenderSection()), fmt));
+  // all rows of a group times a percentage of their standard (a click on 100% is the reset)
+  const scaleAll = (group, rows, keys, p, round) => {
+    const jobs = [];
+    rows.forEach(row => keys.forEach(k => { if (k in row) jobs.push(put(group, row, k, round(row[k + '_default'] * p / 100))); }));
+    Promise.all(jobs).then(() => weRenderSection());
+  };
+  const percent = (group, rows, keys, round) => h('div', { class: 'chips' },
+    WEAPON_PERCENT.concat([100]).map(p => h('button', { type: 'button', class: 'chip link', title: p === 100 ? T('Reset to standard') : null,
+      onclick: () => scaleAll(group, rows, keys, p, round) }, p === 100 ? T('Standard') : '%' + p)));
+  const item = loot => h('div', { class: 'row', style: { gap: '8px', width: '210px', flex: 'none' } }, gameIcon(loot, 28),
+    h('span', { class: 'ellipsis', title: itemName(loot) }, itemName(loot)));
+  const label = t => h('span', { class: 'muted small', style: { width: '74px', textAlign: 'right' } }, t);
+
+  // laser ammunition: the main ones first; the Space Cup and event ammo behind "all"
+  const main = r.laser.filter(x => !/spacecup/.test(x.loot));
+  const laserRows = (f.all ? r.laser : main).map(x => h('div', { class: 'we-field-row' + (changed(x, ['multiplier', 'pvp_multiplier', 'shield_multiplier', 'interval_sec', 'npc_hp_leech']) ? ' changed' : '') },
+    item(x.loot),
+    label(T('Damage')), value('laser_ammo', x, 'multiplier', { min: 0, max: 100, step: 0.5, width: 70, decimals: 2 }, fmtX),
+    'pvp_multiplier' in x ? [label(T('vs players')), value('laser_ammo', x, 'pvp_multiplier', { min: 0, max: 100, step: 0.5, width: 70, decimals: 2 }, fmtX)] : null,
+    'shield_multiplier' in x ? [label(T('Shield')), value('laser_ammo', x, 'shield_multiplier', { min: 0, max: 100, step: 0.5, width: 70, decimals: 2 }, fmtX)] : null,
+    // own cooldown (RSB-75, RCB-140): the ammo fires at most once in this time, whatever the laser fire interval
+    'interval_sec' in x ? [label(T('Cooldown')), value('laser_ammo', x, 'interval_sec', { min: 0.1, max: 600, step: 0.5, width: 70, decimals: 1 }, fmtSec)] : null,
+    // CBO-100: a share of the damage dealt to aliens heals the hull (0.33 = a third of the damage)
+    'npc_hp_leech' in x ? [h('span', { class: 'muted small', title: T('Share of the damage dealt to aliens that heals the hull (0.33 = a third); not against players.') }, T('HP from damage (aliens)')),
+      value('laser_ammo', x, 'npc_hp_leech', { min: 0, max: 1, step: 0.05, width: 60, decimals: 2 }, v => String(v))] : null));
+  const laserRound = v => Math.round(v * 100) / 100;
+  // laser fire interval (npc.json combat.laser_interval_sec): time between two salvos of all lasers (player, P.E.T., bots)
+  const li = { v: r.laser_interval_sec };
+  const saveLi = v => { li.v = v; return wePatch('npc.json', jp('combat', 'laser_interval_sec'), v); };
+  const laserRate = h('div', { class: 'we-field-row' + (r.laser_interval_sec !== r.laser_interval_sec_default ? ' changed' : '') },
+    h('label', { style: { width: '240px' } }, T('Time between two laser salvos')),
+    weNumber(li.v, saveLi, { min: 0.1, max: 60, step: 0.1, width: 70, decimals: 2 }),
+    h('span', { class: 'muted small' }, T('s')),
+    weStd(r.laser_interval_sec_default, li.v, () => saveLi(r.laser_interval_sec_default).then(() => weRenderSection()), fmtSec),
+    h('div', { class: 'chips' }, [0.3, 0.5, 0.8, 1.5, 2].map(s => h('button', { type: 'button', class: 'chip link', onclick: () => saveLi(s).then(() => weRenderSection()) }, fmtSec(s)))));
+
+  // rockets: the ordinary ones (shared cooldown) and the special ones (their own cooldown)
+  const rocketRow = x => h('div', { class: 'we-field-row' + (changed(x, ['damage', 'pvp_damage', 'cooldown_sec']) ? ' changed' : '') },
+    item(x.loot),
+    label(T('Damage')), value('rockets', x, 'damage', { min: 0, max: 1e7, step: 100, width: 92 }),
+    'pvp_damage' in x ? [label(T('vs players')), value('rockets', x, 'pvp_damage', { min: 0, max: 1e7, step: 100, width: 92 })] : null,
+    'cooldown_sec' in x ? [label(T('Cooldown')), value('rockets', x, 'cooldown_sec', { min: 0, max: 3600, step: 1, width: 70, decimals: 1 }, fmtSec)] : null);
+  const ordinary = r.rockets.filter(x => !x.special), special = r.rockets.filter(x => x.special);
+  const cd = { v: r.rocket_cooldown_ms / 1000 };
+  const saveCd = v => { cd.v = v; return wePatch('npc.json', jp('combat', 'rocket_cooldown_ms'), Math.round(v * 1000)); };
+  const cooldown = h('div', { class: 'we-field-row' + (r.rocket_cooldown_ms !== r.rocket_cooldown_ms_default ? ' changed' : '') },
+    h('label', { style: { width: '240px' } }, T('Reload between two rockets')),
+    weNumber(cd.v, saveCd, { min: 0.1, max: 600, step: 0.5, width: 70, decimals: 1 }),
+    h('span', { class: 'muted small' }, T('s')),
+    weStd(r.rocket_cooldown_ms_default / 1000, cd.v, () => saveCd(r.rocket_cooldown_ms_default / 1000).then(() => weRenderSection()), fmtSec),
+    h('div', { class: 'chips' }, [0.5, 1, 2, 3].map(s => h('button', { type: 'button', class: 'chip link', onclick: () => saveCd(s).then(() => weRenderSection()) }, fmtSec(s)))));
+  const cooldownScale = h('div', { class: 'row wrap', style: { gap: '6px' } }, h('span', { class: 'muted small' }, T('Special rocket cooldowns:')),
+    h('div', { class: 'chips' }, [25, 50, 75, 100, 150, 200].map(p => h('button', { type: 'button', class: 'chip link', title: p === 100 ? T('Reset to standard') : null,
+      onclick: () => scaleAll('rockets', special, ['cooldown_sec'], p, v => Math.round(v * 10) / 10) }, p === 100 ? T('Standard') : '%' + p))));
+
+  fill(area, h('div', { class: 'stack' },
+    h('div', { class: 'card' }, weTitle(b)),
+    h('div', { class: 'card' }, h('h2', null, icon('clock'), T('Laser fire rate')),
+      h('p', { class: 'desc' }, T('How often the lasers fire: one salvo of all lasers per this time (the player, the P.E.T. and the bots). Less is faster; RSB-75 and RCB-140 also keep their own cooldown below.')),
+      laserRate),
+    h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('zap'), T('Laser ammunition')),
+      percent('laser_ammo', r.laser, ['multiplier', 'pvp_multiplier', 'shield_multiplier'], laserRound)),
+      h('p', { class: 'desc' }, T('Damage multiplier of each ammunition: the laser damage of the ship is multiplied by it (x4 = four times). The percentage buttons set all of them to a share of the standard.')),
+      h('div', { class: 'stack', style: { gap: '2px' } }, laserRows),
+      r.laser.length > main.length ? btn(f.all ? T('Show less') : T('All ammunition ({0})', r.laser.length), () => { f.all = !f.all; weRenderSection(); }, 'sm ghost', 'chevR') : null),
+    h('div', { class: 'card' }, h('h2', null, icon('clock'), T('Rocket cooldown')),
+      h('p', { class: 'desc' }, T('Time between two rockets (R-310, PLT-2026, PLT-2021, PLT-3030, BDR-1211). Premium halves it, the R0K-T01 CPU and other bonuses shorten it further.')),
+      cooldown),
+    h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('target'), T('Rockets')),
+      percent('rockets', ordinary, ['damage', 'pvp_damage'], v => Math.round(v))),
+      h('p', { class: 'desc' }, T('Damage of one rocket hit (the actual hit is 85-100% of it).')),
+      h('div', { class: 'stack', style: { gap: '2px' } }, ordinary.map(rocketRow))),
+    h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('target'), T('Special rockets')),
+      percent('rockets', special, ['damage', 'pvp_damage'], v => Math.round(v))),
+      h('p', { class: 'desc' }, T('Rockets with an effect (slowing, freezing, shield damage...): damage and their own cooldown.')), cooldownScale,
+      h('div', { class: 'stack', style: { gap: '2px' } }, special.map(rocketRow))),
+    launcherCard(r, item, label),
+    shieldCard(r, item, label),
+    speedCard(r, item, label),
+    labCard(r),
+    h('div', { class: 'alert info' }, icon('info'), h('div', null, T('The game reads these values when the server starts: restart the server after changing them. The item tooltips in the game client keep their own texts.')))));
+}
+
+// rocket launcher (Hellstorm): its rockets' damage / damage to players / shield drain and the reload of one rocket (items.json combat_items)
+function launcherCard(r, item, label) {
+  if (!r.launcher) return null;                     // an older panel process sends none
+  const route = (loot, k) => jp('combat_items', 'launcher_ammo', loot, k);
+  const put = (x, k, v) => { x[k] = v; return wePatch('items.json', route(x.loot, k), v); };
+  const value = (x, k) => h('div', { class: 'row', style: { gap: '6px' } },
+    weNumber(x[k], v => put(x, k, v), { min: 0, max: 1e7, step: 100, width: 92 }),
+    weStd(x[k + '_default'], x[k], () => put(x, k, x[k + '_default']).then(() => weRenderSection())));
+  const keys = ['damage', 'pvp_damage', 'shield_drain'];
+  const rows = r.launcher.map(x => h('div', { class: 'we-field-row' + (keys.some(k => k in x && x[k] !== x[k + '_default']) ? ' changed' : '') },
+    item(x.loot),
+    'damage' in x ? [label(T('Damage')), value(x, 'damage')] : null,
+    'pvp_damage' in x ? [label(T('vs players')), value(x, 'pvp_damage')] : null,
+    'shield_drain' in x ? [label(T('Shield drain')), value(x, 'shield_drain')] : null));
+  const scale = p => async () => {
+    for (const x of r.launcher)
+      for (const k of ['damage', 'pvp_damage'])
+        if (k in x) { const v = Math.round(x[k + '_default'] * p / 100); if (v !== x[k]) await put(x, k, v); }
+    weRenderSection();
+  };
+  const refill = { v: r.launcher_refill_sec };
+  const saveRefill = v => { refill.v = v; return wePatch('items.json', jp('combat_items', 'launcher', 'refill_sec'), v); };
+  return h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('target'), T('Rocket launcher rockets')),
+      h('div', { class: 'chips' }, [50, 75, 125, 150, 200, 300].concat([100]).map(p => h('button', { type: 'button', class: 'chip link', title: p === 100 ? T('Reset to standard') : null,
+        onclick: scale(p) }, p === 100 ? T('Standard') : '%' + p)))),
+    h('p', { class: 'desc' }, T('Damage of one launcher rocket (a salvo is several of them), damage to players and shield drain; the percentage buttons change the damage of all of them.')),
+    h('div', { class: 'we-field-row' + (r.launcher_refill_sec !== r.launcher_refill_sec_default ? ' changed' : '') },
+      h('label', { style: { width: '240px' } }, T('Loading one rocket')),
+      weNumber(refill.v, saveRefill, { min: 0.1, max: 60, step: 0.1, width: 70, decimals: 1 }), h('span', { class: 'muted small' }, T('s')),
+      weStd(r.launcher_refill_sec_default, refill.v, () => saveRefill(r.launcher_refill_sec_default).then(() => weRenderSection()))),
+    h('div', { class: 'stack', style: { gap: '2px' } }, rows));
+}
+
+// shield generators: shield points, absorption and regeneration (items.json shield_generators.<loot>; ratios shown in %)
+function shieldCard(r, item, label) {
+  if (!r.shields) return null;                      // an older panel process sends none
+  const pct = x => Math.round(x * 10000) / 100;
+  const put = (x, k, v) => { x[k] = v; return wePatch('items.json', jp('shield_generators', x.loot, k), v); };
+  const pctField = (x, k, max, step = 1) => h('div', { class: 'row', style: { gap: '4px' } },
+    weNumber(pct(x[k]), v => put(x, k, Math.round(v * 100) / 10000), { min: 0, max, step, width: 64, decimals: 2 }), h('span', { class: 'muted small' }, '%'),
+    weStd(pct(x[k + '_default']), pct(x[k]), () => put(x, k, x[k + '_default']).then(() => weRenderSection()), v => v + '%'));
+  const rows = r.shields.map(x => h('div', { class: 'we-field-row wrap' + (['shield', 'absorb', 'regeneration', 'hp_bonus', 'hp_bonus_level'].some(k => k in x && x[k] !== x[k + '_default']) ? ' changed' : '') },
+    item(x.loot),
+    label(T('Shield')), h('div', { class: 'row', style: { gap: '6px' } },
+      weNumber(x.shield, v => put(x, 'shield', v), { min: 0, max: 1e7, step: 500, width: 92 }),
+      weStd(x.shield_default, x.shield, () => put(x, 'shield', x.shield_default).then(() => weRenderSection()))),
+    label(T('Absorption')), pctField(x, 'absorb', 100),
+    'regeneration' in x ? [label(T('Regeneration')), pctField(x, 'regeneration', 100)] : null,
+    // UGS-HP01 (2026-12-05): each fitted one adds this share of the ship's maximum HP (items.json hp_bonus, server shop.stats)
+    'hp_bonus' in x ? [label(T('Ship hit points per generator')), pctField(x, 'hp_bonus', 100)] : null,
+    // and that much more per upgrade level of the generator (items.json hp_bonus_level; user request 2026-12-05: +0.1% per level)
+    'hp_bonus_level' in x ? [label(T('Ship hit points per upgrade level')), pctField(x, 'hp_bonus_level', 100, 0.1)] : null,
+    x.pet_only ? h('span', { class: 'muted small' }, 'P.E.T.') : null));
+  return h('div', { class: 'card' }, h('h2', null, icon('shield'), T('Shield generators')),
+    h('p', { class: 'desc' }, T('Shield points of each generator, how much of the damage the shield takes (absorption), the Fusion shields\' regeneration and the HP that UGS-HP01 adds to the ship per fitted generator and per upgrade level.')),
+    h('div', { class: 'stack', style: { gap: '2px' } }, rows));
+}
+
+// speed generators (user request 2026-12-06 "в панель добавь редактирование генераторов скорости"): the speed one fitted generator adds to
+// the ship's base speed (items.json speed_generators.<loot>.speed; server shop.stats), whole points; the percentage buttons scale all of them
+function speedCard(r, item, label) {
+  if (!r.speeds) return null;                       // an older panel process sends none
+  const put = (x, v) => { x.speed = v; return wePatch('items.json', jp('speed_generators', x.loot, 'speed'), v); };
+  // the model (G3N-7900) instead of the name: the client's names ("Двигатель G3N-1010") do not fit and their model was cut off
+  const model = loot => h('div', { class: 'row', style: { gap: '8px', width: '210px', flex: 'none' } }, gameIcon(loot, 28),
+    h('span', { class: 'ellipsis', title: itemName(loot) }, loot.split('_').pop().toUpperCase()));
+  const rows = r.speeds.map(x => h('div', { class: 'we-field-row' + (x.speed !== x.speed_default ? ' changed' : '') },
+    model(x.loot),
+    label(T('Speed')), h('div', { class: 'row', style: { gap: '6px' } },
+      h('span', { class: 'muted' }, '+'),
+      weNumber(x.speed, v => put(x, v), { min: 0, max: x.max || 1000, step: 1, width: 80 }),
+      weStd(x.speed_default, x.speed, () => put(x, x.speed_default).then(() => weRenderSection()), v => '+' + v)),
+    x.pet_only ? h('span', { class: 'muted small' }, 'P.E.T.') : null));
+  const scale = p => async () => {
+    for (const x of r.speeds) { const v = Math.max(0, Math.min(x.max || 1000, Math.round(x.speed_default * p / 100))); if (v !== x.speed) await put(x, v); }
+    weRenderSection();
+  };
+  return h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('zap'), T('Speed generators')),
+      h('div', { class: 'chips' }, [50, 75, 125, 150, 200, 300, 500].concat([100]).map(p => h('button', { type: 'button', class: 'chip link', title: p === 100 ? T('Reset to standard') : null,
+        onclick: scale(p) }, p === 100 ? T('Standard') : '%' + p)))),
+    h('p', { class: 'desc' }, T('How much speed one fitted generator adds to the ship (G3N-7900: +10). The ship\'s speed is its own speed plus its speed generators, then the drone formation, the refinery and the ship speed multiplier of the Game Settings. The item texts in the game and the panel show the new values; the game reads them when the server starts.')),
+    h('div', { class: 'stack', style: { gap: '2px' } }, rows));
+}
+
+// refinery (Обогащение): each ore's bonus on lasers / rockets / engine / shield (items.json lab.bonuses.<part>.<ore>, a ratio; shown in %)
+const WE_LAB_PARTS = { laser: N('Lasers'), rocket: N('Rockets'), speed: N('Engine'), shield: N('Shield') };
+function labCard(r) {
+  if (!r.lab) return null;                          // an older panel process sends none
+  const pct = x => Math.round(x * 10000) / 100;      // 0.3 -> 30
+  const put = (p, o, v) => { o.value = v; return wePatch('items.json', jp('lab', 'bonuses', String(p.part), String(o.ore)), v); };
+  const cell = (p, o) => h('div', { class: 'row', style: { gap: '6px', marginRight: '14px' } },
+    gameIcon(o.loot, 26), h('span', { class: 'small', style: { width: '78px' } }, itemName(o.loot)),
+    weNumber(pct(o.value), v => put(p, o, Math.round(v * 100) / 10000), { min: 0, max: 1000, step: 5, width: 64, decimals: 2 }),
+    h('span', { class: 'muted small' }, '%'),
+    weStd(pct(o.default), pct(o.value), () => put(p, o, o.default).then(() => weRenderSection()), v => '+' + v + '%'));
+  const rows = r.lab.map(p => h('div', { class: 'we-field-row wrap' + (p.ores.some(o => o.value !== o.default) ? ' changed' : '') },
+    h('label', { style: { width: '90px', flex: 'none' } }, T(WE_LAB_PARTS[p.name] || p.name)),
+    p.ores.map(o => cell(p, o))));
+  return h('div', { class: 'card' }, h('h2', null, icon('zap'), T('Refinery bonuses')),
+    h('p', { class: 'desc' }, T('How much each ore loaded in the refinery raises the part: lasers and rockets their damage, the engine its speed, the shield its strength (+30% = 30). The game client may still show its own percentages in the refinery window.')),
+    h('div', { class: 'stack', style: { gap: '2px' } }, rows));
+}
+
+// drone formations: each formation's stats (items.json formations.<loot>, ratios shown in %; shield_refill_max in shield points); add / remove a stat
+const WE_FORMATION_STATS = {
+  laser: N('Laser damage'), rocket: N('Rocket damage'), npc: N('Damage to aliens'), npc_laser: N('Laser damage to aliens'), pvp_laser: N('Laser damage to players'),
+  shield: N('Shield'), hp: N('HP'), speed: N('Speed'), absorb: N('Shield absorption'), evasion: N('Evasion'), shield_penetration: N('Shield penetration'),
+  shield_refill_sec: N('Shield refill per second'), shield_refill_max: N('Most shield refill per second'), shield_decay_sec: N('Shield drain per second'),
+  rocket_cooldown: N('Rocket cooldown'), launcher_cooldown: N('Rocket launcher cooldown'), mine_lance: N('Mine damage'), ep: N('EP'), honor: N('Honor'),
+};
+function formationCard(r) {
+  if (!r.formations) return null;                   // an older panel process sends none
+  const absolute = k => k === 'shield_refill_max';
+  const shown = (k, x) => absolute(k) ? x : Math.round(x * 10000) / 100;
+  const stored = (k, v) => absolute(k) ? Math.round(v) : Math.round(v * 100) / 10000;
+  const same = (a, b) => { const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => a[k] === b[k]); };
+  const save = f => wePatch('items.json', jp('formations', f.loot), Object.assign({}, f.stats));
+  const row = f => {
+    const stats = Object.keys(f.stats).map(k => h('div', { class: 'row', style: { gap: '4px', marginRight: '12px' } },
+      h('span', { class: 'small', title: k }, T(WE_FORMATION_STATS[k] || k)),
+      weNumber(shown(k, f.stats[k]), v => { f.stats[k] = stored(k, v); save(f); },
+        absolute(k) ? { min: 0, max: 1e7, step: 500, width: 80 } : { min: -100, max: 1000, step: 1, width: 64, decimals: 2 }),
+      absolute(k) ? null : h('span', { class: 'muted small' }, '%'),
+      k in f.default && f.default[k] !== f.stats[k] ? h('span', { class: 'muted small' }, '(' + shown(k, f.default[k]) + (absolute(k) ? '' : '%') + ')') : null,
+      h('button', { type: 'button', class: 'chip link', title: T('Remove'), onclick: () => { delete f.stats[k]; save(f).then(() => weRenderSection()); } }, '×')));
+    const free = r.formation_stats.filter(k => !(k in f.stats));
+    const add = free.length ? h('select', { class: 'input', style: { width: '190px' }, onchange: e => {
+      const k = e.target.value; if (!k) return; f.stats[k] = absolute(k) ? 1000 : 0.05; save(f).then(() => weRenderSection()); } },
+      h('option', { value: '' }, '+ ' + T('Add stat')), free.map(k => h('option', { value: k }, T(WE_FORMATION_STATS[k] || k)))) : null;
+    const changed = !same(f.stats, f.default);
+    return h('div', { class: 'we-field-row' + (changed ? ' changed' : ''), style: { flexDirection: 'column', alignItems: 'stretch', gap: '6px' } },
+      h('div', { class: 'row', style: { gap: '8px' } }, gameIcon(f.loot, 30), h('b', null, itemName(f.loot)),
+        changed ? h('button', { type: 'button', class: 'chip link', title: T('Reset to standard'), onclick: () => { f.stats = Object.assign({}, f.default); save(f).then(() => weRenderSection()); } }, T('Standard')) : null),
+      h('div', { class: 'row wrap', style: { gap: '6px', paddingLeft: '38px' } },
+        stats.length ? stats : h('span', { class: 'muted small', style: { marginRight: '12px' } }, T('No stats')), add));
+  };
+  return h('div', { class: 'card' }, h('h2', null, icon('layers'), T('Drone formations')),
+    h('p', { class: 'desc' }, T('The stats each formation gives while it is selected, in percent (a minus lowers it; cooldowns: a plus makes them longer, a minus shorter). Add a stat from the list, × removes it. The formation tooltips in the game client keep their own texts.')),
+    h('div', { class: 'stack', style: { gap: '2px' } }, r.formations.map(row)));
+}
+
+// P.E.T. protocols: the bonus at each level 1-4 (items.json pet.protocols.<loot>.<stat>, ratios shown in %)
+const WE_PROTOCOL_STATS = { cargo: N('Cargo'), range: N('Range'), box: N('Box collection'), shield: N('Shield'), laser: N('Laser damage'), hit: N('Hit chance'),
+  evasion: N('Evasion'), hp: N('HP'), alien: N('Damage to aliens'), fuel: N('Fuel use'), heat: N('HEAT') };
+function protocolCard(r) {
+  if (!r.protocols) return null;                    // an older panel process sends none
+  const pct = x => Math.round(x * 10000) / 100;
+  const save = (p, s) => wePatch('items.json', jp('pet', 'protocols', p.loot, s.key), s.value.slice());
+  const rows = r.protocols.flatMap(p => p.stats.map(s => {
+    const changed = s.value.some((x, i) => x !== s.default[i]);
+    return h('div', { class: 'we-field-row wrap' + (changed ? ' changed' : '') },
+      h('div', { class: 'row', style: { gap: '8px', width: '230px', flex: 'none' } }, gameIcon(p.loot, 30),
+        h('div', { style: { minWidth: 0 } }, h('div', { class: 'ellipsis', title: itemName(p.loot) }, itemName(p.loot)), h('div', { class: 'muted small' }, T(WE_PROTOCOL_STATS[s.key] || s.key)))),
+      s.value.map((x, i) => h('div', { class: 'row', style: { gap: '4px', marginRight: '10px' } }, h('span', { class: 'muted small' }, T('Lv {0}', i + 1)),
+        weNumber(pct(x), v => { s.value[i] = Math.round(v * 100) / 10000; save(p, s); }, { min: -100, max: 1000, step: 1, width: 60, decimals: 2 }), h('span', { class: 'muted small' }, '%'))),
+      changed ? h('button', { type: 'button', class: 'chip link', title: T('Reset to standard'), onclick: () => { s.value = s.default.slice(); save(p, s).then(() => weRenderSection()); } },
+        T('Standard') + ': ' + s.default.map(pct).join(' / ') + '%') : null);
+  }));
+  return h('div', { class: 'card' }, h('h2', null, icon('star'), T('P.E.T. protocols')),
+    h('p', { class: 'desc' }, T('The bonus of each protocol at levels 1-4, in percent (fuel use: a minus means less fuel).')),
+    h('div', { class: 'stack', style: { gap: '2px' } }, rows));
+}
+
+// ================================================================== SHIPS AND SLOTS
+// items.json ships.<loot>.laser / generators / extra, pet.start_slots|max_slots.<slot>, drones.<loot>.slot, max_drones (worlds.py ships()).
+// Laser / generator and drone slots beyond the client's own: the client plugin ItemSlots.cs draws them (the panel writes item_slots.json on PLAY).
+const WE_SPECIAL_SLOTS = [['upgrades', N('Modules'), 10], ['cannon', N('Cannons'), 10], ['cannonShield', N('Breakers'), 20], ['drive', N('Drives'), 20], ['lens', N('Lenses'), 20]];
+const WE_PET_SLOTS = [['lasers', N('Lasers')], ['generators', N('Generators')], ['gears', N('Gears')], ['protocols', N('Protocols')], ['heat', N('HEAT')]];
+async function weShips(area, b) {
+  const r = await act(() => api('/api/world/section?section=ships&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'ships') return;
+  const f = DE.sec.ships || (DE.sec.ships = { q: '' });
+  const label = t => h('span', { class: 'muted small', style: { width: '70px', textAlign: 'right' } }, t);
+  // one number with its standard: file items.json, route, the object/key holding the value
+  const num = (route, obj, k, def, opt) => h('div', { class: 'row', style: { gap: '4px' } },
+    weNumber(obj[k], v => { obj[k] = v; wePatch('items.json', route, v); }, Object.assign({ width: 44 }, opt)),
+    weStd(def, obj[k], () => { obj[k] = def; wePatch('items.json', route, def).then(() => weRenderSection()); }));
+  const item = loot => h('div', { class: 'row', style: { gap: '8px', width: '170px', flex: 'none' } }, gameIcon(loot, 30),
+    h('span', { class: 'ellipsis', title: itemName(loot) }, itemName(loot)));
+
+  const shipRows = h('div', { class: 'stack', style: { gap: '2px' } });
+  const drawShips = () => {
+    const s = f.q.trim().toLowerCase();
+    fill(shipRows, ...r.ships.filter(x => !s || itemName(x.loot).toLowerCase().includes(s) || x.loot.includes(s)).map(x =>
+      h('div', { class: 'we-field-row wrap' + (['laser', 'generators', 'extra', ...WE_SPECIAL_SLOTS.map(y => y[0])].some(k => k in x && x[k] !== x[k + '_default']) ? ' changed' : '') },
+        item(x.loot),
+        label(T('Lasers')), num(jp('ships', x.loot, 'laser'), x, 'laser', x.laser_default, { min: 0, max: 30 }),
+        label(T('Generators')), num(jp('ships', x.loot, 'generators'), x, 'generators', x.generators_default, { min: 0, max: 30 }),
+        'extra' in x ? [label(T('CPU')), num(jp('ships', x.loot, 'extra'), x, 'extra', x.extra_default, { min: 0, max: 10 })] : null,
+        // modules, particle cannons, breakers, Singularity drives, lenses (standard: the client's own counts)
+        'upgrades' in x ? h('div', { class: 'row wrap', style: { gap: '4px', flexBasis: '100%', paddingLeft: '178px' } },
+          WE_SPECIAL_SLOTS.map(([k, name, max]) => [label(T(name)), num(jp('ships', x.loot, k), x, k, x[k + '_default'], { min: 0, max })])) : null)));
+  };
+  // particle cannons of one type per ship (the game: 1; 0 = no limit)
+  const sameCannon = 'cannon_same_type' in r ? h('div', { class: 'we-field-row' + (r.cannon_same_type !== r.cannon_same_type_default ? ' changed' : '') },
+    h('label', { style: { width: '320px' } }, T('Particle cannons of the same type on a ship (0 = no limit)')),
+    num(jp('cannon_same_type'), r, 'cannon_same_type', r.cannon_same_type_default, { min: 0, max: 10 })) : null;
+  drawShips();
+
+  const pet = WE_PET_SLOTS.map(([k, name]) => h('div', { class: 'we-field-row' + (r.pet.start_slots[k] !== r.pet_default.start_slots[k] || r.pet.max_slots[k] !== r.pet_default.max_slots[k] ? ' changed' : '') },
+    h('label', null, T(name)),
+    label(T('At start')), num(jp('pet', 'start_slots', k), r.pet.start_slots, k, r.pet_default.start_slots[k], { min: 0, max: 30 }),
+    label(T('Maximum')), num(jp('pet', 'max_slots', k), r.pet.max_slots, k, r.pet_default.max_slots[k], { min: 0, max: 30 })));
+
+  // per drone: item slots (lasers / shields), design slots with a bonus (Havoc, Hercules ...: the bonuses add up), look slots (cosmetic)
+  const drones = r.drones.map(x => h('div', { class: 'we-field-row' + (['slot', 'design_slots', 'visual_slots'].some(k => x[k] !== x[k + '_default']) ? ' changed' : ''),
+    title: x.single ? T('does not count towards the limit') : null },
+    item(x.loot),
+    label(T('Items')), num(jp('drones', x.loot, 'slot'), x, 'slot', x.slot_default, { min: 1, max: 4 }),
+    label(T('Stats')), num(jp('drones', x.loot, 'design_slots'), x, 'design_slots', x.design_slots_default, { min: 1, max: 4 }),
+    label(T('Look')), num(jp('drones', x.loot, 'visual_slots'), x, 'visual_slots', x.visual_slots_default, { min: 1, max: 4 })));
+  const maxDrones = h('div', { class: 'we-field-row' + (r.max_drones !== r.max_drones_default ? ' changed' : '') },
+    h('label', { style: { width: '240px' } }, T('Most drones on a ship')), num(jp('max_drones'), r, 'max_drones', r.max_drones_default, { min: 1, max: 8 }));
+
+  fill(area, h('div', { class: 'stack' },
+    h('div', { class: 'card' }, weTitle(b, h('input', { class: 'input', style: { width: '180px' }, placeholder: T('Search ship…'), value: f.q,
+      oninput: e => { f.q = e.target.value; drawShips(); } }))),
+    h('div', { class: 'card' }, h('h2', null, icon('ship'), T('Ship slots')),
+      h('p', { class: 'desc' }, T('Laser, generator (shield and engine) and CPU slots of each ship; its designs get the same. With fewer slots, the items that no longer fit go back to the inventory when the hangar opens.')),
+      h('p', { class: 'desc' }, T('Second line: ship modules, particle cannons, breakers, Singularity drives and lenses.')),
+      sameCannon, shipRows),
+    h('div', { class: 'card' }, h('h2', null, icon('star'), T('P.E.T. slots')),
+      h('p', { class: 'desc' }, T('At start: the slots of a newly bought P.E.T. Maximum: how many it can have (laser slots also open with the P.E.T. level, the others are bought in the P.E.T. window; above the standard maximum, at the last price).')),
+      h('div', { class: 'stack', style: { gap: '2px' } }, pet)),
+    h('div', { class: 'card' }, h('h2', null, icon('layers'), T('Drones')),
+      h('p', { class: 'desc' }, T('Slots of each drone: items (laser or shield), stats designs (Havoc, Hercules ...: with more slots their bonuses add up; the same design only once per drone) and look designs (cosmetic). And how many drones a ship can have.')),
+      maxDrones, h('div', { class: 'stack', style: { gap: '2px' } }, drones)),
+    formationCard(r),
+    protocolCard(r),
+    h('div', { class: 'alert info' }, icon('info'), h('div', null, T('The game reads these values when the server starts, and the game client when it opens: restart the server and the game after changing them. Slots above the game\'s own are drawn by the panel\'s client fix (BepInEx).')))));
+}
+
+// ================================================================== COOLDOWNS (P.E.T. gears, ship abilities, tech items, combat items)
+// rows from worlds.py cooldowns(): {route, loot, name, cooldown_sec, duration_sec (+ _default)}; a value is seconds or a list per level (P.E.T. gears
+// [L1, L2, L3, 3X]). The patch: <route>/cooldown_sec (items.json, ship abilities: ship_abilities.json)
+const WE_CD_GROUPS = [['pet', N('P.E.T. gears'), 'star', 'items.json'], ['skills', N('Ship abilities'), 'ship', 'ship_abilities.json'],
+  ['tech', N('Tech items'), 'zap', 'items.json'], ['combat', N('Combat items'), 'target', 'items.json']];
+const WE_LEVELS = ['1', '2', '3', '3X'];
+async function weCooldowns(area, b) {
+  const r = await act(() => api('/api/world/section?section=cooldowns&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'cooldowns') return;
+  const f = DE.sec.cooldowns || (DE.sec.cooldowns = { q: '' });
+  const same = (a, c) => JSON.stringify(a) === JSON.stringify(c);
+  const fmtSec = x => (Array.isArray(x) ? x.join(' / ') : String(x)) + ' ' + T('s');
+  const put = (file, x, k, v) => { x[k] = v; return wePatch(file, x.route + '/' + k, v); };
+  const label = t => h('span', { class: 'muted small', style: { width: '86px', textAlign: 'right' } }, t);
+  // one value: a number field, or one per level; the standard hint resets it
+  // P.E.T. gear range / damage: whole numbers (distance units, damage points)
+  const KIND = { cooldown_sec: [N('Cooldown'), { max: 86400, step: 5, decimals: 1 }, fmtSec], duration_sec: [N('Duration'), { max: 86400, step: 5, decimals: 1 }, fmtSec],
+    range: [N('Range'), { max: 10000, step: 50 }, null], damage: [N('Damage'), { max: 1e7, step: 1000 }, null], damage_per_sec: [N('Damage per second'), { max: 1e7, step: 250 }, null] };
+  const value = (file, x, k) => {
+    const cur = x[k], def = x[k + '_default'], [title, opt, fmt] = KIND[k];
+    const wide = k === 'cooldown_sec' || k === 'duration_sec' ? 50 : 70;
+    const fields = Array.isArray(cur)
+      ? cur.map((n, i) => h('label', { class: 'we-wave-value' }, h('span', null, WE_LEVELS[i] || i + 1),
+          weNumber(n, v => { const a = x[k].slice(); a[i] = v; put(file, x, k, a); }, Object.assign({ min: 0, width: wide }, opt))))
+      : weNumber(cur, v => put(file, x, k, v), Object.assign({ min: 0, width: wide + 10 }, opt));
+    return [label(T(title)), h('div', { class: 'row', style: { gap: '4px' } }, fields,
+      weStd(def, cur, () => put(file, x, k, def).then(() => weRenderSection()), fmt || (y => Array.isArray(y) ? y.join(' / ') : String(y))))];
+  };
+  const KEYS = ['cooldown_sec', 'duration_sec', 'range', 'damage', 'damage_per_sec'];
+  const name = x => x.name ? (x.loot && GI.names[x.loot]) || T(x.name) : itemName(x.loot);
+  const item = x => h('div', { class: 'row', style: { gap: '8px', width: '260px', flex: 'none' } }, gameIcon(x.loot, 28, null, 'clock'),
+    h('span', { class: 'ellipsis', title: name(x) }, name(x)));
+  // every cooldown of a group to a share of its standard (a list per level element by element)
+  const scale = (file, rows, p) => async () => {
+    for (const x of rows)
+      if ('cooldown_sec' in x) {
+        const d = x.cooldown_sec_default, v = Array.isArray(d) ? d.map(n => Math.round(n * p / 10) / 10) : Math.round(d * p / 10) / 10;
+        if (!same(v, x.cooldown_sec)) await put(file, x, 'cooldown_sec', v);
+      }
+    weRenderSection();
+  };
+  const s = f.q.trim().toLowerCase();
+  const cards = WE_CD_GROUPS.map(([g, title, ic, file]) => {
+    const rows = r[g].filter(x => !s || name(x).toLowerCase().includes(s) || (x.loot || '').includes(s));
+    if (!rows.length) return null;
+    return h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon(ic), T(title), h('span', { class: 'muted small' }, ' ' + rows.length)),
+      h('div', { class: 'chips' }, [25, 50, 75, 100, 150, 200].map(p => h('button', { type: 'button', class: 'chip link', title: T('Cooldowns to a share of the standard'),
+        onclick: scale(file, r[g], p) }, p === 100 ? T('Standard') : '%' + p)))),
+      h('div', { class: 'stack', style: { gap: '2px' } }, rows.map(x => h('div', { class: 'we-field-row wrap' +
+        (KEYS.some(k => k in x && !same(x[k], x[k + '_default'])) ? ' changed' : '') },
+        item(x), KEYS.filter(k => k in x).map(k => value(file, x, k))))));
+  });
+  fill(area, h('div', { class: 'stack' },
+    h('div', { class: 'card' }, weTitle(b, h('input', { class: 'input', style: { width: '200px' }, placeholder: T('Search…'), value: f.q,
+      oninput: e => { f.q = e.target.value; clearTimeout(f.t); f.t = setTimeout(() => { weRenderSection(); const i = document.querySelector('#we-field input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } }))),
+    ...cards,
+    h('div', { class: 'alert info' }, icon('info'), h('div', null, T('In seconds. P.E.T. gears with levels have a value per level (1, 2, 3, 3X). The percentage buttons change the cooldowns of the whole group; the cooldown multipliers in Game Settings and boosters apply on top. The game reads these values when the server starts.')))));
+}
+
+// ================================================================== ASSEMBLY (recipes.json)
+// every recipe of the game's Assembly window: materials, result, build time, usage limit; put one of the game's other recipes into the window
+// or delete one from the game (user request 2026-11-22). The client knows only its own recipe ids: the plugin draws the world's values there.
+const WE_RECIPE_WHERE = { list: [N('In the window'), 'check'], event: [N('During its event'), 'calendar'], owned: [N('While the draft is owned'), 'hangar'],
+  unlock: [N('After a condition'), 'star'], hidden: [N('Not in the game'), 'x'] };
+const WE_RECIPE_USAGE = { ALWAYS_USABLE: N('Unlimited'), USABLE_ONCE: N('Once'), USABLE_ONCE_PER_SCHEDULE: N('Once a day'), USABLE_LIMIT_PER_SCHEDULE: N('Limit per day') };
+const WE_RECIPE_TABS = [['list', N('In the window')], ['other', N('Events and conditions')], ['hidden', N('Not in the game')], ['changed', N('Changed')]];
+const weRecipeTime = s => { s = +s || 0; if (!s) return T('Instantly');
+  const d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return [d && d + ' ' + T('d'), hh && hh + ' ' + T('h'), m && m + ' ' + T('min'), x && x + ' ' + T('s')].filter(Boolean).join(' '); };
+
+async function weAssembly(area, b) {
+  const r = await act(() => api('/api/world/section?section=assembly&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'assembly') return;
+  const f = DE.sec.assembly || (DE.sec.assembly = { q: '', tab: 'list', selected: null, limit: 150 });
+  const same = (a, c) => JSON.stringify(a) === JSON.stringify(c);
+  const title = x => itemName(Object.keys(x.result)[0] || x.key);
+  const tabOf = x => x.deleted ? 'hidden' : x.where === 'list' ? 'list' : x.where === 'hidden' ? 'hidden' : 'other';
+  const inTab = x => f.tab === 'changed' ? x.changed : tabOf(x) === f.tab;
+  const entries = h('div', { class: 'we-npc-list' }), detail = h('div', { class: 'we-detail' }), tabs = h('div', { class: 'seg' });
+  const matches = x => { const s = f.q.trim().toLowerCase(); if (!s) return true;
+    return x.key.includes(s) || title(x).toLowerCase().includes(s) || Object.keys(x.parts).some(l => l.includes(s) || itemName(l).toLowerCase().includes(s)); };
+  const sub = x => x.deleted ? T('Deleted from the game') : T('{0} materials · {1}', Object.keys(x.parts).length, weRecipeTime(x.duration_sec));
+  const renderTabs = () => fill(tabs, WE_RECIPE_TABS.map(([k, name]) => h('button', { class: f.tab === k ? 'on info' : '',
+    onclick: () => { f.tab = k; f.limit = 150; renderList(); renderTabs(); } }, T(name), h('span', { class: 'muted small' }, ' ' + r.recipes.filter(x => (k === 'changed' ? x.changed : tabOf(x) === k)).length))));
+  const renderList = () => {
+    const list = r.recipes.filter(x => inTab(x) && matches(x));
+    fill(entries, list.slice(0, f.limit).map(x => h('button', { type: 'button', class: 'de-npc' + (f.selected === x.key ? ' on' : '') + (x.changed ? ' changed' : ''),
+      title: x.key, onclick: () => { f.selected = x.key; renderList(); renderDetail(); } }, gameIcon(Object.keys(x.result)[0] || x.key, 36, null, 'box'),
+      h('div', { class: 'we-npc-name' }, h('b', null, title(x)), h('div', { class: 'small muted' }, sub(x))))),
+      list.length > f.limit ? h('button', { type: 'button', class: 'btn sm we-more', onclick: () => { f.limit += 300; renderList(); } }, T('{0} more items', fmtN(list.length - f.limit))) : null,
+      !list.length ? h('div', { class: 'empty small muted' }, T('No matching recipes.')) : null);
+  };
+  const route = x => jp('recipes', x.key);
+  const value = x => ({ parts: x.parts, result: x.result, duration_sec: x.duration_sec, usage: x.usage, max_count: x.max_count, scale: x.scale, stackable: x.stackable, shown: x.shown });
+  const save = (x, ms) => { x.changed = !same(Object.fromEntries(Object.keys(x.default).map(k => [k, x[k]])), x.default) || x.shown; return wePatch('recipes.json', route(x), value(x), ms != null ? { ms } : {}); };
+  const refresh = () => { renderTabs(); renderList(); renderDetail(); };
+
+  // the rows of one list (materials or result): icon, name, quantity, remove; add with the item picker
+  const rows = (x, k, least, most, addTitle) => {
+    const box = h('div', { class: 'stack', style: { gap: '6px' } });
+    const render = () => fill(box, Object.entries(x[k]).map(([l, n]) => h('div', { class: 'we-box-row' + (x.default[k][l] !== n ? ' changed' : '') }, gameIcon(l, 32, null, 'box'),
+      h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name', title: l }, itemName(l)),
+        h('div', { class: 'we-box-controls' }, h('span', { class: 'small muted' }, T('Quantity')),
+          // no 1 / 2.14 billion cap (user requests 2026-11-25, 2026-11-28): the client keeps 2,147,483,647 in its recipe, the plugin shows the real need
+          weNumber(n, v => { x[k] = Object.assign({}, x[k], { [l]: Math.max(1, v) }); save(x); renderList(); }, { min: 1, max: WE_BIG, width: 140 }),
+          x.default[k][l] != null && x.default[k][l] !== n ? h('span', { class: 'muted small' }, T('Standard: {0}', fmtN(x.default[k][l]))) : null)),
+      btn('', () => { if (Object.keys(x[k]).length <= least) return toast(T('The recipe needs a result.'), 'info');
+        const c = Object.assign({}, x[k]); delete c[l]; x[k] = c; save(x); render(); renderList(); }, 'sm ghost icon', 'x'))),
+      Object.keys(x[k]).length < most ? h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
+        const l = await pickItem(addTitle, DE.items ? DE.items.filter(i => !i.startsWith('recipe_') && !(i in x[k])) : null); if (!l || l in x[k]) return;
+        x[k] = Object.assign({}, x[k], { [l]: l.startsWith('currency_') ? 1000 : l.startsWith('resource_') ? 10 : 1 }); save(x); render(); renderList(); } }, icon('plus'), addTitle) : null);
+    render();
+    return box;
+  };
+
+  const renderDetail = () => {
+    const x = r.recipes.find(y => y.key === f.selected) || r.recipes.find(y => inTab(y) && matches(y));
+    if (!x) return fill(detail, h('div', { class: 'empty muted' }, T('Select a recipe.')));
+    f.selected = x.key;
+    const [whereName, whereIcon] = WE_RECIPE_WHERE[x.deleted ? 'hidden' : x.where];
+    const head = h('div', { class: 'we-detail-head' }, gameIcon(Object.keys(x.result)[0] || x.key, 56, null, 'box'),
+      h('div', null, h('div', { class: 'de-h3' }, title(x)), h('div', { class: 'small muted mono' }, x.key),
+        h('div', { class: 'small' }, icon(whereIcon), ' ', x.deleted ? T('Deleted from the game') : T(whereName),
+          x.where_default !== x.where && !x.deleted ? h('span', { class: 'muted' }, ' · ' + T('Standard: {0}', T(WE_RECIPE_WHERE[x.where_default][0]))) : null)));
+    const actions = h('div', { class: 'row wrap', style: { gap: '8px' } },
+      x.deleted ? btn(T('Restore the recipe'), async () => { if (await weRevert('recipes.json', route(x))) weRenderSection(); }, 'sm primary', 'undo') : [
+        x.where !== 'list' ? btn(T('Add to the Assembly window'), async () => { x.shown = true; await save(x, 0); x.where = 'list'; refresh(); }, 'sm primary', 'plus') : null,
+        x.shown ? btn(T('Take out of the window'), async () => { x.shown = false; await save(x, 0); x.where = x.where_default; refresh(); }, 'sm ghost', 'x') : null,
+        btn(T('Delete from the game'), async () => {
+          if (!await confirmBox(T('Delete "{0}"?', title(x)), T('The recipe disappears from the Assembly window of this world. It can be restored here at any time.'), { ok: T('Delete'), danger: true })) return;
+          const ok = await wePatch('recipes.json', route(x), { $delete: true }, { ms: 0 }); if (ok) { x.deleted = true; x.changed = true; refresh(); } }, 'sm danger', 'trash')],
+      x.changed && !x.deleted ? btn(T('Reset to standard'), async () => { if (await weRevert('recipes.json', route(x))) weRenderSection(); }, 'sm ghost', 'undo') : null);
+    if (x.deleted) return fill(detail, h('div', { class: 'stack', style: { gap: '12px' } }, head, actions));
+    const field = (name, ...k) => h('div', { class: 'we-field-row wrap' }, h('label', { style: { width: '170px' } }, name), ...k);
+    const dur = h('span', { class: 'muted small' }, weRecipeTime(x.duration_sec));
+    const setDur = v => { x.duration_sec = v; dur.textContent = weRecipeTime(v); save(x); renderList(); };
+    const durField = weNumber(x.duration_sec, setDur, { min: 0, max: 30 * 86400, step: 60, width: 90 });
+    const usage = h('div', { class: 'seg' }, r.usage.map(u => h('button', { class: x.usage === u ? 'on info' : '',
+      onclick: () => { x.usage = u; save(x); renderDetail(); } }, T(WE_RECIPE_USAGE[u] || u))));
+    const showMax = x.usage === 'USABLE_LIMIT_PER_SCHEDULE' || x.usage === 'ALWAYS_USABLE';
+    fill(detail, h('div', { class: 'stack', style: { gap: '12px' } }, head, actions,
+      h('div', { class: 'de-h3' }, T('Materials')), rows(x, 'parts', 0, r.max_parts, T('Add material')),
+      h('div', { class: 'de-h3' }, T('Result')), rows(x, 'result', 1, r.max_results, T('Add result')),
+      h('div', { class: 'stack', style: { gap: '4px' } },
+        field(T('Build time'), durField, h('span', { class: 'muted small' }, T('s')), dur,
+          h('div', { class: 'chips' }, [0, 5, 60, 600, 3600, 36000].map(s => h('button', { type: 'button', class: 'chip link', onclick: () => { setDur(s); renderDetail(); } }, weRecipeTime(s)))),
+          weStd(x.default.duration_sec, x.duration_sec, () => { setDur(x.default.duration_sec); renderDetail(); }, weRecipeTime)),
+        field(T('Usage'), usage, weStd(x.default.usage, x.usage, () => { x.usage = x.default.usage; save(x); renderDetail(); }, u => T(WE_RECIPE_USAGE[u] || u))),
+        showMax ? field(x.usage === 'ALWAYS_USABLE' ? T('Most in one build') : T('Builds per day'),
+          weNumber(x.max_count || 0, v => { x.max_count = v || null; save(x); }, { min: 0, max: 100000, width: 80 }), h('span', { class: 'muted small' }, T('0 = the game\'s own')),
+          weStd(x.default.max_count || 0, x.max_count || 0, () => { x.max_count = x.default.max_count; save(x); renderDetail(); }, String)) : null,
+        field(T('Cost growth per build'), weNumber(x.scale, v => { x.scale = v; save(x); }, { min: 1, max: 10, step: 0.05, width: 70, decimals: 2 }),
+          h('span', { class: 'muted small' }, T('x1 = the same price; x1.1 = each build of the day costs 10% more')),
+          weStd(x.default.scale, x.scale, () => { x.scale = x.default.scale; save(x); renderDetail(); }, v => 'x' + v)),
+        field(T('Several at once'), h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: x.stackable, onchange: e => { x.stackable = e.target.checked; save(x); } }), h('span')),
+          h('span', { class: 'muted small' }, T('The amount can be chosen when building')))),
+      h('div', { class: 'alert info' }, icon('info'), h('div', null, T('The game reads the recipes when the server starts; the Assembly window shows the new materials, result and time after PLAY (the plugin). Removing a material makes the recipe cheaper; the result is given when it is collected.')))));
+  };
+
+  fill(area, h('div', { class: 'card' }, weTitle(b, h('input', { class: 'input', style: { width: '220px' }, placeholder: T('Search by name or ID…'), value: f.q,
+    oninput: e => { f.q = e.target.value; f.limit = 150; clearTimeout(f.t); f.t = setTimeout(() => { renderList(); renderTabs(); }, 250); } })),
+    tabs, h('div', { class: 'we-two-col narrow-list', style: { marginTop: '10px' } }, entries, detail)));
+  if (!DE.items) { const it = await act(() => api('/api/world/items')); if (it) DE.items = it.items; }
+  refresh();
+}
+
+// ================================================================== DESIGNS (items.json designs / drone_designs / pet.design_bonus)
+// the bonuses of ship, drone and P.E.T. designs (user request 2026-11-22): percent rows per stat, added and removed like box rewards
+const WE_DESIGN_STAT = { laser: N('Laser damage'), rocket: N('Rocket damage'), npc: N('Damage to aliens'), npc_laser: N('Laser damage to aliens'),
+  pvp_laser: N('Laser damage to players'), shield: N('Shield'), hp: N('Hit points'), speed: N('Speed'), absorb: N('Shield absorption'), evasion: N('Evasion'),
+  hit: N('Hit chance'), shield_penetration: N('Shield penetration'), rocket_cooldown: N('Rocket cooldown'), launcher_cooldown: N('Rocket launcher cooldown'),
+  mine_cooldown: N('Mine cooldown'), cooldown: N('Ship ability cooldown'), ep: N('Experience'), honor: N('Honor'), drone_laser: N('Drone laser damage') };
+// tab pictures: the game's own Nostromo, Iris and P.E.T.-10
+const WE_DESIGN_TABS = [['ships', N('Ship designs'), 'ship_nostromo'], ['drones', N('Drone designs'), 'drone_iris'], ['pets', N('P.E.T. designs'), 'pet_pet10']];
+const weBonusText = b => Object.entries(b || {}).map(([k, v]) => T(WE_DESIGN_STAT[k] || k) + ' ' + (v > 0 ? '+' : '') + +(v * 100).toFixed(2) + '%').join(', ');
+
+async function weDesigns(area, b) {
+  const r = await act(() => api('/api/world/section?section=designs&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'designs') return;
+  const f = DE.sec.designs || (DE.sec.designs = { tab: 'ships', q: '', selected: {}, limit: 150, only: false });
+  const same = (a, c) => JSON.stringify(a) === JSON.stringify(c);
+  const entries = h('div', { class: 'we-npc-list' }), detail = h('div', { class: 'we-detail' }), tabs = h('div', { class: 'seg' });
+  const rowsOf = () => r[f.tab];
+  const has = x => f.tab === 'drones' ? Object.keys(x.per_drone).length || Object.keys(x.set_bonus).length : Object.keys(x.bonus).length;
+  const matches = x => { const s = f.q.trim().toLowerCase(); return (!f.only || has(x) || x.changed) && (!s || x.loot.includes(s) || itemName(x.loot).toLowerCase().includes(s)); };
+  const sub = x => f.tab === 'drones' ? (weBonusText(Object.assign({}, x.per_drone, x.set_bonus)) || (x.slot === 'visual' ? T('Appearance only') : T('No bonus')))
+    : weBonusText(x.bonus) || T('No bonus');
+  const tabIcon = loot => { const el = gameIcon(loot, 24, null, 'star'); el.style.width = el.style.height = '24px'; el.style.flex = 'none';
+    el.querySelectorAll('svg').forEach(s => { s.style.width = s.style.height = '16px'; }); return el; };       // no game picture yet: a small fallback
+  const renderTabs = () => fill(tabs, WE_DESIGN_TABS.map(([k, name, loot]) => h('button', { class: f.tab === k ? 'on info' : '',
+    style: { display: 'inline-flex', alignItems: 'center', gap: '6px' }, onclick: () => { f.tab = k; f.limit = 150; refresh(); } },
+    tabIcon(loot), T(name), h('span', { class: 'muted small' }, r[k].length))));
+  const renderList = () => {
+    const list = rowsOf().filter(matches);
+    fill(entries, list.slice(0, f.limit).map(x => h('button', { type: 'button', class: 'de-npc' + (f.selected[f.tab] === x.loot ? ' on' : '') + (x.changed ? ' changed' : ''),
+      title: x.loot, onclick: () => { f.selected[f.tab] = x.loot; renderList(); renderDetail(); } }, gameIcon(x.loot, 36, null, 'star'),
+      h('div', { class: 'we-npc-name' }, h('b', null, itemName(x.loot)), h('div', { class: 'small muted ellipsis' }, sub(x))))),
+      list.length > f.limit ? h('button', { type: 'button', class: 'btn sm we-more', onclick: () => { f.limit += 300; renderList(); } }, T('{0} more items', fmtN(list.length - f.limit))) : null,
+      !list.length ? h('div', { class: 'empty small muted' }, T('No matching designs.')) : null);
+  };
+  const route = x => f.tab === 'ships' ? jp('designs', x.loot) : f.tab === 'drones' ? jp('drone_designs', x.loot) : jp('pet', 'design_bonus', x.loot);
+  const value = x => f.tab === 'ships' ? { bonus: x.bonus } : f.tab === 'drones' ? { per_drone: x.per_drone, set_bonus: x.set_bonus } : x.bonus;
+  const isStd = x => f.tab === 'drones' ? same(x.per_drone, x.per_drone_default) && same(x.set_bonus, x.set_bonus_default) : same(x.bonus, x.default);
+  const save = x => { x.changed = !isStd(x); renderList(); return wePatch('items.json', route(x), value(x)); };
+  const refresh = () => { renderTabs(); renderList(); renderDetail(); };
+
+  // one bonus table: a row per stat (percent), remove; add a stat from the list of the ones not used yet
+  const table = (x, k, std, keys) => {
+    const box = h('div', { class: 'stack', style: { gap: '6px' } });
+    const render = () => {
+      const free = keys.filter(s => !(s in x[k]));
+      const pick = h('select', { class: 'input', style: { width: 'auto' } }, h('option', { value: '' }, T('Add bonus…')),
+        free.map(s => h('option', { value: s }, T(WE_DESIGN_STAT[s] || s))));
+      pick.addEventListener('change', () => { const s = pick.value; if (!s) return; x[k] = Object.assign({}, x[k], { [s]: s.endsWith('cooldown') ? -0.05 : 0.05 }); save(x); render(); });
+      fill(box, Object.entries(x[k]).map(([s, v]) => h('div', { class: 'we-field-row' + (std[s] !== v ? ' changed' : '') },
+        h('label', { style: { width: '220px' } }, T(WE_DESIGN_STAT[s] || s)),
+        weNumber(+(v * 100).toFixed(2), p => { x[k] = Object.assign({}, x[k], { [s]: p / 100 }); if (!p) { const c = Object.assign({}, x[k]); delete c[s]; x[k] = c; render(); } save(x); },
+          { min: r.limit[0] * 100, max: r.limit[1] * 100, step: 1, width: 70, decimals: 2 }), h('span', { class: 'muted small' }, '%'),
+        std[s] != null && std[s] !== v ? h('span', { class: 'muted small' }, T('Standard: {0}', (std[s] > 0 ? '+' : '') + +(std[s] * 100).toFixed(2) + '%')) : null,
+        btn('', () => { const c = Object.assign({}, x[k]); delete c[s]; x[k] = c; save(x); render(); }, 'sm ghost icon', 'x'))),
+        !Object.keys(x[k]).length ? h('div', { class: 'small muted' }, T('No bonus')) : null,
+        Object.keys(x[k]).length < r.max_rows && free.length ? pick : null);
+    };
+    render();
+    return box;
+  };
+
+  const renderDetail = () => {
+    const x = rowsOf().find(y => y.loot === f.selected[f.tab]) || rowsOf().find(matches);
+    if (!x) return fill(detail, h('div', { class: 'empty muted' }, T('Select a design.')));
+    f.selected[f.tab] = x.loot;
+    const head = h('div', { class: 'we-detail-head' }, gameIcon(x.loot, 56, null, 'star'),
+      h('div', null, h('div', { class: 'de-h3' }, itemName(x.loot)), h('div', { class: 'small muted mono' }, x.loot),
+        f.tab === 'ships' ? h('div', { class: 'small muted' }, T('Ship: {0}', itemName(x.ship)), Object.keys(x.ship_bonus).length ? ' · ' + T('its own bonus: {0}', weBonusText(x.ship_bonus)) : null) : null,
+        f.tab === 'drones' ? h('div', { class: 'small muted' }, x.slot === 'visual' ? T('Appearance slot') : T('Design slot'), x.event ? ' · ' + T('Event: {0}', x.event) : null) : null));
+    const reset = x.changed ? btn(T('Reset to standard'), async () => { if (await weRevert('items.json', route(x))) weRenderSection(); }, 'sm ghost', 'undo') : null;
+    const body = f.tab === 'drones' ? [
+      h('div', { class: 'de-h3' }, T('For each drone with this design')), table(x, 'per_drone', x.per_drone_default, r.drone_stats),
+      h('div', { class: 'de-h3' }, T('If all of the drones are equipped with it')), table(x, 'set_bonus', x.set_bonus_default, r.drone_stats)]
+      : [h('div', { class: 'de-h3' }, f.tab === 'pets' ? T('Bonus while the P.E.T. is in space') : T('Bonus while the ship wears this design')),
+        table(x, 'bonus', x.default, r.stats)];
+    const note = f.tab === 'ships' ? T("Added to the ship's own bonus while the design is worn.")
+      : f.tab === 'drones' ? T('The per-drone bonus adds up over every drone carrying the design; the set bonus counts once when every drone carries a design of the same group. A bonus on an appearance design counts per drone too.')
+      : T('Counts while the P.E.T. wearing this design is out in space.');
+    fill(detail, h('div', { class: 'stack', style: { gap: '12px' } }, head, reset, ...body,
+      h('div', { class: 'alert info' }, icon('info'), h('div', null, note, ' ', T('In percent: 5 = +5%, -10 = -10% (for cooldowns a minus is faster). The game reads the bonuses when the server starts; the design\'s description in the game shows them after PLAY.')))));
+  };
+
+  const only = h('div', { class: 'row', style: { gap: '6px' } }, h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: f.only,
+    onchange: e => { f.only = e.target.checked; f.limit = 150; renderList(); renderDetail(); } }), h('span')), h('span', { class: 'small' }, T('Only with a bonus')));
+  fill(area, h('div', { class: 'card' }, weTitle(b, only, h('input', { class: 'input', style: { width: '220px' }, placeholder: T('Search by name or ID…'), value: f.q,
+    oninput: e => { f.q = e.target.value; f.limit = 150; clearTimeout(f.t); f.t = setTimeout(() => { renderList(); renderDetail(); }, 250); } })),
+    tabs, h('div', { class: 'we-two-col narrow-list', style: { marginTop: '10px' } }, entries, detail)));
+  refresh();
 }
 
 // ================================================================== SHARING (export / import, share code)

@@ -178,6 +178,10 @@
   ]
  },
  "templates": {
+  "revenge_threat": ["kendi takımını mı vuruyorsun {name}? bunun bedelini ödeyeceksin", "dost ateşi mi {name}? yakında görüşürüz", "geliyorum {name}", "adımı unutma {name}"],
+  "revenge_call": ["{name} beni {map} haritasında vurdu, yardım edin", "yardım! {name} {map} haritasında kendi takımını vuruyor", "kim yakında? {name} {map} haritasında, ders verelim", "{name} beni öldürdü, {map} haritasında yakalayalım"],
+  "revenge_help": ["geliyorum", "geliyorum, nerede?", "tamam, {name} avlanıyor", "tamam, {name} bitti"],
+  "revenge_done": ["bu kendi takımını vurduğun için, {name}", "artık ödeştik {name}", "döneceğimi söylemiştim", "bir daha kendi takımını vurma {name}"],
   "banter_kill": ["{name} üsse yolladım lol", "{name} ninem daha iyi uçar", "başka isteyen? {name} payını aldı", "{name} oyunu sil bence", "{map}'de {name} kestim, sıradaki", "{name} onur için teşekkürler"],
   "banter_harsh": ["ağla biraz daha", "her gün kestiğim adam konuşuyor", "4-4'e gel de orda söyle", "konuşma kapış", "lol rüyanda", "yazmaya devam, nişanın düzelmez"],
   "banter_company": ["{company} bedava onur", "{company} yine üste saklanıyor", "{company} nerde? korktunuz mu", "{company} kendi haritasını tutamıyor", "bütün gece {company} kestik ez"],

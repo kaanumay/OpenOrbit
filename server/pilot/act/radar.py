@@ -45,10 +45,11 @@ class Radar:
         ships = self.radar_ships(now)
         boxes = []
         for b in w.boxes.values():
-            if not w.own(b) or b.get('keyed'):
+            if not w.own(b):
                 continue
             tip = b.get('tip')
-            kind = 'event' if b.get('event') else 'bonus' if tip == 'BONUS_BOX' else 'cargo' if tip in self.cargo_box_types() else 'other'
+            kind = ('booty' if b.get('keyed') else 'event' if b.get('event') else 'bonus' if tip == 'BONUS_BOX'
+                    else 'cargo' if tip in self.cargo_box_types() else 'other')      # booty: keyed boxes (Auto Mode collects them with a key)
             boxes.append([int(b['x']), int(b['y']), kind])
         ores = [[int(o['x']), int(o['y']), o['tip']] for o in w.ores.values()]
         portals = []

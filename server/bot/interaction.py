@@ -13,13 +13,18 @@ import re
 import map_links as H
 from . import agent_tools as TL
 from . import catalog as K
+from . import respect as RS
+
+BUSY_INSTANCE = ('gate', 'mod', 'pvp_match', 'duel')     # inside a gate / event / match: cannot leave it even for a general (respect.py)
 
 INTENTS = ('group', 'assist', 'clan', 'friend', 'followup', 'duel', 'quest', 'special', 'gate')
 GATE_LEVEL = (8, 12)                                    # lowest level that comes to a gate filler: gates like ABG; Hades, LoW, QZ
 _HARD_GATE = re.compile(r'\b(hades|low|legends? of war|qz|quarantine|kronos|kuiper|lambda|kappa|zeta)\b', re.I)
 DUEL_MAP = 16                                       # 4-4: PvP map anyone can enter (meeting place suggestion)
 _WHERE = re.compile(r"\b(where (are|r) (you|u)|where u at|wya|nerdesin|neredesin)\b", re.I)
-_MY_CLAN = re.compile(r"\b(join (my|our|us)|my clan|our clan|klan[ıi]ma|klan[ıi]m[ıi]za|bizim klan|benim klan)\b", re.I)
+_MY_CLAN = re.compile(r"\b(join (my|our|us)|my clan|our clan|klan[ıi]ma|klan[ıi]m[ıi]za|bizim klan|benim klan|"
+                      r"(мой|моём|моем|мою|наш|нашем) клан\w*|ко мне в клан\w*|к нам в клан\w*|в клан ко мне|в клан к нам|"
+                      r"вступ\w* (ко мне|к нам|в мой|в наш))", re.I)
 GROUP_PROMISE_SEC, CLAN_PROMISE_SEC = 300, 3600
 
 
@@ -103,7 +108,7 @@ def _group(y, b, name, who, now, mailer=False):
     bg, other_group = GR.group_of(b.uid), (GR.group_of(other_uid) if other_uid else None)
     if bg is not None and other_uid in bg.members:
         return _result('group', None, 'You are ALREADY in a group with him: no invite needed, just answer as his teammate.')
-    i_am_leader = bg is not None and bg.leader == b.uid and len(bg.members) < GR.MAX_COUNT
+    i_am_leader = bg is not None and bg.leader == b.uid and len(bg.members) < GR.max_count()     # the panel's group size (2026-11-28)
     if bg is not None and not (i_am_leader and other_group is None):
         return _result('group', False, 'You are already in another group, so you DECLINE. Say so in your own words.',
                       ('already_in_group', {}))
@@ -137,6 +142,8 @@ def _gate(y, b, name, who, now, text=''):
     p = 0.3 + 0.35 * b.o('sociability') + 0.35 * b.o('ambition') + 0.6 * b.memory.relation(name, now) - 0.3 * b.mood['fatigue']
     if fac and fac != b.company:
         p -= 0.6
+    else:
+        p = RS.floor(name, p, now)                       # a general of its company (respect.py)
     if b.r.random() >= p:
         return _result('gate', False, 'You decided NOT to join his gate. Say it in your own words.', ('reply_no', {}))
     make_promise(b, 'group', name, now, duration=1200)                # accepts when invited
@@ -179,6 +186,10 @@ def _duel(y, b, name, who, game_map, now):
         - 0.07 * max(0, player_level - b.level) + 0.03 * max(0, b.level - player_level)
     if b.target is not None and b.target.name in ('quest', 'mod', 'gate', 'group', 'pvp_match'):
         p -= 0.25
+    # another company's general: a bot with at least a Goliath full of LF-3 takes the 1v1 almost always ("если у бота корабль хотя бы гал с
+    # фул лф3"; respect.py); a weaker one answers as before
+    if RS.is_top(name, now) and RS.fit_for_duel(b) and not (b.target is not None and b.target.name in BUSY_INSTANCE):
+        p = RS.floor(name, p, now)
     if b.r.random() >= p:
         return _result('duel', False, 'You decided NOT to fight him (busy or not worth it). Answer in character: a short taunt '
                                        'or a lazy no.', ('duel_refuse', {}))
@@ -219,6 +230,8 @@ def _follow(y, b, name, who, game_map, text, now):
         p -= 0.2
     if _in_group(b, name):
         p += 0.4                                         # a group mate is calling
+    if not (fac and fac != b.company) and not (b.target is not None and b.target.name in BUSY_INSTANCE):
+        p = RS.floor(name, p, now)                       # a general of its company (respect.py)
     if b.r.random() >= p:
         return _result('followup', False, 'You decided NOT to come (busy with your own thing). Say it in your own words.',
                       ('reply_no', {}))
@@ -246,6 +259,8 @@ def _friend(y, b, name, who, now):
     fac = int(who.get('factionId') or 0)
     if fac and fac != b.company:
         p -= 0.3
+    else:
+        p = RS.floor(name, p, now)                       # a general of its company (respect.py)
     if b.r.random() >= p:
         return _result('friend', False, 'You decided NOT to add him (you barely know him). Say it in your own words, not rude.',
                       ('reply_no', {}))
@@ -263,13 +278,30 @@ def _clan(y, b, name, who, text, now):
     o = _person(name)
     ok = KL.clan_of(o.profile) if o is not None else None
     if ok is not None and _MY_CLAN.search(text or ''):   # "klanıma gel": does it apply
+        rk = RS.level(name, now)
+        if bot_clan is not None and bot_clan['id'] == ok['id']:
+            return _result('clan', None, 'You are ALREADY in his clan: answer as his clan mate.')
         if bot_clan is not None:
+            # the highest rank (Chief General): a member of another clan leaves it for theirs depending on its loyalty; a leader stays
+            # ("если у меня будет самый высокий ранг то бот соглашается зайти ко мне в клан"; respect.py)
+            # (not with the panel's 48-hour clan rule on: after leaving it could not apply anywhere for two days)
+            import settings as SET
+            if (rk == RS.HIGHEST and bot_clan['leader'] != b.name.lower() and y.permission('clan') and not SET.get('clan_cooldown')
+                    and society.clan_company(ok) in (0, b.company) and b.r.random() < RS.CLAN_SWITCH * (1 - 0.6 * b.o('loyalty'))):
+                RS.note(y, b, name, 'leaves [%s] for [%s]' % (bot_clan['tag'], ok['tag']))
+                return _result('clan', True, 'He is the Chief General: you decided to LEAVE your clan [%s] and JOIN his clan [%s], you are '
+                                             'applying now. Say it in your own words.' % (bot_clan['tag'], ok['tag']),
+                               ('applied_to_clan', {}), ('switch_clan', {'clan': ok['tag']}))
             return _result('clan', False, 'You are already in the clan [%s] %s and stay loyal: decline in your own words.' % (
                 bot_clan['tag'], bot_clan['name']), ('clan_member', {'tag': bot_clan['tag'], 'leader': bot_clan['leader']}))
         if not y.permission('clan') or society.clan_company(ok) not in (0, b.company):
             return _result('clan', False, 'You decided NOT to join his clan. Say it in your own words.', ('reply_no', {}))
         p = 0.15 + 0.4 * b.o('sociability') + 0.7 * b.memory.relation(name, now) - 0.03 * max(0, b.level - int(
             o.profile.d['pilot'].get('level', 1)) - 4)
+        if rk == RS.HIGHEST:
+            p = RS.floor(name, p, now)                   # the Chief General's clan: a clanless bot joins almost always
+        elif rk:
+            p += 0.25                                    # another general: more often
         if b.r.random() >= p:
             return _result('clan', False, 'You decided NOT to join his clan (not now). Say it in your own words.', ('reply_no', {}))
         return _result('clan', True, 'You decided to JOIN his clan [%s]: you are sending an application now. Say it in your own words.'

@@ -122,6 +122,32 @@ def drone_shopping(bot):
     return False
 
 
+def luxury(bot, now):
+    """Purchases for the look and for fun (user request 2026-11-12): a P.E.T. design (each bot's own taste, the same one always) and, at most
+    once a day, a pack it has not bought yet (designs, ammo, boosters ...) that costs at most 2% of its wealth: a rich or showy bot."""
+    p = bot.k['gear'].get('pet')
+    if p and not p.get('design'):
+        option = sorted(l for l in K.PET['designs'] if K.price(l))
+        loot = option[_stable_hash(bot, 'pet_design') % len(option)] if option else None
+        f = K.price(loot) if loot else None
+        if loot and (_rich(bot, f) or bot.r.random() < 0.3 * showiness(bot)) and _can_afford(bot, *f) and bot.pay(*f):
+            p['design'] = loot
+            bot.event('new_design', item=loot)
+            bot.loadout_changed()
+    if now < bot.k.get('pack_t', 0) or showiness(bot) < 0.4 and not bot.k['uridium'] > 5_000_000:
+        return
+    bot.k['pack_t'] = now + 86400 * (0.5 + bot.r.random())
+    wealth = bot.k['credits'] + bot.k['uridium'] * 100
+    owned = set(bot.k.get('packs') or ())
+    packs = [(l, K.price(l)) for l, rows in K.ITEMS.get('payment_packages', {}).items()
+             if isinstance(rows, list) and l not in owned and K.price(l)]
+    packs = [(l, f) for l, f in packs if f[1] * (100 if f[0] == 'U' else 1) <= wealth * 0.02 and _can_afford(bot, *f)]
+    if packs:
+        loot, f = bot.r.choice(packs)
+        if bot.pay(*f) and bot.add(loot):
+            bot.event('purchase', item=loot, price=f[1], currency=f[0])
+
+
 def formation_preference(bot):
     """The formation wanted by personality (the first one the drone count allows)."""
     n = drone_count(bot)
@@ -144,6 +170,8 @@ def shopping(bot, now):
     if now < bot.__dict__.get('_cosmetic_t', 0) or not bot.permission.get('shop', True):
         return
     bot._cosmetic_t = now + 1800
+    from . import loot as LT
+    LT.buy_boosters(bot)                                  # boosters it keeps running (loot.buy_boosters)
     e = bot.k['gear']
     designs = e.get('design')
     if not designs or not designs.startswith(e['ship'] + '_design_'):
@@ -157,6 +185,7 @@ def shopping(bot, now):
     for _ in range(2 * K.ITEMS['max_drones']):
         if not drone_shopping(bot):
             break
+    luxury(bot, now)
     owner = bot.k.setdefault('formations', ['drone_formation_default'])
     ist = formation_preference(bot)
     if ist not in owner:
@@ -194,6 +223,62 @@ def title(bot):
         return None
     st = {'honor': bot.k['honor'], 'ep': bot.k['ep'], 'npc': bot.k['stats'].get('npc', 0)}
     return next((u for u, a, threshold in TITLES if st[a] >= threshold), None)
+
+
+# ------------------------------------------------------------------------------------------------------------ P.E.T. in space
+# The bot's P.E.T. (catalog.pet_add; user request 2026-11-12: "make the P.E.T.s visible") flies next to its ship: shown with the ship
+# (PetActivationCommand, like another player's P.E.T.: pet.view_msgs), every move of the ship moves it to the same point with its offset, and it
+# is removed with the ship (pet_traffic, in world.deliver). Its look: the bought P.E.T. design, otherwise the level's look (pet.ship_type).
+PET_ID_BASE = 170000000          # bots' P.E.T. ids (players' P.E.T.s 160000000, aliens 150300000, CBS 157000000)
+PETS = {}                        # bot ship id -> (P.E.T. id, dx, dy)
+
+
+def pet_level(bot):
+    p = bot.k['gear'].get('pet') or {}
+    return max(1, min(len(K.PET['levels']), int(p.get('level') or 1)))
+
+
+def pet_look(bot):
+    p = bot.k['gear'].get('pet') or {}
+    t = K.PET['designs'].get(p.get('design') or '')
+    if t:
+        return t
+    lv = pet_level(bot)
+    return [t for need, t in K.PET['ship_type'] if lv >= need][-1]
+
+
+def pet_show(n, x, y, relation=0):
+    """The bot's P.E.T. next to the ship at (x, y) -> [PetActivationCommand] (registered for pet_traffic); [] without a P.E.T."""
+    b = n.bot
+    if not b.k['gear'].get('pet'):
+        PETS.pop(n.id, None)
+        return []
+    a = (_stable_hash(b, 'pet') % 360) * math.pi / 180
+    dx, dy = int(math.cos(a) * 150), int(math.sin(a) * 150)
+    pid = PET_ID_BASE + n.id % 10 ** 7
+    PETS[n.id] = (pid, dx, dy)
+    pl = b.profile.d['pilot'] if getattr(b, 'profile', None) is not None else {}
+    return [('PetActivationCommand', dict(
+        ownerId=n.id, petId=pid, petDesignId=pet_look(b), expansionStage=1, petName='P.E.T. %s' % b.name, petFactionId=b.company,
+        petClanID=int(pl.get('clanId') or 0), petLevel=pet_level(b), clanTag=pl.get('clanTag', ''),
+        clanRelationship={'_': 'ClanRelationModule', 'type': relation}, x=int(x + dx), y=int(y + dy), petSpeed=int(n.speed()),
+        isInIdleMode=False, isVisible=True, minimapStrategyModule={'_': 'MinimapStrategyModule', 'minimapStrategy': 0}))]
+
+
+def pet_traffic(w, msgs):
+    """Messages to a client with the bots' P.E.T.s following: a move of a shown bot ship moves its P.E.T. too, its removal removes the P.E.T."""
+    out = []
+    for m in msgs:
+        out.append(m)
+        uid = m[1].get('userId') if isinstance(m[1], dict) else None
+        e = PETS.get(uid)
+        if e is None:
+            continue
+        if m[0] == 'MoveCommand' and uid in w.visible:
+            out.append(('MoveCommand', dict(userId=e[0], x=int(m[1]['x']) + e[1], y=int(m[1]['y']) + e[2], timeToTarget=m[1]['timeToTarget'])))
+        elif m[0] == 'ShipRemoveCommand':
+            out.append(('ShipRemoveCommand', {'userId': e[0]}))
+    return out
 
 
 def messages(n):

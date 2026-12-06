@@ -71,8 +71,11 @@ def _remove(p, entries, target_name):
 
 
 def fake_id(target_name):
-    """The row id of a person not on the server (from the name; outside guests' 2.0-2.1 billion range and real ids)."""
-    return 2150000000 + zlib.crc32(target_name.lower().encode('utf8')) % 100000000
+    """The row id of a person not on the server (from the name): 1.9-2.0 billion, between the bots' ids (1.8-1.9 billion, bot/state.py)
+    and the guests' (2.0-2.1 billion, multiplayer.py), inside the client's int32 userId. It was 2.15-2.25 billion: every such row was cut
+    to 2,147,483,647 when sent ("field userId did not fit in 32 bits"), so offline clan mates and departed contacts shared one id in the
+    Contacts window and an action on one found nobody (bug check 2026-11-24, server log of the user's session)."""
+    return 1900000000 + zlib.crc32(target_name.lower().encode('utf8')) % 100000000
 
 
 # ------------------------------------------------------------ list

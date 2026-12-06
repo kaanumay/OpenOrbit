@@ -15,6 +15,10 @@
   "patterns": [[22, "{first_name}{number}"], [18, "{adjective}{word}"], [12, "{word}{number}"], [10, "{first_name_k}{separator}{word_k}"], [12, "{single}"], [10, "{word}{suffix}"], [6, "xX{word}Xx"], [6, "{leet:single|word}"]]
  },
  "templates": {
+  "revenge_threat": ["strzelasz do swoich, {name}? zapłacisz za to", "friendly fire, serio {name}? do zobaczenia", "idę po ciebie {name}", "zapamiętaj moje imię {name}"],
+  "revenge_call": ["{name} zestrzelił mnie na {map}, pomóżcie", "pomocy! {name} zabija swoich na {map}", "kto jest blisko? {name} na {map} potrzebuje nauczki", "{name} mnie zabił, łapmy go na {map}"],
+  "revenge_help": ["lecę", "idę, gdzie on jest?", "jasne, poluję na {name}", "ok, {name} już po nim"],
+  "revenge_done": ["to za strzelanie do swoich, {name}", "teraz jesteśmy kwita, {name}", "mówiłem, że wrócę", "nie strzelaj więcej do swoich {name}"],
   "banter_kill": ["{name} wraca do bazy xd", "{name} moja babcia lata lepiej", "ktos jeszcze? {name} juz dostal", "{name} odinstaluj", "{name} wyfarmiony na {map}, nastepny", "dzieki za honor {name}"],
   "banter_harsh": ["placz dalej", "mowi ten ktorego farmie codziennie", "przyjdz na 4-4 i to powiedz", "gadac kazdy umie, walcz", "xd chcialbys", "pisz dalej, celownik ci sie nie poprawi"],
   "banter_company": ["{company} to darmowy honor", "{company} znowu chowa sie w bazie", "gdzie {company}? boicie sie?", "{company} nawet swoich map nie utrzyma", "cala noc farmimy {company} ez"],

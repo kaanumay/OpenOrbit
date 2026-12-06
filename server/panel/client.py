@@ -1,10 +1,10 @@
 """The game client (the original Unity client): folder validation, automatic discovery, version, launch arguments.
 
-Folder: the folder holding DarkOrbit.exe and DarkOrbit_Data/ (like DarkOrbit_Version1.1.117). If the panel setting is empty, the newest
+Folder: the folder holding DarkOrbit.exe and DarkOrbit_Data/ (like DarkOrbit_Version1.1.119). If the panel setting is empty, the newest
 version folder in the project root is used; if an update arrives or the folder is moved, it is chosen from the panel. If it is not on the
-computer the panel downloads it (client_download.py; the temporary folder of a half-finished download is not a candidate). The server was
-written for the protocol of 1.1.117 (data/protocol*.json from the client's code); 1.1.116 has the same protocol (COMPATIBLE): it plays and
-the panel only suggests the update. With another version the panel warns.
+computer the panel downloads it (client_download.py; the temporary folder of a half-finished download is not a candidate). The server
+speaks the protocol of 1.1.119 (data/protocol*.json from the client's code; it was 1.1.117 until 2026-11-23, when 1.1.116 had the same
+protocol). With another version the panel warns.
 The client's files are not changed; only a launch argument is passed (local web login 127.0.0.1:8090). The BepInEx installed next to the
 client (client_patch.py) loads the client's fixes, and if installed it is launched with the argument. On Linux and macOS the client is
 opened with Wine or Proton (client_runner.py).
@@ -21,8 +21,11 @@ SERVER = os.path.dirname(PANEL_DIR)
 ROOT = os.path.dirname(SERVER)
 EXE = 'DarkOrbit.exe'
 DATA_DIR = 'DarkOrbit_Data'
-SUPPORTED = '1.1.117'          # if the active protocol has no version (server/data/protocols/version.txt; written by protocol_update.py)
-COMPATIBLE = ('1.1.116',)      # older clients with the same protocol as SUPPORTED: they play, the panel suggests the update without forcing it
+# if the active protocol has no version (server/data/protocols/version.txt, written by protocol_update.py; .gitignore leaves that folder
+# out, so a fresh copy from GitHub has only this): the version data/protocol*.json was made for (1.1.119 since 2026-11-23; it said
+# 1.1.117, so a fresh copy treated 1.1.119 as unsupported and its Client page downloaded 1.1.117)
+SUPPORTED = '1.1.119'
+COMPATIBLE = ()                # older clients with the same protocol as SUPPORTED (1.1.116 had 1.1.117's): none for 1.1.119
 VERSION_FILE = os.path.join(SERVER, 'data', 'protocols', 'version.txt')
 
 
@@ -38,7 +41,7 @@ def supported():
 
 
 def vkey(v):
-    return tuple(int(x) for x in (v or '0.0.0').split('.'))
+    return tuple(int(x) for x in re.findall(r'\d+', v or '')) or (0, 0, 0)     # a protocol folder named without digits must not raise
 LOGIN_URL = 'http://127.0.0.1:8090/#darkorbit://'
 RESOLUTIONS = [(1280, 720), (1366, 768), (1440, 900), (1600, 900), (1680, 1050), (1920, 1080), (2560, 1440), (3840, 2160)]
 
@@ -118,12 +121,14 @@ def check(folder):
 
 def candidates():
     """Possible client folders: project root, Program Files, LocalAppData, desktop, Downloads (newest version first)."""
-    pats = [os.path.join(ROOT, 'DarkOrbit*'), os.path.join(ROOT, '*', 'DarkOrbit*')]
+    root = glob.escape(ROOT)                 # a '[' in a folder name is not a glob pattern
+    pats = [os.path.join(root, 'DarkOrbit*'), os.path.join(root, '*', 'DarkOrbit*')]
     for env in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA', 'APPDATA'):
         base = os.environ.get(env)
         if base:
+            base = glob.escape(base)
             pats += [os.path.join(base, 'DarkOrbit*'), os.path.join(base, 'Bigpoint', '*'), os.path.join(base, 'DarkOrbit*', '*')]
-    home = os.path.expanduser('~')
+    home = glob.escape(os.path.expanduser('~'))
     for sub in ('Desktop', 'Downloads', 'Masaüstü', 'İndirilenler', 'Documents'):
         pats += [os.path.join(home, sub, 'DarkOrbit*'), os.path.join(home, sub, 'DarkOrbit*', 'DarkOrbit*')]
     seen, out = set(), []
@@ -166,7 +171,7 @@ def args(cfg, log_file, session=None, window=False):
     extra = (cfg.get('extra_args') or '').strip()
     if extra:
         import shlex
-        a += shlex.split(extra, posix=False)
+        a += [x[1:-1] if len(x) > 1 and x[0] == x[-1] and x[0] in '"\'' else x for x in shlex.split(extra, posix=False)]   # quotes stay in non-posix mode
     a += ['-logFile', log_file]
     return a
 

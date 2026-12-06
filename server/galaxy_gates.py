@@ -41,10 +41,11 @@ Gate-specific rules:
   (GalaxyGateBuilderMultiGateProgressModule). "Evil Clone Of Your Ship" comes with the player's own look.
   Hades: half-size map in the client (maps-config.xml scaleFactor 0.5); it was a group gate, here single-player (group when bots come).
 """
-import json, math, os, random, time
+import json, math, os, random, re, time
 import game_data as DATA
 import ranks as RT
 import settings as SET
+import texts as TX             # this build's own on-screen texts in the client's language (the Hermes Gate's)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 K = DATA.load('gates.json')
@@ -103,12 +104,27 @@ def screen(text, big=False, **wild):
                                        baseKeyType=mod('ReplacementTypeModule', typeValue=kind), textStyle=0))))
 
 
-from legacy_protocol import legacy, loot_kind, loot_line, stm  # noqa: E402,F401  (old text protocol: legacy_protocol.py)
+from legacy_protocol import legacy, loot_line, stm             # noqa: E402,F401  (old text protocol: legacy_protocol.py)
 
 
 def npc_type(key, wave, i):
     """The NPC type of a gate alien (added to world.CFG tipler): by its order in the wave (the same alien can appear several times in a wave)."""
     return 'gg_%s_%d_%d' % (key, wave, i)
+
+
+def wave_counts(p, wave, grp):
+    """A wave group's [(alien index, count)] as the run spawns it: with the panel's wave_aliens multiplier (the persistent boss is one); in
+    Kronos Evil Iris equals the player's Iris drone count (wikiwiki.jp Kronos Gate; the wiki's 8 if there is no drone)."""
+    out = []
+    for i, count in grp:
+        a = wave['alien_spawns'][i]
+        if a['name'] == 'Evil Iris':
+            iris = sum(1 for d in p.d.get('drones', []) if d.get('lootId') == 'drone_iris')
+            count = min(iris, count) if iris else count
+        if not a.get('permanent'):
+            count = SET.count('wave_aliens', count)
+        out.append((i, count))
+    return out
 
 
 def register_npcs(types):
@@ -217,6 +233,8 @@ def pace(name):
 def fresh(g, old=None):
     out = {'parts': sorted((old or {}).get('next', [])), 'ready': False, 'wave': 0, 'hp': g['hp'], 'lives_bought': 0,
            'done': (old or {}).get('done', 0)}      # parts collected while a ready gate is in progress (next) go to the new gate
+    if 'own' in (old or {}):
+        out['own'] = old['own']           # completed by playing it at least once (the auto-complete token's condition)
     if 'sources' in g:
         out['source'] = {}                # Kronos: how many parts came from which gate
     return out
@@ -279,6 +297,10 @@ def percentages():
 
 # gate loot -> the client's lootId (daily rewards store it under the same name)
 LOOT_IDS = {'abr': 'resource_collectable_axion-beam-regulator', 'schism': 'resource_collectable_schism', 'green_key': 'resource_booty-key'}
+# the auto-complete token (user request 2026-11-22): the gold GG coin of the client, GGEU (Galaxy Gate Excursion Unit, which Dispatch also uses);
+# 1 completes a gate the player has completed by playing it at least once, from the panel's Galaxy Gates page (Gates.auto_complete)
+AUTO_TOKEN = K.get('auto_token', 'resource_collectable_ggeu')
+REWARD_LOOT = {'voucher': 'resource_jumpvoucher', 'energy': 'resource_extra-energy', 'log_disk': 'resource_logfile', 'xenomit': 'resource_ore_xenomit'}
 
 
 def record_duration(save, key, sec):
@@ -299,6 +321,11 @@ class Gates:
         self.info_tpl = None          # the GalaxyGateBuilderInfoCommand in the record (other gates as they are)
         self.sent = None              # the gate info the client holds in the session (info_request)
         self.titles = None            # gate completion title (the session binds: title_hunt.grant_title)
+        self.client_extra = False     # the plugin's GateTwelve said "GG12|1": the client's window has a 12th button (Hermes)
+
+    def hidden(self, key):
+        """A gate kept out of the client's builder window: a panel-only gate (Hermes), unless the plugin gave the window its 12th button."""
+        return bool(GATES[key].get('panel_only')) and not self.client_extra
 
     # ------------------------------------------------------------ profile
     @property
@@ -445,10 +472,14 @@ class Gates:
         have = set()
         for m in t.get('gates', []):
             key = BY_ID.get(m.get('id'))
+            if key and self.hidden(key):
+                continue
             gates.append(self.gate_module(m, key) if key else m)
             have.add(key)
         for key in GATES:
-            if key not in have:
+            # a gate the client does not have (Hermes: its builder window knows 11 fixed gates) is built on the panel's Galaxy Gates page;
+            # with the plugin's 12th button (GateTwelve.cs) it is the window's 12th gate too
+            if key not in have and not self.hidden(key):
                 gates.append(self.gate_module(mod('GalaxyGateBuilderGateModule', bonusGGRewardModules=[], currWave=0, mode=key, currPart=0,
                                                   boosts=[], state=0, probabilityModules=[], lifePrice=-1, id=0, multiplier=0,
                                                   multiGateProgressModules=[], livesLeft=-1), key))
@@ -548,7 +579,7 @@ class Gates:
         """One spin -> result records. A duplicate part becomes the multiplier (at most 5 = x6; on reaching 5 it is used automatically
         on the next reward). If a part comes up with the multiplier, as many different missing parts as the multiplier; if none are missing, the excess is ammo (client FAQ
         galaxygates_multiplier_multilpier_on_parts_p: "you'll win new parts for the gate")."""
-        G, g, mk = self.gate(key), GATES[key], key       # mk: the multiplier's gate (ABG: shared)
+        g, mk = GATES[key], key       # mk: the multiplier's gate (ABG: shared)
         wts = weights()
         gm = self.p.d['ship']
         if int(gm.get('nanoHull', 0)) + grants.get('nano', 0) >= gm.get('maxNanoHull', 0):
@@ -563,7 +594,7 @@ class Gates:
             # Alpha, Beta and Gamma are shared in the builder: the part goes to one of the three regardless of the selected gate, to that gate's progress (official ABG
             # builder; user report 2026-10-24: each gate took parts from its own spin). A part falling on a built gate is a duplicate (multiplier)
             key = random.choice(ABG)
-            G, g = self.gate(key), GATES[key]
+            g = GATES[key]
         held = self.mult(mk)
         if cat == CAT_PART and held and (use_mult or held >= K['max_multiplier']):
             mult = held + 1
@@ -789,14 +820,17 @@ class Gates:
         self.log('   Kronos part: %s +%d (%d/%d)' % (GATES[key]['name'], got, len(G['parts']), g['part']))
         return got, len(G['parts'])
 
-    def finish(self, key, reward_msgs=None, dispatch=False, multiplier=1):
+    def finish(self, key, reward_msgs=None, dispatch=False, multiplier=1, auto=False, extra=None):
         """Gate completed (last wave on the gate map or Dispatch's gate dispatch): rewards (wiki; lucky rewards by their probability),
         Kronos part, the gate is reset (a part in the reward is the new gate's first part). reward_msgs: the world's reward messages (otherwise the money
         update). dispatch: quests do not count, no N.O.V.A. bonus (darkorbitwiki dispatch-gate: "boosters don't apply and missions
         don't count"; the achievement counts). Sunday GG Double Rewards (event_calendar.py gg_cift_odul; in Dispatch too): EP, honor, Xenomit, log
         disk, coupon, green key, Kronos ammo/energy and the count of lucky rewards doubled -> (messages, {new, kronos, sans}). In Dispatch the event's
         gate rewards (Empyrian, Prosperous, Galaxy Trek ...) and the Booty Day Schism are absent (wiki dispatch-gate: "will not include rewards
-        from special events"; Special Booty Days: "This will not be dropped from Dispatch"); the bonus reward and Double Rewards Day are exceptions."""
+        from special events"; Special Booty Days: "This will not be dropped from Dispatch"); the bonus reward and Double Rewards Day are exceptions.
+        auto: the auto-complete token (auto_complete): a normal completion of the gate prepared on the map (it is used up like a played one),
+        only 'own' stays what it was (a token completion is not one by playing). extra: {ep, honor, credits, uridium} given on top (the token's
+        wave aliens: wave_rewards), in the same reward lines."""
         import event_calendar as CAL
         import loot as LOOT
         g, R = GATES[key], GATES[key]['reward']
@@ -804,6 +838,7 @@ class Gates:
         # windows: UCB-100, ABR and Schism x1; Kronos's RSB-75/UBR-100/energy x2; for a lucky reward the probability is the same, the count x2
         x2 = 2 if CAL.is_active('gg_double_reward') else 1
         first = self.gate(key).get('done', 0) == 0         # first completion: Epsilon LF-4, Zeta Havoc, Kronos Spartan guaranteed (forum)
+        was_own = self.own(key)
         rm =reward_msgs or (lambda tot, **kw: self.m.money_msgs() if self.m else [])
         self.p.ach('gate', type='%s_GATE' % key.upper(), dispatch=dispatch)      # the client's GalaxyGateType (STREUNER_GATE ...)
         if CAL.is_active('battle_for_influence') and not dispatch:          # Battle for Influence: the points of a gate victory (official forum 131012)
@@ -812,12 +847,18 @@ class Gates:
         if not dispatch and self.m:                                         # event points (Hatching Out: Alpha/Beta/Gamma 160 VPP)
             import event_points as OP
             ev_msgs = OP.gate(self.p, key, lambda l, n: self.m.prize(l, n, 'gate'))
-        cbs = self.p.cbs_mods() if not dispatch and getattr(self.p, 'cbs_mods', None) else {}
-        ep = int(R['ep'] * x2 * multiplier * (1 + (0 if dispatch else self.p.mods().get('gate_ep', 0)) + cbs.get('ep', 0)))
-        honor = int(R['honor'] * x2 * multiplier * (1 + cbs.get('honor', 0)))
+        # the pilot's bonuses on a played gate (user request 2026-11-28: "Gate rewards include boosters and honor bonuses"): the gate EP
+        # bonus plus every EP / honor bonus like on an alien (boosters, ship modules, formations, designs, skills, CBS boosters: mods);
+        # before only the gate EP bonus and the CBS boosters counted. A Dispatch completion gets none (it is not played)
+        mods = {} if dispatch else self.p.mods()
+        ep = int(R['ep'] * x2 * multiplier * (1 + mods.get('gate_ep', 0) + mods.get('ep', 0)))
+        honor = int(R['honor'] * x2 * multiplier * (1 + mods.get('honor', 0)))
         ep, honor, uri = SET.amount('ep', ep, 'gate'), SET.amount('honor', honor, 'gate'), SET.amount('uridium', int(R['uridium'] * multiplier), 'gate')   # panel
-        tot = self.p.gain(ep=ep, honor=honor, uridium=uri, reason='galaxy_gate_done')
-        msgs = rm(tot, ep=ep, honor=honor, uridium=uri) + ev_msgs
+        extra = extra or {}
+        ep, honor, uri = ep + int(extra.get('ep', 0)), honor + int(extra.get('honor', 0)), uri + int(extra.get('uridium', 0))
+        credits = int(extra.get('credits', 0))
+        tot = self.p.gain(ep=ep, honor=honor, credits=credits, uridium=uri, reason='galaxy_gate_done')
+        msgs = rm(tot, ep=ep, honor=honor, credits=credits, uridium=uri) + ev_msgs
         pet = getattr(self.m, 'pet', None) if self.m else None
         msgs += (pet.gain_xp(ep) or []) if pet and not dispatch else []      # forum 127074: the P.E.T. also earns 5% of the gate EP
         q = lambda v: SET.amount('mode_reward', int(round(v * multiplier)), 'gate')      # panel: gate/mode reward multiplier; Dispatch Day x1.5
@@ -832,6 +873,8 @@ class Gates:
         got = []
         owned = {x['lootId'] for x in self.p.d['ships'].values()}
         rows = [s for s in R['chance'] if not (x2 > 1 and s.get('no_double_reward'))]        # Hermes does not drop on a double day
+        fallback = [s for s in rows if s.get('fallback')]           # given only when no other lucky reward came (Hermes Gate's SG3N-B03)
+        rows = [s for s in rows if not s.get('fallback')]
         single = [s for s in rows if s.get('single_spin')]                                   # Kappa: a single spin (LF-4 / Hercules / MultiBooster)
         r, pick = random.random(), None
         for s in single:
@@ -841,6 +884,8 @@ class Gates:
                 break
         hit = [s for s in rows if s is pick or not s.get('single_spin') and (
             first and s.get('first_guaranteed') or random.random() < SET.chance('drop', s['probability'], 'gate'))]
+        if not hit:
+            hit = fallback
         for s in hit:
             factor = 1 if s['item'].startswith('ship_') or s['item'] == 'design_choice' else x2   # ship and ship design 1; the others x2
             if s['item'] == 'ore_pack':                 # forum 129125: Kyhalon 5% / Tetrathrin 25% / Bifenon 70%, count x2 on a double day
@@ -894,6 +939,7 @@ class Gates:
                 bucket = new['parts']
                 self.d['gates'][key] = new
             new['done'] = new.get('done', 0) + 1
+            new['own'] = was_own or not (dispatch or auto)
             bucket[:] = sorted(set(bucket) | set(random.sample(range(1, g['part'] + 1), min(R['part'], g['part']))))
             self.p.dirty = True
         kronos = self.kronos_part(key, dispatch)
@@ -901,9 +947,11 @@ class Gates:
         msgs += bm
         if g.get('title') and self.titles:             # Kappa All-Star, Lambda Boss of Bosses, Hades Emperor of Hades
             msgs += self.titles(g['title'])
-        self.log('   %s gate completed: +%d EP, +%d honor, +%d U, %s%s' % (
-            g['name'], R['ep'], R['honor'], R['uridium'], grants, ', lucky: %s' % got if got else ''))
-        return msgs, dict(new=new, kronos=kronos, chance=got, bonus=bonus, bonus_ship=ship, currency=dict(ep=ep, honor=honor, uridium=uri))
+        self.log('   %s gate completed: +%d EP, +%d honor, +%d U, %s%s%s' % (
+            g['name'], R['ep'], R['honor'], R['uridium'], grants, ', lucky: %s' % got if got else '',
+            ', wave aliens: %s' % extra if extra else ''))
+        return msgs, dict(new=new, kronos=kronos, chance=got, bonus=bonus, bonus_ship=ship,
+                          currency=dict(ep=ep, honor=honor, credits=credits, uridium=uri))
 
     def dispatch_complete(self, key, multiplier=1):
         """Dispatch's gate dispatch finished: completion rewards and the loot message (DispatchLootMessageCommand); carpan: Dispatch Day."""
@@ -912,6 +960,201 @@ class Gates:
         loots = [mod('LootModule', lootId=l, amount=n, modifier='') for l, n in
                  (('currency_experience', P['ep']), ('currency_honour', P['honor']), ('currency_uridium', P['uridium'])) if n]
         return msgs + [('DispatchLootMessageCommand', dict(messageType=1, loots=loots))]
+
+    # ------------------------------------------------------------ auto-complete token (user request 2026-11-22)
+    def own(self, key):
+        """Has the player completed this gate by playing it? (the auto-complete token's only condition). Every completion since 2026-11-22 writes
+        'own'; the completions of an older profile count as the player's own."""
+        G = self.gate(key)
+        return bool(G['own']) if 'own' in G else G.get('done', 0) > 0
+
+    def tokens(self):
+        return int(self.p.resource(AUTO_TOKEN))
+
+    def wave_rewards(self, key, mods=None):
+        """What destroying every alien of the gate's waves gives, the token's "full reward" (user request 2026-11-23: "нету фул награды ...
+        NEED FULL REWARD WITH EXP AND HONOR": the token paid only the completion reward, and its EP/honor lines never reached the log):
+        each group of each wave once as the run spawns it (wave_counts), with the pilot's EP / honor / credit bonuses (formation, skills,
+        boosters: world.kill_reward) and the panel's alien reward multipliers -> {ep, honor, credits, uridium}."""
+        mods = self.p.mods() if mods is None else mods
+        tot = dict(ep=0, honor=0, credits=0, uridium=0)
+        for wave in GATES[key]['waves']:
+            for grp in wave['groups']:
+                for i, n in wave_counts(self.p, wave, grp):
+                    r = wave['alien_spawns'][i].get('reward') or {}
+                    for k in tot:
+                        tot[k] += int(r.get(k, 0)) * n
+        tot['ep'] = int(tot['ep'] * (1 + mods.get('ep', 0)))
+        tot['honor'] = int(tot['honor'] * (1 + mods.get('honor', 0)))
+        tot['credits'] = int(tot['credits'] * (1 + mods.get('credits', 0)))
+        return {k: SET.amount(k, int(v), 'npc') for k, v in tot.items()}
+
+    def auto_rewards(self, key, mods=None):
+        """What a completion gives (the panel's list): the fixed rewards with today's multipliers (panel, Double Rewards Day) [[lootId, count]]
+        and the lucky ones [[lootId, count, probability]]. A token completion also pays the wave aliens (wave_rewards): in the EP / honor /
+        uridium rows and a credits row."""
+        import event_calendar as CAL
+        R = GATES[key]['reward']
+        x2 = 2 if CAL.is_active('gg_double_reward') else 1
+        mods = self.p.mods() if mods is None else mods
+        q = lambda v: SET.amount('mode_reward', int(round(v)), 'gate')
+        W = self.wave_rewards(key, mods)
+        fixed = [['currency_experience', SET.amount('ep', int(R['ep'] * x2 * (1 + mods.get('gate_ep', 0) + mods.get('ep', 0))), 'gate') + W['ep']],
+                 ['currency_honour', SET.amount('honor', int(R['honor'] * x2 * (1 + mods.get('honor', 0))), 'gate') + W['honor']],
+                 ['currency_credits', W['credits']],
+                 ['currency_uridium', SET.amount('uridium', int(R['uridium']), 'gate') + W['uridium']]]
+        fixed += [[l, q(v * (1 if l == 'ammunition_laser_ucb-100' else x2))] for l, v in R['ammunition'].items()]
+        fixed += [[REWARD_LOOT[k], q(R[k] * x2)] for k in ('xenomit', 'log_disk', 'voucher', 'energy')]
+        fixed += [[LOOT_IDS.get(k, k), q(v * (x2 if k == 'green_key' else 1))] for k, v in (R['booty'] or {}).items()]
+        fixed += [[l, q(n * x2)] for l, n in R.get('items', [])]
+        lucky = []
+        none_hit = 1.0                              # a fallback row's chance: none of the others came (Hermes Gate's SG3N-B03)
+        for s in R['chance']:
+            if not s.get('fallback') and not (x2 > 1 and s.get('no_double_reward')):
+                none_hit *= 1 - min(1.0, SET.chance('drop', s['probability'], 'gate'))
+        for s in R['chance']:
+            if x2 > 1 and s.get('no_double_reward'):
+                continue
+            loot = s['item']
+            if loot == 'ore_pack':
+                loot = s['package'][-1][0]
+            elif loot == 'design_choice':
+                loot = s['options'][0]
+            n = s.get('count', 1)
+            pr = none_hit if s.get('fallback') else SET.chance('drop', s['probability'], 'gate')
+            lucky.append([loot, [n, s['max_count']] if s.get('max_count') else n, round(pr, 4)])
+        merged = {}                                 # one row per item (Hermes Gate: the waves' credits and its own 300,000,000 C)
+        for loot, n in fixed:
+            if n:
+                merged[loot] = merged.get(loot, 0) + n
+        return {'fixed': [[l, n] for l, n in merged.items()], 'lucky': lucky, 'part': R.get('part', 0), 'double': x2 > 1}
+
+    def inside(self, key):
+        """Is the player in this gate's run now (on its map)?"""
+        w = self.world()
+        return getattr(getattr(w, 'gate', None), 'key', None) == key if w is not None else False
+
+    def auto_list(self):
+        """The panel's Galaxy Gates page: tokens and every gate (completions, by playing it, rewards, whether it can be completed now: built,
+        prepared and on the map, the player not inside it)."""
+        mods = self.p.mods()
+        tokens = self.tokens()
+        out = []
+        for key, g in GATES.items():
+            G = self.gate(key)
+            own, ready, inside = self.own(key), bool(G.get('ready')), self.inside(key)
+            out.append({'key': key, 'uid': g['uid'], 'name': g['name'], 'done': G.get('done', 0), 'own': own, 'parts': len(G['parts']), 'part_total': g['part'],
+                        'ready': ready, 'inside': inside, 'rewards': self.auto_rewards(key, mods),
+                        'can': own and ready and not inside and tokens > 0})
+        return {'tokens': tokens, 'token': AUTO_TOKEN, 'gates': out}
+
+    def auto_complete(self, key):
+        """1 token: the gate prepared on the map is completed at once (finish auto: rewards, quests, achievements, Kronos part and gate bonus as
+        in a normal completion, and the gate is used up: reset, its X-1 portal gone). Only for a gate the player has completed by playing it,
+        built and prepared ("Prepare jump": its portal in X-1), not while playing it. It used to pay the rewards with no gate at all and leave
+        everything as it was: every click paid again (user report 2026-11-23). The reward is the full one: the completion reward and every wave
+        alien's (wave_rewards), with the EP / honor / credits / uridium lines in the client's log -> (messages, result for the panel)."""
+        import inventory as INV
+        if key not in GATES:
+            return [], {'done': False, 'error': 'gate'}
+        if not self.own(key):
+            return [], {'done': False, 'error': 'not_own'}
+        if not self.gate(key).get('ready'):
+            return [], {'done': False, 'error': 'not_open'}
+        if self.inside(key):
+            return [], {'done': False, 'error': 'inside'}
+        removed = INV.spend(self.p, {AUTO_TOKEN: 1}, reason='buy_SPECIAL', detail='gate_auto_' + key)
+        if removed is None:
+            return [], {'done': False, 'error': 'no_token'}
+        msgs = INV.update_msgs(self.m, self.p, [AUTO_TOKEN], removed) if self.m else []
+        w = self.world()
+        # the full reward: the completion reward and the wave aliens' (wave_rewards), with the world's reward lines (EP / honor / credits /
+        # uridium in the log, level-up, rank) like a gate played through; without a world (offline) only the counters are updated
+        got, info = self.finish(key, w.reward_msgs if w is not None else None, auto=True, extra=self.wave_rewards(key))
+        msgs += got
+        if w is not None:
+            with w.lock:
+                w.remove_gate(PORTAL_BASE + GATES[key]['uid'])      # its portal in X-1 (on another map there is none: home_portals)
+        cmd = self.info_cmd()                                     # the window: the gate back to building (parts), no "Prepare jump"
+        self.sent = self.seen(cmd[1])
+        msgs.append(cmd)
+        msgs.append(screen(TX.say(TX.GATE_DONE, TX.lang_of(w), name=GATES[key]['name']), big=True) if GATES[key].get('panel_only') else
+                    screen('key:log_msg_gg_completed_%s' % key, big=True, NAME=GATES[key]['name'], WAVE=''))
+        if info['kronos']:
+            n, total = info['kronos']
+            msgs.append(screen('key:log_msg_gg_reward_kronos_part_%s' % ('s' if n == 1 else 'p'), COUNT=n))
+            if total >= KRONOS_PARTS:
+                msgs.append(screen('key:log_msg_gg_build_complete_kronos'))
+        self.log('   %s gate auto-completed with a token (%d left)' % (GATES[key]['name'], self.tokens()))
+        return msgs, {'done': True, 'gate': key, 'currency': info['currency'], 'lucky': info['chance'], 'bonus': info['bonus'],
+                      'kronos': info['kronos'], 'tokens': self.tokens(), 'done_count': self.gate(key).get('done', 0)}
+
+    # ------------------------------------------------------------ the panel's builder (a gate the client's window does not have: Hermes)
+    def builder_gates(self):
+        return [k for k, g in GATES.items() if g.get('panel_only')]
+
+    def builder_state(self, key):
+        """The panel's builder card of a panel-only gate: parts, multiplier, energy, price, lives, waves (the client's window shows the
+        others)."""
+        import settings as SET_
+        g, G = GATES[key], self.gate(key)
+        price, sale = self.energy_price()
+        level = int(self.p.d['pilot'].get('level', 1))
+        need = int(g.get('min_level', 0))
+        return {'key': key, 'uid': g['uid'], 'name': g['name'], 'picture': g.get('picture', g.get('portal')),
+                'parts': len(G['parts']), 'next_parts': len(G.get('next', [])),
+                'part_total': g['part'], 'built': self.built(key), 'ready': bool(G['ready']), 'lives': G['hp'] if G['ready'] else -1,
+                'life_price': self.life_price(key), 'lives_bought': G.get('lives_bought', 0), 'max_lives_bought': len(K['life_prices']),
+                'multiplier': self.mult(key), 'max_multiplier': K['max_multiplier'], 'energy': self.d['energy'], 'energy_price': price,
+                'sale': sale, 'uridium': self.money(), 'wave': G['wave'], 'waves': len(g['waves']), 'done': G.get('done', 0),
+                'inside': self.inside(key), 'min_level': need, 'level': level,
+                'level_ok': not need or level >= need or bool(SET_.get('no_level_limit')), 'spin_amounts': K['spin_amounts'],
+                'chances': percentages(), 'rewards': self.auto_rewards(key),
+                'wave_list': [[re.sub(r'^[-=\[\]:.{}()\s]+|[-=\[\]:.{}()\s]+$', '', a.get('display_name') or '') or a['name'],     # the in-game name
+                               int(SET.count('wave_aliens', a['count']))] for w in g['waves'] for a in w['alien_spawns']]}
+
+    def builder_action(self, key, op, amount=1, use_mult=False):
+        """The panel's builder: spin (energy, then uridium), prepare (the portal next to the base in X-1), buy a life. The builder replies
+        meant for the client's window stay out of what is sent to the game (it does not know this gate) -> (messages, result)."""
+        if key not in GATES or not GATES[key].get('panel_only'):
+            return [], {'done': False, 'error': 'gate'}
+        st = self.builder_state(key)
+        if op in ('spin', 'prepare') and not st['level_ok']:
+            return [], {'done': False, 'error': 'level', 'need': st['min_level']}
+        f = {'gateId': GATES[key]['uid']}
+        before = (len(self.gate(key)['parts']), self.mult(key), self.money(), self.d['energy'])
+        if op == 'spin':
+            f.update(spinAmount=max(1, min(int(amount or 1), 1000)), useMultiplier=bool(use_mult))
+            msgs = self.spin(f)
+        elif op == 'prepare':
+            msgs = self.setup(f)
+        elif op == 'life':
+            msgs = self.buy_life(f)
+        else:
+            return [], {'done': False, 'error': 'op'}
+        reply = next((m[1] for m in msgs if isinstance(m, tuple) and str(m[0]).startswith('GalaxyGateBuilder')), {}) or {}
+        err = reply.get('errorCode', 0)
+        game = [m for m in msgs if not (isinstance(m, tuple) and str(m[0]).startswith('GalaxyGateBuilder'))]
+        after = self.builder_state(key)
+        got = {}
+        for it in reply.get('items', []) if op == 'spin' else []:
+            if it.get('type') == PART:
+                k = 'duplicate' if it.get('duplicate') else 'part'
+                got[k] = got.get(k, 0) + 1
+            elif it.get('type') in (BATTERY, ROCKET, MINE):
+                loot = next((l for l, iid, n in K['ammunition'] if iid == it.get('item_id') and ammo_type(l) == it.get('type')), None)
+                if loot:
+                    got[loot] = got.get(loot, 0) + int(it.get('amount', 0))
+            else:
+                k = {ORE: 'resource_ore_xenomit', VOUCHER: 'resource_jumpvoucher', HITPOINTS: 'nano_hull', LOGFILE: 'resource_logfile'}.get(it.get('type'))
+                if k:
+                    got[k] = got.get(k, 0) + int(it.get('amount', 0))
+        error = {ERR_MONEY: 'money', ERR_OTHER: 'other'}.get(err) if err else None
+        if op == 'prepare' and not error and not after['ready']:
+            error = 'not_built'
+        return game, {'done': not error, 'error': error, 'state': after, 'got': got,
+                      'spent': {'uridium': before[2] - after['uridium'], 'energy': before[3] - after['energy']},
+                      'parts_before': before[0], 'multiplier_before': before[1]}
 
     def bonus_energy(self, n):
         with self.p.lock:
@@ -1010,6 +1253,8 @@ class Run:
     def wave_msg(self):
         """The wave counter in sub-wave units (client "Wave: {0} / {1}", total GetGateTotalWaves; in Hades the stage is a quarter of it)."""
         G = self.k.gate(self.key)
+        if self.g.get('panel_only'):        # a gate the client does not have (Hermes): its counter as a line on screen
+            return screen('%s: %d / %d' % (self.g['name'], sub_waves(self.g, G['wave']) + self.cleared, sub_waves(self.g, len(self.g['waves']))))
         return ('GalaxyGateBuilderGateWaveUpdateCommand', dict(gateId=self.g['uid'],
                                                                currWave=sub_waves(self.g, G['wave']) + self.cleared))
 
@@ -1038,6 +1283,11 @@ class Run:
 
     def tick(self, now):
         w, G = self.w, self.k.gate(self.key)
+        if self.phase == 'dead' and getattr(self, 'before_death', None) == 'fight' and self.fight_over():
+            self.before_death = 'cleared'       # its last alien died after the player (a mine, a rocket on its way): the wave counts, it is
+            with self.k.p.lock:                 # not played again on re-entering (the intro below closes it; Hades' revive goes on as usual)
+                G['cleared'] = G['wave']
+                self.k.p.dirty = True
         if w.hero_dead or w.jumping or self.phase in ('void', 'done', 'dead', 'move'):
             return
         if self.phase == 'fight':
@@ -1075,6 +1325,12 @@ class Run:
                 self.countdown(now)
             return
         if self.phase in ('intro', 'break'):
+            with self.k.p.lock:
+                done = G.pop('cleared', None) == G['wave']
+            if done:                                # cleared while the player was dead (above): its portals / the next wave / the reward
+                self.phase = 'fight'
+                self.wave_done(now)
+                return
             self.sub, self.counted, self.exposed, self.cleared, self.groups = 0, None, False, 0, []
             self.guarding, self.next_group, self.protected, self.queue, self.due = False, 0, {}, [], 0
             self.npcs.clear()
@@ -1097,19 +1353,15 @@ class Run:
         self.left = None
         self.phase = 'fight'
 
+    def fight_over(self):
+        """The wave's aliens are all spawned and dead (a shielded-boss wave: its boss is dead, boss_tick)."""
+        if self.boss_wave():
+            return self.boss_npc() is None
+        return not self.queue and not any(i in self.w.npcs for i in self.npcs)
+
     def counts(self, wave, grp):
-        """The group's [alien, count]s: with the panel's wave_aliens multiplier (the persistent boss is one); in Kronos Evil Iris equals the player's Iris drone
-        count (wikiwiki.jp Kronos Gate; the wiki's 8 if there is no drone)."""
-        out = []
-        for i, count in grp:
-            a = wave['alien_spawns'][i]
-            if a['name'] == 'Evil Iris':
-                iris = sum(1 for d in self.k.p.d.get('drones', []) if d.get('lootId') == 'drone_iris')
-                count = min(iris, count) if iris else count
-            if not a.get('permanent'):
-                count = SET.count('wave_aliens', count)
-            out.append((i, count))
-        return out
+        """The group's [alien, count]s (wave_counts)."""
+        return wave_counts(self.k.p, wave, grp)
 
     def spawn(self):
         """Wave started: the aliens of all groups are queued (trickle spawns them one by one); the persistent boss first, the protected one first in a group
@@ -1279,7 +1531,10 @@ class Run:
         out = k.exit_portal(self.key, self.map)
         w.add_gate(out)
         w.auto_jump(out, K.get('exit_wait_sec', 5))      # forum 127543: to X-1 by itself after the rewards
-        msgs += [('GalaxyGateBuilderGateCompleteCommand', dict(gateId=self.g['uid'], currPart=len(info['new']['parts'])))]
+        if self.g.get('panel_only'):        # Hermes: not a gate of the client's builder window (its text in the client's language)
+            msgs.append(screen(TX.say(TX.GATE_DONE, TX.lang_of(w), name=self.g['name']), big=True))
+        else:
+            msgs += [('GalaxyGateBuilderGateCompleteCommand', dict(gateId=self.g['uid'], currPart=len(info['new']['parts'])))]
         msgs += self.say('wave_finished', wave=len(self.g['waves']), sec=0)[:1] + self.say('done')
         if info['kronos']:
             got, total = info['kronos']
@@ -1301,7 +1556,10 @@ class Run:
             if left <= 0:
                 k.d['gates'][self.key] = fresh(self.g, G)
             k.p.dirty = True
-        self.w.send([('GalaxyGateBuilderGateLifeLostCommand', dict(gateId=self.g['uid'], livesLeft=left))])
+        lg = TX.lang_of(self.w)
+        self.w.send([screen(TX.say(TX.GATE_LIVES, lg, name=self.g['name'], n=left) if left > 0 else TX.say(TX.GATE_LOST, lg, name=self.g['name']),
+                            big=True)
+                     if self.g.get('panel_only') else ('GalaxyGateBuilderGateLifeLostCommand', dict(gateId=self.g['uid'], livesLeft=left))])
         self.w.log('   %s gate life lost: %d left%s' % (self.g['name'], left, ' (gate lost)' if left <= 0 else ''))
         self.before_death = self.phase
         self.phase = 'void' if left <= 0 else 'dead'      # the map changes with a repair at base; on re-entering the gate the wave starts over
@@ -1310,5 +1568,5 @@ class Run:
     def revive(self):
         """Hades: respawned on the gate map; the wave continues where it left off."""
         if self.phase == 'dead':
-            self.phase = getattr(self, 'before_death', 'fight')
+            self.phase = getattr(self, 'before_death', 'fight').replace('cleared', 'fight')
             self.w.log('   %s gate respawned: %s' % (self.g['name'], self.phase))

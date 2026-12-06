@@ -40,6 +40,7 @@ PROVIDERS = {
 }
 _THINK = re.compile(r'<think>.*?</think>\s*', re.S)
 _LOCK = threading.Lock()
+_USAGE_LOCK = threading.Lock()
 
 
 class ProviderError(RuntimeError):
@@ -78,6 +79,15 @@ def full(uid, a):
 def multilingual(uid=None):
     """Whether the bots can speak their own languages (the built-in Qwen3 4B is English only)."""
     return (uid or setting()['selected']) != LOCAL
+
+
+# the chat languages of the built-in Qwen3 4B: English, and Russian (user request 2026-11-10: it writes Russian well enough; it is weak in Turkish)
+LOCAL_LANGS = ('en', 'ru')
+
+
+def lang_allowed(lang, uid=None):
+    """Whether a bot may chat in this language with the selected model (any with another provider; English and Russian with the built-in one)."""
+    return multilingual(uid) or lang in LOCAL_LANGS
 
 
 def mask(key):
@@ -289,10 +299,11 @@ class Remote:
 
     def _count(self, input_, cache, output):
         k = self.usage
-        k['request'] += 1
-        k['input'] += int(input_ or 0)
-        k['cache'] += int(cache or 0)
-        k['output'] += int(output or 0)
+        with _USAGE_LOCK:                                  # several llm-N worker threads count at once (+= is not atomic)
+            k['request'] += 1
+            k['input'] += int(input_ or 0)
+            k['cache'] += int(cache or 0)
+            k['output'] += int(output or 0)
 
     @staticmethod
     def _prompt_schema(system, schema):

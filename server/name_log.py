@@ -60,6 +60,7 @@ def add(events):
     if not events:
         return last()
     with LOCK:
+        _cache['mtime'] = None                 # from the file, not the 1 s cache: an event the other process (panel/game) just wrote is kept
         all_ = list(read())
         n = all_[-1]['n'] if all_ else 0
         t = time.time()
@@ -152,7 +153,7 @@ def apply_profile(p):
                 if x is not None:
                     r[name], changed = x, True
         k = p.d.get('clan')
-        if k and 'members' in k:
+        if k and 'members' in k and not getattr(p, 'shared_clan', False):    # a bot profile's is the main record: apply_clans does it
             s = apply_clan(k, new_)
             if s == 'vacant':
                 p.d['clan'] = None
@@ -168,11 +169,12 @@ def apply_clans(KL):
     new_ = events_since(KL.BOT_NAME_N)
     if not new_:
         return []
-    out = []
+    out, gone = [], []
     with KL.LOCK:
         for cid, k in list(KL.CLANS.items()):
             s = apply_clan(k, new_)
             if s == 'vacant':
+                gone.append(k.get('id', cid))
                 KL.CLANS.pop(cid, None)
                 KL.DELETED[cid] = k.get('key')
                 for c in KL.CLANS.values():
@@ -181,6 +183,12 @@ def apply_clans(KL):
             elif s:
                 out.append(k)
         KL.BOT_NAME_N = new_[-1]['n']
+    if gone:                                             # its Clan Battle Station falls too (otherwise it kept the dead clan id, nameless,
+        import cbs as CB                                 # its modules to an unreachable owner): like clan_stations.clean_up
+        h = CB.shared()
+        for aid, a in list((((h.d.get('cbs') or {}).get('asteroids') or {}) if h else {}).items()):
+            if a.get('owner') == 'bot' and a.get('clan') in gone and a.get('state') in ('building', 'built'):
+                CB.bot_demolish(int(aid))
     for k in out:
         KL.changed(k)                                    # the version increases, the connected members' copies are refreshed
     KL.save()

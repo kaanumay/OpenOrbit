@@ -12,6 +12,7 @@ import math, time
 
 import autopilot as AP
 import combat_items as CIT
+import loot as LOOT
 import map_layout as ML
 import map_links as H
 import settings as SET
@@ -41,6 +42,8 @@ class Base:
         self.zones = ()                               # zones to keep out of: immobile aliens' firing zones (brain.static_zones), mines
         self.tried = {}                               # Combat: item -> when it last refused
         self.last_jump_try = 0.0                      # Travel: the last jump asked
+        self.refused = None                           # Travel: (portal, since when) the jumps there are refused
+        self.no_key_until = 0.0                       # Travel: the Assembly could not build a Silver Booty Key: no key portal until then
         self.portal_goal = self.route_goal = None     # Travel: the portal / route of the last order (Travel.heading, the panel's map)
 
     # ------------------------------------------------------------ reading
@@ -75,9 +78,16 @@ class Base:
         for h, b in w.boxes.items():
             tag = b.get('owner_tag')
             stolen = steal and tag is not None and not w.own_tag(tag) and b.get('tip') in self.cargo_box_types()    # a steal quest
-            if (not w.own(b) and not stolen) or b.get('keyed'):
-                continue
             tip = b.get('tip')
+            if b.get('keyed'):
+                # booty box (pirate, Black Light, Astral ...): only with its key (a green one also when its automatic purchase is on), else the ship
+                # would circle a box it cannot open; the opening time is waited out on the box (Pilot.fight_or_collect)
+                if not w.own(b) or not self.can_open(tip) or WALLS.in_zone(b['x'], b['y'], mines):
+                    continue
+                boxes.append(dict(hash=h, x=b['x'], y=b['y'], kind='booty'))
+                continue
+            if not w.own(b) and not stolen:
+                continue
             if b.get('event'):
                 kind = 'event'
             elif tip == 'BONUS_BOX':
@@ -184,14 +194,6 @@ class Base:
 
     def hero_pos(self, now):
         return self.w.hero_pos(now)
-
-    def target_hp(self, uid):
-        """The alien's HP + shield (whether the bot is hurting it), None if gone."""
-        n = self.w.npcs.get(uid)
-        return n.hp + getattr(n, 'shield', 0) if n is not None and n.alive else None
-
-    def box_there(self, h):
-        return h in self.w.boxes
 
     def target_alive(self, uid):
         n = self.w.npcs.get(uid)
@@ -310,6 +312,14 @@ class Base:
             return True
         ordered = bool(self.sent) and math.hypot(self.sent[-1][0] - x, self.sent[-1][1] - y) < SAME_POINT    # sent there, now stopped
         return ordered and d <= reach and self.w.hero.t1 <= now
+
+    def can_open(self, tip):
+        """A keyed box of this type can be opened now: its key is there, or it is the green key and its automatic purchase (Settings > Gameplay) is on."""
+        box = LOOT.BOXES.get(tip)
+        if not box:
+            return False
+        p = self.w.p
+        return p.resource(box['key']) >= 1 or (box['key'] == LOOT.GREEN_KEY and bool(p.gameplay('autoBuyGreenBootyKeys')))
 
     def collect(self, h, now=None):
         """Fly onto box h and take it once there -> whether it was asked for."""

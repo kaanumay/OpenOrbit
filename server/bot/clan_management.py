@@ -202,7 +202,7 @@ def write_description(b, k, kl, now, force=False):
     from . import clan_stations as CBA
     pvp = b.o('aggression') > 0.6 or any(d['type'] == 3 for d in k['diplomacy'])
     cbs = CBA.stations(k)
-    full = len(k['members']) >= KL.MAX_MEMBERS - 2
+    full = len(k['members']) >= KL.max_members() - 2          # the panel's clan size (2026-11-28)
     signature = [pvp, bool(cbs), full]
     y = save(k)
     if not force and y.get('description_signature') == signature and now - y.get('description_time', 0) < b.r.uniform(4, 9) * DAY:
@@ -371,6 +371,8 @@ def distribute(y, b, k, kl, now):
     b.k['clan'] = None
     T.update(b)
     b.event('disbanded_clan', now, clan=k['name'])
+    from . import clan_stations as CBA
+    CBA.sweep(y, now, force=True)                         # a bot's Clan has no cbs session (clan.delete's clan_disbanded): its station falls here
     return True
 
 

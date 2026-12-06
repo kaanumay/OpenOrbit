@@ -33,7 +33,6 @@ import datetime, json, os, random, time
 import quest_tracker as GT
 import season as SE
 import event_calendar as CAL
-from legacy_protocol import legacy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = json.load(open(os.path.join(HERE, 'data', 'tickets.json'), encoding='utf8'))['return_pass']

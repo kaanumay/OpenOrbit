@@ -5,9 +5,10 @@ The in-game position is scaled to the standard map size (21000x13100) and snappe
 verified with the save: 2-1 (2000,11500) -> 2-2, 2-2 (18500,2000) -> 2-1, (2000,11500) -> 2-3, (18500,11500) -> 2-4.
 Portal id = 150000167 + key (matches 150000182/183/177/184 in the save one to one).
 """
-import math, os, random, re
+import math, os, re
 
 import map_layout as ML
+import game_data as DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'data', 'spacemap-config.xml')
@@ -119,6 +120,80 @@ EXTRA_GATES = [(92, 990006, 18500, 11500, 94, dict(_SILVER, company=1, only_comp
                (11, 990005, 18500, 2000, 200, {'low': True, 'arrival': LOW_START, 'design': LOW_DESIGN})]
 for _m, _k, _x, _y, _to, _extra in EXTRA_GATES:
     GATES.setdefault(_m, []).append(dict(gateId=GATE_ID_BASE + _k, key=_k, x=_x, y=_y, target=_to, **_extra))
+# custom maps (data/custom_maps.json, spawn lists in npc.json; the World Editor's "New map" adds more): client map ids the server never used, so no
+# existing map, portal, spawn or level changes. Each map says where its entry portals are (entries: a portal on the host map [any map, also another
+# custom one] that leads here) and where its back portals are (back: portals on the map itself; a back portal may be company-only). Entering needs the
+# pilot level (LEVELS). The portal keys come from the map id (and the order in the file), so a layout edit of a portal survives adding maps.
+CUSTOM, CUSTOM_NAMES, CUSTOM_KEY_MIN = {}, [], 2_000_000
+DEFAULT_BACK = (1500, 6550)
+
+
+def is_custom_key(key):
+    return key >= CUSTOM_KEY_MIN
+
+
+def custom_layout(D):
+    """The custom maps of the data (custom_maps.json with the world's patches): (names {id: name}, levels {id: level}, portals [(map, gate)])."""
+    names, levels, gates = {}, {}, []
+    maps = (D or {}).get('maps') or {}
+    default = tuple((D or {}).get('back_portal') or DEFAULT_BACK)
+    for k, spec in maps.items():
+        mid = int(k)
+        names[mid] = str(spec['name'])
+        levels[mid] = int(spec.get('level', (D or {}).get('min_level', 23)))
+        for n, e in enumerate(spec.get('entries') or []):
+            key = CUSTOM_KEY_MIN + 100_000 + mid * 10 + n
+            gates.append((int(e['from']), dict(gateId=GATE_ID_BASE + key, key=key, x=int(e['pos'][0]), y=int(e['pos'][1]), target=mid,
+                                               custom_name=names[mid])))
+        backs = spec.get('back') or [{'to': (spec.get('entries') or [{'from': 20}])[0]['from']}]
+        for n, bk in enumerate(backs):
+            key = CUSTOM_KEY_MIN + mid * 10 + 1 + n
+            pos = bk.get('pos') or default
+            g = dict(gateId=GATE_ID_BASE + key, key=key, x=int(pos[0]), y=int(pos[1]), target=int(bk['to']))
+            if str(bk['to']) in maps:
+                g['custom_name'] = str(maps[str(bk['to'])]['name'])
+            if bk.get('company'):
+                g.update(company=int(bk['company']), only_company=int(bk['company']))
+            gates.append((mid, g))
+    return names, levels, gates
+
+
+def portal_spot(map_id, avoid=()):
+    """A place for a new portal on the map: the grid point farthest from the map's portals, structure and the given points (x, y)."""
+    w, h = map_size(map_id)
+    near = [(g['x'], g['y']) for g in GATES.get(int(map_id), [])] + [tuple(a) for a in avoid]
+    for s in (ML.of(map_id).get('structure'), STATION_POS.get(int(map_id))):
+        if s:
+            near.append(tuple(s))
+    best = None
+    for x in range(2000, w - 1500, 2000):
+        for y in (2000, h // 2, h - 2000):
+            if y == h // 2 and 2000 < x < w - 2500:                  # on the edge of the map, like the game's own portals
+                continue
+            if ML.blocked(map_id, x, y, 300):
+                continue
+            d = min((math.hypot(x - a, y - b) for a, b in near), default=10 ** 9)
+            if best is None or d > best[0]:
+                best = (d, x, y)
+    return [best[1], best[2]] if best else [w // 2, h // 2]
+
+
+def _load_custom():
+    try:
+        D = DATA.load('custom_maps.json')
+    except (OSError, ValueError):
+        return
+    names, levels, gates = custom_layout(D)
+    for mid, name in names.items():
+        NAMES[mid] = name
+        CUSTOM_NAMES.append(name)
+        LEVELS[mid] = (levels[mid], levels[mid])
+        CUSTOM[mid] = D['maps'][str(mid)]
+    for m, g in gates:
+        GATES.setdefault(m, []).append(g)
+
+
+_load_custom()
 # the portals of the pirate and Black Light maps are at their places in the layout (the place snapped to the hint grid is rough); the arrival point is
 # tied to the portal (5-X: next to the broken portal at the target; random from 5-3 to 4-4): map_layout.json
 for _m, _gs in GATES.items():
@@ -151,7 +226,7 @@ FACTION_NAME = {1: 'MMO', 2: 'EIC', 3: 'VRU'}
 # respawn place after dying on a map without a station: on level 12+ and upper maps (X-5 ... X-8, 4-4, 4-5) the company's X-8 (3-8 for VRU), otherwise X-1
 # (fandom 4-4, Base, Uppers: "level 12 or higher ... respawn on X-8"; one never respawns at 5-2's pirate base)
 X8_HOME = {1: 20, 2: 24, 3: 28}
-UPPERS = ('X-5', 'X-6', 'X-7', 'X-8', '4-4', '4-5')
+UPPERS = ('X-5', 'X-6', 'X-7', 'X-8', '4-4', '4-5') + tuple(CUSTOM_NAMES)          # custom maps count as upper maps: dying there respawns at the company's X-8
 # X-8's base is an outpost: the client's AssetType COMPANY_HQ_OUTPOST 47, HANGAR_OUTPOST 49, ORE_TRADE_OUTPOST 51, INSTANT_REPAIR_OUTPOST
 # 54, STATION_TURRET_*_OUTPOST 56/58 (lib_assets *_outpost_<company>, texts "Corporate Outpost", "Outpost Hangar" ...; X-8 is not in the save)
 OUTPOST = {46: 47, 48: 49, 50: 51, 53: 54, 55: 56, 57: 58}
@@ -346,6 +421,13 @@ def map_class(map_id):
     return 'X-' + n[2:] if len(n) == 3 and n[0] in '123' and n[1] == '-' and n[2].isdigit() else n
 
 
+def starter_map(map_id):
+    """The companies' first two maps (X-1, X-2: 1-1, 1-2, 2-1, 2-2, 3-1, 3-2): one's own company and allied clans cannot be attacked there
+    and no summoning CPU works there; everywhere else both are allowed (user request 2026-11-27: "только на картах x1 и x2 нельзя слить
+    своих", "все процессоры должны работать на любой карте кроме x1 и x2")."""
+    return map_class(map_id) in ('X-1', 'X-2')
+
+
 def x8_home(faction, level, map_id):
     """The company's X-8 map to respawn at if the map where one died has no station; None (X-1) if the level is below 12 or it is not an upper map."""
     return X8_HOME.get(faction) if level >= 12 and map_class(map_id) in UPPERS else None
@@ -355,7 +437,6 @@ def x8_home(faction, level, map_id):
 STATION_ASSETS = {46: 'ttip_company_hq', 48: 'ttip_hangar', 50: 'ttip_ore_trade', 52: 'ttip_ore_trade',   # HQ, hangar, refinery (52: invisible)
                   53: 'ttip_instant_repair', 54: 'ttip_instant_repair',     # repair station (main base / outpost; Ö1)
                   47: 'ttip_company_hq', 49: 'ttip_hangar', 51: 'ttip_ore_trade'}     # X-8 outpost (OUTPOST)
-REPAIR_ASSETS = (53, 54)         # InstantRepairRequest: instant repair with a repair coupon (world.instant_repair)
 ASSET_RANGE = 500
 QUEST_GIVER = 34                 # AssetCreateCommand.type: quest giver (save: Reginald Crowley, 2-1)
 QUEST_GIVER_DESIGN = {'1': 3, '8': 4, '5': 5, '4': 5}                  # X-1, X-8, X-5: MMO'nunki; EIC +3, VRU +6 (quest_giver)
@@ -381,6 +462,16 @@ def jumpgate_create(g, faction=None):
     return ('JumpgateCreateCommand', dict(gateId=g['gateId'], factionId=0, designId=g.get('designId', g.get('design', 1)), x=g['x'],
                                           y=g['y'], isVisibleOnMinimap=not (hidden or g.get('hidden')),   # the hidden wormhole on 4-5
                                           showBubble=not hidden, decoratorAssetTypes=g.get('decorations', [])))
+
+
+def gate_for(f, faction):
+    """A JumpgateCreateCommand of the map world (map_world bakes in PLAYER_FACTION, the host's company, and the result is cached per map)
+    for this player's company: on the friend server a guest of another company got the host's 5-X portal visibility."""
+    g = next((x for gs in GATES.values() for x in gs if x['gateId'] == f.get('gateId')), None)
+    if not (g and g.get('only_company')):
+        return f
+    hidden = faction not in (None, g['only_company'])
+    return dict(f, isVisibleOnMinimap=not (hidden or g.get('hidden')), showBubble=not hidden)
 
 
 # Gate hints (the client's flashres keys). On gates whose target is 0 (that open a window) "%MAP%" stayed empty, the client's name for the maze
@@ -413,6 +504,8 @@ def gate_tip(g):
     """The portal's hint -> (key, [(placeholder value, type)]): type 5 flashres key, 6 map id, 0 plain text."""
     if g.get('tooltip'):
         return g['tooltip'], ([(str(g['hint_target']), 6)] if g.get('hint_target') else [])
+    if g.get('custom_name'):                                                # a custom map: its own name (the client only knows the name of its map id)
+        return 'ttip_jumpgate', [(g['custom_name'], 0)]
     dest = int(g.get('hint_target') or g.get('target') or 0)
     if not g.get('exit') and dest not in NAMES:                       # a gate that goes outside the galaxy (into a mode, a gate)
         key = DESIGN_TIPS.get(g.get('designId')) or MODE_TIPS.get(g.get('gate'))

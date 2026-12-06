@@ -73,10 +73,13 @@ class Synthesis:
         out = [mod('SynthesisGroupCommand', button=ACTION_KEY.get(g, 'Synthesis_button'), group=D['buttons'][g], moduleList=[
             mod('SynthesisModuleListCommand', moduleListGroupType=TABLE_KEY % t, modules=[self.module(r) for r in rs])
             for t, rs in sorted(tables.items())]) for g, tables in groups.items()]
-        out.append(RS.group_cmd(self.p))                    # Ö6: Resonator tab (rezonator.py; C's cost from the player's resources)
+        xeno = RS.xeno_client()
+        # Ö6: Resonator tab (resonator.py; C's cost from the player's resources). 1.1.119: the client's own xeno_resonator tab (upgrades
+        # with XenoResonatorUpgradeRequest), C resonators are made from two more left buttons of the Assembly tab
+        out.append(RS.xeno_group_cmd() if xeno else RS.group_cmd(self.p))
         out.append(mod('SynthesisGroupCommand', button='Synthesis_button', group=EXTRA_D['group'], moduleList=[
             mod('SynthesisModuleListCommand', moduleListGroupType=EXTRA_D['table'],
-                modules=[self.extra_module(r) for r in EXTRA_D['recipes']])]))
+                modules=[self.extra_module(r) for r in EXTRA_D['recipes']])] + (RS.craft_lists(self.p) if xeno else [])))
         return 'SynthesisListCommand', {'groups': out}
 
     def cost_loots(self):

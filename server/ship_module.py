@@ -21,7 +21,7 @@ values are whole-number percents, from the series' two-tier interval (big chance
 the weights of the attribute and ship counts, the X1/X2/XW01 intervals (wiki "Randomly").
 In the profile: unstable {itemId: {attribute: [[name, value]], ships, right, previous}}.
 """
-import json, os, random, re
+import json, os, random
 
 import inventory as INV
 import ranks as RT
@@ -50,21 +50,17 @@ def mod(name, **f):
     return f
 
 
-def is_module(loot):
-    return loot in M
-
-
 def unstable(loot):
     return 'unstable' in M.get(loot, {})
 
 
 def slots(ship_loot):
-    """The ship's module slots (the client's ship data: ship_upgrades)."""
+    """The ship's module slots: the World Editor's count (items.json ships.<ship>.upgrades) or the client's ship data (ship_upgrades)."""
+    import particle as PC                                  # the world's items.json, loaded once
+    w = (PC.world_items()['ships'].get(ship_loot) or {}).get('upgrades')
+    if w is not None:
+        return int(w)
     return int((ITEMS.get(ship_loot, {}).get('slots') or {}).get('ship_upgrades', UPGRADE_SLOTS))
-
-
-def ships_for(loot):
-    return M.get(loot, {}).get('ships', [])
 
 
 def all_ships():

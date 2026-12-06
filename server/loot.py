@@ -11,7 +11,7 @@ If there is no green key and automatic purchase is on in the settings (autoBuyGr
 Maps: X-2..X-8 (1-2 ... 3-8), X-1..X-8 (Perseus, Laurel), 4-X, 5-X (5-1..5-3), 5-4 (silver), BL (BL-1..3). Gold boxes every other
 week on Friday (wiki).
 """
-import json, os, random, re, time
+import os, random, re
 import game_data as DATA
 
 import event_appearances as EG
@@ -24,7 +24,9 @@ for _k, _b in BOXES.items():                 # event looks: the box's local desi
 PACKAGE = 'package'                               # Epic package row: ['package', [[lootId, count], ...], weight]; on opening, all of the parts
 MAPS = {k: re.compile(v) for k, v in K['maps'].items()}
 GREEN_KEY = 'resource_booty-key'
-OPEN_SEC = 3                                   # opening time (whole seconds: the client's counter): official ~5 s, the user's decision 3 s
+# opening time (seconds, fractions too: 0.5, user request 2026-11-15; the client's counter shows whole seconds, rounded up): official ~5 s,
+# the user's decision 3 s; boxes.json open_sec (World Editor: Boxes and Loot), 0 = opens at once like a bonus box
+OPEN_SEC = max(0.0, float(K.get('open_sec', 3)))
 BL_CACHE = 'UNSTABLE_BLACKLIGHT_CACHE'
 KEYS = {}                                     # key -> the first box type that uses it (for the HUD code)
 for _k, _b in BOXES.items():

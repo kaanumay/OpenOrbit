@@ -44,17 +44,19 @@ def attack_error(w, other, now):
     a, b = w.p.d['pilot'], other.p.d['pilot']
     clan = int(a.get('clanId') or 0)
     if clan and clan == int(b.get('clanId') or 0):
-        return _denied('friendlyfire_disabled')
+        return _denied('friendlyfire_disabled')        # one's own clan: never
     relations = (KL.relation(w.p, other.p), KL.relation(other.p, w.p))
-    if any(r in (1, 2) for r in relations):
-        return _denied('friendlyfire_disabled')
     faction = int(a.get('factionId') or 0)
-    if faction and faction == int(b.get('factionId') or 0) and 3 not in relations:
+    own = (faction and faction == int(b.get('factionId') or 0)) or any(r in (1, 2) for r in relations)
+    if own and 3 not in relations:
+        # one's own company and allied / non-aggression clans: allowed (one's own company penalized, official forum 127509) everywhere
+        # but the X-1 and X-2 maps (user request 2026-11-27: "включи обратно огонь по своим, только на картах x1 и x2 нельзя слить своих";
+        # an alliance used to forbid it on every map)
         import settings as SET
-        import map_links as H                   # official forum 127509: attacking your own company is allowed (penalized), forbidden on the first two maps
+        import map_links as H
         if not SET.get('company_pvp'):
             return _denied('friendlyfire_disabled')     # panel: attacking your own company is off
-        if H.company(w.map_id) == faction and H.name(w.map_id).split('-')[-1] in ('1', '2'):
+        if H.starter_map(w.map_id):
             return _denied('no_attack_on_start_maps')
         if not getattr(w, 'friend_warned', False):
             w.friend_warned = True
@@ -123,8 +125,10 @@ def _hit(w, other, now, normal, shield=0, atype=1):
             drained = max(0, before - other.p.d['ship'].get('shield', 0))
             if drained:
                 g = w.p.d['ship']
-                w.p.set_hull(shield=g.get('shield', 0) + drained)
-                w.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': int(g.get('shieldMax', 0))})])
+                sh0 = g.get('shield', 0)
+                w.p.set_hull(shield=sh0 + drained)
+                w.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': int(g.get('shieldMax', 0))})]
+                       + w.heal_msgs(sh0=sh0))        # the blue "+amount" on the attacker's ship (user request 2026-12-04)
         if normal > 0 and not other.hero_dead:
             other.send(other.hurt_hero(normal, atype=atype, source_player=w, now=now))
 
@@ -165,8 +169,8 @@ def rocket(w, other, now):
         return True
     hx, hy = w.hero_pos(now)
     tx, ty = other.hero_pos(now)
-    if math.hypot(tx - hx, ty - hy) > D.COMBAT['rocket_range']:
-        w.send([D.range_exceeded(other.hid, D.COMBAT['rocket_range'], 0)])
+    if math.hypot(tx - hx, ty - hy) > w.rocket_range():
+        w.send([D.range_exceeded(other.hid, w.rocket_range(), D.RANGE_ROCKET)])
         return True
     if w.p.use_ammo(rocket, 1) is None:
         sub, msgs = w.ammo_out('rocket', rocket, 1)

@@ -20,7 +20,6 @@ from . import talk as TALK
 EVENT_SEC = 5.0
 RECRUIT_CLAN_SEC = 7200.0                   # between recruitment ads of the same clan (two hours)
 RECRUIT_ANY_SEC = 1500.0                  # between ads of any clan
-COMPLAINT_SEC = 1800.0                     # between lag/uridium complaints (in the whole chat)
 REPEAT_SEC = 2700.0                      # the same line is not written a second time within this period
 BOT_GAP_SEC = 600.0                      # minimum gap between two spontaneous remarks of the same bot
 RUDE_FACTOR = (0.0, 1.0, 1.6, 2.2)      # multiplier of the probability of answering an insult, by rude_chat level
@@ -72,7 +71,6 @@ class ChatEngine:
         self._lines = []            # times of the bot lines in the last minute (chat_min)
         self._last_text = []           # [(time, simplified text)]: recent spontaneous lines (repeat prevention)
         self._last_recruit = {}            # clan key (None: all) -> time of the last recruitment ad
-        self._last_complaint = 0.0
 
     def speak(self, b, channel, text, recipient=None, now=None, immediate=False, priority=False):
         """A bot will write: it goes out after a human typing time (whisper: recipient). priority: a reply to the player; not subject to the channel limit.
@@ -169,6 +167,8 @@ class ChatEngine:
         from . import clan_orders as CO
         if g[0] == 'room' and channel_name(g[1]) == 'clan' and CO.handle(self, 'clan', g[2], g[3], self.listeners('clan', g[3]), now):
             return                                       # clan order (focus, go, come, defend, take, ship, build, stop)
+        if g[0] == 'room' and channel_name(g[1]) == 'company' and CO.handle(self, 'company', g[2], g[3], self.listeners('company', g[3]), now):
+            return                                       # a general's order to the company's bots (respect.py)
         if g[0] == 'whisper' and CO.handle(self, 'whisper', g[2], g[3], [g[1]], now):
             return
         if AW.handle(self, g, now):                        # the manager's warning or greeting (bot/admin_warnings.py)
@@ -244,6 +244,17 @@ class ChatEngine:
             if b.r.random() < 0.3 + 0.4 * b.o('helpfulness'):
                 self.speak(b, channel, SPC.template(b, 'reply_question'), now=now)
 
+    @staticmethod
+    def clan_mate(b, name):
+        """Is the caller (name) in the bot's clan."""
+        try:
+            import clan as KL
+            from . import society
+            k = KL.clan_of(society.profile(b))
+        except Exception:
+            return False
+        return k is not None and str(name or '').strip().lower() in k['members']
+
     def help_call(self, name, who, game_map, candidates, channel, now, max_count=None, required=False, silent=False):
         """Call for help: some of the helpful bots from the same company that can enter and reach that map come -> those who come.
         required: the decision is someone else's, no probability roll; silent: no template reply is written (in Advanced mode the model says the reply)."""
@@ -261,16 +272,23 @@ class ChatEngine:
             m = int(k.profile.d['position'].get('mapId', 0)) if w is not None and now - getattr(w, 'last_hurt', 0) < 90 else None
         if m is None or int(m) not in K.MAPS:
             return []
-        incoming = []
-        for b in sorted(candidates, key=lambda b: -b.o('helpfulness') * b.r.uniform(0.6, 1.4)):
-            if len(incoming) >= (max_count or self.setting('help_max', 3)):
-                break
-            if b.company != fac or not K.can_enter(m, b.company, b.level) or not K.route(b.game_map, m, b.company, b.level):
+        from . import respect as RS
+        rk = RS.level(name, now)                     # a general's call: more strangers come, almost nobody refuses (respect.py)
+        incoming, strangers = [], 0
+        # clan mates first: a clan mate's call is always answered (user request 2026-11-10: no ignore chance, no helper limit, any company)
+        for b in sorted(candidates, key=lambda b: (not self.clan_mate(b, name), -b.o('helpfulness') * b.r.uniform(0.6, 1.4))):
+            mate = self.clan_mate(b, name)
+            if not mate and strangers >= (max_count or self.setting('help_max', 3)) + (RS.EXTRA_HELPERS.get(rk, 0) if rk else 0):
+                continue
+            if (b.company != fac and not mate) or not K.can_enter(m, b.company, b.level) or not K.route(b.game_map, m, b.company, b.level):
                 continue
             p = 0.15 + 0.6 * b.o('helpfulness') + 0.5 * b.memory.relation(name, now) - 0.3 * b.mood['fatigue']
             if b.target is not None and b.target.name in ('quest', 'group'):
                 p -= 0.2
-            if required or b.r.random() < p:
+            if rk and not (b.target is not None and b.target.name in ('gate', 'mod', 'pvp_match', 'duel')):
+                p = RS.floor(name, p, now)
+            if required or mate or b.r.random() < p:
+                strangers += 0 if mate else 1
                 incoming.append(b)
                 B.force(b, 'assist', plan={'map': int(m), 'name': name}, pay=1.2, duration=900, now=now)
                 b.memory.event(name, 'i_helped', now)
@@ -283,8 +301,11 @@ class ChatEngine:
         same company think in turn, the first one that accepts (as in a real chat one person says "inv"). Clan: at most two bots from the
         same company that have a clan (leader first)."""
         fac = int(who.get('factionId') or 0)
+        from . import respect as RS
         if kind == 'duel':                               # a challenge is accepted by someone from another company
-            for b in sorted([b for b in listener if b.company != fac], key=lambda b: -b.o('aggression') * b.r.uniform(0.5, 1.5))[:4]:
+            top = RS.is_top(name, now)                   # a general's challenge: the bots fit for it (Goliath full of LF-3) are asked first
+            for b in sorted([b for b in listener if b.company != fac],
+                            key=lambda b: (not (top and RS.fit_for_duel(b)), -b.o('aggression') * b.r.uniform(0.5, 1.5)))[:4]:
                 k = IX.decision(self, b, 'duel', name, who, game_map, msg, now)
                 if k and k['accept']:
                     b._request_decision = k
@@ -312,6 +333,26 @@ class ChatEngine:
             return []
         import clan as KL
         from . import society
+        if RS.is_top(name, now) and IX._MY_CLAN.search(msg or ''):
+            # a general's "join my clan" to no one: recruits answer, each deciding as for a direct request (interaction._clan), only those
+            # who accept reply: clanless bots of the company; for the Chief General also members of other clans (respect.py)
+            o = IX._person(name)
+            ok = KL.clan_of(o.profile) if o is not None else None
+            if ok is not None:
+                highest = RS.is_highest(name, now)
+                own = {b.uid: KL.clan_of(society.profile(b)) for b in candidate}
+                pool = [b for b in candidate if own[b.uid] is None]
+                if highest:
+                    pool += [b for b in candidate if own[b.uid] is not None and own[b.uid]['id'] != ok['id']]
+                out = []
+                for b in sorted(pool, key=lambda b: (own[b.uid] is not None, -b.o('sociability') * b.r.uniform(0.5, 1.5)))[:16]:
+                    k = IX.decision(self, b, 'clan', name, who, game_map, msg, now)
+                    if k and k['accept']:
+                        b._request_decision = k
+                        out.append(b)
+                        if len(out) >= (3 if highest else 2):
+                            break
+                return out
         clan_bots = [b for b in candidate if KL.clan_of(society.profile(b)) is not None]
         return sorted(clan_bots, key=lambda b: (KL.clan_of(b.profile)['leader'] != b.name.lower(), -b.o('talkativeness')))[:2]
 
@@ -515,79 +556,6 @@ class ChatEngine:
     def wrote(self, b, text, now):
         self._last_text.append((now, re.sub(r'\W+', '', text.lower())))
         b._last_word = now
-
-    def status_line(self, b, now):
-        """A line about something the bot actually did or just did (gate finished, shopping, death, quest, full cargo, grinding)
-        -> (state, fields) or None. Level and new ship are already written in event_chat; the same event is not told twice."""
-        told = b.__dict__.setdefault('_told', set())
-        candidates = []
-        for o in b.events[-12:]:
-            if now - o['t'] > 900 or (o['type'], o['t']) in told:
-                continue
-            t = o['type']
-            if t == 'gate_done':
-                candidates.append(('status_gate', dict(gate=o['gate']), o))
-            elif t == 'purchase' and not str(o.get('item', '')).startswith('ship_'):
-                item = re.sub(r'^(drone|equipment|resource)_', '', str(o.get('item', ''))).replace('_', ' ')
-                candidates.append(('status_purchase', dict(item=item), o))
-            elif t == 'death' and o.get('reason') == 'npc':
-                candidates.append(('status_death', dict(map=o.get('map', H.name(b.game_map))), o))
-            elif t == 'quest_done' and o.get('name'):
-                candidates.append(('status_quest', dict(name=o['name']), o))
-            elif t == 'fled':
-                candidates.append(('status_fled', dict(map=o.get('map', H.name(b.game_map))), o))
-        try:
-            if b.cargo_fill() > 0.85:
-                candidates.append(('status_cargo', dict(percent=int(b.cargo_fill() * 100)), None))
-        except Exception:
-            pass
-        if b.target is not None and b.target.name == 'grinding':
-            candidates.append(('status_grind', dict(map=H.name(b.game_map)), None))
-        npc = b.k['stats'].get('npc', 0)
-        if npc >= 50:
-            candidates.append(('status_stats', dict(npc=npc, death=b.k['stats'].get('death', 0)), None))
-        if not candidates:
-            return None
-        d, f, o = b.r.choice(candidates)
-        if o is not None:
-            told.add((o['type'], o['t']))
-            if len(told) > 60:
-                told.clear()
-        f.setdefault('map', H.name(b.game_map))
-        f.setdefault('level', b.level)
-        return d, f
-
-    def start_dialog(self, b, is_open, channel, now):
-        """b writes a question/remark; another online bot (same language, same company in a company channel) replies with a human delay, sometimes
-        b answers back too (at most 3 lines). A reply may not come; the time each line goes out is added on top of the previous one."""
-        chat = SPC.dialogue(b)
-        if not chat:
-            return False
-        take = lambda x, kind: SPC.dialogue_line(x, kind, map=H.name(x.game_map), level=x.level)
-        m = take(b, chat[0])
-        if not m or re.sub(r'\W+', '', m.lower()) in (x[1] for x in self._last_text):
-            return False
-        t = self.speak(b, channel, m, now=now)
-        if t is None:
-            return False
-        self.wrote(b, m, now)
-        candidates = [c for c in is_open if c is not b and SPC.lang(c) == SPC.lang(b) and (channel == 'global' or c.company == b.company)]
-        if not candidates:
-            return True
-        c = max(candidates, key=lambda x: x.o('sociability') * x.r.random())
-        if b.r.random() > 0.3 + 0.55 * c.o('sociability'):
-            return True                                  # nobody replied
-        for i, kind in enumerate(chat[1:]):
-            who = c if i % 2 == 0 else b
-            m = next((x for x in (take(who, kind) for _ in range(3)) if x and re.sub(r'\W+', '', x.lower()) not in
-                      (y[1] for y in self._last_text)), None)
-            if not m:
-                break
-            t = self.speak(who, channel, m, now=t + who.r.uniform(5, 22))
-            if t is None:
-                break
-            self._last_text.append((now, re.sub(r'\W+', '', m.lower())))
-        return True
 
     def spontaneous(self, now):
         """Now and then a bot writes spontaneously: a line about what it did, short talk, looking for a group, trade, general remark, rarely a clan recruitment

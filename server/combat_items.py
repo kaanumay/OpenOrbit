@@ -29,10 +29,10 @@ from legacy_protocol import legacy
 HERE = os.path.dirname(os.path.abspath(__file__))
 _E = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
 _N = DATA.load('npc.json')
-S = _E['combat_items']
+S = DATA.load('items.json')['combat_items']         # the world's (World Editor cooldowns: mines, Smart Bomb, Insta-Shield, EMP, CPUs ...)
 O6 = json.load(open(os.path.join(HERE, 'data', 'items_o6.json'), encoding='utf8'))       # Ö6: expressions (tools/items_o6.py)
 EMOTE_PREFIX = 'ammunition_specialammo_emote_'
-ROCKETS = _E['rockets']
+ROCKETS = DATA.load('items.json')['rockets']         # the world's (World Editor weapons: special rocket damage and cooldown)
 MINES = S['mines']
 # Curcubitor's Trick mine is born when the event alien dies; the player neither buys nor places it: it stays in MINES for damage and visuals,
 # removed from inventory and menu operations
@@ -51,6 +51,35 @@ LAUNCHER_COLOR = {'ammunition_rocketlauncher_eco-10': 4, 'ammunition_rocketlaunc
 TOGGLES = S['on_off']                      # menu item -> extra's property (nisan, oto_roket, oto_fircatici)
 ALIEN_CPUS = S['alien_cpu']                  # Chaos Alien CPUs, Cubi Portal -> map classes, spawned types
 ALIEN_CPUS.update(json.load(open(os.path.join(HERE, 'data', 'event_gates.json'), encoding='utf8')).get('cpu', {}))   # Bountiful (Gauntlet of Plutus; tools/event_gates.py)
+CPU_TEXT = {         # why a summoning CPU did nothing (alien_cpu; the client has texts only for the safe zone, a living CPU alien and the NPC limit)
+    'cooldown': {'en': 'The alien CPUs are recharging: ready in {sec} s (one cooldown for all of them).',
+                 'ru': 'Процессоры пришельцев перезаряжаются: готовы через {sec} с (перезарядка у них общая).',
+                 'tr': 'Uzaylı CPU\'ları şarj oluyor: {sec} sn sonra hazır (hepsinin bekleme süresi ortak).',
+                 'de': 'Die Alien-CPUs laden auf: bereit in {sec} s (eine gemeinsame Abklingzeit für alle).',
+                 'es': 'Las CPU alienígenas se están recargando: listas en {sec} s (un mismo tiempo de espera para todas).',
+                 'fr': 'Les CPU aliens se rechargent : prêts dans {sec} s (un seul temps de recharge pour tous).',
+                 'pl': 'Procesory obcych się ładują: gotowe za {sec} s (wspólny czas odnowienia dla wszystkich).',
+                 'pt': 'As CPUs alienígenas estão recarregando: prontas em {sec} s (uma recarga comum a todas).'},
+    'maps': {'en': 'Summoning CPUs work on every map except X-1 and X-2.',
+             'ru': 'Процессоры вызова работают на всех картах, кроме X-1 и X-2.',
+             'tr': 'Çağırma CPU\'ları X-1 ve X-2 dışındaki tüm haritalarda çalışır.',
+             'de': 'Beschwörungs-CPUs funktionieren auf allen Karten außer X-1 und X-2.',
+             'es': 'Las CPU de invocación funcionan en todos los mapas salvo X-1 y X-2.',
+             'fr': 'Les CPU d\'invocation fonctionnent sur toutes les cartes sauf X-1 et X-2.',
+             'pl': 'Procesory przywołania działają na wszystkich mapach oprócz X-1 i X-2.',
+             'pt': 'As CPUs de invocação funcionam em todos os mapas, exceto X-1 e X-2.'},
+    'gate': {'en': 'Summoning CPUs do not work in Galaxy Gates and game modes.',
+             'ru': 'Процессоры вызова не работают во Вратах и игровых режимах.',
+             'tr': 'Çağırma CPU\'ları Galaksi Kapılarında ve oyun modlarında çalışmaz.',
+             'de': 'Beschwörungs-CPUs funktionieren nicht in Galaxietoren und Spielmodi.',
+             'es': 'Las CPU de invocación no funcionan en las Puertas Galácticas ni en los modos de juego.',
+             'fr': 'Les CPU d\'invocation ne fonctionnent pas dans les portails galactiques ni dans les modes de jeu.',
+             'pl': 'Procesory przywołania nie działają w Bramach Galaktyki ani w trybach gry.',
+             'pt': 'As CPUs de invocação não funcionam nos Portais Galácticos nem nos modos de jogo.'},
+    'event': {'en': 'This CPU works only while its event is running.', 'ru': 'Этот процессор работает только во время своего события.',
+              'tr': 'Bu CPU yalnızca etkinliği sürerken çalışır.', 'de': 'Diese CPU funktioniert nur während ihres Events.',
+              'es': 'Esta CPU solo funciona mientras dura su evento.', 'fr': 'Ce CPU ne fonctionne que pendant son événement.',
+              'pl': 'Ten procesor działa tylko w trakcie swojego wydarzenia.', 'pt': 'Esta CPU só funciona enquanto o seu evento acontece.'}}
 FORMATIONS = _E['formations']               # drone formation menu items: one shared wait between two changes (S['formation'])
 TOGGLE_DEFAULT = {'aim': False}             # spends Xenomit: does not turn on by itself; the others are on when fitted
 XENOMIT = 3
@@ -421,7 +450,7 @@ def ajp_locked(p, m):
 
 def random_maps(p, here):
     """Random jump targets (the wormhole of 4-5): the selectable maps of the AJP-01 list, excluding the level and enemy X-1 locks."""
-    return [m for m in sorted(H.NAMES) if m != here and m not in H.SPECIAL and not ajp_locked(p, m)
+    return [m for m in sorted(H.NAMES) if m != here and m not in H.SPECIAL and m not in H.CUSTOM and not ajp_locked(p, m)
             and not any(H.name(m).startswith(s) for s in ('5-', 'BL-'))]
 
 
@@ -430,8 +459,8 @@ def jcpu_list(p):
     here = p.d['position'].get('mapId', 0)
     groups = {-1: [], -2: []}
     for m in sorted(H.NAMES):
-        if m == here or m in H.SPECIAL or any(H.name(m).startswith(s) for s in ('5-', 'BL-')):
-            continue
+        if m == here or m in H.SPECIAL or m in H.CUSTOM or any(H.name(m).startswith(s) for s in ('5-', 'BL-')):
+            continue                # the custom maps are reached only through their portals (user request 2026-11-09)
         price = ajp_price(p, m, here)
         if ajp_locked(p, m):
             groups[-1].append(m)
@@ -859,12 +888,12 @@ class Items:
         npc_owner = w.npcs.get(owner)
         place = 'wave' if getattr(npc_owner, 'hunt', False) else 'map'
         k = SET.multiplier('npc_damage', place) if npc_owner else 1.0
-        shield, hull = g.get('shield', 0), g.get('hitPoints', 0)
+        shield, hull, nano = g.get('shield', 0), g.get('hitPoints', 0), g.get('nanoHull', 0)
         sh = min(shield, int(g.get('shieldMax', 0) * cfg.get('shield', 0) * f * k))
         hp = int(g.get('hitMax', 0) * cfg.get('hp', 0) * f * k)
         if cfg.get('damage_type') == 'standard':
             sh = min(shield, int(hp * p.d.get('shield_absorb', 0.8)))
-            hp = min(max(0, hull - 1), hp - sh)          # ACM/IM alone does not destroy a ship
+            hp = min(max(0, hull + nano - 1), hp - sh)   # ACM/IM alone does not destroy a ship (the nano hull takes its part first)
         elif cfg.get('damage_type') == 'direct':
             base = p.ship_row().get('hp', g.get('hitMax', 0)) + SKL.mods(p).get('hp_flat', 0)
             hp = int(base * cfg.get('hp', 0) * f * k)   # DD-M01: base hull + Pilot Bio
@@ -882,11 +911,18 @@ class Items:
             return
         w.last_combat = w.last_hurt = now
         w.stop_repair()
-        new = hull - hp
+        # the nano hull (gate draw) melts before the hull, as with any other damage (World.hurt_hero); player report 2026-12-03: ACM-01 /
+        # DDM-01 went past it straight to the hit points
+        from_nano = min(nano, hp)
+        new = hull - (hp - from_nano)
         if npc_owner:
             new = max(new, w.tech.hp_floor(now))
-        hp = hull - max(0, new)
+        hp = hull - max(0, new) + from_nano
         p.set_hull(hp=max(0, new), shield=shield - sh)
+        if from_nano:
+            with p.lock:
+                g['nanoHull'] = nano - from_nano
+                p.dirty = True
         msgs = [('AttackHitCommand', dict(attackType=attack_type(ATTACK_MINE), attackerId=owner, victimId=w.hid,
                                           victimHitpoints=int(g['hitPoints']), victimShield=int(g.get('shield', 0)),
                                           victimNanoHull=int(g.get('nanoHull', 0)), damage=int(sh + hp), skilled=False, strike=False,
@@ -988,14 +1024,37 @@ class Items:
         self.log('   EMP: %d aliens had their target reset' % reset)
 
     # ------------------------------------------------------------ Chaos Alien CPUs, Cubi Portal, Ghostifier
-    def alien_cpu(self, loot, now):
-        """If the map is suitable (X-3..X-7 class or a battle map), a random alien from the near tier: it goes after the player,
-        does not respawn. Not usable while a CPU alien lives on the map and in the safe zone (the client's texts)."""
-        w, p, c = self.w, self.p, ALIEN_CPUS[loot]
-        if w.hero_dead or w.jumping or p.ammo(loot) <= 0 or not self.ready(c['cooldown_group'], now):
+    def cpu_refused(self, why, now, **kw):
+        """A refused CPU says why on screen (user report 2026-11-24: refusals were silent, the CPUs looked broken); one line per 2 s."""
+        if now < getattr(self, '_cpu_msg_t', 0):
             return
-        if H.map_class(w.map_id) not in c['maps'] and not H.name(w.map_id).startswith('4-'):
+        self._cpu_msg_t = now + 2.0
+        f = getattr(self.w, 'client_lang', None)
+        try:
+            lang = str((f() if f else '') or '').lower()[:2]
+        except Exception:
+            lang = ''
+        from galaxy_gates import screen
+        self.send([screen((CPU_TEXT[why].get(lang) or CPU_TEXT[why]['en']).format(**kw))])
+
+    def alien_cpu(self, loot, now):
+        """A random alien of the CPU's kinds near the player: it goes after the player, does not respawn. Every map but X-1 and X-2
+        (user request 2026-11-27: "все процессоры должны работать на любой карте кроме x1 и x2"; the official lists, X-3..X-8 by CPU and
+        the battle maps, stay in the data as 'maps'); not in Galaxy Gates and modes (their waves), while a CPU alien lives on the map and
+        in the safe zone (the client's texts)."""
+        w, p, c = self.w, self.p, ALIEN_CPUS[loot]
+        if w.hero_dead or w.jumping or p.ammo(loot) <= 0:
+            return
+        if not self.ready(c['cooldown_group'], now):              # the alien CPUs share one cooldown (the client's type 56)
+            self.cpu_refused('cooldown', now, sec=max(1, int(math.ceil(ready_at(p, c['cooldown_group']) - now))))
+            return
+        if H.starter_map(w.map_id):
             self.log('   %s cannot be used on this map (%s)' % (loot, H.name(w.map_id)))
+            self.cpu_refused('maps', now)
+            return
+        if any(getattr(w, k, None) is not None for k in ('gate', 'low', 'labyrinth')):
+            self.log('   %s cannot be used in a gate / mode (%s)' % (loot, H.name(w.map_id)))
+            self.cpu_refused('gate', now)
             return
         hx, hy = w.hero_pos(now)
         if w.in_peace(hx, hy):
@@ -1007,8 +1066,9 @@ class Items:
         if len(w.npcs) > c.get('npc_limit', 10 ** 9):                # Bountiful: cannot be used if there are more than 250 aliens on the map
             self.send([stm('msg_aliencpu_npc_limit_reached')])
             return
-        if c.get('event') and not CAL.is_active(c['event']):    # Bountiful only while the Gauntlet of Plutus is running (deleted when it ends)
+        if c.get('event') and not CAL.is_active(c['event']):    # a CPU tied to an event (none since 2026-11-24: Bountiful works any time)
             self.log('   %s: %s event is not running' % (loot, c['event']))
+            self.cpu_refused('event', now)
             return
         p.use_ammo(loot, 1)
         a = random.uniform(0, 2 * math.pi)
@@ -1156,9 +1216,9 @@ class Items:
                 return self.send(denied)
         hx, hy = w.hero_pos(now)
         nx, ny = asset if asset else n.mover.pos(now)
-        rng = S['launcher']['range']
+        rng = int(S['launcher']['range'] * SET.multiplier('weapon_range', 'launcher'))      # panel: weapon range, launcher
         if math.hypot(nx - hx, ny - hy) > rng:
-            self.send([('AttackRangeExceededCommand', {'uid': uid, 'maxRange': rng, 'type': 0})])
+            self.send([('AttackRangeExceededCommand', {'uid': uid, 'maxRange': rng, 'type': 2})])     # the client's HELLSTORM marker
             return
         w.end_invuln(force=True)
         w.abilities.reveal()
@@ -1190,6 +1250,10 @@ class Items:
         fusion = SKL.mods(p).get('rocket', 0)                  # Rocket Fusion does not boost Hellstorm (fandom Rocket launcher)
         dmg = int(dmg * (1 + mods.get('rocket', 0) - fusion + (mods.get('npc', 0) if n else 0) + mods.get('launcher_damage', 0))     # Rapid Fire Plus +%20
                   * (1 + p.lab_bonus(1)) * launcher_upgrade(p))
+        if n:                                           # a launcher's own multiplier against some aliens (Erebus: x3.5 against Black Light)
+            import lasers as LASERS                     # (it was missing: every salvo at an alien stopped here with a NameError, the rockets
+            #                                             spent and no damage; 31 times in the real game's log up to 2026-11-25; found 2026-12-04)
+            dmg = int(dmg * max([LASERS.name_match(LAUNCHERS[l].get('target_multiplier') or {}, n) or 1 for l in launchers(p)] or [1]))
         drain = cfg.get('shield_drain', 0) * cnt
         impact = w.hit_asset if asset else w.hit_npc
         kw = {} if asset else {'ammo': ammo}            # Referee-Bot takes damage only from CBR (world.hit_npc)
@@ -1200,8 +1264,10 @@ class Items:
                 impact(uid, part, cfg.get('attack_at', 0), shield_only=True, **kw)
                 if w.last_shield_hit:
                     g = p.d['ship']
-                    p.set_hull(shield=g.get('shield', 0) + w.last_shield_hit)
-                    self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})])
+                    sh0 = g.get('shield', 0)
+                    p.set_hull(shield=sh0 + w.last_shield_hit)
+                    self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})]
+                              + w.heal_msgs(sh0=sh0))      # the blue "+amount" on the ship
             if share:
                 impact(uid, share, 0, **kw)
         # recording (2026-10-27, 94 ECO-10 salvos): one AttackHitCommand carries the whole salvo (5 rockets ~8.5k-14k) ~1.9 s after it;
@@ -1257,8 +1323,10 @@ class Items:
             got = int(w.last_shield_hit * r.get('shield_steal', 0))
             if got:
                 g = p.d['ship']
-                p.set_hull(shield=g.get('shield', 0) + got)
-                self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})])
+                sh0 = g.get('shield', 0)
+                p.set_hull(shield=sh0 + got)
+                self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})]
+                          + w.heal_msgs(sh0=sh0))          # the blue "+amount" on the ship
             if r.get('self_slow'):
                 w.hero_effect('slow', r['self_slow'][1], r['self_slow'][0], source=rocket)
         if asset:                       # structures have no ship look, speed or hit effects
@@ -1266,7 +1334,7 @@ class Items:
         if not n.alive:
             return
         if r.get('look_sec'):                                                               # WIZ-X: another ship's look
-            models = {int(t.get('model', k)) for k, t in _N['types'].items() if str(t.get('model', k)).isdigit()}
+            models = {int(t.get('model', k)) for k, t in _N['types'].items() if not k.startswith('ex_') and str(t.get('model', k)).isdigit()}
             ev = [m for k, m in sorted(r.get('look_event', {}).items()) if CAL.is_active(k)]    # Thanksgiving: hindi, her isabette
             pool = [m for k, ms in sorted(r.get('look_chances', {}).items()) if CAL.is_active(k) for m in ms]    # event designs
             if ev:
@@ -1372,7 +1440,12 @@ class Items:
             self.log('   jump CPU strayed to the Cubikon Graveyard')
         if w.on_jump:
             self.send([stm('msg_cpu_jump_sequence_complete')])     # "CPU jump completed. Map switched." (forum 127075)
-            w.on_jump(dest, None, pos)
+            try:
+                w.on_jump(dest, None, pos)
+            except Exception:                    # the map change failed before this world stopped: not 'jumping' for good (world.jump_done)
+                if not w.stopped:
+                    w.jumping = False
+                raise
 
     def pay_ajp(self, dest):
         p, c = self.p, S['advanced_jump']
@@ -1395,7 +1468,7 @@ class Items:
             self.send([jcpu_list(p), vouchers_msg(p)])
         elif cmd == 'S' and len(parts) > 2 and parts[2].isdigit():
             m = int(parts[2])
-            ok = (has_ajp(p) and m != int(w.map_id) and m in H.NAMES and jump_allowed('equipment_extra_cpu_ajp-01', m)
+            ok = (has_ajp(p) and m != int(w.map_id) and m in H.NAMES and m not in H.CUSTOM and jump_allowed('equipment_extra_cpu_ajp-01', m)
                   and jump_allowed('equipment_extra_cpu_ajp-01', w.map_id) and not ajp_locked(p, m))
             price = ajp_price(p, m, w.map_id) if m in H.NAMES else 0
             self.ajp_target = m if ok else None

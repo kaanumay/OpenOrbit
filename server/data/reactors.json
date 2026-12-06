@@ -1,0 +1,3092 @@
+{
+ "_note": "Reactors of Dark Dominion (DarkDominionOffline: server/reactors.py and h5/reactorsw.py, data/h5/research.json and equipment.json, the shop pages of 2026-11-20; user request 2026-11-23). levels: wiki table 1-20; order: cost and delivery hours (panel: Crafting and waiting times > Reactors); buy: instant price. Maps: Dark Dominion's list that the game has.",
+ "types": {
+  "xeno": {
+   "name": "XENO-R01",
+   "item_no": "0005001",
+   "loot": "resource_ore_xenomit",
+   "resource": {
+    "en": "Xenomit",
+    "ru": "Ксеномит",
+    "tr": "Xenomit",
+    "de": "Xenomit",
+    "es": "Xenomit",
+    "fr": "Xénomit",
+    "pl": "Xenomit",
+    "pt": "Xenomit"
+   },
+   "pilot_level": 23,
+   "order": {
+    "cost": {
+     "resource_ore_promerium": 100000
+    },
+    "hours": 24
+   },
+   "buy": {
+    "currency_uridium": 1024000
+   },
+   "atlas": "xenoReactor",
+   "icon": "xeno-reactor.png"
+  },
+  "sep": {
+   "name": "SEP-R01",
+   "item_no": "0005002",
+   "loot": "resource_ore_seprom",
+   "resource": {
+    "en": "Seprom",
+    "ru": "Сепром",
+    "tr": "Seprom",
+    "de": "Seprom",
+    "es": "Seprom",
+    "fr": "Seprom",
+    "pl": "Seprom",
+    "pt": "Seprom"
+   },
+   "pilot_level": 24,
+   "order": {
+    "cost": {
+     "resource_ore_xenomit": 500000
+    },
+    "hours": 36
+   },
+   "buy": {
+    "currency_uridium": 2560000
+   },
+   "atlas": "sepReactor",
+   "icon": "sep-reactor.png"
+  },
+  "osm": {
+   "name": "OSM-R01",
+   "item_no": "0005003",
+   "loot": "resource_ore_osmium",
+   "resource": {
+    "en": "Osmium",
+    "ru": "Осмий",
+    "tr": "Osmiyum",
+    "de": "Osmium",
+    "es": "Osmio",
+    "fr": "Osmium",
+    "pl": "Osm",
+    "pt": "Ósmio"
+   },
+   "pilot_level": 25,
+   "order": {
+    "cost": {
+     "resource_ore_seprom": 1000000
+    },
+    "hours": 48
+   },
+   "buy": {
+    "currency_uridium": 5120000
+   },
+   "atlas": "osmReactor",
+   "icon": "osm-reactor.png"
+  }
+ },
+ "levels": [
+  {
+   "level": 1,
+   "hitpoints": 1000000,
+   "shield": 500000,
+   "damage": 15000,
+   "rate": 15,
+   "cargo": 50000,
+   "repair": 5000,
+   "upgrade": 15000,
+   "overall_xeno": 1,
+   "overall_other": 1
+  },
+  {
+   "level": 2,
+   "hitpoints": 2000000,
+   "shield": 1000000,
+   "damage": 25000,
+   "rate": 25,
+   "cargo": 100000,
+   "repair": 10000,
+   "upgrade": 25000,
+   "overall_xeno": 1,
+   "overall_other": 1
+  },
+  {
+   "level": 3,
+   "hitpoints": 3000000,
+   "shield": 1500000,
+   "damage": 35000,
+   "rate": 45,
+   "cargo": 150000,
+   "repair": 15000,
+   "upgrade": 45000,
+   "overall_xeno": 1,
+   "overall_other": 1
+  },
+  {
+   "level": 4,
+   "hitpoints": 4000000,
+   "shield": 2000000,
+   "damage": 45000,
+   "rate": 65,
+   "cargo": 200000,
+   "repair": 25000,
+   "upgrade": 60000,
+   "overall_xeno": 1,
+   "overall_other": 1
+  },
+  {
+   "level": 5,
+   "hitpoints": 5000000,
+   "shield": 2500000,
+   "damage": 55000,
+   "rate": 95,
+   "cargo": 250000,
+   "repair": 35000,
+   "upgrade": 100000,
+   "overall_xeno": 1,
+   "overall_other": 1
+  },
+  {
+   "level": 6,
+   "hitpoints": 6000000,
+   "shield": 3000000,
+   "damage": 65000,
+   "rate": 115,
+   "cargo": 300000,
+   "repair": 50000,
+   "upgrade": 125000,
+   "overall_xeno": 1,
+   "overall_other": 1
+  },
+  {
+   "level": 7,
+   "hitpoints": 7000000,
+   "shield": 4000000,
+   "damage": 75000,
+   "rate": 155,
+   "cargo": 350000,
+   "repair": 65000,
+   "upgrade": 175000,
+   "overall_xeno": 2,
+   "overall_other": 2
+  },
+  {
+   "level": 8,
+   "hitpoints": 8000000,
+   "shield": 5000000,
+   "damage": 85000,
+   "rate": 175,
+   "cargo": 400000,
+   "repair": 75000,
+   "upgrade": 200000,
+   "overall_xeno": 2,
+   "overall_other": 2
+  },
+  {
+   "level": 9,
+   "hitpoints": 9000000,
+   "shield": 6000000,
+   "damage": 95000,
+   "rate": 195,
+   "cargo": 450000,
+   "repair": 85000,
+   "upgrade": 250000,
+   "overall_xeno": 2,
+   "overall_other": 3
+  },
+  {
+   "level": 10,
+   "hitpoints": 10000000,
+   "shield": 7000000,
+   "damage": 105000,
+   "rate": 225,
+   "cargo": 500000,
+   "repair": 90000,
+   "upgrade": 325000,
+   "overall_xeno": 3,
+   "overall_other": 4
+  },
+  {
+   "level": 11,
+   "hitpoints": 11000000,
+   "shield": 8000000,
+   "damage": 115000,
+   "rate": 255,
+   "cargo": 550000,
+   "repair": 105000,
+   "upgrade": 375000,
+   "overall_xeno": 3,
+   "overall_other": 4
+  },
+  {
+   "level": 12,
+   "hitpoints": 12000000,
+   "shield": 9000000,
+   "damage": 125000,
+   "rate": 295,
+   "cargo": 600000,
+   "repair": 110000,
+   "upgrade": 435000,
+   "overall_xeno": 3,
+   "overall_other": 5
+  },
+  {
+   "level": 13,
+   "hitpoints": 13000000,
+   "shield": 10000000,
+   "damage": 135000,
+   "rate": 315,
+   "cargo": 650000,
+   "repair": 135000,
+   "upgrade": 480000,
+   "overall_xeno": 4,
+   "overall_other": 6
+  },
+  {
+   "level": 14,
+   "hitpoints": 14000000,
+   "shield": 11000000,
+   "damage": 145000,
+   "rate": 365,
+   "cargo": 700000,
+   "repair": 150000,
+   "upgrade": 510000,
+   "overall_xeno": 5,
+   "overall_other": 7
+  },
+  {
+   "level": 15,
+   "hitpoints": 15000000,
+   "shield": 12000000,
+   "damage": 155000,
+   "rate": 435,
+   "cargo": 750000,
+   "repair": 165000,
+   "upgrade": 550000,
+   "overall_xeno": 5,
+   "overall_other": 7
+  },
+  {
+   "level": 16,
+   "hitpoints": 16000000,
+   "shield": 13000000,
+   "damage": 165000,
+   "rate": 475,
+   "cargo": 800000,
+   "repair": 170000,
+   "upgrade": 620000,
+   "overall_xeno": 6,
+   "overall_other": 8
+  },
+  {
+   "level": 17,
+   "hitpoints": 17000000,
+   "shield": 14000000,
+   "damage": 175000,
+   "rate": 515,
+   "cargo": 850000,
+   "repair": 180000,
+   "upgrade": 680000,
+   "overall_xeno": 6,
+   "overall_other": 8
+  },
+  {
+   "level": 18,
+   "hitpoints": 18000000,
+   "shield": 15000000,
+   "damage": 185000,
+   "rate": 585,
+   "cargo": 900000,
+   "repair": 185000,
+   "upgrade": 740000,
+   "overall_xeno": 7,
+   "overall_other": 9
+  },
+  {
+   "level": 19,
+   "hitpoints": 19000000,
+   "shield": 16000000,
+   "damage": 195000,
+   "rate": 655,
+   "cargo": 950000,
+   "repair": 190000,
+   "upgrade": 960000,
+   "overall_xeno": 7,
+   "overall_other": 9
+  },
+  {
+   "level": 20,
+   "hitpoints": 20000000,
+   "shield": 17000000,
+   "damage": 205000,
+   "rate": 755,
+   "cargo": 1000000,
+   "repair": 200000,
+   "upgrade": 0,
+   "overall_xeno": 8,
+   "overall_other": 10
+  }
+ ],
+ "gems": {
+  "gem_xi": {
+   "name": "GEM-XI",
+   "item_no": "0099001",
+   "capacity": 50000,
+   "pilot_level": 23,
+   "sell": 12800000,
+   "order": {
+    "cost": {
+     "resource_ore_xenomit": 25000
+    },
+    "hours": 1
+   },
+   "buy": {
+    "currency_credits": 51200000
+   },
+   "icon": "gem_xi.png",
+   "dd_icon": "/do_img/global/items/equipment/extra/cpu/g3x-crgo-x_30x30.png"
+  },
+  "gem_ac": {
+   "name": "GEM-AC",
+   "item_no": "0099002",
+   "capacity": 100000,
+   "pilot_level": 24,
+   "sell": 51200000,
+   "order": {
+    "cost": {
+     "resource_ore_seprom": 10000
+    },
+    "hours": 1
+   },
+   "buy": {
+    "currency_credits": 256000000
+   },
+   "icon": "gem_ac.png",
+   "dd_icon": "/do_img/global/items/equipment/extra/cpu/g3x-amry-s_30x30.png"
+  },
+  "gem_acc": {
+   "name": "GEM-ACC",
+   "item_no": "0099003",
+   "capacity": 250000,
+   "pilot_level": 25,
+   "sell": 256000000,
+   "order": {
+    "cost": {
+     "resource_ore_osmium": 5000
+    },
+    "hours": 1
+   },
+   "buy": {
+    "currency_credits": 1024000000
+   },
+   "icon": "gem_acc.png",
+   "dd_icon": "/do_img/global/items/equipment/extra/cpu/g3x-amry-m_30x30.png"
+  },
+  "gem_ac_plus": {
+   "name": "GEM-AC+",
+   "item_no": "0099004",
+   "capacity": 500000,
+   "pilot_level": 26,
+   "sell": 4096000000,
+   "order": {
+    "cost": {
+     "resource_ore_osmium": 100000
+    },
+    "hours": 1
+   },
+   "buy": {
+    "currency_credits": 20480000000
+   },
+   "icon": "gem_ac_plus.png",
+   "dd_icon": "/do_img/global/items/equipment/extra/cpu/g3x-amry-l_30x30.png"
+  }
+ },
+ "slots": 5,
+ "research": {
+  "reactor_overall": {
+   "name": {
+    "en": "Reactor Overall",
+    "ru": "Реактор: общее",
+    "tr": "Reaktör Genel",
+    "de": "Reaktor Allgemein",
+    "es": "Reactor general",
+    "fr": "Réacteur général",
+    "pl": "Reaktor ogólnie",
+    "pt": "Reator geral"
+   },
+   "description": {
+    "en": "Opens the next reactor levels.",
+    "ru": "Открывает следующие уровни реакторов.",
+    "tr": "Sonraki reaktör seviyelerini açar.",
+    "de": "Schaltet die nächsten Reaktorstufen frei.",
+    "es": "Desbloquea los siguientes niveles de reactor.",
+    "fr": "Débloque les niveaux de réacteur suivants.",
+    "pl": "Odblokowuje kolejne poziomy reaktorów.",
+    "pt": "Libera os próximos níveis de reator."
+   },
+   "icon": "reactor_overall_item.png",
+   "max": 10,
+   "levels": [
+    {
+     "level": 1,
+     "pilot_level": 23,
+     "seconds": 90,
+     "cost": {
+      "resource_ore_xenomit": 5000,
+      "resource_ore_seprom": 1000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 2,
+     "pilot_level": 23,
+     "seconds": 202,
+     "cost": {
+      "resource_ore_xenomit": 10000,
+      "resource_ore_seprom": 3000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 3,
+     "pilot_level": 24,
+     "seconds": 392,
+     "cost": {
+      "resource_ore_xenomit": 15000,
+      "resource_ore_seprom": 5000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 4,
+     "pilot_level": 24,
+     "seconds": 448,
+     "cost": {
+      "resource_ore_xenomit": 25000,
+      "resource_ore_seprom": 8000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 5,
+     "pilot_level": 24,
+     "seconds": 586,
+     "cost": {
+      "resource_ore_xenomit": 50000,
+      "resource_ore_seprom": 12000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 6,
+     "pilot_level": 25,
+     "seconds": 708,
+     "cost": {
+      "resource_ore_xenomit": 75000,
+      "resource_ore_seprom": 15000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 7,
+     "pilot_level": 25,
+     "seconds": 929,
+     "cost": {
+      "resource_ore_xenomit": 100000,
+      "resource_ore_seprom": 20000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 8,
+     "pilot_level": 26,
+     "seconds": 1712,
+     "cost": {
+      "resource_ore_xenomit": 125000,
+      "resource_ore_seprom": 28000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 9,
+     "pilot_level": 26,
+     "seconds": 2145,
+     "cost": {
+      "resource_ore_xenomit": 150000,
+      "resource_ore_seprom": 36000
+     },
+     "bonus": 0.0
+    },
+    {
+     "level": 10,
+     "pilot_level": 27,
+     "seconds": 3311,
+     "cost": {
+      "resource_ore_xenomit": 225000,
+      "resource_ore_seprom": 50000
+     },
+     "bonus": 0.0
+    }
+   ]
+  },
+  "reactor_damage": {
+   "name": {
+    "en": "Reactor Damage",
+    "ru": "Урон реактора",
+    "tr": "Reaktör Hasarı",
+    "de": "Reaktorschaden",
+    "es": "Daño del reactor",
+    "fr": "Dégâts du réacteur",
+    "pl": "Obrażenia reaktora",
+    "pt": "Dano do reator"
+   },
+   "description": {
+    "en": "Your reactors' damage.",
+    "ru": "Урон ваших реакторов.",
+    "tr": "Reaktörlerinin hasarı.",
+    "de": "Der Schaden deiner Reaktoren.",
+    "es": "El daño de tus reactores.",
+    "fr": "Les dégâts de tes réacteurs.",
+    "pl": "Obrażenia twoich reaktorów.",
+    "pt": "O dano dos seus reatores."
+   },
+   "icon": "reactor_damage_item.png",
+   "max": 40,
+   "levels": [
+    {
+     "level": 1,
+     "pilot_level": 23,
+     "seconds": 160,
+     "cost": {
+      "resource_ore_xenomit": 10524
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 2,
+     "pilot_level": 23,
+     "seconds": 202,
+     "cost": {
+      "resource_ore_xenomit": 13650
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 3,
+     "pilot_level": 23,
+     "seconds": 256,
+     "cost": {
+      "resource_ore_xenomit": 17400
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 4,
+     "pilot_level": 23,
+     "seconds": 338,
+     "cost": {
+      "resource_ore_xenomit": 21476
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 5,
+     "pilot_level": 23,
+     "seconds": 433,
+     "cost": {
+      "resource_ore_xenomit": 34612
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 6,
+     "pilot_level": 24,
+     "seconds": 585,
+     "cost": {
+      "resource_ore_xenomit": 48371
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 7,
+     "pilot_level": 24,
+     "seconds": 683,
+     "cost": {
+      "resource_ore_xenomit": 55843
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 8,
+     "pilot_level": 24,
+     "seconds": 824,
+     "cost": {
+      "resource_ore_xenomit": 64320
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 9,
+     "pilot_level": 24,
+     "seconds": 988,
+     "cost": {
+      "resource_ore_xenomit": 72246
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 10,
+     "pilot_level": 24,
+     "seconds": 1496,
+     "cost": {
+      "resource_ore_xenomit": 128637
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 11,
+     "pilot_level": 24,
+     "seconds": 2202,
+     "cost": {
+      "resource_ore_xenomit": 164683
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 12,
+     "pilot_level": 24,
+     "seconds": 2894,
+     "cost": {
+      "resource_ore_xenomit": 186993
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 13,
+     "pilot_level": 24,
+     "seconds": 3393,
+     "cost": {
+      "resource_ore_xenomit": 199257
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 14,
+     "pilot_level": 25,
+     "seconds": 4375,
+     "cost": {
+      "resource_ore_xenomit": 256823
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 15,
+     "pilot_level": 25,
+     "seconds": 5684,
+     "cost": {
+      "resource_ore_xenomit": 334128
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 16,
+     "pilot_level": 25,
+     "seconds": 6981,
+     "cost": {
+      "resource_ore_xenomit": 402969
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 17,
+     "pilot_level": 25,
+     "seconds": 7292,
+     "cost": {
+      "resource_ore_xenomit": 463295
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 18,
+     "pilot_level": 25,
+     "seconds": 9802,
+     "cost": {
+      "resource_ore_xenomit": 520356
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 19,
+     "pilot_level": 25,
+     "seconds": 10699,
+     "cost": {
+      "resource_ore_xenomit": 620361
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 20,
+     "pilot_level": 26,
+     "seconds": 13498,
+     "cost": {
+      "resource_ore_xenomit": 840383
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 21,
+     "pilot_level": 26,
+     "seconds": 15169,
+     "cost": {
+      "resource_ore_xenomit": 920467
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 22,
+     "pilot_level": 26,
+     "seconds": 16732,
+     "cost": {
+      "resource_ore_xenomit": 1050432
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 23,
+     "pilot_level": 26,
+     "seconds": 17961,
+     "cost": {
+      "resource_ore_xenomit": 1180367
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 24,
+     "pilot_level": 26,
+     "seconds": 20247,
+     "cost": {
+      "resource_ore_xenomit": 1247381
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 25,
+     "pilot_level": 26,
+     "seconds": 21331,
+     "cost": {
+      "resource_ore_xenomit": 1430352
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 26,
+     "pilot_level": 27,
+     "seconds": 23608,
+     "cost": {
+      "resource_ore_xenomit": 1655272
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 27,
+     "pilot_level": 27,
+     "seconds": 25124,
+     "cost": {
+      "resource_ore_xenomit": 1958362
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 28,
+     "pilot_level": 27,
+     "seconds": 27872,
+     "cost": {
+      "resource_ore_xenomit": 2136527
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 29,
+     "pilot_level": 27,
+     "seconds": 30191,
+     "cost": {
+      "resource_ore_xenomit": 2345362
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 30,
+     "pilot_level": 27,
+     "seconds": 31776,
+     "cost": {
+      "resource_ore_xenomit": 2560113
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 31,
+     "pilot_level": 27,
+     "seconds": 34165,
+     "cost": {
+      "resource_ore_xenomit": 2836372
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 32,
+     "pilot_level": 27,
+     "seconds": 35725,
+     "cost": {
+      "resource_ore_xenomit": 3436262
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 33,
+     "pilot_level": 28,
+     "seconds": 38460,
+     "cost": {
+      "resource_ore_xenomit": 5623723
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 34,
+     "pilot_level": 28,
+     "seconds": 40320,
+     "cost": {
+      "resource_ore_xenomit": 6427482
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 35,
+     "pilot_level": 28,
+     "seconds": 42960,
+     "cost": {
+      "resource_ore_xenomit": 8252722
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 36,
+     "pilot_level": 28,
+     "seconds": 46080,
+     "cost": {
+      "resource_ore_xenomit": 9835364
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 37,
+     "pilot_level": 28,
+     "seconds": 50400,
+     "cost": {
+      "resource_ore_xenomit": 11555326
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 38,
+     "pilot_level": 28,
+     "seconds": 52740,
+     "cost": {
+      "resource_ore_xenomit": 13582719
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 39,
+     "pilot_level": 28,
+     "seconds": 57360,
+     "cost": {
+      "resource_ore_xenomit": 15833673
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 40,
+     "pilot_level": 29,
+     "seconds": 60120,
+     "cost": {
+      "resource_ore_xenomit": 21688356
+     },
+     "bonus": 2.0
+    }
+   ]
+  },
+  "reactor_hitpoints": {
+   "name": {
+    "en": "Reactor Hitpoints",
+    "ru": "Прочность реактора",
+    "tr": "Reaktör Can Puanı",
+    "de": "Reaktor-Hitpoints",
+    "es": "Vida del reactor",
+    "fr": "Points de vie du réacteur",
+    "pl": "Punkty życia reaktora",
+    "pt": "Pontos de vida do reator"
+   },
+   "description": {
+    "en": "Your reactors' hitpoints.",
+    "ru": "Прочность ваших реакторов.",
+    "tr": "Reaktörlerinin can puanı.",
+    "de": "Die Hitpoints deiner Reaktoren.",
+    "es": "Los puntos de vida de tus reactores.",
+    "fr": "Les points de vie de tes réacteurs.",
+    "pl": "Punkty życia twoich reaktorów.",
+    "pt": "Os pontos de vida dos seus reatores."
+   },
+   "icon": "reactor_hitpoints_item.png",
+   "max": 40,
+   "levels": [
+    {
+     "level": 1,
+     "pilot_level": 23,
+     "seconds": 160,
+     "cost": {
+      "resource_ore_xenomit": 10524
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 2,
+     "pilot_level": 23,
+     "seconds": 202,
+     "cost": {
+      "resource_ore_xenomit": 13650
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 3,
+     "pilot_level": 23,
+     "seconds": 256,
+     "cost": {
+      "resource_ore_xenomit": 17400
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 4,
+     "pilot_level": 23,
+     "seconds": 338,
+     "cost": {
+      "resource_ore_xenomit": 21476
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 5,
+     "pilot_level": 23,
+     "seconds": 433,
+     "cost": {
+      "resource_ore_xenomit": 34612
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 6,
+     "pilot_level": 24,
+     "seconds": 585,
+     "cost": {
+      "resource_ore_xenomit": 48371
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 7,
+     "pilot_level": 24,
+     "seconds": 683,
+     "cost": {
+      "resource_ore_xenomit": 55843
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 8,
+     "pilot_level": 24,
+     "seconds": 824,
+     "cost": {
+      "resource_ore_xenomit": 64320
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 9,
+     "pilot_level": 24,
+     "seconds": 988,
+     "cost": {
+      "resource_ore_xenomit": 72246
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 10,
+     "pilot_level": 24,
+     "seconds": 1496,
+     "cost": {
+      "resource_ore_xenomit": 128637
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 11,
+     "pilot_level": 24,
+     "seconds": 2202,
+     "cost": {
+      "resource_ore_xenomit": 164683
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 12,
+     "pilot_level": 24,
+     "seconds": 2894,
+     "cost": {
+      "resource_ore_xenomit": 186993
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 13,
+     "pilot_level": 24,
+     "seconds": 3393,
+     "cost": {
+      "resource_ore_xenomit": 199257
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 14,
+     "pilot_level": 25,
+     "seconds": 4375,
+     "cost": {
+      "resource_ore_xenomit": 256823
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 15,
+     "pilot_level": 25,
+     "seconds": 5684,
+     "cost": {
+      "resource_ore_xenomit": 334128
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 16,
+     "pilot_level": 25,
+     "seconds": 6981,
+     "cost": {
+      "resource_ore_xenomit": 402969
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 17,
+     "pilot_level": 25,
+     "seconds": 7292,
+     "cost": {
+      "resource_ore_xenomit": 463295
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 18,
+     "pilot_level": 25,
+     "seconds": 9802,
+     "cost": {
+      "resource_ore_xenomit": 520356
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 19,
+     "pilot_level": 25,
+     "seconds": 10699,
+     "cost": {
+      "resource_ore_xenomit": 620361
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 20,
+     "pilot_level": 26,
+     "seconds": 13498,
+     "cost": {
+      "resource_ore_xenomit": 840383
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 21,
+     "pilot_level": 26,
+     "seconds": 15169,
+     "cost": {
+      "resource_ore_xenomit": 920467
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 22,
+     "pilot_level": 26,
+     "seconds": 16732,
+     "cost": {
+      "resource_ore_xenomit": 1050432
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 23,
+     "pilot_level": 26,
+     "seconds": 17961,
+     "cost": {
+      "resource_ore_xenomit": 1180367
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 24,
+     "pilot_level": 26,
+     "seconds": 20247,
+     "cost": {
+      "resource_ore_xenomit": 1247381
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 25,
+     "pilot_level": 26,
+     "seconds": 21331,
+     "cost": {
+      "resource_ore_xenomit": 1430352
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 26,
+     "pilot_level": 27,
+     "seconds": 23608,
+     "cost": {
+      "resource_ore_xenomit": 1655272
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 27,
+     "pilot_level": 27,
+     "seconds": 25124,
+     "cost": {
+      "resource_ore_xenomit": 1958362
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 28,
+     "pilot_level": 27,
+     "seconds": 27872,
+     "cost": {
+      "resource_ore_xenomit": 2136527
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 29,
+     "pilot_level": 27,
+     "seconds": 30191,
+     "cost": {
+      "resource_ore_xenomit": 2345362
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 30,
+     "pilot_level": 27,
+     "seconds": 31776,
+     "cost": {
+      "resource_ore_xenomit": 2560113
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 31,
+     "pilot_level": 27,
+     "seconds": 34165,
+     "cost": {
+      "resource_ore_xenomit": 2836372
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 32,
+     "pilot_level": 27,
+     "seconds": 35725,
+     "cost": {
+      "resource_ore_xenomit": 3436262
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 33,
+     "pilot_level": 28,
+     "seconds": 38460,
+     "cost": {
+      "resource_ore_xenomit": 5623723
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 34,
+     "pilot_level": 28,
+     "seconds": 40320,
+     "cost": {
+      "resource_ore_xenomit": 6427482
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 35,
+     "pilot_level": 28,
+     "seconds": 42960,
+     "cost": {
+      "resource_ore_xenomit": 8252722
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 36,
+     "pilot_level": 28,
+     "seconds": 46080,
+     "cost": {
+      "resource_ore_xenomit": 9835364
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 37,
+     "pilot_level": 28,
+     "seconds": 50400,
+     "cost": {
+      "resource_ore_xenomit": 11555326
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 38,
+     "pilot_level": 28,
+     "seconds": 52740,
+     "cost": {
+      "resource_ore_xenomit": 13582719
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 39,
+     "pilot_level": 28,
+     "seconds": 57360,
+     "cost": {
+      "resource_ore_xenomit": 15833673
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 40,
+     "pilot_level": 29,
+     "seconds": 60120,
+     "cost": {
+      "resource_ore_xenomit": 21688356
+     },
+     "bonus": 2.0
+    }
+   ]
+  },
+  "reactor_shields": {
+   "name": {
+    "en": "Reactor Shields",
+    "ru": "Щиты реактора",
+    "tr": "Reaktör Kalkanları",
+    "de": "Reaktorschilde",
+    "es": "Escudos del reactor",
+    "fr": "Boucliers du réacteur",
+    "pl": "Tarcze reaktora",
+    "pt": "Escudos do reator"
+   },
+   "description": {
+    "en": "Your reactors' shields.",
+    "ru": "Щиты ваших реакторов.",
+    "tr": "Reaktörlerinin kalkanları.",
+    "de": "Die Schilde deiner Reaktoren.",
+    "es": "Los escudos de tus reactores.",
+    "fr": "Les boucliers de tes réacteurs.",
+    "pl": "Tarcze twoich reaktorów.",
+    "pt": "Os escudos dos seus reatores."
+   },
+   "icon": "reactor_shields_item.png",
+   "max": 40,
+   "levels": [
+    {
+     "level": 1,
+     "pilot_level": 23,
+     "seconds": 160,
+     "cost": {
+      "resource_ore_xenomit": 10524
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 2,
+     "pilot_level": 23,
+     "seconds": 202,
+     "cost": {
+      "resource_ore_xenomit": 13650
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 3,
+     "pilot_level": 23,
+     "seconds": 256,
+     "cost": {
+      "resource_ore_xenomit": 17400
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 4,
+     "pilot_level": 23,
+     "seconds": 338,
+     "cost": {
+      "resource_ore_xenomit": 21476
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 5,
+     "pilot_level": 23,
+     "seconds": 433,
+     "cost": {
+      "resource_ore_xenomit": 34612
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 6,
+     "pilot_level": 24,
+     "seconds": 585,
+     "cost": {
+      "resource_ore_xenomit": 48371
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 7,
+     "pilot_level": 24,
+     "seconds": 683,
+     "cost": {
+      "resource_ore_xenomit": 55843
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 8,
+     "pilot_level": 24,
+     "seconds": 824,
+     "cost": {
+      "resource_ore_xenomit": 64320
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 9,
+     "pilot_level": 24,
+     "seconds": 988,
+     "cost": {
+      "resource_ore_xenomit": 72246
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 10,
+     "pilot_level": 24,
+     "seconds": 1496,
+     "cost": {
+      "resource_ore_xenomit": 128637
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 11,
+     "pilot_level": 24,
+     "seconds": 2202,
+     "cost": {
+      "resource_ore_xenomit": 164683
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 12,
+     "pilot_level": 24,
+     "seconds": 2894,
+     "cost": {
+      "resource_ore_xenomit": 186993
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 13,
+     "pilot_level": 24,
+     "seconds": 3393,
+     "cost": {
+      "resource_ore_xenomit": 199257
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 14,
+     "pilot_level": 25,
+     "seconds": 4375,
+     "cost": {
+      "resource_ore_xenomit": 256823
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 15,
+     "pilot_level": 25,
+     "seconds": 5684,
+     "cost": {
+      "resource_ore_xenomit": 334128
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 16,
+     "pilot_level": 25,
+     "seconds": 6981,
+     "cost": {
+      "resource_ore_xenomit": 402969
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 17,
+     "pilot_level": 25,
+     "seconds": 7292,
+     "cost": {
+      "resource_ore_xenomit": 463295
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 18,
+     "pilot_level": 25,
+     "seconds": 9802,
+     "cost": {
+      "resource_ore_xenomit": 520356
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 19,
+     "pilot_level": 25,
+     "seconds": 10699,
+     "cost": {
+      "resource_ore_xenomit": 620361
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 20,
+     "pilot_level": 26,
+     "seconds": 13498,
+     "cost": {
+      "resource_ore_xenomit": 840383
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 21,
+     "pilot_level": 26,
+     "seconds": 15169,
+     "cost": {
+      "resource_ore_xenomit": 920467
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 22,
+     "pilot_level": 26,
+     "seconds": 16732,
+     "cost": {
+      "resource_ore_xenomit": 1050432
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 23,
+     "pilot_level": 26,
+     "seconds": 17961,
+     "cost": {
+      "resource_ore_xenomit": 1180367
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 24,
+     "pilot_level": 26,
+     "seconds": 20247,
+     "cost": {
+      "resource_ore_xenomit": 1247381
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 25,
+     "pilot_level": 26,
+     "seconds": 21331,
+     "cost": {
+      "resource_ore_xenomit": 1430352
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 26,
+     "pilot_level": 27,
+     "seconds": 23608,
+     "cost": {
+      "resource_ore_xenomit": 1655272
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 27,
+     "pilot_level": 27,
+     "seconds": 25124,
+     "cost": {
+      "resource_ore_xenomit": 1958362
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 28,
+     "pilot_level": 27,
+     "seconds": 27872,
+     "cost": {
+      "resource_ore_xenomit": 2136527
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 29,
+     "pilot_level": 27,
+     "seconds": 30191,
+     "cost": {
+      "resource_ore_xenomit": 2345362
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 30,
+     "pilot_level": 27,
+     "seconds": 31776,
+     "cost": {
+      "resource_ore_xenomit": 2560113
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 31,
+     "pilot_level": 27,
+     "seconds": 34165,
+     "cost": {
+      "resource_ore_xenomit": 2836372
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 32,
+     "pilot_level": 27,
+     "seconds": 35725,
+     "cost": {
+      "resource_ore_xenomit": 3436262
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 33,
+     "pilot_level": 28,
+     "seconds": 38460,
+     "cost": {
+      "resource_ore_xenomit": 5623723
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 34,
+     "pilot_level": 28,
+     "seconds": 40320,
+     "cost": {
+      "resource_ore_xenomit": 6427482
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 35,
+     "pilot_level": 28,
+     "seconds": 42960,
+     "cost": {
+      "resource_ore_xenomit": 8252722
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 36,
+     "pilot_level": 28,
+     "seconds": 46080,
+     "cost": {
+      "resource_ore_xenomit": 9835364
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 37,
+     "pilot_level": 28,
+     "seconds": 50400,
+     "cost": {
+      "resource_ore_xenomit": 11555326
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 38,
+     "pilot_level": 28,
+     "seconds": 52740,
+     "cost": {
+      "resource_ore_xenomit": 13582719
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 39,
+     "pilot_level": 28,
+     "seconds": 57360,
+     "cost": {
+      "resource_ore_xenomit": 15833673
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 40,
+     "pilot_level": 29,
+     "seconds": 60120,
+     "cost": {
+      "resource_ore_xenomit": 21688356
+     },
+     "bonus": 2.0
+    }
+   ]
+  },
+  "ship_reactor_shields": {
+   "name": {
+    "en": "Ship Reactor Shields",
+    "ru": "Щиты реактора корабля",
+    "tr": "Gemi Reaktör Kalkanları",
+    "de": "Schiffs-Reaktorschilde",
+    "es": "Escudos de nave contra reactores",
+    "fr": "Boucliers de vaisseau anti-réacteur",
+    "pl": "Tarcze statku przed reaktorami",
+    "pt": "Escudos da nave contra reatores"
+   },
+   "description": {
+    "en": "Less damage to your ship from reactors.",
+    "ru": "Меньше урона вашему кораблю от реакторов.",
+    "tr": "Reaktörlerden gemine daha az hasar.",
+    "de": "Weniger Schaden an deinem Schiff durch Reaktoren.",
+    "es": "Menos daño a tu nave por los reactores.",
+    "fr": "Moins de dégâts à ton vaisseau par les réacteurs.",
+    "pl": "Mniej obrażeń twojego statku od reaktorów.",
+    "pt": "Menos dano à sua nave pelos reatores."
+   },
+   "icon": "reactor_LESSdamage_item.png",
+   "max": 40,
+   "levels": [
+    {
+     "level": 1,
+     "pilot_level": 23,
+     "seconds": 360,
+     "cost": {
+      "resource_ore_seprom": 9238
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 2,
+     "pilot_level": 23,
+     "seconds": 480,
+     "cost": {
+      "resource_ore_seprom": 11982
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 3,
+     "pilot_level": 23,
+     "seconds": 660,
+     "cost": {
+      "resource_ore_seprom": 15274
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 4,
+     "pilot_level": 23,
+     "seconds": 1020,
+     "cost": {
+      "resource_ore_seprom": 18852
+     },
+     "bonus": 0.25
+    },
+    {
+     "level": 5,
+     "pilot_level": 23,
+     "seconds": 1560,
+     "cost": {
+      "resource_ore_seprom": 30383
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 6,
+     "pilot_level": 24,
+     "seconds": 2100,
+     "cost": {
+      "resource_ore_seprom": 42461
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 7,
+     "pilot_level": 24,
+     "seconds": 2700,
+     "cost": {
+      "resource_ore_seprom": 49020
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 8,
+     "pilot_level": 24,
+     "seconds": 3300,
+     "cost": {
+      "resource_ore_seprom": 56462
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 9,
+     "pilot_level": 24,
+     "seconds": 4020,
+     "cost": {
+      "resource_ore_seprom": 63419
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 10,
+     "pilot_level": 24,
+     "seconds": 4620,
+     "cost": {
+      "resource_ore_seprom": 112920
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 11,
+     "pilot_level": 24,
+     "seconds": 5940,
+     "cost": {
+      "resource_ore_seprom": 144562
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 12,
+     "pilot_level": 24,
+     "seconds": 6960,
+     "cost": {
+      "resource_ore_seprom": 164147
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 13,
+     "pilot_level": 24,
+     "seconds": 7800,
+     "cost": {
+      "resource_ore_seprom": 174912
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 14,
+     "pilot_level": 25,
+     "seconds": 9540,
+     "cost": {
+      "resource_ore_seprom": 225445
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 15,
+     "pilot_level": 25,
+     "seconds": 11640,
+     "cost": {
+      "resource_ore_seprom": 293305
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 16,
+     "pilot_level": 25,
+     "seconds": 12720,
+     "cost": {
+      "resource_ore_seprom": 353735
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 17,
+     "pilot_level": 25,
+     "seconds": 14820,
+     "cost": {
+      "resource_ore_seprom": 406691
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 18,
+     "pilot_level": 25,
+     "seconds": 16800,
+     "cost": {
+      "resource_ore_seprom": 456780
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 19,
+     "pilot_level": 25,
+     "seconds": 19920,
+     "cost": {
+      "resource_ore_seprom": 544566
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 20,
+     "pilot_level": 26,
+     "seconds": 22740,
+     "cost": {
+      "resource_ore_seprom": 737707
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 21,
+     "pilot_level": 26,
+     "seconds": 25380,
+     "cost": {
+      "resource_ore_seprom": 808006
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 22,
+     "pilot_level": 26,
+     "seconds": 28260,
+     "cost": {
+      "resource_ore_seprom": 922092
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 23,
+     "pilot_level": 26,
+     "seconds": 30960,
+     "cost": {
+      "resource_ore_seprom": 1036152
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 24,
+     "pilot_level": 26,
+     "seconds": 34260,
+     "cost": {
+      "resource_ore_seprom": 1094978
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 25,
+     "pilot_level": 26,
+     "seconds": 42120,
+     "cost": {
+      "resource_ore_seprom": 1255594
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 26,
+     "pilot_level": 27,
+     "seconds": 45480,
+     "cost": {
+      "resource_ore_seprom": 1453034
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 27,
+     "pilot_level": 27,
+     "seconds": 50520,
+     "cost": {
+      "resource_ore_seprom": 1719093
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 28,
+     "pilot_level": 27,
+     "seconds": 60600,
+     "cost": {
+      "resource_ore_seprom": 1875490
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 29,
+     "pilot_level": 27,
+     "seconds": 69000,
+     "cost": {
+      "resource_ore_seprom": 2058810
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 30,
+     "pilot_level": 27,
+     "seconds": 79140,
+     "cost": {
+      "resource_ore_seprom": 2247323
+     },
+     "bonus": 1.75
+    },
+    {
+     "level": 31,
+     "pilot_level": 27,
+     "seconds": 84180,
+     "cost": {
+      "resource_ore_seprom": 2489829
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 32,
+     "pilot_level": 27,
+     "seconds": 94260,
+     "cost": {
+      "resource_ore_seprom": 3016426
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 33,
+     "pilot_level": 28,
+     "seconds": 107700,
+     "cost": {
+      "resource_ore_seprom": 4936627
+     },
+     "bonus": 2.25
+    },
+    {
+     "level": 34,
+     "pilot_level": 28,
+     "seconds": 117840,
+     "cost": {
+      "resource_ore_seprom": 5642184
+     },
+     "bonus": 2.25
+    },
+    {
+     "level": 35,
+     "pilot_level": 28,
+     "seconds": 133020,
+     "cost": {
+      "resource_ore_seprom": 7244420
+     },
+     "bonus": 2.25
+    },
+    {
+     "level": 36,
+     "pilot_level": 28,
+     "seconds": 151500,
+     "cost": {
+      "resource_ore_seprom": 8633698
+     },
+     "bonus": 2.25
+    },
+    {
+     "level": 37,
+     "pilot_level": 28,
+     "seconds": 161580,
+     "cost": {
+      "resource_ore_seprom": 10143518
+     },
+     "bonus": 2.25
+    },
+    {
+     "level": 38,
+     "pilot_level": 28,
+     "seconds": 191880,
+     "cost": {
+      "resource_ore_seprom": 11923208
+     },
+     "bonus": 2.25
+    },
+    {
+     "level": 39,
+     "pilot_level": 28,
+     "seconds": 208740,
+     "cost": {
+      "resource_ore_seprom": 13899144
+     },
+     "bonus": 2.25
+    },
+    {
+     "level": 40,
+     "pilot_level": 29,
+     "seconds": 229080,
+     "cost": {
+      "resource_ore_seprom": 19038513
+     },
+     "bonus": 2.25
+    }
+   ]
+  },
+  "damage_to_reactors": {
+   "name": {
+    "en": "Damage to Reactors",
+    "ru": "Урон по реакторам",
+    "tr": "Reaktörlere Hasar",
+    "de": "Schaden an Reaktoren",
+    "es": "Daño a reactores",
+    "fr": "Dégâts aux réacteurs",
+    "pl": "Obrażenia reaktorom",
+    "pt": "Dano a reatores"
+   },
+   "description": {
+    "en": "More damage from your ship to reactors.",
+    "ru": "Больше урона вашего корабля по реакторам.",
+    "tr": "Geminden reaktörlere daha fazla hasar.",
+    "de": "Mehr Schaden deines Schiffs an Reaktoren.",
+    "es": "Más daño de tu nave a los reactores.",
+    "fr": "Plus de dégâts de ton vaisseau aux réacteurs.",
+    "pl": "Więcej obrażeń twojego statku dla reaktorów.",
+    "pt": "Mais dano da sua nave aos reatores."
+   },
+   "icon": "moreDamageToReactors.png",
+   "max": 30,
+   "levels": [
+    {
+     "level": 1,
+     "pilot_level": 23,
+     "seconds": 480,
+     "cost": {
+      "resource_ore_seprom": 3762
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 2,
+     "pilot_level": 23,
+     "seconds": 1200,
+     "cost": {
+      "resource_ore_seprom": 19180
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 3,
+     "pilot_level": 23,
+     "seconds": 2220,
+     "cost": {
+      "resource_ore_seprom": 49735
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 4,
+     "pilot_level": 23,
+     "seconds": 3540,
+     "cost": {
+      "resource_ore_seprom": 97784
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 5,
+     "pilot_level": 23,
+     "seconds": 5280,
+     "cost": {
+      "resource_ore_seprom": 165199
+     },
+     "bonus": 0.5
+    },
+    {
+     "level": 6,
+     "pilot_level": 24,
+     "seconds": 7320,
+     "cost": {
+      "resource_ore_seprom": 253562
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 7,
+     "pilot_level": 24,
+     "seconds": 9780,
+     "cost": {
+      "resource_ore_seprom": 364257
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 8,
+     "pilot_level": 24,
+     "seconds": 12600,
+     "cost": {
+      "resource_ore_seprom": 498528
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 9,
+     "pilot_level": 24,
+     "seconds": 15780,
+     "cost": {
+      "resource_ore_seprom": 657503
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 10,
+     "pilot_level": 24,
+     "seconds": 19380,
+     "cost": {
+      "resource_ore_seprom": 842225
+     },
+     "bonus": 0.75
+    },
+    {
+     "level": 11,
+     "pilot_level": 25,
+     "seconds": 23340,
+     "cost": {
+      "resource_ore_seprom": 1053661
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 12,
+     "pilot_level": 25,
+     "seconds": 27720,
+     "cost": {
+      "resource_ore_seprom": 1292718
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 13,
+     "pilot_level": 25,
+     "seconds": 32520,
+     "cost": {
+      "resource_ore_seprom": 1560252
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 14,
+     "pilot_level": 25,
+     "seconds": 37680,
+     "cost": {
+      "resource_ore_seprom": 1857072
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 15,
+     "pilot_level": 25,
+     "seconds": 43320,
+     "cost": {
+      "resource_ore_seprom": 2183949
+     },
+     "bonus": 1.0
+    },
+    {
+     "level": 16,
+     "pilot_level": 26,
+     "seconds": 49320,
+     "cost": {
+      "resource_ore_seprom": 2541616
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 17,
+     "pilot_level": 26,
+     "seconds": 55800,
+     "cost": {
+      "resource_ore_seprom": 2930778
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 18,
+     "pilot_level": 26,
+     "seconds": 62640,
+     "cost": {
+      "resource_ore_seprom": 3352111
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 19,
+     "pilot_level": 26,
+     "seconds": 69960,
+     "cost": {
+      "resource_ore_seprom": 3806264
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 20,
+     "pilot_level": 26,
+     "seconds": 77700,
+     "cost": {
+      "resource_ore_seprom": 4293865
+     },
+     "bonus": 1.25
+    },
+    {
+     "level": 21,
+     "pilot_level": 27,
+     "seconds": 85920,
+     "cost": {
+      "resource_ore_seprom": 4815521
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 22,
+     "pilot_level": 27,
+     "seconds": 94500,
+     "cost": {
+      "resource_ore_seprom": 5371817
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 23,
+     "pilot_level": 27,
+     "seconds": 103560,
+     "cost": {
+      "resource_ore_seprom": 5963323
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 24,
+     "pilot_level": 27,
+     "seconds": 113040,
+     "cost": {
+      "resource_ore_seprom": 6590591
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 25,
+     "pilot_level": 27,
+     "seconds": 123000,
+     "cost": {
+      "resource_ore_seprom": 7254157
+     },
+     "bonus": 1.5
+    },
+    {
+     "level": 26,
+     "pilot_level": 28,
+     "seconds": 133380,
+     "cost": {
+      "resource_ore_seprom": 7954544
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 27,
+     "pilot_level": 28,
+     "seconds": 144240,
+     "cost": {
+      "resource_ore_seprom": 8692262
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 28,
+     "pilot_level": 28,
+     "seconds": 155580,
+     "cost": {
+      "resource_ore_seprom": 9467805
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 29,
+     "pilot_level": 28,
+     "seconds": 167340,
+     "cost": {
+      "resource_ore_seprom": 10281660
+     },
+     "bonus": 2.0
+    },
+    {
+     "level": 30,
+     "pilot_level": 28,
+     "seconds": 179460,
+     "cost": {
+      "resource_ore_seprom": 11134299
+     },
+     "bonus": 2.25
+    }
+   ]
+  }
+ },
+ "allowed_maps": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "26",
+  "27",
+  "28",
+  "29",
+  "91",
+  "92",
+  "93"
+ ],
+ "place": {
+  "cooldown_sec": 120,
+  "offset": 250
+ },
+ "collect_cooldown_sec": 10,
+ "npc": {
+  "model": 267,
+  "range": 1000,
+  "shot_interval_sec": 1.0,
+  "hit": 0.95
+ },
+ "bots": {
+  "per_map": [
+   0,
+   1,
+   1,
+   2,
+   2
+  ],
+  "levels": [
+   1,
+   8
+  ],
+  "filled": [
+   0.1,
+   0.9
+  ],
+  "respawn_sec": 1800,
+  "attack_chance_per_sec": 0.02,
+  "reward_per_level": {
+   "ep": 25000,
+   "honor": 500,
+   "credits": 100000,
+   "uridium": 250
+  }
+ },
+ "log_max": 30,
+ "texts": {
+  "en": {
+   "title": "Reactors",
+   "tab_reactors": "Reactors",
+   "tab_research": "Research",
+   "tab_shop": "Shop",
+   "tab_log": "Logbook",
+   "level": "Level",
+   "hitpoints": "Hitpoints",
+   "shield": "Shield",
+   "damage": "Damage",
+   "rate": "Production / min",
+   "cargo": "Cargo",
+   "stored": "Stored",
+   "next_level": "Next level",
+   "max_level": "Highest level",
+   "cargo_generators": "Cargo generators",
+   "empty_slot": "empty",
+   "not_owned": "Not owned",
+   "owned": "Owned",
+   "state_active": "Placed: %s",
+   "state_idle": "In the hangar",
+   "state_destroyed": "Destroyed",
+   "place": "Place here",
+   "collect": "Collect",
+   "repair": "Repair",
+   "upgrade": "Upgrade",
+   "remove": "Remove",
+   "install": "Install",
+   "order": "Order",
+   "buy": "Buy now",
+   "sell": "Sell",
+   "start": "Research",
+   "running": "Running",
+   "delivery": "Delivery %s",
+   "in_delivery": "On its way: %s",
+   "ready_in": "ready in %s",
+   "cost": "Cost",
+   "research_needed": "Needs \"Reactor Overall\" %d",
+   "pilot_level": "Pilot level %d",
+   "bonus": "Bonus",
+   "in_stock": "In stock: %d",
+   "log_empty": "No reactor was destroyed.",
+   "log_line": "%s destroyed your %s (%s %s lost)",
+   "yes": "Yes",
+   "no": "No",
+   "msg_placed": "%s placed on %s.",
+   "msg_moved": "%s moved to %s.",
+   "msg_map": "Reactors cannot be placed on this map.",
+   "msg_zone": "Reactors cannot be placed in a safe zone.",
+   "msg_cooldown": "Wait %d s.",
+   "msg_destroyed": "The reactor is destroyed: repair it first.",
+   "msg_not_owned": "You do not own this reactor.",
+   "msg_collected": "%s: %s %s collected.",
+   "msg_cargo_full": "Your cargo is full.",
+   "msg_nothing": "Nothing to collect yet.",
+   "msg_not_placed": "The reactor is not placed on this map.",
+   "msg_not_space": "Only in space.",
+   "msg_not_enough": "Not enough: %s.",
+   "msg_level": "You need pilot level %d.",
+   "msg_ordered": "%s ordered: ready in %s.",
+   "msg_bought": "%s bought.",
+   "msg_delivered": "%s delivered.",
+   "msg_upgraded": "%s upgraded to level %d.",
+   "msg_repaired": "%s repaired: place it again.",
+   "msg_research_started": "Research %s level %d: ready in %s.",
+   "msg_research_done": "Research %s level %d finished.",
+   "msg_research_busy": "Another research is running.",
+   "msg_research_max": "Highest level reached.",
+   "msg_research_needed": "Needs research \"Reactor Overall\" level %d.",
+   "msg_max_level": "The reactor is at its highest level.",
+   "msg_not_destroyed": "The reactor is not destroyed.",
+   "msg_slot_full": "All cargo slots are in use.",
+   "msg_no_gem": "You have no such cargo generator.",
+   "msg_installed": "%s installed in %s.",
+   "msg_removed": "%s removed from %s.",
+   "msg_sold": "%s sold for %s credits.",
+   "msg_lost": "%s destroyed your %s (%s %s lost).",
+   "msg_kill": "You destroyed %s.",
+   "msg_already_owned": "You already own this reactor.",
+   "msg_busy_order": "Already on its way."
+  },
+  "ru": {
+   "title": "Реакторы",
+   "tab_reactors": "Реакторы",
+   "tab_research": "Исследования",
+   "tab_shop": "Магазин",
+   "tab_log": "Журнал",
+   "level": "Уровень",
+   "hitpoints": "Прочность",
+   "shield": "Щит",
+   "damage": "Урон",
+   "rate": "Добыча / мин",
+   "cargo": "Отсек",
+   "stored": "Накоплено",
+   "next_level": "Следующий уровень",
+   "max_level": "Высший уровень",
+   "cargo_generators": "Грузовые генераторы",
+   "empty_slot": "пусто",
+   "not_owned": "Нет в наличии",
+   "owned": "Есть",
+   "state_active": "Стоит: %s",
+   "state_idle": "В ангаре",
+   "state_destroyed": "Уничтожен",
+   "place": "Установить здесь",
+   "collect": "Собрать",
+   "repair": "Ремонт",
+   "upgrade": "Улучшить",
+   "remove": "Снять",
+   "install": "Установить",
+   "order": "Заказать",
+   "buy": "Купить сразу",
+   "sell": "Продать",
+   "start": "Исследовать",
+   "running": "Идёт",
+   "delivery": "Доставка %s",
+   "in_delivery": "В пути: %s",
+   "ready_in": "готово через %s",
+   "cost": "Цена",
+   "research_needed": "Нужно «Реактор: общее» %d",
+   "pilot_level": "Уровень пилота %d",
+   "bonus": "Бонус",
+   "in_stock": "На складе: %d",
+   "log_empty": "Ни один реактор не уничтожен.",
+   "log_line": "%s уничтожил ваш %s (потеряно %s %s)",
+   "yes": "Да",
+   "no": "Нет",
+   "msg_placed": "%s установлен на %s.",
+   "msg_moved": "%s перенесён на %s.",
+   "msg_map": "На этой карте реакторы ставить нельзя.",
+   "msg_zone": "В безопасной зоне реакторы ставить нельзя.",
+   "msg_cooldown": "Подождите %d с.",
+   "msg_destroyed": "Реактор уничтожен: сначала отремонтируйте его.",
+   "msg_not_owned": "У вас нет этого реактора.",
+   "msg_collected": "%s: собрано %s %s.",
+   "msg_cargo_full": "Трюм полон.",
+   "msg_nothing": "Собирать пока нечего.",
+   "msg_not_placed": "Реактор не стоит на этой карте.",
+   "msg_not_space": "Только в космосе.",
+   "msg_not_enough": "Не хватает: %s.",
+   "msg_level": "Нужен уровень пилота %d.",
+   "msg_ordered": "%s заказан: будет через %s.",
+   "msg_bought": "%s куплен.",
+   "msg_delivered": "%s доставлен.",
+   "msg_upgraded": "%s улучшен до уровня %d.",
+   "msg_repaired": "%s отремонтирован: установите его снова.",
+   "msg_research_started": "Исследование «%s» ур. %d: готово через %s.",
+   "msg_research_done": "Исследование «%s» ур. %d завершено.",
+   "msg_research_busy": "Уже идёт другое исследование.",
+   "msg_research_max": "Достигнут высший уровень.",
+   "msg_research_needed": "Нужно исследование «Реактор: общее» ур. %d.",
+   "msg_max_level": "Реактор на высшем уровне.",
+   "msg_not_destroyed": "Реактор не уничтожен.",
+   "msg_slot_full": "Все грузовые слоты заняты.",
+   "msg_no_gem": "Нет такого грузового генератора.",
+   "msg_installed": "%s установлен в %s.",
+   "msg_removed": "%s снят с %s.",
+   "msg_sold": "%s продан за %s кредитов.",
+   "msg_lost": "%s уничтожил ваш %s (потеряно %s %s).",
+   "msg_kill": "Вы уничтожили %s.",
+   "msg_already_owned": "Этот реактор у вас уже есть.",
+   "msg_busy_order": "Уже в пути."
+  },
+  "tr": {
+   "title": "Reaktörler",
+   "tab_reactors": "Reaktörler",
+   "tab_research": "Araştırma",
+   "tab_shop": "Mağaza",
+   "tab_log": "Kayıt",
+   "level": "Seviye",
+   "hitpoints": "Can puanı",
+   "shield": "Kalkan",
+   "damage": "Hasar",
+   "rate": "Üretim / dk",
+   "cargo": "Kargo",
+   "stored": "Depolanan",
+   "next_level": "Sonraki seviye",
+   "max_level": "En yüksek seviye",
+   "cargo_generators": "Kargo jeneratörleri",
+   "empty_slot": "boş",
+   "not_owned": "Sahip değilsin",
+   "owned": "Sahipsin",
+   "state_active": "Kuruldu: %s",
+   "state_idle": "Hangarda",
+   "state_destroyed": "Yok edildi",
+   "place": "Buraya kur",
+   "collect": "Topla",
+   "repair": "Onar",
+   "upgrade": "Yükselt",
+   "remove": "Çıkar",
+   "install": "Tak",
+   "order": "Sipariş et",
+   "buy": "Hemen al",
+   "sell": "Sat",
+   "start": "Araştır",
+   "running": "Sürüyor",
+   "delivery": "Teslimat %s",
+   "in_delivery": "Yolda: %s",
+   "ready_in": "%s sonra hazır",
+   "cost": "Fiyat",
+   "research_needed": "\"Reactor Overall\" %d gerekir",
+   "pilot_level": "Pilot seviyesi %d",
+   "bonus": "Bonus",
+   "in_stock": "Stokta: %d",
+   "log_empty": "Hiç reaktör yok edilmedi.",
+   "log_line": "%s senin %s reaktörünü yok etti (%s %s kaybedildi)",
+   "yes": "Evet",
+   "no": "Hayır",
+   "msg_placed": "%s, %s haritasına kuruldu.",
+   "msg_moved": "%s, %s haritasına taşındı.",
+   "msg_map": "Bu haritaya reaktör kurulamaz.",
+   "msg_zone": "Güvenli bölgeye reaktör kurulamaz.",
+   "msg_cooldown": "%d sn bekle.",
+   "msg_destroyed": "Reaktör yok edildi: önce onar.",
+   "msg_not_owned": "Bu reaktöre sahip değilsin.",
+   "msg_collected": "%s: %s %s toplandı.",
+   "msg_cargo_full": "Kargon dolu.",
+   "msg_nothing": "Henüz toplanacak bir şey yok.",
+   "msg_not_placed": "Reaktör bu haritada kurulu değil.",
+   "msg_not_space": "Sadece uzayda.",
+   "msg_not_enough": "Yetersiz: %s.",
+   "msg_level": "Pilot seviyesi %d gerekir.",
+   "msg_ordered": "%s sipariş edildi: %s sonra hazır.",
+   "msg_bought": "%s satın alındı.",
+   "msg_delivered": "%s teslim edildi.",
+   "msg_upgraded": "%s %d. seviyeye yükseltildi.",
+   "msg_repaired": "%s onarıldı: yeniden kur.",
+   "msg_research_started": "%s araştırması seviye %d: %s sonra hazır.",
+   "msg_research_done": "%s araştırması seviye %d tamamlandı.",
+   "msg_research_busy": "Başka bir araştırma sürüyor.",
+   "msg_research_max": "En yüksek seviyeye ulaşıldı.",
+   "msg_research_needed": "\"Reactor Overall\" araştırması seviye %d gerekir.",
+   "msg_max_level": "Reaktör en yüksek seviyesinde.",
+   "msg_not_destroyed": "Reaktör yok edilmedi.",
+   "msg_slot_full": "Tüm kargo yuvaları dolu.",
+   "msg_no_gem": "Böyle bir kargo jeneratörün yok.",
+   "msg_installed": "%s, %s içine takıldı.",
+   "msg_removed": "%s, %s içinden çıkarıldı.",
+   "msg_sold": "%s %s krediye satıldı.",
+   "msg_lost": "%s senin %s reaktörünü yok etti (%s %s kaybedildi).",
+   "msg_kill": "%s yok edildi.",
+   "msg_already_owned": "Bu reaktöre zaten sahipsin.",
+   "msg_busy_order": "Zaten yolda."
+  },
+  "de": {
+   "title": "Reaktoren",
+   "tab_reactors": "Reaktoren",
+   "tab_research": "Forschung",
+   "tab_shop": "Shop",
+   "tab_log": "Logbuch",
+   "level": "Stufe",
+   "hitpoints": "Hitpoints",
+   "shield": "Schild",
+   "damage": "Schaden",
+   "rate": "Produktion / Min",
+   "cargo": "Laderaum",
+   "stored": "Gelagert",
+   "next_level": "Nächste Stufe",
+   "max_level": "Höchste Stufe",
+   "cargo_generators": "Frachtgeneratoren",
+   "empty_slot": "leer",
+   "not_owned": "Nicht im Besitz",
+   "owned": "Im Besitz",
+   "state_active": "Platziert: %s",
+   "state_idle": "Im Hangar",
+   "state_destroyed": "Zerstört",
+   "place": "Hier platzieren",
+   "collect": "Einsammeln",
+   "repair": "Reparieren",
+   "upgrade": "Upgraden",
+   "remove": "Entfernen",
+   "install": "Einbauen",
+   "order": "Bestellen",
+   "buy": "Sofort kaufen",
+   "sell": "Verkaufen",
+   "start": "Erforschen",
+   "running": "Läuft",
+   "delivery": "Lieferung %s",
+   "in_delivery": "Unterwegs: %s",
+   "ready_in": "bereit in %s",
+   "cost": "Kosten",
+   "research_needed": "Benötigt „Reactor Overall“ %d",
+   "pilot_level": "Pilotenstufe %d",
+   "bonus": "Bonus",
+   "in_stock": "Vorrat: %d",
+   "log_empty": "Es wurde kein Reaktor zerstört.",
+   "log_line": "%s hat deinen %s zerstört (%s %s verloren)",
+   "yes": "Ja",
+   "no": "Nein",
+   "msg_placed": "%s auf %s platziert.",
+   "msg_moved": "%s nach %s verlegt.",
+   "msg_map": "Auf dieser Karte können keine Reaktoren platziert werden.",
+   "msg_zone": "In einer Sicherheitszone können keine Reaktoren platziert werden.",
+   "msg_cooldown": "Warte %d s.",
+   "msg_destroyed": "Der Reaktor ist zerstört: Repariere ihn zuerst.",
+   "msg_not_owned": "Dieser Reaktor gehört dir nicht.",
+   "msg_collected": "%s: %s %s eingesammelt.",
+   "msg_cargo_full": "Dein Laderaum ist voll.",
+   "msg_nothing": "Noch nichts zum Einsammeln.",
+   "msg_not_placed": "Der Reaktor steht nicht auf dieser Karte.",
+   "msg_not_space": "Nur im Weltraum.",
+   "msg_not_enough": "Nicht genug: %s.",
+   "msg_level": "Du brauchst Pilotenstufe %d.",
+   "msg_ordered": "%s bestellt: bereit in %s.",
+   "msg_bought": "%s gekauft.",
+   "msg_delivered": "%s geliefert.",
+   "msg_upgraded": "%s auf Stufe %d verbessert.",
+   "msg_repaired": "%s repariert: Platziere ihn erneut.",
+   "msg_research_started": "Forschung %s Stufe %d: bereit in %s.",
+   "msg_research_done": "Forschung %s Stufe %d abgeschlossen.",
+   "msg_research_busy": "Es läuft bereits eine andere Forschung.",
+   "msg_research_max": "Höchste Stufe erreicht.",
+   "msg_research_needed": "Benötigt die Forschung „Reactor Overall“ Stufe %d.",
+   "msg_max_level": "Der Reaktor ist auf der höchsten Stufe.",
+   "msg_not_destroyed": "Der Reaktor ist nicht zerstört.",
+   "msg_slot_full": "Alle Frachtplätze sind belegt.",
+   "msg_no_gem": "Du hast keinen solchen Frachtgenerator.",
+   "msg_installed": "%s in %s eingebaut.",
+   "msg_removed": "%s aus %s entfernt.",
+   "msg_sold": "%s für %s Credits verkauft.",
+   "msg_lost": "%s hat deinen %s zerstört (%s %s verloren).",
+   "msg_kill": "Du hast %s zerstört.",
+   "msg_already_owned": "Dieser Reaktor gehört dir bereits.",
+   "msg_busy_order": "Bereits unterwegs."
+  },
+  "es": {
+   "title": "Reactores",
+   "tab_reactors": "Reactores",
+   "tab_research": "Investigación",
+   "tab_shop": "Tienda",
+   "tab_log": "Registro",
+   "level": "Nivel",
+   "hitpoints": "Puntos de vida",
+   "shield": "Escudo",
+   "damage": "Daño",
+   "rate": "Producción / min",
+   "cargo": "Carga",
+   "stored": "Almacenado",
+   "next_level": "Siguiente nivel",
+   "max_level": "Nivel máximo",
+   "cargo_generators": "Generadores de carga",
+   "empty_slot": "vacío",
+   "not_owned": "No es tuyo",
+   "owned": "Es tuyo",
+   "state_active": "Colocado: %s",
+   "state_idle": "En el hangar",
+   "state_destroyed": "Destruido",
+   "place": "Colocar aquí",
+   "collect": "Recoger",
+   "repair": "Reparar",
+   "upgrade": "Mejorar",
+   "remove": "Quitar",
+   "install": "Instalar",
+   "order": "Encargar",
+   "buy": "Comprar ya",
+   "sell": "Vender",
+   "start": "Investigar",
+   "running": "En curso",
+   "delivery": "Entrega %s",
+   "in_delivery": "En camino: %s",
+   "ready_in": "listo en %s",
+   "cost": "Coste",
+   "research_needed": "Requiere «Reactor Overall» %d",
+   "pilot_level": "Nivel de piloto %d",
+   "bonus": "Bonificación",
+   "in_stock": "En stock: %d",
+   "log_empty": "No se ha destruido ningún reactor.",
+   "log_line": "%s destruyó tu %s (%s %s perdidos)",
+   "yes": "Sí",
+   "no": "No",
+   "msg_placed": "%s colocado en %s.",
+   "msg_moved": "%s trasladado a %s.",
+   "msg_map": "No se pueden colocar reactores en este mapa.",
+   "msg_zone": "No se pueden colocar reactores en una zona segura.",
+   "msg_cooldown": "Espera %d s.",
+   "msg_destroyed": "El reactor está destruido: repáralo primero.",
+   "msg_not_owned": "Este reactor no es tuyo.",
+   "msg_collected": "%s: %s %s recogidos.",
+   "msg_cargo_full": "Tu bodega está llena.",
+   "msg_nothing": "Aún no hay nada que recoger.",
+   "msg_not_placed": "El reactor no está colocado en este mapa.",
+   "msg_not_space": "Solo en el espacio.",
+   "msg_not_enough": "No es suficiente: %s.",
+   "msg_level": "Necesitas nivel de piloto %d.",
+   "msg_ordered": "%s encargado: listo en %s.",
+   "msg_bought": "%s comprado.",
+   "msg_delivered": "%s entregado.",
+   "msg_upgraded": "%s mejorado al nivel %d.",
+   "msg_repaired": "%s reparado: colócalo de nuevo.",
+   "msg_research_started": "Investigación %s nivel %d: lista en %s.",
+   "msg_research_done": "Investigación %s nivel %d terminada.",
+   "msg_research_busy": "Ya hay otra investigación en curso.",
+   "msg_research_max": "Nivel máximo alcanzado.",
+   "msg_research_needed": "Requiere la investigación «Reactor Overall» nivel %d.",
+   "msg_max_level": "El reactor está en su nivel máximo.",
+   "msg_not_destroyed": "El reactor no está destruido.",
+   "msg_slot_full": "Todos los huecos de carga están ocupados.",
+   "msg_no_gem": "No tienes ese generador de carga.",
+   "msg_installed": "%s instalado en %s.",
+   "msg_removed": "%s quitado de %s.",
+   "msg_sold": "%s vendido por %s créditos.",
+   "msg_lost": "%s destruyó tu %s (%s %s perdidos).",
+   "msg_kill": "Has destruido %s.",
+   "msg_already_owned": "Ya tienes este reactor.",
+   "msg_busy_order": "Ya está en camino."
+  },
+  "fr": {
+   "title": "Réacteurs",
+   "tab_reactors": "Réacteurs",
+   "tab_research": "Recherche",
+   "tab_shop": "Boutique",
+   "tab_log": "Journal",
+   "level": "Niveau",
+   "hitpoints": "Points de vie",
+   "shield": "Bouclier",
+   "damage": "Dégâts",
+   "rate": "Production / min",
+   "cargo": "Soute",
+   "stored": "Stocké",
+   "next_level": "Niveau suivant",
+   "max_level": "Niveau maximal",
+   "cargo_generators": "Générateurs de cargaison",
+   "empty_slot": "vide",
+   "not_owned": "Non possédé",
+   "owned": "Possédé",
+   "state_active": "Placé : %s",
+   "state_idle": "Au hangar",
+   "state_destroyed": "Détruit",
+   "place": "Placer ici",
+   "collect": "Collecter",
+   "repair": "Réparer",
+   "upgrade": "Améliorer",
+   "remove": "Retirer",
+   "install": "Installer",
+   "order": "Commander",
+   "buy": "Acheter tout de suite",
+   "sell": "Vendre",
+   "start": "Rechercher",
+   "running": "En cours",
+   "delivery": "Livraison %s",
+   "in_delivery": "En route : %s",
+   "ready_in": "prêt dans %s",
+   "cost": "Coût",
+   "research_needed": "Nécessite « Reactor Overall » %d",
+   "pilot_level": "Niveau de pilote %d",
+   "bonus": "Bonus",
+   "in_stock": "En stock : %d",
+   "log_empty": "Aucun réacteur détruit.",
+   "log_line": "%s a détruit ton %s (%s %s perdus)",
+   "yes": "Oui",
+   "no": "Non",
+   "msg_placed": "%s placé sur %s.",
+   "msg_moved": "%s déplacé vers %s.",
+   "msg_map": "Impossible de placer des réacteurs sur cette carte.",
+   "msg_zone": "Impossible de placer des réacteurs dans une zone sûre.",
+   "msg_cooldown": "Attends %d s.",
+   "msg_destroyed": "Le réacteur est détruit : répare-le d'abord.",
+   "msg_not_owned": "Ce réacteur ne t'appartient pas.",
+   "msg_collected": "%s : %s %s collectés.",
+   "msg_cargo_full": "Ta soute est pleine.",
+   "msg_nothing": "Rien à collecter pour l'instant.",
+   "msg_not_placed": "Le réacteur n'est pas placé sur cette carte.",
+   "msg_not_space": "Seulement dans l'espace.",
+   "msg_not_enough": "Pas assez : %s.",
+   "msg_level": "Il te faut le niveau de pilote %d.",
+   "msg_ordered": "%s commandé : prêt dans %s.",
+   "msg_bought": "%s acheté.",
+   "msg_delivered": "%s livré.",
+   "msg_upgraded": "%s amélioré au niveau %d.",
+   "msg_repaired": "%s réparé : place-le à nouveau.",
+   "msg_research_started": "Recherche %s niveau %d : prête dans %s.",
+   "msg_research_done": "Recherche %s niveau %d terminée.",
+   "msg_research_busy": "Une autre recherche est en cours.",
+   "msg_research_max": "Niveau maximal atteint.",
+   "msg_research_needed": "Nécessite la recherche « Reactor Overall » niveau %d.",
+   "msg_max_level": "Le réacteur est à son niveau maximal.",
+   "msg_not_destroyed": "Le réacteur n'est pas détruit.",
+   "msg_slot_full": "Tous les emplacements de cargaison sont occupés.",
+   "msg_no_gem": "Tu n'as pas ce générateur de cargaison.",
+   "msg_installed": "%s installé dans %s.",
+   "msg_removed": "%s retiré de %s.",
+   "msg_sold": "%s vendu pour %s crédits.",
+   "msg_lost": "%s a détruit ton %s (%s %s perdus).",
+   "msg_kill": "Tu as détruit %s.",
+   "msg_already_owned": "Tu possèdes déjà ce réacteur.",
+   "msg_busy_order": "Déjà en route."
+  },
+  "pl": {
+   "title": "Reaktory",
+   "tab_reactors": "Reaktory",
+   "tab_research": "Badania",
+   "tab_shop": "Sklep",
+   "tab_log": "Dziennik",
+   "level": "Poziom",
+   "hitpoints": "Punkty życia",
+   "shield": "Tarcza",
+   "damage": "Obrażenia",
+   "rate": "Produkcja / min",
+   "cargo": "Ładownia",
+   "stored": "Zgromadzone",
+   "next_level": "Następny poziom",
+   "max_level": "Najwyższy poziom",
+   "cargo_generators": "Generatory ładunku",
+   "empty_slot": "puste",
+   "not_owned": "Nie posiadasz",
+   "owned": "Posiadasz",
+   "state_active": "Postawiony: %s",
+   "state_idle": "W hangarze",
+   "state_destroyed": "Zniszczony",
+   "place": "Postaw tutaj",
+   "collect": "Zbierz",
+   "repair": "Napraw",
+   "upgrade": "Ulepsz",
+   "remove": "Zdejmij",
+   "install": "Zamontuj",
+   "order": "Zamów",
+   "buy": "Kup teraz",
+   "sell": "Sprzedaj",
+   "start": "Zbadaj",
+   "running": "W toku",
+   "delivery": "Dostawa %s",
+   "in_delivery": "W drodze: %s",
+   "ready_in": "gotowe za %s",
+   "cost": "Koszt",
+   "research_needed": "Wymaga „Reactor Overall” %d",
+   "pilot_level": "Poziom pilota %d",
+   "bonus": "Premia",
+   "in_stock": "W magazynie: %d",
+   "log_empty": "Żaden reaktor nie został zniszczony.",
+   "log_line": "%s zniszczył twój %s (stracono %s %s)",
+   "yes": "Tak",
+   "no": "Nie",
+   "msg_placed": "%s postawiony na %s.",
+   "msg_moved": "%s przeniesiony na %s.",
+   "msg_map": "Na tej mapie nie można stawiać reaktorów.",
+   "msg_zone": "W strefie bezpiecznej nie można stawiać reaktorów.",
+   "msg_cooldown": "Poczekaj %d s.",
+   "msg_destroyed": "Reaktor jest zniszczony: najpierw go napraw.",
+   "msg_not_owned": "To nie twój reaktor.",
+   "msg_collected": "%s: zebrano %s %s.",
+   "msg_cargo_full": "Twoja ładownia jest pełna.",
+   "msg_nothing": "Na razie nie ma nic do zebrania.",
+   "msg_not_placed": "Reaktor nie stoi na tej mapie.",
+   "msg_not_space": "Tylko w kosmosie.",
+   "msg_not_enough": "Za mało: %s.",
+   "msg_level": "Potrzebujesz poziomu pilota %d.",
+   "msg_ordered": "%s zamówiony: gotowy za %s.",
+   "msg_bought": "%s kupiony.",
+   "msg_delivered": "%s dostarczony.",
+   "msg_upgraded": "%s ulepszony do poziomu %d.",
+   "msg_repaired": "%s naprawiony: postaw go ponownie.",
+   "msg_research_started": "Badanie %s poziom %d: gotowe za %s.",
+   "msg_research_done": "Badanie %s poziom %d zakończone.",
+   "msg_research_busy": "Trwa już inne badanie.",
+   "msg_research_max": "Osiągnięto najwyższy poziom.",
+   "msg_research_needed": "Wymaga badania „Reactor Overall” na poziomie %d.",
+   "msg_max_level": "Reaktor ma najwyższy poziom.",
+   "msg_not_destroyed": "Reaktor nie jest zniszczony.",
+   "msg_slot_full": "Wszystkie miejsca na ładunek są zajęte.",
+   "msg_no_gem": "Nie masz takiego generatora ładunku.",
+   "msg_installed": "%s zamontowany w %s.",
+   "msg_removed": "%s zdjęty z %s.",
+   "msg_sold": "%s sprzedany za %s kredytów.",
+   "msg_lost": "%s zniszczył twój %s (stracono %s %s).",
+   "msg_kill": "Zniszczyłeś %s.",
+   "msg_already_owned": "Już masz ten reaktor.",
+   "msg_busy_order": "Już jest w drodze."
+  },
+  "pt": {
+   "title": "Reatores",
+   "tab_reactors": "Reatores",
+   "tab_research": "Pesquisa",
+   "tab_shop": "Loja",
+   "tab_log": "Registro",
+   "level": "Nível",
+   "hitpoints": "Pontos de vida",
+   "shield": "Escudo",
+   "damage": "Dano",
+   "rate": "Produção / min",
+   "cargo": "Carga",
+   "stored": "Armazenado",
+   "next_level": "Próximo nível",
+   "max_level": "Nível máximo",
+   "cargo_generators": "Geradores de carga",
+   "empty_slot": "vazio",
+   "not_owned": "Não possui",
+   "owned": "Possui",
+   "state_active": "Colocado: %s",
+   "state_idle": "No hangar",
+   "state_destroyed": "Destruído",
+   "place": "Colocar aqui",
+   "collect": "Coletar",
+   "repair": "Reparar",
+   "upgrade": "Melhorar",
+   "remove": "Remover",
+   "install": "Instalar",
+   "order": "Encomendar",
+   "buy": "Comprar já",
+   "sell": "Vender",
+   "start": "Pesquisar",
+   "running": "Em andamento",
+   "delivery": "Entrega %s",
+   "in_delivery": "A caminho: %s",
+   "ready_in": "pronto em %s",
+   "cost": "Custo",
+   "research_needed": "Requer \"Reactor Overall\" %d",
+   "pilot_level": "Nível de piloto %d",
+   "bonus": "Bônus",
+   "in_stock": "Em estoque: %d",
+   "log_empty": "Nenhum reator foi destruído.",
+   "log_line": "%s destruiu seu %s (%s %s perdidos)",
+   "yes": "Sim",
+   "no": "Não",
+   "msg_placed": "%s colocado em %s.",
+   "msg_moved": "%s movido para %s.",
+   "msg_map": "Não é possível colocar reatores neste mapa.",
+   "msg_zone": "Não é possível colocar reatores numa zona segura.",
+   "msg_cooldown": "Aguarde %d s.",
+   "msg_destroyed": "O reator está destruído: repare-o primeiro.",
+   "msg_not_owned": "Este reator não é seu.",
+   "msg_collected": "%s: %s %s coletados.",
+   "msg_cargo_full": "Sua carga está cheia.",
+   "msg_nothing": "Ainda não há nada para coletar.",
+   "msg_not_placed": "O reator não está colocado neste mapa.",
+   "msg_not_space": "Só no espaço.",
+   "msg_not_enough": "Insuficiente: %s.",
+   "msg_level": "Você precisa do nível de piloto %d.",
+   "msg_ordered": "%s encomendado: pronto em %s.",
+   "msg_bought": "%s comprado.",
+   "msg_delivered": "%s entregue.",
+   "msg_upgraded": "%s melhorado para o nível %d.",
+   "msg_repaired": "%s reparado: coloque-o de novo.",
+   "msg_research_started": "Pesquisa %s nível %d: pronta em %s.",
+   "msg_research_done": "Pesquisa %s nível %d concluída.",
+   "msg_research_busy": "Outra pesquisa está em andamento.",
+   "msg_research_max": "Nível máximo alcançado.",
+   "msg_research_needed": "Requer a pesquisa \"Reactor Overall\" nível %d.",
+   "msg_max_level": "O reator está no nível máximo.",
+   "msg_not_destroyed": "O reator não está destruído.",
+   "msg_slot_full": "Todos os espaços de carga estão ocupados.",
+   "msg_no_gem": "Você não tem esse gerador de carga.",
+   "msg_installed": "%s instalado em %s.",
+   "msg_removed": "%s removido de %s.",
+   "msg_sold": "%s vendido por %s créditos.",
+   "msg_lost": "%s destruiu seu %s (%s %s perdidos).",
+   "msg_kill": "Você destruiu %s.",
+   "msg_already_owned": "Você já tem este reator.",
+   "msg_busy_order": "Já está a caminho."
+  }
+ }
+}

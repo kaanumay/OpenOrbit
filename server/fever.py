@@ -165,7 +165,8 @@ class Fever:
             msgs += [legacy('0|A|STM|ship_boost_announcement_%s' % ('active' if on else 'inactive')), self.info_cmd(now)]
             self.log('   Fever %s' % ('started' if on else 'finished'))
         if self.boosted_was is not None and b != self.boosted_was:
-            msgs += [('ShipBoostEventBoostInfoCommand', {'isShipBoosted': b})] + self.m.apply_stats()
+            # the window reads only Hero.ShipBoostEventInfoCommand (UIShipBoostSystem); the top-level BoostInfo handler is empty
+            msgs += ([] if self.was is not None and on != self.was else [self.info_cmd(now)]) + self.m.apply_stats()
         self.was, self.boosted_was = on, b
         return msgs
 

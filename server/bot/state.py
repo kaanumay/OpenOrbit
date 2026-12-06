@@ -207,7 +207,21 @@ class Bot:
     def add(self, loot, n=1):
         """A purchased or earned item goes to the equipment (ship: becomes the active ship)."""
         e = self.k['gear']
-        if loot.startswith('ship_'):
+        if loot.startswith('package_'):
+            rows = K.ITEMS.get('payment_packages', {}).get(loot)
+            if not isinstance(rows, list) or not rows:
+                return False
+            from . import loot as LT
+            for item, count in rows:                     # a pack: every item inside goes where a reward would (loot.give)
+                LT.give(self, item, count * n)
+            self.k.setdefault('packs', []).append(loot)
+            return True
+        if K.is_special(loot):
+            y = K.special_add(e, loot)                 # P.E.T. items, modules, cannons, drives, lenses (catalog.special_add)
+            if y is None:
+                return False
+            e.update({k: y[k] for k in ('pet',) + K.SPECIAL_KINDS if k in y})
+        elif loot.startswith('ship_'):
             if not (K.ITEMS['ships'].get(loot) or {}).get('hp'):
                 return False                             # a design that is only a look: not a ship
             e['ship'] = loot

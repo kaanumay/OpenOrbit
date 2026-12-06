@@ -76,7 +76,13 @@ body[data-page=world] .content > * { max-width: 1400px; }
 .we-draft.full > svg, .we-draft.full b { color: var(--amber); }
 .we-layout { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 16px; align-items: start; }
 .de-menu { position: sticky; top: 0; display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(14, 24, 43, .85), rgba(8, 14, 27, .85)); }
+  background: linear-gradient(180deg, rgba(14, 24, 43, .85), rgba(8, 14, 27, .85));
+  /* its own scrollbar (user request 2026-11-13): the section list scrolls by itself, apart from the page; it fits the visible part of the
+     page below the header (--we-menu-h is set by world_editor.js from the real space left; the calc is the fallback) */
+  max-height: var(--we-menu-h, calc(100vh - 200px)); overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+.de-menu::-webkit-scrollbar { width: 8px; }
+.de-menu::-webkit-scrollbar-thumb { background: rgba(64, 223, 255, .45); border: 2px solid transparent; background-clip: padding-box; border-radius: 4px; }
+.de-menu::-webkit-scrollbar-thumb:hover { background: rgba(64, 223, 255, .75); border: 2px solid transparent; background-clip: padding-box; }
 .de-menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none;
   color: var(--muted); font: 600 13px var(--display); letter-spacing: .03em; cursor: pointer; text-align: left; }
 .de-menu button svg { width: 18px; height: 18px; flex: none; }
@@ -150,7 +156,7 @@ body[data-page=world] .content > * { max-width: 1400px; }
 .we-summary-box.full .we-summary-count { color: var(--amber); }
 
 /* ---------------------------------------------------------------- aliens */
-.we-npc-list { display: grid; gap: 4px; max-height: calc(100vh - 330px); min-height: 300px; overflow: auto; padding-right: 4px; }
+.we-npc-list { display: grid; gap: 4px; max-height: calc(100vh - 330px); min-height: 300px; overflow: auto; padding-right: 4px; align-content: start; }
 .de-npc { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); background: rgba(6, 11, 22, .55);
   color: inherit; cursor: pointer; text-align: left; position: relative; }
 .de-npc:hover { border-color: var(--line-2); }
@@ -314,7 +320,7 @@ body[data-page=world] .content > * { max-width: 1400px; }
 /* ---------------------------------------------------------------- narrow window */
 @media (max-width: 1180px) {
   .we-layout { grid-template-columns: minmax(0, 1fr); }
-  .de-menu { position: static; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .de-menu { position: static; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: none; overflow: visible; }
   .we-layout.narrow { grid-template-columns: minmax(0, 1fr); }
   .we-layout.narrow .de-menu button span { display: inline; }
   .we-map { grid-template-columns: minmax(0, 1fr); }
@@ -394,3 +400,33 @@ body[data-page=world] .content > * { max-width: 1400px; }
 .we-share-path > svg { width: 20px; height: 20px; color: var(--accent); }
 .we-report-art { width: 72px; height: 72px; }
 .we-issues { margin: 6px 0 0; padding-left: 18px; max-height: 140px; overflow: auto; }
+
+/* Dark Dominion's events (Events: H.I.T.A.C., Spaceball Fanshop): the ticket / coin pictures */
+.we-dd-ticket { width: 34px; height: 34px; object-fit: contain; flex: none; filter: drop-shadow(0 0 4px rgba(0,0,0,.5)); }
+.we-dd-ticket.large { width: 56px; height: 56px; }
+
+/* Reactors (Dark Dominion's reactors): cards of the reactors / cargo generators / rules, the level and research tables, the map list */
+.we-rx-cards, .we-rx-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+.we-rx-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line-2); border-left: 3px solid transparent;
+  border-radius: var(--radius); background: linear-gradient(180deg, rgba(18, 31, 54, .7), rgba(9, 16, 30, .7)); }
+.we-rx-card.changed { border-left-color: var(--amber); }
+.we-rx-card .we-field-row > label:first-child { width: 170px; }
+.we-rx-icon { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.we-rx-price { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.we-rx-price-name { min-width: 110px; font-size: 13px; }
+.we-rx-add { width: auto; max-width: 280px; }
+.we-rx-wrap { max-height: 560px; overflow: auto; }
+.we-rx-table th { position: sticky; top: 0; z-index: 1; background: var(--panel-solid); font-size: 11.5px; white-space: normal; line-height: 1.25; }
+.we-rx-table td { padding: 3px 4px; }
+.we-rx-num { width: 108px; padding: 4px 6px; }
+.we-rx-num.changed { border-color: var(--amber); box-shadow: inset 2px 0 0 var(--amber); }
+.we-rx-maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.we-rx-maps label { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+
+/* Upgrades (item upgrades up to level 30, 2026-11-27): a card per upgrade class, opened by its head */
+.we-upg { padding: 10px 12px; }
+.we-upg-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.we-upg-head > svg { width: 18px; height: 18px; flex: none; opacity: .7; }
+.we-upg-icons { display: flex; gap: 2px; flex: none; }
+.we-upg-icons img, .we-upg-icons .sprite { width: 30px; height: 30px; }
+.we-upg-items { line-height: 1.5; }

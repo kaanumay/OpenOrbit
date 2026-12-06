@@ -155,7 +155,6 @@ class Arena:
 
     def grant(self, loot, n):
         if loot.startswith('currency_') and self.world:
-            kw = {'currency_uridium': 'uridium', 'currency_credits': 'credits', 'currency_experience': 'ep', 'currency_honour': 'honor'}
             return self.world.grant_loot(loot, n, 'mod')
         return self.m.reward(loot, n) if self.m else []
 
@@ -268,7 +267,6 @@ def fmt(secs):
 
 
 # ====================================================================== Trinity Trials
-RARITY_NAMES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Masterpiece', 'Legendary', 'Ultimate']
 
 
 class Trinity(Arena):

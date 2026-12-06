@@ -1,0 +1,12 @@
+{
+  "_about": "This copy's name and support buttons (panel.py BUILD; user request 2026-12-06). name: the panel window's title, the sidebar brand, the desktop shortcut and the welcome page. donate_author: the original author's Buy Me a Coffee card (buymeacoffee.com/kaanumay) with the strip of recent supporters. crysis: the second card at the bottom of the sidebar; a click opens 'url' (http/https) in the default browser and shows the USDT TRC-20 address 'usdt_trc20' to copy; with neither filled in the card says the link comes soon.",
+  "name": "OpenOrbit",
+  "default_world": "dark_age",
+  "donate_author": true,
+  "crysis": {
+    "show": false,
+    "label": "COFFEE FOR CRYSIS♥️",
+    "url": "",
+    "usdt_trc20": ""
+  }
+}

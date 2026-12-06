@@ -27,7 +27,7 @@ Login flow (from the real server's record, see belgeler/istemci/kayit_analizi.md
   Galaxy Gates (galaxy_gates.py): GalaxyGateBuilder* requests; the gate portals in X-1 and the waves on the gate map are tied to the world.
 Template files are produced with recording/extract_templates.py; if missing, only the smallest login (ship + LoginResponse) is sent from the profile.
 """
-import contextlib, os, re, sys, socket, threading, time, json, math
+import contextlib, os, re, sys, socket, threading, time, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -80,7 +80,6 @@ import galactic_strife as GS  # noqa: E402
 import pilot as PILOT  # noqa: E402  (Auto Mode)
 import cbs as CBS
 import stores as STO
-import player_profile as PF
 import inventory as INV
 import multiplayer as CO
 import community as TP
@@ -89,6 +88,8 @@ import group as GR
 import contacts as CT
 import bot.manager as BOT  # noqa: E402  (bot players: belgeler/BOTLAR.md)
 from legacy_protocol import legacy, parse as legacy_parse  # noqa: E402         # noqa: E402
+import legacy_protocol as LP  # noqa: E402         (gain lines over the client's 32-bit gain: split_gain in encode)
+import fit32 as FIT  # noqa: E402         (shields, hit points and storage over the client's 32-bit fields: Session.send; 2026-11-28)
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 LOG_DIR = ARGS[0] if ARGS else '.'
@@ -102,11 +103,17 @@ def log(text):
             fh.write(time.strftime('%H:%M:%S ') + text + '\n')
 
 
-def encode(msgs):
-    """Frames the messages; a message that cannot be encoded (a list over 255, an unknown field ...) is written to the log by name and skipped, the others go."""
+def encode(msgs, whole_gain=False):
+    """Frames the messages; a message that cannot be encoded (a list over 255, an unknown field ...) is written to the log by name and skipped, the others go.
+    A credits / uridium gain line over the client's 32-bit gain goes as several lines (legacy_protocol.split_gain; 2026-11-28), whole when
+    the client's plugin prints it (whole_gain: Session.fit.plugin)."""
     out = []
     for n, f in msgs:
         try:
+            if n == 'LegacyModule' and isinstance(f, dict) and str(f.get('message', '')).startswith(LP.GAIN_LINES):
+                for text in LP.split_gain(f['message'], whole_gain):
+                    out.append(P.frame(P.encode_message(n, dict(f, message=text))))
+                continue
             out.append(P.frame(P.encode_message(n, f)))
         except Exception as e:
             log('   could not encode, not sent: %s: %r' % (n, e))
@@ -188,8 +195,10 @@ class Templates:
                     continue
                 windows.add(m.get('itemId'))
             if mk in ('@harita_giris', '@harita_hazir'):
-                lv = profile.d['pilot'].get('level', 1)
-                out += [(n, f) for n, f in self.world_msgs(map_id, 'entry' if mk == '@harita_giris' else 'ready')
+                lv, fac = profile.d['pilot'].get('level', 1), profile.d['pilot'].get('factionId')
+                # the portals' 5-X visibility by this player's company (map_world is cached with the host's: a guest, a company switch)
+                out += [(n, H.gate_for(f, fac) if n == 'JumpgateCreateCommand' else f)
+                        for n, f in self.world_msgs(map_id, 'entry' if mk == '@harita_giris' else 'ready')
                         if not (n == 'JumpgateCreateCommand' and f['gateId'] == H.TUTORIAL_GATE and lv >= H.TUTORIAL_MAX_LEVEL)]
             elif kind == 'ready' and (mk == 'EquipReadyCommand' or m.get('message', '').startswith('0|n|MSG|3|2|msg_equip_')):
                 continue               # true everywhere in the record; the world sends it as it enters and leaves the station zone (world.check_gates)
@@ -260,6 +269,7 @@ PROFILE_PATH = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--pro
 STOP = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--stop-file=')), None)    # panel: when it appears save and exit
 # record (account without Premium): 0|l 19.2 s after the exit button, the connection closes; with Premium the client says "Log out ... in just five seconds"
 LOGOUT_SEC = 5.0 if Profile.premium else 19.2
+STOP_SEC = 4.5          # stop_gracefully's budget: the panel kills the process 6 s after the stop file (panel/processes.py)
 
 TEMPLATE = Templates()
 PROFILE = Profile(TEMPLATE.entry.get('seed'), **({'path': PROFILE_PATH} if PROFILE_PATH else {}))
@@ -277,11 +287,12 @@ PASS_LOGIN = dict({n: 'season' for n in ('SeasonPassStatusCommand', 'SeasonPassM
 DRW_REQUESTS = ('MiniClientRewardClaimRequest', 'MonthlyDeluxeClaimRequest', 'ClaimUnityClientRewardRequest')
 # --reklamsiz: do not send campaign/promo windows that open on their own at login
 POPUP_MSGS = {'DisplayOfferCommand', 'HintWindowAddComand', 'HintWindowListInitCommand', 'DailyLoginRewardDayCommand',
-              'MonthlyDeluxeInfoCommand', 'CommandCenterDontShowInfoCommand', 'SeasonPassStatusCommand',
-              'SeasonPassMissionInfoCommand', 'SeasonPassRewardInfoCommand'}
+              'MonthlyDeluxeInfoCommand', 'CommandCenterDontShowInfoCommand'}
 # windows whose data does not open the window, that open from the layout (maximized) at login: Mini Client reward (MiniClientRewardInfoCommandHandler
-# only writes the data). When the data was filtered the window opened empty (H155): the data always goes, the window goes closed
-POPUP_WINDOWS = {'miniclient_reward'}
+# only writes the data). When the data was filtered the window opened empty (H155): the data always goes, the window goes closed.
+# Season Pass the same (2026-11-14): its data used to be dropped with the pop-ups and the window opened from the menu said "The season has not
+# started"; now its data always goes, without showTips (the only thing that opens it at login) and with its layout window closed.
+POPUP_WINDOWS = {'miniclient_reward', 'seasonPass'}
 NO_POPUPS = '--no-popups' in sys.argv
 # always: real-money shopping windows (useless in single player)
 #   EventPaymentActorCommand: "%400 Helix Blitz" uridium campaign; DisplayOfferCommand: package offer window
@@ -304,6 +315,8 @@ def no_popups(msgs):
                         it['maximized'] = False
         if n == 'CommandCenterDontShowInfoCommand':
             f = dict(f, inspected=True)
+        if n == 'SeasonPassStatusCommand' and popups:
+            f = dict(f, showTips=False)                       # the data, not the window
         out.append((n, f))
     return out
 
@@ -358,15 +371,18 @@ class Session:
         self.local = None            # the extra player of the multi-client (multiplayer.LocalPlayer)
         self.client_pid = None      # the connecting client's process (which session the payment button belongs to: payment.connecting_pid)
         self.queue = CO.SendQueue(c) if queue else None     # send queue on the friend server: so a slow network does not hold the world lock
+        # values over the client's 32-bit fields go scaled, their real numbers in a line for the plugin (fit32.py): this client's scales
+        self.fit = FIT.Fit(lambda: self.profile.user_id if self.profile is not None else None)
         if not wait:
             self.bind(profile or PROFILE)
 
     def bind(self, profile):
         """Sets up the session's systems with the player's profile."""
-        global CURRENT
+        global CURRENT, OFFLINE
         self.profile = profile
-        if profile is PROFILE:
+        if profile is PROFILE and not isinstance(self.c, _NoClient):
             CURRENT = self           # the control channel, live state and payment button watch the session of the server's own player
+            OFFLINE = None           # the panel's offline session is dropped: a later one starts from the profile again (its systems' state)
         SESSIONS.add(self)
         self.shop = Shop(self.profile, TEMPLATE.replies, log)
         self.quest = Quests(self.profile, log)
@@ -424,6 +440,9 @@ class Session:
         self.bank_next = 0.0
         self.achievement = Achievements(self.profile, log)                               # achievements and titles
         self.achievement.send = lambda m: self.send(m, 'achievement')
+        # the client drops 0|A|ACG until its first ShipInitializationCommand on the connection (MapInfo.IsMapLoaded/IsHeroLoaded); a map change
+        # also waits (held until ReadyRequest: achievement.flush)
+        self.achievement.ready = lambda: self.ready_n > 0 and not self.map_pending
         self.profile.ach = self.ach_event
         self.gates.world = lambda: self.world
         self.gates.info_tpl = next((m for e in TEMPLATE.replies.get('GalaxyGateBuilderInfoRequest', []) for m in e['response']
@@ -669,8 +688,11 @@ class Session:
                 for n, f in msgs:
                     log('-> %s %s' % (n, P.fmt(f, 160)))
             return
-        data = encode(msgs)
         with self.send_lock:
+            # values over 32 bits: scaled, their real numbers in a line for the plugin (fit32.py); inside the lock, so the scales follow
+            # the order the client gets the messages in
+            msgs = self.fit.out(msgs)
+            data = encode(msgs, self.fit.plugin)
             if self.queue:
                 self.queue.put(data)             # friend server: so the network does not hold the world lock (multiplayer.SendQueue)
             else:
@@ -688,7 +710,7 @@ class Session:
 
     def start_world(self):
         map_id = self.profile.d['position']['mapId']
-        shared = CO.is_open() and str(int(map_id)) in SHARED and int(map_id) not in self.pve.maps   # friend server (shared_maps.py)
+        shared = CO.is_open() and str(int(map_id)) in SHARED and (int(map_id) not in self.pve.maps or int(map_id) in H.CUSTOM)   # friend server (shared_maps.py); a custom map on a mode's id is an ordinary map
         self.world = World(self.profile, lambda m: self.send(m, quiet=True), log, map_id, TEMPLATE.station(map_id), keep_state=True,
                            test_near='--near-npc' in sys.argv or SET.get('nearby_npc'), on_jump=self.change_map, shared=shared)
         self.world.appearance = self.appearance
@@ -711,6 +733,7 @@ class Session:
         self.world.lab_msgs = lambda: [self.shop.lab_cmd()]
         self.world.quest_list = self.quest.list_cmd
         self.world.stats_msgs = self.shop.apply_stats
+        self.world.client_lang = lambda: self.shop.lang or ''         # the client's language (on-screen texts of the box vacuum)
         self.world.ore_pack = self.shop.ore_pack
         self.world.map_msgs = lambda: TEMPLATE.world_msgs(map_id, 'entry')
         self.world.on_home = self.respawn_home
@@ -857,6 +880,8 @@ class Session:
                 self.win_sent = {f['itemId']: f['visible'] for n, f in items}
                 self.cal_sent = cur
                 ACV.set_events(achievement_groups(now))
+        if self.achievement.held and self.achievement.ready():
+            self.send(self.achievement.flush(), 'achievement (held)')     # one held by another thread right as the map became ready
         self.quest.tick(now)                          # timed quests
         if self.profile.d.get('booster_subscription') and now >= getattr(self, 'subscription_next', 0):
             self.subscription_next = now + 5.0
@@ -884,9 +909,11 @@ class Session:
     def quest_reward(self, loot, n):
         cur = {'currency_credits': 'credits', 'currency_uridium': 'uridium', 'currency_experience': 'ep', 'currency_honour': 'honor'}
         if loot in cur:
-            cbs = self.profile.cbs_mods() if getattr(self.profile, 'cbs_mods', None) else {}
             if cur[loot] in ('ep', 'honor'):
-                n = int(n * (1 + cbs.get(cur[loot], 0)))
+                # the pilot's EP / honor bonuses like on an alien (world.kill_reward): boosters, ship modules (SPC-XP), formations, designs,
+                # skills, CBS boosters ... (player report 2026-11-28: "EXP boosters and modules don't seem to work on quests", a 20 million
+                # quest at x5 gave 100 million with +70% booster and +20% module on; before only the CBS boosters counted)
+                n = int(n * (1 + self.profile.mods().get(cur[loot], 0)))
             n = SET.amount(cur[loot], n, 'quest')           # the panel's reward multipliers
             tot = self.profile.gain(reason='quest_won', **{cur[loot]: n})
             pet = self.pet.gain_xp(n) if cur[loot] == 'ep' else []        # forum 127074: the P.E.T. also earns 5% of the quest EP
@@ -900,6 +927,26 @@ class Session:
         dest = H.x8_home(pl.get('factionId'), pl.get('level', 1), self.profile.d['position']['mapId']) or HOME_MAP.get(pl.get('factionId'), 5)
         st = TEMPLATE.station(dest)
         self.change_map(dest, None, pos=(st['posX'], st['posY']) if st else None)
+
+    def refresh_speed(self):
+        """The ship's stored speed (ShipInitializationCommand and the speed line of the login bundle) from the world's current values. It is
+        stored when the equipment changes, so a speed generator, ship or speed multiplier changed in the panel (World Editor speed generators,
+        user request 2026-12-06) showed the old speed after the login until the next change in the hangar. Only the speed: HP / shield follow
+        the full apply_stats later (the P.E.T. and the formation are not attached yet)."""
+        try:
+            s = self.shop.stats()
+        except Exception as e:                                 # a broken ship row must not stop the login
+            log('   speed refresh: %s: %s' % (type(e).__name__, e))
+            return
+        if s.get('speed') is None:
+            return
+        g = self.profile.d['ship']
+        with self.profile.lock:
+            if g.get('speed') != s['speed'] or self.profile.d.get('shown_speed') != s['display']:
+                log('   speed at login %s -> %s (shown %s)' % (g.get('speed'), s['speed'], s['display']))
+                g['speed'] = s['speed']
+                self.profile.d['shown_speed'] = s['display']
+                self.profile.dirty = True
 
     def revive_on_login(self):
         """If the player left the game while the ship was destroyed: free repair at the station (in the real game after leaving the repair at the portal
@@ -999,7 +1046,7 @@ class Session:
             userId=p.user_id, typeId=(direction and YM.ship(p)) or g.get('typeId', 'ship_liberator'), expansionStage=p.d.get('expansion_stage', 1),
             clanTag=pl.get('clanTag', ''), userName=pl.get('userName', ''), x=x, y=y, factionId=pl.get('factionId', 0),
             clanId=pl.get('clanId', 0), dailyRank=YM.BADGE if direction else pl.get('dailyRank', 0), warnBox=False, clanDiplomacy=world.mod('ClanRelationModule', type=0),
-            galaxyGatesDone=GALAXY.rings(p), useSystemFont=pl.get('useSystemFont', True), npc=False, cloaked=False,
+            galaxyGatesDone=GALAXY.rings(p), useSystemFont=pl.get('useSystemFont', True), npc=False, cloaked=bool(p.d.get('cpu_hidden')),
             motherShipId=0, positionIndex=0, designSet='', modifier=[], minimapStrategyModule=world.mod('MinimapStrategyModule', minimapStrategy=0),
             specialNpcType=''))
         return [create] + self.achievement.title_msgs() + self.shop.drone_msgs() + [self.shop.module_update()]
@@ -1020,6 +1067,7 @@ class Session:
                 return
             self.revive_on_login()
             RT.daily_rank(self.profile)                     # daily rank (ShipInitializationCommand.dailyRank)
+            self.refresh_speed()                            # the world's speed values (World Editor) right from the login
             self.send(self.with_quests(login_batch('entry', profile=self.profile)), 'login bundle')
             self.map_pending = True
         elif name == 'ReadyRequest' and (self.map_pending or (w and w.reload_pending)):
@@ -1029,9 +1077,15 @@ class Session:
                 self.ready_n += 1
             # the Restabilize tab's list: in the record it comes separately after login and when the inventory changes, it is not in the login bundles;
             # since it was only put in place of the record in the bundle it never went, the tab said "No Items" (live test H69)
-            unstable = [GM.list_cmd(self.profile)]
+            # the Recycle "don't show again" choice (ship_module stores RerollWindowSettingsRequest; the recording sends it at login,
+            # RerollUIData.UpdateRerollWindowSettings): otherwise the confirmation came back on every login
+            unstable = [GM.list_cmd(self.profile), ('RerollWindowSettingsModule', {'rerollPopupSettings': bool(
+                (self.profile.d.get('reroll_settings') or {}).get('rerollPopupSettings'))})]
             self.send(login_batch('ready', profile=self.profile) + self.shop.login_msgs() + self.pet.login_msgs() + self.achievement.title_msgs()
                       + self.new_.login_msgs() + unstable + self.extra.login_msgs(), 'ready bundle')
+            held = self.achievement.flush()          # completion notices of the login / map change: the client shows them only now
+            if held:
+                self.send(held, 'achievement (held)')
             if start:
                 self.start_world()
                 self.achievement.sync()              # level, P.E.T. level, equipped items (those reached earlier also count)
@@ -1166,6 +1220,14 @@ class Session:
             elif key == 'XCP' and len(parts) > 1 and parts[1].isdigit() and w:
                 with w.lock:                          # Palladium at the 5-2 trader -> gate energy: the client sends "XCP|<count>"
                     w.trade_palladium(int(parts[1]))  # (live trial 2026-10-17; TradeSellOreRequest does not come)
+            elif key == 'GG12' and len(parts) > 1 and getattr(self, 'gates', None):
+                # the plugin's GateTwelve (2026-11-27): the client's Galaxy Gates window has a 12th button, so the Hermes Gate goes into its
+                # builder info too (without the plugin the window keeps its 11 gates and Hermes stays on the panel's page)
+                self.gates.client_extra = parts[1] == '1'
+            elif key == 'BIG' and len(parts) > 1:
+                # the plugin's BigNumbers (2026-11-28) prints a credits / uridium gain over 2,147,483,647 itself: such a line goes whole
+                # (without the plugin it is cut into lines that fit: legacy_protocol.split_gain)
+                self.fit.plugin = parts[1] == '1'
             elif key == 'AEQ' and len(parts) > 1:     # Settings > Gameplay "Auto-equip new items": client patch AutoEquip
                 with self.profile.lock:                 # (the client's own box sends nothing)
                     self.profile.d['auto_equip'] = parts[1] == '1'
@@ -1197,6 +1259,7 @@ class Session:
             self.send(RT.balance(self.profile, f), 'account history')
         elif name == 'LogoutCancelRequest':
             self.logout_cancel()
+            self.send([legacy('0|t')], 'exit cancelled')     # as the recording: the client closes the exit window, clears LogoutBreakByUser
         elif name == 'HintWindowClosedRequest':      # the real server does not reply (record); a closed hint must not open again
             c = (f.get('closedWindow') or {}).get('content')
             if c is not None and not f.get('wasOpenedFromArchive'):
@@ -1276,7 +1339,7 @@ class Session:
             self.send([('EvoucherHistoryListCommand', {'list': []})], 'voucher history')
         elif name == 'UridiumBankClaimRequest':
             before = self.profile.d['pilot'].get('uridium', 0)
-            self.send(BANK.claim(self.profile, self.shop.money_msgs, log), 'Uridium Bank')
+            self.send(BANK.claim(self.profile, self.shop.money_msgs, log, lang=self.shop.lang), 'Uridium Bank')
             self.bank_sent = BANK.value(self.profile)
             if self.profile.d['pilot'].get('uridium', 0) > before:
                 self.pass_event('recharge')                # single player: the Unity reward's "top up" quest (a payment in the real game)
@@ -1346,6 +1409,9 @@ class Session:
 
     def run(self):
         log('connect %s' % (self.addr,))
+        if self.profile is PROFILE and not CO.is_open():   # single player: a second client of the pilot takes over the first one
+            for old in [s for s in list(SESSIONS) if s is not self and s.profile is PROFILE]:
+                old.hand_over()                            # (two worlds used to change one profile; the friend server does it in bind_login)
         fr = P.Framer(client_side=True)
         last_save = time.time()
         try:
@@ -1357,6 +1423,9 @@ class Session:
                     mid, name, f, left, err = P.decode_message(pkt)
                     if CONTROL:
                         CTL.TRACE.add('<-', name, f)
+                    if err:
+                        log('<- %s(%s) %s [ERROR %s]: not handled' % (name, mid, P.fmt(P.redact(f, self.secrets), 300), err))
+                        continue                  # half-read fields (a damaged packet) must not drive a purchase, a jump ...
                     with self.packet_lock:
                         try:                      # one request's error must not bring down the session: the stack trace to the log, the client stays connected
                             self.on_packet(name, mid, f, err)
@@ -1368,10 +1437,20 @@ class Session:
                         last_save = time.time()
                         self.play_time()
                         save_profile(self.profile)
-        except ConnectionError as e:
+        except (ConnectionError, TimeoutError) as e:      # TimeoutError: TCP keepalive found the guest gone (multiplayer.keepalive)
             log('   connection closed: %r' % e)
         except Exception:
             log('error\n%s' % traceback.format_exc())
+        self.logout_cancel()                        # an exit countdown must not fire on the closed session (save, 0|l, close)
+        pet = getattr(self, 'pet', None)
+        if pet is not None and pet.active:          # logging out with the P.E.T. in space: its HEAT cooling delay starts now (pet.cool)
+            pet.stop_heat(time.time())
+        close = getattr(getattr(self, 'extra', None), 'close', None)
+        if close:                                   # TDM / Sector Control match, CTB raid: their drafted bots are released now
+            try:
+                close()
+            except Exception:
+                log('   events could not be closed:\n%s' % traceback.format_exc())
         if self.world:
             self.world.stop()
         if self.profile is not None:
@@ -1459,11 +1538,46 @@ def handle(c, addr):
     if CO.is_http(first):
         CO.http(c, addr, sys.modules[__name__])
     else:
+        CO.keepalive(c)          # a guest gone without FIN (Wi-Fi, sleep): recv ends instead of leaving a ghost ship on the shared map
         Session(c, addr, wait=True, queue=True).run()
 
 
 def close_session(s):
     s.close()
+
+
+class _NoClient:
+    """The offline session's "connection": what it sends goes nowhere (no client is open)."""
+    def sendall(self, data):
+        pass
+
+    def shutdown(self, how):
+        pass
+
+    def close(self):
+        pass
+
+
+OFFLINE = None
+OFFLINE_LOCK = threading.Lock()
+
+
+def offline_session():
+    """The panel's Shop, Hangar, Skylab and Auction without the game (user request 2026-11-14): when no client is connected the panel channel
+    drives a session of the server's own profile that has no client and no map (like the hangar before the map loads: equipment can change).
+    Requests go through on_packet as in game (prices, rules, quest counters); autosave writes the profile. It is not in SESSIONS (no ticks,
+    not a connected player) and does not become CURRENT; a real client gets its own session."""
+    global OFFLINE, CURRENT
+    with OFFLINE_LOCK:
+        if OFFLINE is None or OFFLINE.profile is not PROFILE:
+            keep = CURRENT
+            s = Session(_NoClient(), ('panel', 0), wait=True)
+            s.bind(PROFILE)
+            CURRENT = keep
+            SESSIONS.discard(s)
+            OFFLINE = s
+            log('panel: offline session for the panel menus (no client connected)')
+        return OFFLINE
 
 
 def payment_session(addr):
@@ -1540,22 +1654,35 @@ def autosave():
 
 
 def stop_gracefully():
-    """The panel's stop request: the session's play time and the profile are saved, the process exits."""
-    try:
-        if CURRENT is not None:
-            CURRENT.play_time()
-        PROFILE.save(force=True)
-        BOT.close()                       # bot paketinin durumu
-        if CO.is_open():                     # the guests' final state is given to their panels (to pending polls), the extra players' to their slots
-            for s in list(SESSIONS):
-                if s.guest is not None or s.local is not None:
-                    s.play_time()
-            for y in CO.local_players():
-                save_profile(y.profile)
-            CO.shutdown()
-        log('panel: stop request, profile saved, server shutting down')
-    except Exception as e:
-        log('panel: save error while stopping %r' % e)
+    """The panel's stop request: the session's play time and the profile are saved, the process exits. The panel kills the process 6 s after the
+    stop file (everything here fits in STOP_SEC): the player's profile first, every step on its own (one failing does not skip the others), the bot pack (its lock
+    can be held by the world loop) and the guests' hand-over bounded."""
+    end = time.time() + STOP_SEC
+
+    def step(what, fn):
+        try:
+            fn()
+        except Exception as e:
+            log('panel: %s failed while stopping: %r' % (what, e))
+    step('play time', lambda: CURRENT is not None and CURRENT.play_time())
+    step('profile save', lambda: PROFILE.save(force=True))
+    if CO.is_open():                     # the guests' final state is given to their panels (to pending polls), the extra players' to their slots
+        for s in list(SESSIONS):
+            if s.guest is not None or s.local is not None:
+                step('play time', s.play_time)
+        for y in CO.local_players():
+            save_profile(y.profile)      # logs its own error
+    bots = threading.Thread(target=step, args=('bot save', BOT.close), daemon=True)       # bot pack state, then the LLM server stops
+    bots.start()
+    if CO.is_open():
+        step('guests', lambda: CO.shutdown(wait=min(2.0, max(0.0, end - time.time() - 1.0))))
+    bots.join(max(0.0, end - time.time()))
+    if bots.is_alive():                  # the bot lock did not come in time: at least the llama-server child must not outlive the game
+        log('panel: the bot pack was not saved in time')
+        step('LLM stop', lambda: BOT.ACTIVE is not None and BOT.ACTIVE.llm is not None and BOT.ACTIVE.llm.stop())
+    # the clan changes still waiting for the writer (clan.SAVE_SEC): last, after the bot pack; tens of ms, bounded if the lock is stuck
+    step('clan save', lambda: KL.flush(timeout=max(0.2, end - time.time())))
+    log('panel: stop request, profile saved, server shutting down')
     try:
         os.remove(STOP)
     except OSError:
@@ -1606,4 +1733,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    finally:                      # any other exit (the port is taken, an error): the bot pack is saved, the llama-server child stops
+        BOT.close()

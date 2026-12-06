@@ -1,0 +1,2558 @@
+{
+ " (not here)": {
+  "de": " (nicht hier)",
+  "es": " (aquí no)",
+  "fr": " (pas ici)",
+  "pl": " (nie tutaj)",
+  "pt": " (aqui não)",
+  "ru": " (здесь нельзя)",
+  "tr": " (burada olmaz)"
+ },
+ " (reactors allowed)": {
+  "de": " (Reaktoren erlaubt)",
+  "es": " (reactores permitidos)",
+  "fr": " (réacteurs autorisés)",
+  "pl": " (reaktory dozwolone)",
+  "pt": " (reatores permitidos)",
+  "ru": " (можно ставить)",
+  "tr": " (reaktör kurulabilir)"
+ },
+ "(1 GG token)": {
+  "de": "(1 GG-Token)",
+  "es": "(1 ficha GG)",
+  "fr": "(1 jeton GG)",
+  "pl": "(1 żeton GG)",
+  "pt": "(1 ficha GG)",
+  "ru": "(1 жетон GG)",
+  "tr": "(1 GG jetonu)"
+ },
+ "(complete it yourself first)": {
+  "de": "(schließe es erst selbst ab)",
+  "es": "(complétalo tú primero)",
+  "fr": "(termine-le d'abord toi-même)",
+  "pl": "(najpierw ukończ ją sam)",
+  "pt": "(conclua você mesmo primeiro)",
+  "ru": "(сначала пройдите сами)",
+  "tr": "(önce kendin tamamla)"
+ },
+ "(gate completed)": {
+  "de": "(Tor abgeschlossen)",
+  "es": "(puerta completada)",
+  "fr": "(portail terminé)",
+  "pl": "(brama ukończona)",
+  "pt": "(portal concluído)",
+  "ru": "(врата закрыты)",
+  "tr": "(kapı tamamlandı)"
+ },
+ "(no GG token)": {
+  "de": "(kein GG-Token)",
+  "es": "(sin fichas GG)",
+  "fr": "(aucun jeton GG)",
+  "pl": "(brak żetonów GG)",
+  "pt": "(sem fichas GG)",
+  "ru": "(нет жетонов GG)",
+  "tr": "(GG jetonu yok)"
+ },
+ "(no subject)": {
+  "de": "(kein Betreff)",
+  "es": "(sin asunto)",
+  "fr": "(sans objet)",
+  "pl": "(bez tematu)",
+  "pt": "(sem assunto)",
+  "ru": "(без темы)",
+  "tr": "(konu yok)"
+ },
+ "(prepare the gate first)": {
+  "de": "(bereite das Tor erst vor)",
+  "es": "(prepara la puerta primero)",
+  "fr": "(prépare d'abord le portail)",
+  "pl": "(najpierw przygotuj bramę)",
+  "pt": "(prepare o portal primeiro)",
+  "ru": "(сначала подготовьте врата)",
+  "tr": "(önce kapıyı hazırla)"
+ },
+ "(server not answering)": {
+  "de": "(Server antwortet nicht)",
+  "es": "(el servidor no responde)",
+  "fr": "(le serveur ne répond pas)",
+  "pl": "(serwer nie odpowiada)",
+  "pt": "(o servidor não responde)",
+  "ru": "(сервер не отвечает)",
+  "tr": "(sunucu yanıt vermiyor)"
+ },
+ "(you are in this gate)": {
+  "de": "(du bist in diesem Tor)",
+  "es": "(estás en esta puerta)",
+  "fr": "(tu es dans ce portail)",
+  "pl": "(jesteś w tej bramie)",
+  "pt": "(você está neste portal)",
+  "ru": "(вы во вратах)",
+  "tr": "(kapının içindesin)"
+ },
+ "Accept": {
+  "de": "Annehmen",
+  "es": "Aceptar",
+  "fr": "Accepter",
+  "pl": "Przyjmij",
+  "pt": "Aceitar",
+  "ru": "Принять",
+  "tr": "Kabul et"
+ },
+ "Accept members": {
+  "de": "Mitglieder aufnehmen",
+  "es": "Aceptar miembros",
+  "fr": "Accepter des membres",
+  "pl": "Przyjmowanie członków",
+  "pt": "Aceitar membros",
+  "ru": "Принимать игроков",
+  "tr": "Üye kabul etme"
+ },
+ "Actions": {
+  "de": "Aktionen",
+  "es": "Acciones",
+  "fr": "Actions",
+  "pl": "Działania",
+  "pt": "Ações",
+  "ru": "Действия",
+  "tr": "İşlemler"
+ },
+ "All clans": {
+  "de": "Alle Clans",
+  "es": "Todos los clanes",
+  "fr": "Tous les clans",
+  "pl": "Wszystkie klany",
+  "pt": "Todos os clãs",
+  "ru": "Все кланы",
+  "tr": "Tüm klanlar"
+ },
+ "All files": {
+  "de": "Alle Dateien",
+  "es": "Todos los archivos",
+  "fr": "Tous les fichiers",
+  "pl": "Wszystkie pliki",
+  "pt": "Todos os arquivos",
+  "ru": "Все файлы",
+  "tr": "Tüm dosyalar"
+ },
+ "All rights": {
+  "de": "Alle Rechte",
+  "es": "Todos los permisos",
+  "fr": "Tous les droits",
+  "pl": "Wszystkie uprawnienia",
+  "pt": "Todas as permissões",
+  "ru": "Все права",
+  "tr": "Tüm yetkiler"
+ },
+ "All stations (since the start):": {
+  "de": "Alle Stationen (seit Beginn):",
+  "es": "Todas las estaciones (desde el inicio):",
+  "fr": "Toutes les stations (depuis le début) :",
+  "pl": "Wszystkie stacje (od początku):",
+  "pt": "Todas as estações (desde o início):",
+  "ru": "Все станции (с начала):",
+  "tr": "Tüm istasyonlar (başlangıçtan beri):"
+ },
+ "Alliance": {
+  "de": "Allianz",
+  "es": "Alianza",
+  "fr": "Alliance",
+  "pl": "Sojusz",
+  "pt": "Aliança",
+  "ru": "Альянс",
+  "tr": "İttifak"
+ },
+ "Alliance with {0}": {
+  "de": "Allianz mit {0}",
+  "es": "Alianza con {0}",
+  "fr": "Alliance avec {0}",
+  "pl": "Sojusz z {0}",
+  "pt": "Aliança com {0}",
+  "ru": "Альянс с {0}",
+  "tr": "{0} ile ittifak"
+ },
+ "Already yours": {
+  "de": "Gehört dir schon",
+  "es": "Ya es tuyo",
+  "fr": "Déjà à toi",
+  "pl": "Już twoje",
+  "pt": "Já é seu",
+  "ru": "Уже есть",
+  "tr": "Zaten senin"
+ },
+ "Amount": {
+  "de": "Betrag",
+  "es": "Cantidad",
+  "fr": "Montant",
+  "pl": "Kwota",
+  "pt": "Quantia",
+  "ru": "Сумма",
+  "tr": "Miktar"
+ },
+ "Amount (credits)": {
+  "de": "Betrag (Credits)",
+  "es": "Cantidad (créditos)",
+  "fr": "Montant (crédits)",
+  "pl": "Kwota (kredyty)",
+  "pt": "Quantia (créditos)",
+  "ru": "Сумма (кредиты)",
+  "tr": "Miktar (kredi)"
+ },
+ "Applications": {
+  "de": "Bewerbungen",
+  "es": "Solicitudes",
+  "fr": "Candidatures",
+  "pl": "Zgłoszenia",
+  "pt": "Candidaturas",
+  "ru": "Заявки",
+  "tr": "Başvurular"
+ },
+ "Applications from:": {
+  "de": "Bewerbungen von:",
+  "es": "Solicitudes de:",
+  "fr": "Candidatures de :",
+  "pl": "Zgłoszenia od:",
+  "pt": "Candidaturas de:",
+  "ru": "Заявки принимаются от:",
+  "tr": "Başvurular:"
+ },
+ "Assign a rank…": {
+  "de": "Rang zuweisen…",
+  "es": "Asignar rango…",
+  "fr": "Attribuer un rang…",
+  "pl": "Nadaj rangę…",
+  "pt": "Atribuir patente…",
+  "ru": "Назначить ранг…",
+  "tr": "Rütbe ver…"
+ },
+ "Battle Station": {
+  "de": "Kampfstation",
+  "es": "Estación de combate",
+  "fr": "Station de combat",
+  "pl": "Stacja bojowa",
+  "pt": "Estação de batalha",
+  "ru": "Боевая станция",
+  "tr": "Savaş istasyonu"
+ },
+ "Battle station": {
+  "de": "Kampfstation",
+  "es": "Estación de combate",
+  "fr": "Station de combat",
+  "pl": "Stacja bojowa",
+  "pt": "Estação de batalha",
+  "ru": "Боевая станция",
+  "tr": "Savaş istasyonu"
+ },
+ "Battle station log": {
+  "de": "Kampfstation-Protokoll",
+  "es": "Registro de la estación de combate",
+  "fr": "Journal de la station de combat",
+  "pl": "Dziennik stacji bojowej",
+  "pt": "Registro da estação de batalha",
+  "ru": "Журнал боевой станции",
+  "tr": "Savaş istasyonu kaydı"
+ },
+ "Battle station overview": {
+  "de": "Kampfstation-Übersicht",
+  "es": "Resumen de la estación de combate",
+  "fr": "Aperçu de la station de combat",
+  "pl": "Przegląd stacji bojowej",
+  "pt": "Visão geral da estação de batalha",
+  "ru": "Обзор боевой станции",
+  "tr": "Savaş istasyonu özeti"
+ },
+ "Battle station statistics": {
+  "de": "Kampfstation-Statistik",
+  "es": "Estadísticas de la estación de combate",
+  "fr": "Statistiques de la station de combat",
+  "pl": "Statystyki stacji bojowej",
+  "pt": "Estatísticas da estação de batalha",
+  "ru": "Статистики боевой станции",
+  "tr": "Savaş istasyonu istatistikleri"
+ },
+ "Build stations": {
+  "de": "Stationen bauen",
+  "es": "Construir estaciones",
+  "fr": "Construire des stations",
+  "pl": "Budowanie stacji",
+  "pt": "Construir estações",
+  "ru": "Строить станции",
+  "tr": "İstasyon kurma"
+ },
+ "Built before:": {
+  "de": "Früher gebaut:",
+  "es": "Construidas antes:",
+  "fr": "Construites avant :",
+  "pl": "Zbudowane wcześniej:",
+  "pt": "Construídas antes:",
+  "ru": "Строили раньше:",
+  "tr": "Daha önce kurulan:"
+ },
+ "Buy": {
+  "de": "Kaufen",
+  "es": "Comprar",
+  "fr": "Acheter",
+  "pl": "Kup",
+  "pt": "Comprar",
+  "ru": "Купить",
+  "tr": "Satın al"
+ },
+ "Cancel": {
+  "de": "Abbrechen",
+  "es": "Cancelar",
+  "fr": "Annuler",
+  "pl": "Anuluj",
+  "pt": "Cancelar",
+  "ru": "Отменить",
+  "tr": "İptal"
+ },
+ "Change picture": {
+  "de": "Bild ändern",
+  "es": "Cambiar imagen",
+  "fr": "Changer l'image",
+  "pl": "Zmień obraz",
+  "pt": "Trocar imagem",
+  "ru": "Сменить",
+  "tr": "Resmi değiştir"
+ },
+ "Choose the clan picture": {
+  "de": "Clanbild wählen",
+  "es": "Elige la imagen del clan",
+  "fr": "Choisis l'image du clan",
+  "pl": "Wybierz obraz klanu",
+  "pt": "Escolha a imagem do clã",
+  "ru": "Выберите портрет клана",
+  "tr": "Klan resmini seç"
+ },
+ "Choosing…": {
+  "de": "Auswahl…",
+  "es": "Eligiendo…",
+  "fr": "Choix…",
+  "pl": "Wybieranie…",
+  "pt": "Escolhendo…",
+  "ru": "Выбор…",
+  "tr": "Seçiliyor…"
+ },
+ "Circular mail": {
+  "de": "Rundmail",
+  "es": "Correo masivo",
+  "fr": "Courrier collectif",
+  "pl": "Poczta zbiorcza",
+  "pt": "Correio coletivo",
+  "ru": "Циркулярная почта",
+  "tr": "Toplu posta"
+ },
+ "Clan": {
+  "de": "Clan",
+  "es": "Clan",
+  "fr": "Clan",
+  "pl": "Klan",
+  "pt": "Clã",
+  "ru": "Клан",
+  "tr": "Klan"
+ },
+ "Clan description": {
+  "de": "Clanbeschreibung",
+  "es": "Descripción del clan",
+  "fr": "Description du clan",
+  "pl": "Opis klanu",
+  "pt": "Descrição do clã",
+  "ru": "Описание клана",
+  "tr": "Klan açıklaması"
+ },
+ "Clan information": {
+  "de": "Clan-Informationen",
+  "es": "Información del clan",
+  "fr": "Informations du clan",
+  "pl": "Informacje o klanie",
+  "pt": "Informações do clã",
+  "ru": "Информация о клане",
+  "tr": "Klan bilgisi"
+ },
+ "Clan logo: the game server has no clan logos (the client's upload is not supported).": {
+  "de": "Clan-Logo: Der Spielserver hat keine Clan-Logos (das Hochladen im Client wird nicht unterstützt).",
+  "es": "Logo del clan: el servidor del juego no tiene logos de clan (la subida desde el cliente no es compatible).",
+  "fr": "Logo du clan : le serveur de jeu ne gère pas les logos (l'envoi depuis le client n'est pas pris en charge).",
+  "pl": "Logo klanu: serwer gry nie obsługuje logo klanów (wgrywanie z klienta nie działa).",
+  "pt": "Logo do clã: o servidor do jogo não tem logos de clã (o envio pelo cliente não é suportado).",
+  "ru": "Логотип клана: сервер игры не поддерживает логотипы (загрузка из клиента не работает).",
+  "tr": "Klan logosu: oyun sunucusunda klan logosu yok (istemcinin yüklemesi desteklenmiyor)."
+ },
+ "Clan mail": {
+  "de": "Clanpost",
+  "es": "Correo del clan",
+  "fr": "Courrier du clan",
+  "pl": "Poczta klanu",
+  "pt": "Correio do clã",
+  "ru": "Почта клана",
+  "tr": "Klan postası"
+ },
+ "Clan members": {
+  "de": "Clanmitglieder",
+  "es": "Miembros del clan",
+  "fr": "Membres du clan",
+  "pl": "Członkowie klanu",
+  "pt": "Membros do clã",
+  "ru": "Участники клана",
+  "tr": "Klan üyeleri"
+ },
+ "Clan name:": {
+  "de": "Clanname:",
+  "es": "Nombre del clan:",
+  "fr": "Nom du clan :",
+  "pl": "Nazwa klanu:",
+  "pt": "Nome do clã:",
+  "ru": "Название клана:",
+  "tr": "Klan adı:"
+ },
+ "Clan news": {
+  "de": "Clannachrichten",
+  "es": "Noticias del clan",
+  "fr": "Nouvelles du clan",
+  "pl": "Wiadomości klanu",
+  "pt": "Notícias do clã",
+  "ru": "Новости клана",
+  "tr": "Klan haberleri"
+ },
+ "Clan points:": {
+  "de": "Clanpunkte:",
+  "es": "Puntos del clan:",
+  "fr": "Points du clan :",
+  "pl": "Punkty klanu:",
+  "pt": "Pontos do clã:",
+  "ru": "Очки клана:",
+  "tr": "Klan puanı:"
+ },
+ "Clan rank": {
+  "de": "Rang",
+  "es": "Rango",
+  "fr": "Rang",
+  "pl": "Ranga",
+  "pt": "Patente",
+  "ru": "Ранг",
+  "tr": "Rütbe"
+ },
+ "Clan ranking:": {
+  "de": "Clan-Rangliste:",
+  "es": "Clasificación del clan:",
+  "fr": "Classement du clan :",
+  "pl": "Ranking klanu:",
+  "pt": "Classificação do clã:",
+  "ru": "Рейтинг клана:",
+  "tr": "Klan sıralaması:"
+ },
+ "Clan tag": {
+  "de": "Clan-Tag",
+  "es": "Etiqueta del clan",
+  "fr": "Tag du clan",
+  "pl": "Tag klanu",
+  "pt": "Tag do clã",
+  "ru": "Тег клана",
+  "tr": "Klan etiketi"
+ },
+ "Clan tag:": {
+  "de": "Clan-Tag:",
+  "es": "Etiqueta del clan:",
+  "fr": "Tag du clan :",
+  "pl": "Tag klanu:",
+  "pt": "Tag do clã:",
+  "ru": "Тег клана:",
+  "tr": "Klan etiketi:"
+ },
+ "Clans": {
+  "de": "Clans",
+  "es": "Clanes",
+  "fr": "Clans",
+  "pl": "Klany",
+  "pt": "Clãs",
+  "ru": "Кланы",
+  "tr": "Klanlar"
+ },
+ "Close": {
+  "de": "Schließen",
+  "es": "Cerrar",
+  "fr": "Fermer",
+  "pl": "Zamknij",
+  "pt": "Fechar",
+  "ru": "Закрыть",
+  "tr": "Kapat"
+ },
+ "Company of the clan": {
+  "de": "Firma des Clans",
+  "es": "Empresa del clan",
+  "fr": "Entreprise du clan",
+  "pl": "Firma klanu",
+  "pt": "Empresa do clã",
+  "ru": "Компания клана",
+  "tr": "Klanın şirketi"
+ },
+ "Company:": {
+  "de": "Firma:",
+  "es": "Empresa:",
+  "fr": "Entreprise :",
+  "pl": "Firma:",
+  "pt": "Empresa:",
+  "ru": "Компания:",
+  "tr": "Şirket:"
+ },
+ "Complete now": {
+  "de": "Jetzt abschließen",
+  "es": "Completar ahora",
+  "fr": "Terminer maintenant",
+  "pl": "Ukończ teraz",
+  "pt": "Concluir agora",
+  "ru": "Закрыть немедленно",
+  "tr": "Hemen tamamla"
+ },
+ "Construction started": {
+  "de": "Bau begonnen",
+  "es": "Construcción iniciada",
+  "fr": "Construction lancée",
+  "pl": "Budowa rozpoczęta",
+  "pt": "Construção iniciada",
+  "ru": "Строительство начато",
+  "tr": "Yapım başladı"
+ },
+ "Costs {0} uridium; the new company recognizes half of your honor; only on your company's X-1 map and without an active quest. You are taken to the X-1 station of {1}.": {
+  "de": "Kostet {0} Uridium; die neue Firma erkennt die Hälfte deiner Ehre an; nur auf der X-1-Karte deiner Firma und ohne aktive Quest. Du wirst zur X-1-Station von {1} gebracht.",
+  "es": "Cuesta {0} uridio; la nueva empresa reconoce la mitad de tu honor; solo en el mapa X-1 de tu empresa y sin misión activa. Te llevan a la estación X-1 de {1}.",
+  "fr": "Coûte {0} uridium ; la nouvelle entreprise reconnaît la moitié de ton honneur ; seulement sur la carte X-1 de ton entreprise et sans quête en cours. Tu es emmené à la station X-1 de {1}.",
+  "pl": "Kosztuje {0} uridium; nowa firma uzna połowę twojego honoru; tylko na mapie X-1 twojej firmy i bez aktywnego zadania. Trafisz na stację X-1 firmy {1}.",
+  "pt": "Custa {0} urídio; a nova empresa reconhece metade da sua honra; só no mapa X-1 da sua empresa e sem missão ativa. Você é levado à estação X-1 da {1}.",
+  "ru": "Стоит {0} уридия; новая компания засчитает половину вашей чести; только на карте X-1 своей компании и без активного задания. Вас перенесёт на станцию X-1 компании {1}.",
+  "tr": "{0} uridium tutar; yeni şirket onurunun yarısını sayar; yalnızca şirketinin X-1 haritasında ve etkin görev yokken. {1} şirketinin X-1 istasyonuna götürülürsün."
+ },
+ "Create": {
+  "de": "Erstellen",
+  "es": "Crear",
+  "fr": "Créer",
+  "pl": "Utwórz",
+  "pt": "Criar",
+  "ru": "Создать",
+  "tr": "Oluştur"
+ },
+ "Credits": {
+  "de": "Credits",
+  "es": "Créditos",
+  "fr": "Crédits",
+  "pl": "Kredyty",
+  "pt": "Créditos",
+  "ru": "Кредиты",
+  "tr": "Kredi"
+ },
+ "Currency": {
+  "de": "Währung",
+  "es": "Moneda",
+  "fr": "Monnaie",
+  "pl": "Waluta",
+  "pt": "Moeda",
+  "ru": "Валюта",
+  "tr": "Para birimi"
+ },
+ "Damage": {
+  "de": "Schaden",
+  "es": "Daño",
+  "fr": "Dégâts",
+  "pl": "Obrażenia",
+  "pt": "Dano",
+  "ru": "Урон",
+  "tr": "Hasar"
+ },
+ "Date": {
+  "de": "Datum",
+  "es": "Fecha",
+  "fr": "Date",
+  "pl": "Data",
+  "pt": "Data",
+  "ru": "Дата",
+  "tr": "Tarih"
+ },
+ "Declare": {
+  "de": "Erklären",
+  "es": "Declarar",
+  "fr": "Déclarer",
+  "pl": "Wypowiedz",
+  "pt": "Declarar",
+  "ru": "Объявить",
+  "tr": "İlan et"
+ },
+ "Declare war": {
+  "de": "Krieg erklären",
+  "es": "Declarar la guerra",
+  "fr": "Déclarer la guerre",
+  "pl": "Wypowiadanie wojny",
+  "pt": "Declarar guerra",
+  "ru": "Объявлять войну",
+  "tr": "Savaş ilan etme"
+ },
+ "Decline": {
+  "de": "Ablehnen",
+  "es": "Rechazar",
+  "fr": "Refuser",
+  "pl": "Odrzuć",
+  "pt": "Recusar",
+  "ru": "Отклонить",
+  "tr": "Reddet"
+ },
+ "Deflector off": {
+  "de": "Deflektor aus",
+  "es": "Deflector desactivado",
+  "fr": "Déflecteur désactivé",
+  "pl": "Deflektor wyłączony",
+  "pt": "Defletor desligado",
+  "ru": "Дефлектор выключен",
+  "tr": "Deflektör kapalı"
+ },
+ "Deflector on": {
+  "de": "Deflektor an",
+  "es": "Deflector activado",
+  "fr": "Déflecteur activé",
+  "pl": "Deflektor włączony",
+  "pt": "Defletor ligado",
+  "ru": "Дефлектор включён",
+  "tr": "Deflektör açık"
+ },
+ "Deflector status": {
+  "de": "Deflektor-Status",
+  "es": "Estado del deflector",
+  "fr": "État du déflecteur",
+  "pl": "Stan deflektora",
+  "pt": "Estado do defletor",
+  "ru": "Статус дефлектора",
+  "tr": "Deflektör durumu"
+ },
+ "Delete": {
+  "de": "Löschen",
+  "es": "Borrar",
+  "fr": "Supprimer",
+  "pl": "Usuń",
+  "pt": "Excluir",
+  "ru": "Удалить",
+  "tr": "Sil"
+ },
+ "Delete all": {
+  "de": "Alle löschen",
+  "es": "Borrar todo",
+  "fr": "Tout supprimer",
+  "pl": "Usuń wszystkie",
+  "pt": "Excluir tudo",
+  "ru": "Удалить все",
+  "tr": "Tümünü sil"
+ },
+ "Delete all your clan mail?": {
+  "de": "Deine gesamte Clanpost löschen?",
+  "es": "¿Borrar todo tu correo del clan?",
+  "fr": "Supprimer tout ton courrier du clan ?",
+  "pl": "Usunąć całą twoją pocztę klanu?",
+  "pt": "Excluir todo o seu correio do clã?",
+  "ru": "Удалить всю вашу почту клана?",
+  "tr": "Tüm klan postan silinsin mi?"
+ },
+ "Delete the rank {0}? Its members become ordinary members.": {
+  "de": "Rang {0} löschen? Seine Mitglieder werden normale Mitglieder.",
+  "es": "¿Borrar el rango {0}? Sus miembros pasan a ser miembros normales.",
+  "fr": "Supprimer le rang {0} ? Ses membres deviennent des membres ordinaires.",
+  "pl": "Usunąć rangę {0}? Jej członkowie zostaną zwykłymi członkami.",
+  "pt": "Excluir a patente {0}? Seus membros viram membros comuns.",
+  "ru": "Удалить ранг «{0}»? Его участники станут обычными участниками.",
+  "tr": "{0} rütbesi silinsin mi? Üyeleri sıradan üye olur."
+ },
+ "Deposit": {
+  "de": "Einzahlung",
+  "es": "Depósito",
+  "fr": "Dépôt",
+  "pl": "Wpłata",
+  "pt": "Depósito",
+  "ru": "Взнос",
+  "tr": "Yatırma"
+ },
+ "Destroyed stations:": {
+  "de": "Zerstörte Stationen:",
+  "es": "Estaciones destruidas:",
+  "fr": "Stations détruites :",
+  "pl": "Zniszczone stacje:",
+  "pt": "Estações destruídas:",
+  "ru": "Разрушенные станции:",
+  "tr": "Yok edilen istasyonlar:"
+ },
+ "Diplomacy": {
+  "de": "Diplomatie",
+  "es": "Diplomacia",
+  "fr": "Diplomatie",
+  "pl": "Dyplomacja",
+  "pt": "Diplomacia",
+  "ru": "Дипломатия",
+  "tr": "Diplomasi"
+ },
+ "Diplomacy requests": {
+  "de": "Diplomatie-Anfragen",
+  "es": "Peticiones diplomáticas",
+  "fr": "Demandes diplomatiques",
+  "pl": "Prośby dyplomatyczne",
+  "pt": "Pedidos diplomáticos",
+  "ru": "Дипломатические запросы",
+  "tr": "Diplomasi istekleri"
+ },
+ "Diplomatic relations": {
+  "de": "Diplomatische Beziehungen",
+  "es": "Relaciones diplomáticas",
+  "fr": "Relations diplomatiques",
+  "pl": "Stosunki dyplomatyczne",
+  "pt": "Relações diplomáticas",
+  "ru": "Дипломатические отношения",
+  "tr": "Diplomatik ilişkiler"
+ },
+ "Direction": {
+  "de": "Richtung",
+  "es": "Dirección",
+  "fr": "Sens",
+  "pl": "Kierunek",
+  "pt": "Direção",
+  "ru": "Направление",
+  "tr": "Yön"
+ },
+ "Dismiss members": {
+  "de": "Mitglieder entlassen",
+  "es": "Expulsar miembros",
+  "fr": "Renvoyer des membres",
+  "pl": "Usuwanie członków",
+  "pt": "Expulsar membros",
+  "ru": "Исключать игроков",
+  "tr": "Üye çıkarma"
+ },
+ "Dissolve the clan": {
+  "de": "Clan auflösen",
+  "es": "Disolver el clan",
+  "fr": "Dissoudre le clan",
+  "pl": "Rozwiąż klan",
+  "pt": "Dissolver o clã",
+  "ru": "Распустить клан",
+  "tr": "Klanı dağıt"
+ },
+ "Dissolve the clan {0} for good? All members leave it, its diplomacy and battle stations are lost. Type the clan tag to confirm.": {
+  "de": "Den Clan {0} endgültig auflösen? Alle Mitglieder verlassen ihn, Diplomatie und Kampfstationen gehen verloren. Gib zur Bestätigung den Clan-Tag ein.",
+  "es": "¿Disolver el clan {0} para siempre? Todos los miembros lo abandonan y se pierden su diplomacia y sus estaciones de combate. Escribe la etiqueta del clan para confirmar.",
+  "fr": "Dissoudre le clan {0} définitivement ? Tous les membres le quittent, sa diplomatie et ses stations de combat sont perdues. Saisis le tag du clan pour confirmer.",
+  "pl": "Rozwiązać klan {0} na zawsze? Wszyscy członkowie odejdą, dyplomacja i stacje bojowe przepadną. Wpisz tag klanu, aby potwierdzić.",
+  "pt": "Dissolver o clã {0} para sempre? Todos os membros saem, a diplomacia e as estações de batalha se perdem. Digite o tag do clã para confirmar.",
+  "ru": "Распустить клан {0} навсегда? Все участники покинут его, дипломатия и боевые станции будут потеряны. Для подтверждения введите тег клана.",
+  "tr": "{0} klanı kalıcı olarak dağıtılsın mı? Tüm üyeler ayrılır, diplomasi ve savaş istasyonları kaybolur. Onaylamak için klan etiketini yazın."
+ },
+ "Done.": {
+  "de": "Erledigt.",
+  "es": "Hecho.",
+  "fr": "Terminé.",
+  "pl": "Gotowe.",
+  "pt": "Pronto.",
+  "ru": "Готово.",
+  "tr": "Tamam."
+ },
+ "Drag to resize": {
+  "de": "Ziehen, um die Größe zu ändern",
+  "es": "Arrastra para cambiar el tamaño",
+  "fr": "Fais glisser pour redimensionner",
+  "pl": "Przeciągnij, aby zmienić rozmiar",
+  "pt": "Arraste para redimensionar",
+  "ru": "Потяните, чтобы изменить размер",
+  "tr": "Boyutlandırmak için sürükle"
+ },
+ "Edit": {
+  "de": "Bearbeiten",
+  "es": "Editar",
+  "fr": "Modifier",
+  "pl": "Edytuj",
+  "pt": "Editar",
+  "ru": "Изменить",
+  "tr": "Düzenle"
+ },
+ "Edit clan information": {
+  "de": "Clan-Informationen bearbeiten",
+  "es": "Editar la información del clan",
+  "fr": "Modifier les informations du clan",
+  "pl": "Edytuj informacje o klanie",
+  "pt": "Editar informações do clã",
+  "ru": "Изменить данные клана",
+  "tr": "Klan bilgisini düzenle"
+ },
+ "Edit ranks": {
+  "de": "Ränge bearbeiten",
+  "es": "Editar rangos",
+  "fr": "Modifier les rangs",
+  "pl": "Edycja rang",
+  "pt": "Editar patentes",
+  "ru": "Изменять ранги",
+  "tr": "Rütbe düzenleme"
+ },
+ "Emergency repair": {
+  "de": "Notreparatur",
+  "es": "Reparación de emergencia",
+  "fr": "Réparation d'urgence",
+  "pl": "Naprawa awaryjna",
+  "pt": "Reparo de emergência",
+  "ru": "Экстренный ремонт",
+  "tr": "Acil onarım"
+ },
+ "End": {
+  "de": "Beenden",
+  "es": "Romper",
+  "fr": "Rompre",
+  "pl": "Zerwij",
+  "pt": "Romper",
+  "ru": "Разорвать",
+  "tr": "Bitir"
+ },
+ "End diplomacy": {
+  "de": "Diplomatie beenden",
+  "es": "Terminar diplomacia",
+  "fr": "Mettre fin à la diplomatie",
+  "pl": "Kończenie dyplomacji",
+  "pt": "Encerrar diplomacia",
+  "ru": "Завершать дипломатию",
+  "tr": "Diplomasiyi bitirme"
+ },
+ "End the relation with {0}?": {
+  "de": "Beziehung mit {0} beenden?",
+  "es": "¿Romper la relación con {0}?",
+  "fr": "Rompre la relation avec {0} ?",
+  "pl": "Zerwać relację z {0}?",
+  "pt": "Romper a relação com {0}?",
+  "ru": "Разорвать отношения с {0}?",
+  "tr": "{0} ile ilişki bitirilsin mi?"
+ },
+ "End the war with {0}?": {
+  "de": "Krieg mit {0} beenden?",
+  "es": "¿Terminar la guerra con {0}?",
+  "fr": "Finir la guerre contre {0} ?",
+  "pl": "Zakończyć wojnę z {0}?",
+  "pt": "Encerrar a guerra com {0}?",
+  "ru": "Завершить войну с {0}?",
+  "tr": "{0} ile savaş bitirilsin mi?"
+ },
+ "End war": {
+  "de": "Krieg beenden",
+  "es": "Terminar la guerra",
+  "fr": "Finir la guerre",
+  "pl": "Zakończ wojnę",
+  "pt": "Encerrar a guerra",
+  "ru": "Завершить",
+  "tr": "Savaşı bitir"
+ },
+ "Enter an amount.": {
+  "de": "Gib einen Betrag ein.",
+  "es": "Introduce una cantidad.",
+  "fr": "Saisis un montant.",
+  "pl": "Wpisz kwotę.",
+  "pt": "Digite uma quantia.",
+  "ru": "Введите сумму.",
+  "tr": "Bir miktar girin."
+ },
+ "Event": {
+  "de": "Ereignis",
+  "es": "Evento",
+  "fr": "Événement",
+  "pl": "Zdarzenie",
+  "pt": "Evento",
+  "ru": "Событие",
+  "tr": "Olay"
+ },
+ "Event Center": {
+  "de": "Eventcenter",
+  "es": "Centro de eventos",
+  "fr": "Centre d'événements",
+  "pl": "Centrum wydarzeń",
+  "pt": "Central de eventos",
+  "ru": "Центр событий",
+  "tr": "Etkinlik Merkezi"
+ },
+ "Experience": {
+  "de": "Erfahrung",
+  "es": "Experiencia",
+  "fr": "Expérience",
+  "pl": "Doświadczenie",
+  "pt": "Experiência",
+  "ru": "Опыт",
+  "tr": "Deneyim"
+ },
+ "Faction": {
+  "de": "Firma",
+  "es": "Empresa",
+  "fr": "Entreprise",
+  "pl": "Firma",
+  "pt": "Empresa",
+  "ru": "Компания",
+  "tr": "Şirket"
+ },
+ "Fill in the subject and the text.": {
+  "de": "Fülle Betreff und Text aus.",
+  "es": "Rellena el asunto y el texto.",
+  "fr": "Remplis l'objet et le texte.",
+  "pl": "Wypełnij temat i treść.",
+  "pt": "Preencha o assunto e o texto.",
+  "ru": "Заполните тему и текст.",
+  "tr": "Konuyu ve metni doldurun."
+ },
+ "Founded:": {
+  "de": "Gegründet:",
+  "es": "Fundado:",
+  "fr": "Fondé le :",
+  "pl": "Założony:",
+  "pt": "Fundado:",
+  "ru": "Основан:",
+  "tr": "Kuruluş:"
+ },
+ "From": {
+  "de": "Von",
+  "es": "De",
+  "fr": "De",
+  "pl": "Od",
+  "pt": "De",
+  "ru": "От",
+  "tr": "Kimden"
+ },
+ "H.I.T.A.C. Generator": {
+  "de": "H.I.T.A.C.-Generator",
+  "es": "Generador H.I.T.A.C.",
+  "fr": "Générateur H.I.T.A.C.",
+  "pl": "Generator H.I.T.A.C.",
+  "pt": "Gerador H.I.T.A.C.",
+  "ru": "Генератор H.I.T.A.C.",
+  "tr": "H.I.T.A.C. Jeneratörü"
+ },
+ "Hand the clan leadership over to {0}? You stay in the clan as a member.": {
+  "de": "Die Clanleitung an {0} übergeben? Du bleibst als Mitglied im Clan.",
+  "es": "¿Ceder el liderazgo del clan a {0}? Sigues en el clan como miembro.",
+  "fr": "Céder la direction du clan à {0} ? Tu restes dans le clan comme membre.",
+  "pl": "Przekazać przywództwo klanu graczowi {0}? Zostaniesz w klanie jako członek.",
+  "pt": "Passar a liderança do clã para {0}? Você continua no clã como membro.",
+  "ru": "Передать лидерство в клане игроку {0}? Вы останетесь в клане участником.",
+  "tr": "Klan liderliği {0} oyuncusuna devredilsin mi? Klanda üye olarak kalırsın."
+ },
+ "Hermes Gate": {
+  "de": "Hermes-Tor",
+  "es": "Puerta Hermes",
+  "fr": "Portail Hermès",
+  "pl": "Brama Hermes",
+  "pt": "Portal Hermes",
+  "ru": "Врата Гермес",
+  "tr": "Hermes Kapısı"
+ },
+ "Home map:": {
+  "de": "Heimatkarte:",
+  "es": "Mapa de origen:",
+  "fr": "Carte d'origine :",
+  "pl": "Mapa domowa:",
+  "pt": "Mapa de origem:",
+  "ru": "Домашняя карта:",
+  "tr": "Ana harita:"
+ },
+ "Honor": {
+  "de": "Ehre",
+  "es": "Honor",
+  "fr": "Honneur",
+  "pl": "Honor",
+  "pt": "Honra",
+  "ru": "Честь",
+  "tr": "Onur"
+ },
+ "In the treasury: {0} C. and {1} U. The fee: {2}% of a credit payout, {3}% of a uridium payout.": {
+  "de": "In der Kasse: {0} C. und {1} U. Gebühr: {2} % einer Credit-Auszahlung, {3} % einer Uridium-Auszahlung.",
+  "es": "En la tesorería: {0} C. y {1} U. Comisión: {2} % de un pago en créditos, {3} % de un pago en uridio.",
+  "fr": "Dans la trésorerie : {0} C. et {1} U. Frais : {2} % d'un versement en crédits, {3} % d'un versement en uridium.",
+  "pl": "W skarbcu: {0} C. i {1} U. Prowizja: {2}% od wypłaty kredytów, {3}% od wypłaty uridium.",
+  "pt": "Na tesouraria: {0} C. e {1} U. Taxa: {2}% de um pagamento em créditos, {3}% de um pagamento em urídio.",
+  "ru": "В казне: {0} C. и {1} U. Комиссия: {2}% с выплаты кредитами, {3}% с выплаты уридием.",
+  "tr": "Hazinede: {0} C. ve {1} U. Kesinti: kredi ödemesinden %{2}, uridium ödemesinden %{3}."
+ },
+ "Income today:": {
+  "de": "Einnahmen heute:",
+  "es": "Ingresos de hoy:",
+  "fr": "Revenus du jour :",
+  "pl": "Dzisiejszy dochód:",
+  "pt": "Receita de hoje:",
+  "ru": "Доход сегодня:",
+  "tr": "Bugünkü gelir:"
+ },
+ "Information": {
+  "de": "Information",
+  "es": "Información",
+  "fr": "Informations",
+  "pl": "Informacje",
+  "pt": "Informações",
+  "ru": "Информация",
+  "tr": "Bilgi"
+ },
+ "Joined": {
+  "de": "Beigetreten",
+  "es": "Unión",
+  "fr": "Arrivée",
+  "pl": "Dołączył",
+  "pt": "Entrou",
+  "ru": "Вступил",
+  "tr": "Katıldı"
+ },
+ "Latest news": {
+  "de": "Neueste Nachrichten",
+  "es": "Últimas noticias",
+  "fr": "Dernières nouvelles",
+  "pl": "Najnowsze wiadomości",
+  "pt": "Últimas notícias",
+  "ru": "Последние новости",
+  "tr": "Son haberler"
+ },
+ "Leader": {
+  "de": "Anführer",
+  "es": "Líder",
+  "fr": "Chef",
+  "pl": "Przywódca",
+  "pt": "Líder",
+  "ru": "Лидер",
+  "tr": "Lider"
+ },
+ "Leader:": {
+  "de": "Anführer:",
+  "es": "Líder:",
+  "fr": "Chef :",
+  "pl": "Przywódca:",
+  "pt": "Líder:",
+  "ru": "Лидер:",
+  "tr": "Lider:"
+ },
+ "Leave the clan": {
+  "de": "Clan verlassen",
+  "es": "Abandonar el clan",
+  "fr": "Quitter le clan",
+  "pl": "Opuść klan",
+  "pt": "Sair do clã",
+  "ru": "Покинуть клан",
+  "tr": "Klandan ayrıl"
+ },
+ "Leave the clan {0}? For 48 hours you cannot found or join a clan.": {
+  "de": "Den Clan {0} verlassen? 48 Stunden lang kannst du keinen Clan gründen oder beitreten.",
+  "es": "¿Abandonar el clan {0}? Durante 48 horas no podrás fundar un clan ni unirte a otro.",
+  "fr": "Quitter le clan {0} ? Pendant 48 heures, tu ne pourras ni fonder ni rejoindre un clan.",
+  "pl": "Opuścić klan {0}? Przez 48 godzin nie założysz klanu ani nie dołączysz do innego.",
+  "pt": "Sair do clã {0}? Por 48 horas você não poderá fundar nem entrar em um clã.",
+  "ru": "Покинуть клан {0}? 48 часов нельзя будет основать клан или вступить в другой.",
+  "tr": "{0} klanından ayrılınsın mı? 48 saat boyunca klan kuramaz ya da katılamazsın."
+ },
+ "Letter to all members": {
+  "de": "Brief an alle Mitglieder",
+  "es": "Carta a todos los miembros",
+  "fr": "Lettre à tous les membres",
+  "pl": "List do wszystkich członków",
+  "pt": "Carta para todos os membros",
+  "ru": "Письмо всем участникам",
+  "tr": "Tüm üyelere mektup"
+ },
+ "Letter to {0}": {
+  "de": "Brief an {0}",
+  "es": "Carta a {0}",
+  "fr": "Lettre à {0}",
+  "pl": "List do {0}",
+  "pt": "Carta para {0}",
+  "ru": "Письмо: {0}",
+  "tr": "{0} için mektup"
+ },
+ "Level": {
+  "de": "Stufe",
+  "es": "Nivel",
+  "fr": "Niveau",
+  "pl": "Poz.",
+  "pt": "Nível",
+  "ru": "Ур.",
+  "tr": "Svy."
+ },
+ "Loading…": {
+  "de": "Wird geladen…",
+  "es": "Cargando…",
+  "fr": "Chargement…",
+  "pl": "Wczytywanie…",
+  "pt": "Carregando…",
+  "ru": "Загрузка…",
+  "tr": "Yükleniyor…"
+ },
+ "Log": {
+  "de": "Protokoll",
+  "es": "Registro",
+  "fr": "Journal",
+  "pl": "Dziennik",
+  "pt": "Registro",
+  "ru": "Журнал",
+  "tr": "Kayıt"
+ },
+ "Logbook (last 10)": {
+  "de": "Logbuch (letzte 10)",
+  "es": "Registro (últimos 10)",
+  "fr": "Journal (10 derniers)",
+  "pl": "Dziennik (ostatnie 10)",
+  "pt": "Registro (últimos 10)",
+  "ru": "Журнал (последние 10)",
+  "tr": "Kayıt (son 10)"
+ },
+ "Longest ownership:": {
+  "de": "Längster Besitz:",
+  "es": "Posesión más larga:",
+  "fr": "Possession la plus longue :",
+  "pl": "Najdłuższe posiadanie:",
+  "pt": "Posse mais longa:",
+  "ru": "Макс. время владения:",
+  "tr": "En uzun sahiplik:"
+ },
+ "Mail": {
+  "de": "Post",
+  "es": "Correo",
+  "fr": "Courrier",
+  "pl": "Poczta",
+  "pt": "Correio",
+  "ru": "Почта",
+  "tr": "Posta"
+ },
+ "Make leader": {
+  "de": "Zum Anführer machen",
+  "es": "Hacer líder",
+  "fr": "Nommer chef",
+  "pl": "Przekaż przywództwo",
+  "pt": "Tornar líder",
+  "ru": "Передать лидерство",
+  "tr": "Lider yap"
+ },
+ "Management": {
+  "de": "Verwaltung",
+  "es": "Gestión",
+  "fr": "Gestion",
+  "pl": "Zarządzanie",
+  "pt": "Gestão",
+  "ru": "Управление",
+  "tr": "Yönetim"
+ },
+ "Map": {
+  "de": "Karte",
+  "es": "Mapa",
+  "fr": "Carte",
+  "pl": "Mapa",
+  "pt": "Mapa",
+  "ru": "Карта",
+  "tr": "Harita"
+ },
+ "Max": {
+  "de": "Maximum",
+  "es": "Máximo",
+  "fr": "Maximum",
+  "pl": "Maksimum",
+  "pt": "Máximo",
+  "ru": "Максимум",
+  "tr": "En fazla"
+ },
+ "Member": {
+  "de": "Mitglied",
+  "es": "Miembro",
+  "fr": "Membre",
+  "pl": "Członek",
+  "pt": "Membro",
+  "ru": "Участник",
+  "tr": "Üye"
+ },
+ "Members": {
+  "de": "Mitglieder",
+  "es": "Miembros",
+  "fr": "Membres",
+  "pl": "Członkowie",
+  "pt": "Membros",
+  "ru": "Участники",
+  "tr": "Üyeler"
+ },
+ "Members by company": {
+  "de": "Mitglieder nach Firma",
+  "es": "Miembros por empresa",
+  "fr": "Membres par entreprise",
+  "pl": "Członkowie według firmy",
+  "pt": "Membros por empresa",
+  "ru": "Участники по компаниям",
+  "tr": "Şirkete göre üyeler"
+ },
+ "Members of this company:": {
+  "de": "Mitglieder dieser Firma:",
+  "es": "Miembros de esta empresa:",
+  "fr": "Membres de cette entreprise :",
+  "pl": "Członkowie tej firmy:",
+  "pt": "Membros desta empresa:",
+  "ru": "Участников этой компании:",
+  "tr": "Bu şirketteki üyeler:"
+ },
+ "Members:": {
+  "de": "Mitglieder:",
+  "es": "Miembros:",
+  "fr": "Membres :",
+  "pl": "Członkowie:",
+  "pt": "Membros:",
+  "ru": "Участники:",
+  "tr": "Üyeler:"
+ },
+ "Membership": {
+  "de": "Mitgliedschaft",
+  "es": "Membresía",
+  "fr": "Adhésion",
+  "pl": "Członkostwo",
+  "pt": "Filiação",
+  "ru": "Членство",
+  "tr": "Üyelik"
+ },
+ "Message": {
+  "de": "Nachricht",
+  "es": "Mensaje",
+  "fr": "Message",
+  "pl": "Wiadomość",
+  "pt": "Mensagem",
+  "ru": "Сообщение",
+  "tr": "Mesaj"
+ },
+ "Message (optional)": {
+  "de": "Nachricht (optional)",
+  "es": "Mensaje (opcional)",
+  "fr": "Message (facultatif)",
+  "pl": "Wiadomość (opcjonalnie)",
+  "pt": "Mensagem (opcional)",
+  "ru": "Сообщение (необязательно)",
+  "tr": "Mesaj (isteğe bağlı)"
+ },
+ "Message text": {
+  "de": "Nachrichtentext",
+  "es": "Texto del mensaje",
+  "fr": "Texte du message",
+  "pl": "Treść listu",
+  "pt": "Texto da mensagem",
+  "ru": "Текст письма",
+  "tr": "Mektup metni"
+ },
+ "Messages": {
+  "de": "Nachrichten",
+  "es": "Mensajes",
+  "fr": "Messages",
+  "pl": "Wiadomości",
+  "pt": "Mensagens",
+  "ru": "Сообщения",
+  "tr": "Mesajlar"
+ },
+ "Module": {
+  "de": "Modul",
+  "es": "Módulo",
+  "fr": "Module",
+  "pl": "Moduł",
+  "pt": "Módulo",
+  "ru": "Модуль",
+  "tr": "Modül"
+ },
+ "Module removed": {
+  "de": "Modul entfernt",
+  "es": "Módulo retirado",
+  "fr": "Module retiré",
+  "pl": "Moduł zdjęty",
+  "pt": "Módulo removido",
+  "ru": "Модуль снят",
+  "tr": "Modül çıkarıldı"
+ },
+ "Module replaced": {
+  "de": "Modul ersetzt",
+  "es": "Módulo reemplazado",
+  "fr": "Module remplacé",
+  "pl": "Moduł wymieniony",
+  "pt": "Módulo substituído",
+  "ru": "Модуль заменён",
+  "tr": "Modül değiştirildi"
+ },
+ "More": {
+  "de": "Mehr",
+  "es": "Más",
+  "fr": "Plus",
+  "pl": "Więcej",
+  "pt": "Mais",
+  "ru": "Ещё",
+  "tr": "Daha fazla"
+ },
+ "Most stations at once:": {
+  "de": "Meiste Stationen gleichzeitig:",
+  "es": "Máximo de estaciones a la vez:",
+  "fr": "Le plus de stations à la fois :",
+  "pl": "Najwięcej stacji naraz:",
+  "pt": "Mais estações ao mesmo tempo:",
+  "ru": "Большинство станций одновременно:",
+  "tr": "Aynı anda en çok istasyon:"
+ },
+ "New rank": {
+  "de": "Neuer Rang",
+  "es": "Nuevo rango",
+  "fr": "Nouveau rang",
+  "pl": "Nowa ranga",
+  "pt": "Nova patente",
+  "ru": "Новый ранг",
+  "tr": "Yeni rütbe"
+ },
+ "News": {
+  "de": "Nachrichten",
+  "es": "Noticias",
+  "fr": "Nouvelles",
+  "pl": "Wiadomości",
+  "pt": "Notícias",
+  "ru": "Новости",
+  "tr": "Haberler"
+ },
+ "News text": {
+  "de": "Nachrichtentext",
+  "es": "Texto de la noticia",
+  "fr": "Texte de la nouvelle",
+  "pl": "Treść wiadomości",
+  "pt": "Texto da notícia",
+  "ru": "Текст новости",
+  "tr": "Haber metni"
+ },
+ "No connection to the game server.": {
+  "de": "Keine Verbindung zum Spielserver.",
+  "es": "No hay conexión con el servidor del juego.",
+  "fr": "Pas de connexion au serveur de jeu.",
+  "pl": "Brak połączenia z serwerem gry.",
+  "pt": "Sem conexão com o servidor do jogo.",
+  "ru": "Нет связи с сервером игры.",
+  "tr": "Oyun sunucusuna bağlantı yok."
+ },
+ "No entries yet.": {
+  "de": "Noch keine Einträge.",
+  "es": "Aún no hay entradas.",
+  "fr": "Aucune entrée pour l'instant.",
+  "pl": "Brak wpisów.",
+  "pt": "Ainda sem registros.",
+  "ru": "Записей пока нет.",
+  "tr": "Henüz kayıt yok."
+ },
+ "No messages.": {
+  "de": "Keine Nachrichten.",
+  "es": "No hay mensajes.",
+  "fr": "Aucun message.",
+  "pl": "Brak wiadomości.",
+  "pt": "Sem mensagens.",
+  "ru": "Сообщений нет.",
+  "tr": "Mesaj yok."
+ },
+ "No news.": {
+  "de": "Keine Nachrichten.",
+  "es": "No hay noticias.",
+  "fr": "Aucune nouvelle.",
+  "pl": "Brak wiadomości.",
+  "pt": "Sem notícias.",
+  "ru": "Новостей нет.",
+  "tr": "Haber yok."
+ },
+ "No rewards yet.": {
+  "de": "Noch keine Belohnungen.",
+  "es": "Aún no hay recompensas.",
+  "fr": "Pas encore de récompense.",
+  "pl": "Brak nagród.",
+  "pt": "Ainda sem recompensas.",
+  "ru": "Наград пока нет.",
+  "tr": "Henüz ödül yok."
+ },
+ "No rights": {
+  "de": "Keine Rechte",
+  "es": "Sin permisos",
+  "fr": "Aucun droit",
+  "pl": "Brak uprawnień",
+  "pt": "Sem permissões",
+  "ru": "Нет прав",
+  "tr": "Yetki yok"
+ },
+ "No tickets in this world.": {
+  "de": "In dieser Welt gibt es keine Tickets.",
+  "es": "No hay billetes en este mundo.",
+  "fr": "Aucun ticket dans ce monde.",
+  "pl": "W tym świecie nie ma biletów.",
+  "pt": "Não há bilhetes neste mundo.",
+  "ru": "В этом мире нет билетов.",
+  "tr": "Bu dünyada bilet yok."
+ },
+ "Non-aggression pact": {
+  "de": "Nichtangriffspakt",
+  "es": "Pacto de no agresión",
+  "fr": "Pacte de non-agression",
+  "pl": "Pakt o nieagresji",
+  "pt": "Pacto de não agressão",
+  "ru": "Пакт о ненападении",
+  "tr": "Saldırmazlık paktı"
+ },
+ "Non-aggression pact with {0}": {
+  "de": "Nichtangriffspakt mit {0}",
+  "es": "Pacto de no agresión con {0}",
+  "fr": "Pacte de non-agression avec {0}",
+  "pl": "Pakt o nieagresji z {0}",
+  "pt": "Pacto de não agressão com {0}",
+  "ru": "Пакт о ненападении с {0}",
+  "tr": "{0} ile saldırmazlık paktı"
+ },
+ "Not enough uridium in the clan treasury (%AMOUNT% U. in it).": {
+  "de": "Nicht genug Uridium in der Clankasse (%AMOUNT% U. darin).",
+  "es": "No hay suficiente uridio en la tesorería del clan (hay %AMOUNT% U.).",
+  "fr": "Pas assez d'uridium dans la trésorerie du clan (%AMOUNT% U. dedans).",
+  "pl": "Za mało uridium w skarbcu klanu (jest w nim %AMOUNT% U.).",
+  "pt": "Urídio insuficiente na tesouraria do clã (há %AMOUNT% U.).",
+  "ru": "В казне клана недостаточно уридия (сейчас в казне %AMOUNT% U.).",
+  "tr": "Klan hazinesinde yeterli uridium yok (içinde %AMOUNT% U. var)."
+ },
+ "Off": {
+  "de": "Aus",
+  "es": "Desactivado",
+  "fr": "Inactif",
+  "pl": "Wył.",
+  "pt": "Desligado",
+  "ru": "Выкл.",
+  "tr": "Kapalı"
+ },
+ "Off ({0})": {
+  "de": "Aus ({0})",
+  "es": "Desactivado ({0})",
+  "fr": "Inactif ({0})",
+  "pl": "Wył. ({0})",
+  "pt": "Desligado ({0})",
+  "ru": "Выкл. ({0})",
+  "tr": "Kapalı ({0})"
+ },
+ "On ({0})": {
+  "de": "An ({0})",
+  "es": "Activado ({0})",
+  "fr": "Actif ({0})",
+  "pl": "Wł. ({0})",
+  "pt": "Ligado ({0})",
+  "ru": "Вкл. ({0})",
+  "tr": "Açık ({0})"
+ },
+ "Once per pilot": {
+  "de": "Einmal pro Pilot",
+  "es": "Una vez por piloto",
+  "fr": "Une fois par pilote",
+  "pl": "Raz na pilota",
+  "pt": "Uma vez por piloto",
+  "ru": "Один раз",
+  "tr": "Pilot başına bir kez"
+ },
+ "Osmium": {
+  "de": "Osmium",
+  "es": "Osmio",
+  "fr": "Osmium",
+  "pl": "Osm",
+  "pt": "Ósmio",
+  "ru": "Осмий",
+  "tr": "Osmiyum"
+ },
+ "Overview": {
+  "de": "Übersicht",
+  "es": "Resumen",
+  "fr": "Aperçu",
+  "pl": "Przegląd",
+  "pt": "Visão geral",
+  "ru": "Обзор",
+  "tr": "Genel bakış"
+ },
+ "Owned": {
+  "de": "Im Besitz",
+  "es": "En propiedad",
+  "fr": "Possédé",
+  "pl": "Posiadane",
+  "pt": "Já possui",
+  "ru": "Уже есть",
+  "tr": "Sahipsin"
+ },
+ "Pact": {
+  "de": "Pakt",
+  "es": "Pacto",
+  "fr": "Pacte",
+  "pl": "Pakt",
+  "pt": "Pacto",
+  "ru": "Пакт",
+  "tr": "Pakt"
+ },
+ "Paid %AMOUNT% uridium to %NAME% (after the 20% fee).": {
+  "de": "%AMOUNT% Uridium an %NAME% ausgezahlt (nach 20 % Gebühr).",
+  "es": "Se pagaron %AMOUNT% de uridio a %NAME% (tras la comisión del 20 %).",
+  "fr": "%AMOUNT% uridium versés à %NAME% (après 20 % de frais).",
+  "pl": "Wypłacono %AMOUNT% uridium graczowi %NAME% (po 20% prowizji).",
+  "pt": "Pagos %AMOUNT% de urídio a %NAME% (após a taxa de 20%).",
+  "ru": "Выплачено %AMOUNT% уридия игроку %NAME% (после комиссии 20%).",
+  "tr": "%NAME% oyuncusuna %AMOUNT% uridium ödendi (%20 kesintiden sonra)."
+ },
+ "Pay out": {
+  "de": "Auszahlen",
+  "es": "Pagar",
+  "fr": "Verser",
+  "pl": "Wypłać",
+  "pt": "Pagar",
+  "ru": "Выплатить",
+  "tr": "Öde"
+ },
+ "Pay out from the treasury": {
+  "de": "Aus der Kasse auszahlen",
+  "es": "Pagar desde la tesorería",
+  "fr": "Verser depuis la trésorerie",
+  "pl": "Wypłaty ze skarbca",
+  "pt": "Pagar da tesouraria",
+  "ru": "Выплаты из казны",
+  "tr": "Hazineden ödeme"
+ },
+ "Pay out…": {
+  "de": "Auszahlen…",
+  "es": "Pagar…",
+  "fr": "Verser…",
+  "pl": "Wypłać…",
+  "pt": "Pagar…",
+  "ru": "Выплата…",
+  "tr": "Öde…"
+ },
+ "Payout": {
+  "de": "Auszahlung",
+  "es": "Pago",
+  "fr": "Versement",
+  "pl": "Wypłata",
+  "pt": "Pagamento",
+  "ru": "Выплата",
+  "tr": "Ödeme"
+ },
+ "Payout to {0}": {
+  "de": "Auszahlung an {0}",
+  "es": "Pago a {0}",
+  "fr": "Versement à {0}",
+  "pl": "Wypłata dla {0}",
+  "pt": "Pagamento a {0}",
+  "ru": "Выплата: {0}",
+  "tr": "{0} için ödeme"
+ },
+ "Payouts": {
+  "de": "Auszahlungen",
+  "es": "Pagos",
+  "fr": "Versements",
+  "pl": "Wypłaty",
+  "pt": "Pagamentos",
+  "ru": "Выплаты",
+  "tr": "Ödemeler"
+ },
+ "Payouts: in the Players tab, the button next to the pilot.": {
+  "de": "Auszahlungen: im Reiter Spieler, die Schaltfläche neben dem Piloten.",
+  "es": "Pagos: en la pestaña Jugadores, el botón junto al piloto.",
+  "fr": "Versements : dans l'onglet Joueurs, le bouton à côté du pilote.",
+  "pl": "Wypłaty: w zakładce Gracze, przycisk obok pilota.",
+  "pt": "Pagamentos: na aba Jogadores, o botão ao lado do piloto.",
+  "ru": "Выплаты: во вкладке «Игроки», кнопка рядом с пилотом.",
+  "tr": "Ödemeler: Oyuncular sekmesinde, pilotun yanındaki düğme."
+ },
+ "Peace": {
+  "de": "Frieden",
+  "es": "Paz",
+  "fr": "Paix",
+  "pl": "Pokój",
+  "pt": "Paz",
+  "ru": "Мир",
+  "tr": "Barış"
+ },
+ "Pictures": {
+  "de": "Bilder",
+  "es": "Imágenes",
+  "fr": "Images",
+  "pl": "Obrazy",
+  "pt": "Imagens",
+  "ru": "Картинки",
+  "tr": "Resimler"
+ },
+ "Pilot": {
+  "de": "Pilot",
+  "es": "Piloto",
+  "fr": "Pilote",
+  "pl": "Pilot",
+  "pt": "Piloto",
+  "ru": "Пилот",
+  "tr": "Pilot"
+ },
+ "Players": {
+  "de": "Spieler",
+  "es": "Jugadores",
+  "fr": "Joueurs",
+  "pl": "Gracze",
+  "pt": "Jogadores",
+  "ru": "Игроки",
+  "tr": "Oyuncular"
+ },
+ "Please wait…": {
+  "de": "Bitte warten…",
+  "es": "Espera…",
+  "fr": "Patiente…",
+  "pl": "Proszę czekać…",
+  "pt": "Aguarde…",
+  "ru": "Подождите…",
+  "tr": "Lütfen bekleyin…"
+ },
+ "Points": {
+  "de": "Punkte",
+  "es": "Puntos",
+  "fr": "Points",
+  "pl": "Punkty",
+  "pt": "Pontos",
+  "ru": "Очки",
+  "tr": "Puan"
+ },
+ "Post news": {
+  "de": "Nachricht verfassen",
+  "es": "Publicar noticia",
+  "fr": "Publier une nouvelle",
+  "pl": "Napisz wiadomość",
+  "pt": "Publicar notícia",
+  "ru": "Написать новость",
+  "tr": "Haber yaz"
+ },
+ "Promerium": {
+  "de": "Promerium",
+  "es": "Promerio",
+  "fr": "Promérium",
+  "pl": "Promerium",
+  "pt": "Promério",
+  "ru": "Прометиум",
+  "tr": "Promerium"
+ },
+ "Publish": {
+  "de": "Veröffentlichen",
+  "es": "Publicar",
+  "fr": "Publier",
+  "pl": "Opublikuj",
+  "pt": "Publicar",
+  "ru": "Опубликовать",
+  "tr": "Yayınla"
+ },
+ "Racing for the asteroid:": {
+  "de": "Im Rennen um den Asteroiden:",
+  "es": "Compite por el asteroide:",
+  "fr": "En course pour l'astéroïde :",
+  "pl": "Walczy o asteroidę:",
+  "pt": "Disputa o asteroide:",
+  "ru": "Борется за астероид:",
+  "tr": "Asteroit için yarışıyor:"
+ },
+ "Rank name": {
+  "de": "Rangname",
+  "es": "Nombre del rango",
+  "fr": "Nom du rang",
+  "pl": "Nazwa rangi",
+  "pt": "Nome da patente",
+  "ru": "Название ранга",
+  "tr": "Rütbe adı"
+ },
+ "Rank of {0}": {
+  "de": "Rang von {0}",
+  "es": "Rango de {0}",
+  "fr": "Rang de {0}",
+  "pl": "Ranga: {0}",
+  "pt": "Patente de {0}",
+  "ru": "Ранг: {0}",
+  "tr": "{0} rütbesi"
+ },
+ "Ranks": {
+  "de": "Ränge",
+  "es": "Rangos",
+  "fr": "Rangs",
+  "pl": "Rangi",
+  "pt": "Patentes",
+  "ru": "Ранги",
+  "tr": "Rütbeler"
+ },
+ "Reactors": {
+  "de": "Reaktoren",
+  "es": "Reactores",
+  "fr": "Réacteurs",
+  "pl": "Reaktory",
+  "pt": "Reatores",
+  "ru": "Реакторы",
+  "tr": "Reaktörler"
+ },
+ "Reason": {
+  "de": "Grund",
+  "es": "Motivo",
+  "fr": "Motif",
+  "pl": "Powód",
+  "pt": "Motivo",
+  "ru": "Причина",
+  "tr": "Neden"
+ },
+ "Recruitment:": {
+  "de": "Aufnahme:",
+  "es": "Reclutamiento:",
+  "fr": "Recrutement :",
+  "pl": "Rekrutacja:",
+  "pt": "Recrutamento:",
+  "ru": "Набор:",
+  "tr": "Alım:"
+ },
+ "Relation": {
+  "de": "Beziehung",
+  "es": "Relación",
+  "fr": "Relation",
+  "pl": "Relacja",
+  "pt": "Relação",
+  "ru": "Отношение",
+  "tr": "İlişki"
+ },
+ "Relations": {
+  "de": "Beziehungen",
+  "es": "Relaciones",
+  "fr": "Relations",
+  "pl": "Relacje",
+  "pt": "Relações",
+  "ru": "Отношения",
+  "tr": "İlişkiler"
+ },
+ "Remove": {
+  "de": "Entfernen",
+  "es": "Expulsar",
+  "fr": "Exclure",
+  "pl": "Usuń",
+  "pt": "Expulsar",
+  "ru": "Исключить",
+  "tr": "Çıkar"
+ },
+ "Remove from the clan": {
+  "de": "Aus dem Clan entfernen",
+  "es": "Expulsar del clan",
+  "fr": "Exclure du clan",
+  "pl": "Usuń z klanu",
+  "pt": "Expulsar do clã",
+  "ru": "Исключить из клана",
+  "tr": "Klandan çıkar"
+ },
+ "Remove picture": {
+  "de": "Bild entfernen",
+  "es": "Quitar imagen",
+  "fr": "Retirer l'image",
+  "pl": "Usuń obraz",
+  "pt": "Remover imagem",
+  "ru": "Убрать",
+  "tr": "Resmi kaldır"
+ },
+ "Remove the clan picture": {
+  "de": "Clanbild entfernen",
+  "es": "Quitar la imagen del clan",
+  "fr": "Retirer l'image du clan",
+  "pl": "Usuń obraz klanu",
+  "pt": "Remover a imagem do clã",
+  "ru": "Убрать портрет клана",
+  "tr": "Klan resmini kaldır"
+ },
+ "Remove the clan picture? The clan gets the standard one again.": {
+  "de": "Clanbild entfernen? Der Clan erhält wieder das Standardbild.",
+  "es": "¿Quitar la imagen del clan? El clan vuelve a tener la estándar.",
+  "fr": "Retirer l'image du clan ? Le clan retrouve l'image standard.",
+  "pl": "Usunąć obraz klanu? Klan znów dostanie standardowy.",
+  "pt": "Remover a imagem do clã? O clã volta a ter a padrão.",
+  "ru": "Убрать портрет клана? Вернётся стандартный.",
+  "tr": "Klan resmi kaldırılsın mı? Klan yeniden standart resmi alır."
+ },
+ "Remove {0} from the clan?": {
+  "de": "{0} aus dem Clan entfernen?",
+  "es": "¿Expulsar a {0} del clan?",
+  "fr": "Exclure {0} du clan ?",
+  "pl": "Usunąć {0} z klanu?",
+  "pt": "Expulsar {0} do clã?",
+  "ru": "Исключить {0} из клана?",
+  "tr": "{0} klandan çıkarılsın mı?"
+ },
+ "Replace station modules": {
+  "de": "Stationsmodule ersetzen",
+  "es": "Reemplazar módulos de la estación",
+  "fr": "Remplacer des modules de station",
+  "pl": "Wymiana modułów stacji",
+  "pt": "Substituir módulos da estação",
+  "ru": "Заменять модули станции",
+  "tr": "İstasyon modüllerini değiştirme"
+ },
+ "Reply": {
+  "de": "Antworten",
+  "es": "Responder",
+  "fr": "Répondre",
+  "pl": "Odpowiedz",
+  "pt": "Responder",
+  "ru": "Ответить",
+  "tr": "Yanıtla"
+ },
+ "Request": {
+  "de": "Anfrage",
+  "es": "Petición",
+  "fr": "Demande",
+  "pl": "Prośba",
+  "pt": "Pedido",
+  "ru": "Запрос",
+  "tr": "İstek"
+ },
+ "Requests": {
+  "de": "Anfragen",
+  "es": "Peticiones",
+  "fr": "Demandes",
+  "pl": "Prośby",
+  "pt": "Pedidos",
+  "ru": "Запросы",
+  "tr": "İstekler"
+ },
+ "Rewards & Chances": {
+  "de": "Belohnungen & Chancen",
+  "es": "Recompensas y probabilidades",
+  "fr": "Récompenses et chances",
+  "pl": "Nagrody i szanse",
+  "pt": "Recompensas e chances",
+  "ru": "Награды и шансы",
+  "tr": "Ödüller ve şanslar"
+ },
+ "Rights": {
+  "de": "Rechte",
+  "es": "Permisos",
+  "fr": "Droits",
+  "pl": "Uprawnienia",
+  "pt": "Permissões",
+  "ru": "Права",
+  "tr": "Yetkiler"
+ },
+ "Rights of {0}": {
+  "de": "Rechte von {0}",
+  "es": "Permisos de {0}",
+  "fr": "Droits de {0}",
+  "pl": "Uprawnienia rangi {0}",
+  "pt": "Permissões de {0}",
+  "ru": "Права ранга «{0}»",
+  "tr": "{0} yetkileri"
+ },
+ "Save": {
+  "de": "Speichern",
+  "es": "Guardar",
+  "fr": "Enregistrer",
+  "pl": "Zapisz",
+  "pt": "Salvar",
+  "ru": "Сохранить",
+  "tr": "Kaydet"
+ },
+ "Select a ticket · each next H.I.T.A.C. gives x": {
+  "de": "Wähle ein Ticket · der nächste H.I.T.A.C. gibt x",
+  "es": "Elige un billete · el próximo H.I.T.A.C. da x",
+  "fr": "Choisis un ticket · le prochain H.I.T.A.C. donne x",
+  "pl": "Wybierz bilet · następny H.I.T.A.C. da x",
+  "pt": "Escolha um bilhete · o próximo H.I.T.A.C. dá x",
+  "ru": "Выберите билет · следующий H.I.T.A.C. даст x",
+  "tr": "Bir bilet seç · sonraki H.I.T.A.C. şunu verir: x"
+ },
+ "Send": {
+  "de": "Senden",
+  "es": "Enviar",
+  "fr": "Envoyer",
+  "pl": "Wyślij",
+  "pt": "Enviar",
+  "ru": "Отправить",
+  "tr": "Gönder"
+ },
+ "Seprom": {
+  "de": "Seprom",
+  "es": "Seprom",
+  "fr": "Seprom",
+  "pl": "Seprom",
+  "pt": "Seprom",
+  "ru": "Сепром",
+  "tr": "Seprom"
+ },
+ "Set the tax": {
+  "de": "Steuer festlegen",
+  "es": "Fijar el impuesto",
+  "fr": "Fixer la taxe",
+  "pl": "Ustalanie podatku",
+  "pt": "Definir o imposto",
+  "ru": "Устанавливать налог",
+  "tr": "Vergi belirleme"
+ },
+ "Since": {
+  "de": "Seit",
+  "es": "Desde",
+  "fr": "Depuis",
+  "pl": "Od",
+  "pt": "Desde",
+  "ru": "С",
+  "tr": "Başlangıç"
+ },
+ "Spaceball Coins": {
+  "de": "Spaceball-Münzen",
+  "es": "Monedas de Spaceball",
+  "fr": "Pièces Spaceball",
+  "pl": "Monety Spaceball",
+  "pt": "Moedas de Spaceball",
+  "ru": "Монеты Спейсбола",
+  "tr": "Spaceball paraları"
+ },
+ "Spaceball Coins come from the boxes of a Spaceball goal (4-4).": {
+  "de": "Spaceball-Münzen gibt es aus den Kisten eines Spaceball-Tors (4-4).",
+  "es": "Las monedas de Spaceball salen de las cajas de un gol de Spaceball (4-4).",
+  "fr": "Les pièces Spaceball viennent des boîtes d'un but de Spaceball (4-4).",
+  "pl": "Monety Spaceball wypadają ze skrzynek za gola w Spaceball (4-4).",
+  "pt": "As moedas de Spaceball saem das caixas de um gol de Spaceball (4-4).",
+  "ru": "Монеты Спейсбола падают из ящиков за гол в Спейсболе (4-4).",
+  "tr": "Spaceball paraları, Spaceball golünün kutularından gelir (4-4)."
+ },
+ "Spaceball Fanshop": {
+  "de": "Spaceball-Fanshop",
+  "es": "Tienda de fans de Spaceball",
+  "fr": "Boutique des fans de Spaceball",
+  "pl": "Sklep kibica Spaceball",
+  "pt": "Loja de fãs de Spaceball",
+  "ru": "Фан-магазин Спейсбола",
+  "tr": "Spaceball Taraftar Mağazası"
+ },
+ "Spin": {
+  "de": "Drehen",
+  "es": "Girar",
+  "fr": "Tourner",
+  "pl": "Kręć",
+  "pt": "Girar",
+  "ru": "Крутить",
+  "tr": "Çevir"
+ },
+ "Spin x": {
+  "de": "Drehen x",
+  "es": "Girar x",
+  "fr": "Tourner x",
+  "pl": "Kręć x",
+  "pt": "Girar x",
+  "ru": "Крутить x",
+  "tr": "Çevir x"
+ },
+ "Start diplomacy": {
+  "de": "Diplomatie beginnen",
+  "es": "Iniciar diplomacia",
+  "fr": "Lancer la diplomatie",
+  "pl": "Rozpoczynanie dyplomacji",
+  "pt": "Iniciar diplomacia",
+  "ru": "Начинать дипломатию",
+  "tr": "Diplomasi başlatma"
+ },
+ "Station": {
+  "de": "Station",
+  "es": "Estación",
+  "fr": "Station",
+  "pl": "Stacja",
+  "pt": "Estação",
+  "ru": "Станция",
+  "tr": "İstasyon"
+ },
+ "Station built": {
+  "de": "Station gebaut",
+  "es": "Estación construida",
+  "fr": "Station construite",
+  "pl": "Stacja zbudowana",
+  "pt": "Estação construída",
+  "ru": "Станция построена",
+  "tr": "İstasyon kuruldu"
+ },
+ "Station deflector": {
+  "de": "Stationsdeflektor",
+  "es": "Deflector de la estación",
+  "fr": "Déflecteur de la station",
+  "pl": "Deflektor stacji",
+  "pt": "Defletor da estação",
+  "ru": "Дефлектор станции",
+  "tr": "İstasyon deflektörü"
+ },
+ "Station destroyed": {
+  "de": "Station zerstört",
+  "es": "Estación destruida",
+  "fr": "Station détruite",
+  "pl": "Stacja zniszczona",
+  "pt": "Estação destruída",
+  "ru": "Станция разрушена",
+  "tr": "İstasyon yok edildi"
+ },
+ "Station plans": {
+  "de": "Stationspläne",
+  "es": "Planes de estación",
+  "fr": "Projets de station",
+  "pl": "Plany stacji",
+  "pt": "Planos de estação",
+  "ru": "Планы по станции",
+  "tr": "İstasyon planları"
+ },
+ "Status": {
+  "de": "Status",
+  "es": "Estado",
+  "fr": "Statut",
+  "pl": "Status",
+  "pt": "Estado",
+  "ru": "Состояние",
+  "tr": "Durum"
+ },
+ "Subject": {
+  "de": "Betreff",
+  "es": "Asunto",
+  "fr": "Objet",
+  "pl": "Temat",
+  "pt": "Assunto",
+  "ru": "Тема",
+  "tr": "Konu"
+ },
+ "Switch": {
+  "de": "Wechseln",
+  "es": "Cambiar",
+  "fr": "Changer",
+  "pl": "Zmień",
+  "pt": "Mudar",
+  "ru": "Сменить",
+  "tr": "Değiştir"
+ },
+ "Switch company to {0}?": {
+  "de": "Firma zu {0} wechseln?",
+  "es": "¿Cambiar de empresa a {0}?",
+  "fr": "Changer d'entreprise pour {0} ?",
+  "pl": "Zmienić firmę na {0}?",
+  "pt": "Mudar de empresa para {0}?",
+  "ru": "Сменить компанию на {0}?",
+  "tr": "Şirket {0} olarak değiştirilsin mi?"
+ },
+ "Switch to {0}": {
+  "de": "Zu {0} wechseln",
+  "es": "Cambiar a {0}",
+  "fr": "Passer chez {0}",
+  "pl": "Przejdź do {0}",
+  "pt": "Mudar para {0}",
+  "ru": "Перейти в {0}",
+  "tr": "{0} şirketine geç"
+ },
+ "Tax": {
+  "de": "Steuer",
+  "es": "Impuesto",
+  "fr": "Taxe",
+  "pl": "Podatek",
+  "pt": "Imposto",
+  "ru": "Налог",
+  "tr": "Vergi"
+ },
+ "Tax:": {
+  "de": "Steuer:",
+  "es": "Impuesto:",
+  "fr": "Taxe :",
+  "pl": "Podatek:",
+  "pt": "Imposto:",
+  "ru": "Налог:",
+  "tr": "Vergi:"
+ },
+ "Tax: {0}%": {
+  "de": "Steuer: {0} %",
+  "es": "Impuesto: {0} %",
+  "fr": "Taxe : {0} %",
+  "pl": "Podatek: {0}%",
+  "pt": "Imposto: {0}%",
+  "ru": "Налог: {0}%",
+  "tr": "Vergi: %{0}"
+ },
+ "Teamspeak address:": {
+  "de": "Teamspeak-Adresse:",
+  "es": "Dirección de Teamspeak:",
+  "fr": "Adresse Teamspeak :",
+  "pl": "Adres Teamspeak:",
+  "pt": "Endereço do Teamspeak:",
+  "ru": "Адрес Teamspeak:",
+  "tr": "Teamspeak adresi:"
+ },
+ "The action failed.": {
+  "de": "Die Aktion ist fehlgeschlagen.",
+  "es": "La acción ha fallado.",
+  "fr": "L'action a échoué.",
+  "pl": "Działanie nie powiodło się.",
+  "pt": "A ação falhou.",
+  "ru": "Действие не выполнено.",
+  "tr": "İşlem başarısız."
+ },
+ "The clan has no diplomatic relations.": {
+  "de": "Der Clan hat keine diplomatischen Beziehungen.",
+  "es": "El clan no tiene relaciones diplomáticas.",
+  "fr": "Le clan n'a aucune relation diplomatique.",
+  "pl": "Klan nie ma stosunków dyplomatycznych.",
+  "pt": "O clã não tem relações diplomáticas.",
+  "ru": "У клана нет дипломатических отношений.",
+  "tr": "Klanın diplomatik ilişkisi yok."
+ },
+ "The clan has no members.": {
+  "de": "Der Clan hat keine Mitglieder.",
+  "es": "El clan no tiene miembros.",
+  "fr": "Le clan n'a aucun membre.",
+  "pl": "Klan nie ma członków.",
+  "pt": "O clã não tem membros.",
+  "ru": "В клане нет участников.",
+  "tr": "Klanın üyesi yok."
+ },
+ "The clan picture is changed.": {
+  "de": "Das Clanbild wurde geändert.",
+  "es": "La imagen del clan ha cambiado.",
+  "fr": "L'image du clan a été changée.",
+  "pl": "Obraz klanu został zmieniony.",
+  "pt": "A imagem do clã foi trocada.",
+  "ru": "Портрет клана изменён.",
+  "tr": "Klan resmi değiştirildi."
+ },
+ "The clan picture is removed.": {
+  "de": "Das Clanbild wurde entfernt.",
+  "es": "La imagen del clan se ha quitado.",
+  "fr": "L'image du clan a été retirée.",
+  "pl": "Obraz klanu został usunięty.",
+  "pt": "A imagem do clã foi removida.",
+  "ru": "Портрет клана убран.",
+  "tr": "Klan resmi kaldırıldı."
+ },
+ "The clan's uridium comes from the uridium tax on what members earn (aliens, players, quests, gates, boxes).": {
+  "de": "Das Uridium des Clans stammt aus der Steuer auf das Uridium, das Mitglieder verdienen (Aliens, Spieler, Quests, Tore, Kisten).",
+  "es": "El uridio del clan viene del impuesto sobre el uridio que ganan los miembros (alienígenas, jugadores, misiones, puertas, cajas).",
+  "fr": "L'uridium du clan vient de la taxe sur l'uridium gagné par les membres (aliens, joueurs, quêtes, portails, boîtes).",
+  "pl": "Uridium klanu pochodzi z podatku od uridium zarobionego przez członków (obcy, gracze, zadania, bramy, skrzynki).",
+  "pt": "O urídio do clã vem do imposto sobre o urídio que os membros ganham (alienígenas, jogadores, missões, portais, caixas).",
+  "ru": "Уридий в казну идёт с налога на заработанный участниками уридий (пришельцы, игроки, задания, врата, ящики).",
+  "tr": "Klanın uridiumu, üyelerin kazandığı uridium üzerindeki vergiden gelir (uzaylılar, oyuncular, görevler, kapılar, kutular)."
+ },
+ "The file is too big (over 64 MB).": {
+  "de": "Die Datei ist zu groß (über 64 MB).",
+  "es": "El archivo es demasiado grande (más de 64 MB).",
+  "fr": "Le fichier est trop gros (plus de 64 Mo).",
+  "pl": "Plik jest za duży (ponad 64 MB).",
+  "pt": "O arquivo é grande demais (mais de 64 MB).",
+  "ru": "Файл слишком большой (больше 64 МБ).",
+  "tr": "Dosya çok büyük (64 MB'den fazla)."
+ },
+ "The picture could not be read (PNG or JPG).": {
+  "de": "Das Bild konnte nicht gelesen werden (PNG oder JPG).",
+  "es": "No se pudo leer la imagen (PNG o JPG).",
+  "fr": "L'image n'a pas pu être lue (PNG ou JPG).",
+  "pl": "Nie udało się odczytać obrazu (PNG lub JPG).",
+  "pt": "Não foi possível ler a imagem (PNG ou JPG).",
+  "ru": "Не удалось прочитать картинку (нужен PNG или JPG).",
+  "tr": "Resim okunamadı (PNG ya da JPG)."
+ },
+ "The request goes to the other clan's leadership; they accept or decline it.": {
+  "de": "Die Anfrage geht an die Leitung des anderen Clans; sie nimmt sie an oder lehnt sie ab.",
+  "es": "La petición llega a la dirección del otro clan, que la acepta o la rechaza.",
+  "fr": "La demande part vers la direction de l'autre clan, qui l'accepte ou la refuse.",
+  "pl": "Prośba trafia do władz drugiego klanu; przyjmą ją lub odrzucą.",
+  "pt": "O pedido vai para a liderança do outro clã, que o aceita ou recusa.",
+  "ru": "Запрос уйдёт руководству другого клана: они примут или отклонят его.",
+  "tr": "İstek diğer klanın yönetimine gider; onlar kabul eder ya da reddeder."
+ },
+ "The tag does not match.": {
+  "de": "Der Tag stimmt nicht.",
+  "es": "La etiqueta no coincide.",
+  "fr": "Le tag ne correspond pas.",
+  "pl": "Tag się nie zgadza.",
+  "pt": "O tag não confere.",
+  "ru": "Тег не совпадает.",
+  "tr": "Etiket eşleşmiyor."
+ },
+ "There are no applications.": {
+  "de": "Keine Bewerbungen.",
+  "es": "No hay solicitudes.",
+  "fr": "Aucune candidature.",
+  "pl": "Brak zgłoszeń.",
+  "pt": "Não há candidaturas.",
+  "ru": "Заявок нет.",
+  "tr": "Başvuru yok."
+ },
+ "There are no other clans.": {
+  "de": "Es gibt keine anderen Clans.",
+  "es": "No hay otros clanes.",
+  "fr": "Il n'y a pas d'autres clans.",
+  "pl": "Nie ma innych klanów.",
+  "pt": "Não há outros clãs.",
+  "ru": "Других кланов нет.",
+  "tr": "Başka klan yok."
+ },
+ "There are no requests.": {
+  "de": "Keine Anfragen.",
+  "es": "No hay peticiones.",
+  "fr": "Aucune demande.",
+  "pl": "Brak próśb.",
+  "pt": "Não há pedidos.",
+  "ru": "Запросов нет.",
+  "tr": "İstek yok."
+ },
+ "Tickets": {
+  "de": "Tickets",
+  "es": "Billetes",
+  "fr": "Tickets",
+  "pl": "Bilety",
+  "pt": "Bilhetes",
+  "ru": "Билеты",
+  "tr": "Biletler"
+ },
+ "To": {
+  "de": "An",
+  "es": "Para",
+  "fr": "À",
+  "pl": "Do",
+  "pt": "Para",
+  "ru": "Кому",
+  "tr": "Kime"
+ },
+ "Treasury": {
+  "de": "Clankasse",
+  "es": "Tesorería",
+  "fr": "Trésorerie",
+  "pl": "Skarbiec",
+  "pt": "Tesouraria",
+  "ru": "Казна",
+  "tr": "Hazine"
+ },
+ "Treasury (uridium):": {
+  "de": "Clankasse (Uridium):",
+  "es": "Tesorería (uridio):",
+  "fr": "Trésorerie (uridium) :",
+  "pl": "Skarbiec (uridium):",
+  "pt": "Tesouraria (urídio):",
+  "ru": "Казна (уридий):",
+  "tr": "Hazine (uridium):"
+ },
+ "Treasury log": {
+  "de": "Kassenprotokoll",
+  "es": "Registro de la tesorería",
+  "fr": "Journal de la trésorerie",
+  "pl": "Dziennik skarbca",
+  "pt": "Registro da tesouraria",
+  "ru": "Журнал казны",
+  "tr": "Hazine kaydı"
+ },
+ "Treasury:": {
+  "de": "Clankasse:",
+  "es": "Tesorería:",
+  "fr": "Trésorerie :",
+  "pl": "Skarbiec:",
+  "pt": "Tesouraria:",
+  "ru": "Казна:",
+  "tr": "Hazine:"
+ },
+ "Type": {
+  "de": "Art",
+  "es": "Tipo",
+  "fr": "Type",
+  "pl": "Typ",
+  "pt": "Tipo",
+  "ru": "Тип",
+  "tr": "Tür"
+ },
+ "Under construction ({0})": {
+  "de": "Im Bau ({0})",
+  "es": "En construcción ({0})",
+  "fr": "En construction ({0})",
+  "pl": "W budowie ({0})",
+  "pt": "Em construção ({0})",
+  "ru": "Строится ({0})",
+  "tr": "Yapım aşamasında ({0})"
+ },
+ "Until": {
+  "de": "Bis",
+  "es": "Hasta",
+  "fr": "Jusqu'au",
+  "pl": "Do",
+  "pt": "Até",
+  "ru": "До",
+  "tr": "Bitiş"
+ },
+ "Uridium": {
+  "de": "Uridium",
+  "es": "Uridio",
+  "fr": "Uridium",
+  "pl": "Uridium",
+  "pt": "Urídio",
+  "ru": "Уридий",
+  "tr": "Uridium"
+ },
+ "Uridium tax:": {
+  "de": "Uridium-Steuer:",
+  "es": "Impuesto de uridio:",
+  "fr": "Taxe d'uridium :",
+  "pl": "Podatek od uridium:",
+  "pt": "Imposto de urídio:",
+  "ru": "Налог с уридия:",
+  "tr": "Uridium vergisi:"
+ },
+ "Uridium tax: %AMOUNT%%.": {
+  "de": "Uridium-Steuer: %AMOUNT% %.",
+  "es": "Impuesto de uridio: %AMOUNT% %.",
+  "fr": "Taxe d'uridium : %AMOUNT% %.",
+  "pl": "Podatek od uridium: %AMOUNT%%.",
+  "pt": "Imposto de urídio: %AMOUNT%%.",
+  "ru": "Налог с уридия: %AMOUNT%%.",
+  "tr": "Uridium vergisi: %%AMOUNT%."
+ },
+ "War": {
+  "de": "Krieg",
+  "es": "Guerra",
+  "fr": "Guerre",
+  "pl": "Wojna",
+  "pt": "Guerra",
+  "ru": "Война",
+  "tr": "Savaş"
+ },
+ "War against {0}": {
+  "de": "Krieg gegen {0}",
+  "es": "Guerra contra {0}",
+  "fr": "Guerre contre {0}",
+  "pl": "Wojna z {0}",
+  "pt": "Guerra contra {0}",
+  "ru": "Война с {0}",
+  "tr": "{0} ile savaş"
+ },
+ "War is declared at once: it costs {0} credits from the clan treasury and lasts {1} days.": {
+  "de": "Der Krieg wird sofort erklärt: Er kostet {0} Credits aus der Clankasse und dauert {1} Tage.",
+  "es": "La guerra se declara al instante: cuesta {0} créditos de la tesorería del clan y dura {1} días.",
+  "fr": "La guerre est déclarée tout de suite : elle coûte {0} crédits de la trésorerie du clan et dure {1} jours.",
+  "pl": "Wojna zostaje wypowiedziana od razu: kosztuje {0} kredytów ze skarbca klanu i trwa {1} dni.",
+  "pt": "A guerra é declarada na hora: custa {0} créditos da tesouraria do clã e dura {1} dias.",
+  "ru": "Война объявляется сразу: она стоит {0} кредитов из казны клана и длится {1} дней.",
+  "tr": "Savaş hemen ilan edilir: klan hazinesinden {0} krediye mal olur ve {1} gün sürer."
+ },
+ "Write a letter…": {
+  "de": "Brief schreiben…",
+  "es": "Escribir una carta…",
+  "fr": "Écrire une lettre…",
+  "pl": "Napisz list…",
+  "pt": "Escrever uma carta…",
+  "ru": "Написать письмо…",
+  "tr": "Mektup yaz…"
+ },
+ "Write news": {
+  "de": "Nachrichten schreiben",
+  "es": "Escribir noticias",
+  "fr": "Écrire des nouvelles",
+  "pl": "Pisanie wiadomości",
+  "pt": "Escrever notícias",
+  "ru": "Писать новости",
+  "tr": "Haber yazma"
+ },
+ "Write to all": {
+  "de": "An alle schreiben",
+  "es": "Escribir a todos",
+  "fr": "Écrire à tous",
+  "pl": "Napisz do wszystkich",
+  "pt": "Escrever para todos",
+  "ru": "Написать всем",
+  "tr": "Herkese yaz"
+ },
+ "XP": {
+  "de": "EP",
+  "es": "EXP",
+  "fr": "XP",
+  "pl": "PD",
+  "pt": "XP",
+  "ru": "ОП",
+  "tr": "TP"
+ },
+ "Xenomit": {
+  "de": "Xenomit",
+  "es": "Xenomit",
+  "fr": "Xénomit",
+  "pl": "Xenomit",
+  "pt": "Xenomit",
+  "ru": "Ксеномит",
+  "tr": "Xenomit"
+ },
+ "You are a member of the clan since {0}.": {
+  "de": "Du bist seit {0} Mitglied des Clans.",
+  "es": "Eres miembro del clan desde {0}.",
+  "fr": "Tu es membre du clan depuis le {0}.",
+  "pl": "Jesteś członkiem klanu od {0}.",
+  "pt": "Você é membro do clã desde {0}.",
+  "ru": "Вы в клане с {0}.",
+  "tr": "{0} tarihinden beri klan üyesisin."
+ },
+ "You are not on your company's X-1 map now: the switch will be refused.": {
+  "de": "Du bist gerade nicht auf der X-1-Karte deiner Firma: Der Wechsel wird abgelehnt.",
+  "es": "Ahora no estás en el mapa X-1 de tu empresa: el cambio será rechazado.",
+  "fr": "Tu n'es pas sur la carte X-1 de ton entreprise : le changement sera refusé.",
+  "pl": "Nie jesteś teraz na mapie X-1 swojej firmy: zmiana zostanie odrzucona.",
+  "pt": "Você não está no mapa X-1 da sua empresa agora: a troca será recusada.",
+  "ru": "Сейчас вы не на карте X-1 своей компании: смена будет отклонена.",
+  "tr": "Şu an şirketinin X-1 haritasında değilsin: değişiklik reddedilecek."
+ },
+ "You are the leader: hand the leadership over (Players > More) to leave, or dissolve the clan.": {
+  "de": "Du bist der Anführer: Übergib die Leitung (Spieler > Mehr), um auszutreten, oder löse den Clan auf.",
+  "es": "Eres el líder: cede el liderazgo (Jugadores > Más) para salir, o disuelve el clan.",
+  "fr": "Tu es le chef : cède la direction (Joueurs > Plus) pour partir, ou dissous le clan.",
+  "pl": "Jesteś przywódcą: aby odejść, przekaż przywództwo (Gracze > Więcej) albo rozwiąż klan.",
+  "pt": "Você é o líder: passe a liderança (Jogadores > Mais) para sair, ou dissolva o clã.",
+  "ru": "Вы лидер: чтобы выйти, передайте лидерство (Игроки → Ещё) или распустите клан.",
+  "tr": "Lidersin: ayrılmak için liderliği devret (Oyuncular > Daha fazla) ya da klanı dağıt."
+ },
+ "You received ": {
+  "de": "Du hast erhalten: ",
+  "es": "Has recibido ",
+  "fr": "Tu as reçu ",
+  "pl": "Otrzymano: ",
+  "pt": "Você recebeu ",
+  "ru": "Вы получили ",
+  "tr": "Aldığın: "
+ },
+ "Your clan has no battle stations.": {
+  "de": "Dein Clan hat keine Kampfstationen.",
+  "es": "Tu clan no tiene estaciones de combate.",
+  "fr": "Ton clan n'a aucune station de combat.",
+  "pl": "Twój klan nie ma stacji bojowych.",
+  "pt": "Seu clã não tem estações de batalha.",
+  "ru": "У твоего клана нет боевых станций.",
+  "tr": "Klanının savaş istasyonu yok."
+ },
+ "Your company": {
+  "de": "Deine Firma",
+  "es": "Tu empresa",
+  "fr": "Ton entreprise",
+  "pl": "Twoja firma",
+  "pt": "Sua empresa",
+  "ru": "Ваша компания",
+  "tr": "Şirketin"
+ },
+ "Your company:": {
+  "de": "Deine Firma:",
+  "es": "Tu empresa:",
+  "fr": "Ton entreprise :",
+  "pl": "Twoja firma:",
+  "pt": "Sua empresa:",
+  "ru": "Ваша компания:",
+  "tr": "Şirketin:"
+ },
+ "Your stations:": {
+  "de": "Deine Stationen:",
+  "es": "Tus estaciones:",
+  "fr": "Tes stations :",
+  "pl": "Twoje stacje:",
+  "pt": "Suas estações:",
+  "ru": "Твои станции:",
+  "tr": "İstasyonların:"
+ },
+ "all companies": {
+  "de": "allen Firmen",
+  "es": "todas las empresas",
+  "fr": "toutes les entreprises",
+  "pl": "wszystkich firm",
+  "pt": "todas as empresas",
+  "ru": "всех компаний",
+  "tr": "tüm şirketler"
+ },
+ "and {0} more": {
+  "de": "und {0} weitere",
+  "es": "y {0} más",
+  "fr": "et {0} de plus",
+  "pl": "i jeszcze {0}",
+  "pt": "e mais {0}",
+  "ru": "и ещё {0}",
+  "tr": "ve {0} tane daha"
+ },
+ "bot": {
+  "de": "Bot",
+  "es": "bot",
+  "fr": "bot",
+  "pl": "bot",
+  "pt": "bot",
+  "ru": "бот",
+  "tr": "bot"
+ },
+ "closed": {
+  "de": "geschlossen",
+  "es": "cerrado",
+  "fr": "fermé",
+  "pl": "zamknięta",
+  "pt": "fechado",
+  "ru": "закрыт",
+  "tr": "kapalı"
+ },
+ "credits": {
+  "de": "Credits",
+  "es": "créditos",
+  "fr": "crédits",
+  "pl": "kredytów",
+  "pt": "créditos",
+  "ru": "кредитов",
+  "tr": "kredi"
+ },
+ "incoming": {
+  "de": "eingehend",
+  "es": "recibida",
+  "fr": "reçue",
+  "pl": "przychodząca",
+  "pt": "recebido",
+  "ru": "входящий",
+  "tr": "gelen"
+ },
+ "leader": {
+  "de": "Anführer",
+  "es": "líder",
+  "fr": "chef",
+  "pl": "przywódca",
+  "pt": "líder",
+  "ru": "лидер",
+  "tr": "lider"
+ },
+ "none": {
+  "de": "keine",
+  "es": "ninguna",
+  "fr": "aucune",
+  "pl": "brak",
+  "pt": "nenhuma",
+  "ru": "нет",
+  "tr": "yok"
+ },
+ "open": {
+  "de": "offen",
+  "es": "abierto",
+  "fr": "ouvert",
+  "pl": "otwarta",
+  "pt": "aberto",
+  "ru": "открыт",
+  "tr": "açık"
+ },
+ "outgoing": {
+  "de": "ausgehend",
+  "es": "enviada",
+  "fr": "envoyée",
+  "pl": "wychodząca",
+  "pt": "enviado",
+  "ru": "исходящий",
+  "tr": "giden"
+ },
+ "private": {
+  "de": "privat",
+  "es": "privado",
+  "fr": "privé",
+  "pl": "prywatny",
+  "pt": "privado",
+  "ru": "лично вам",
+  "tr": "sana özel"
+ },
+ "request received": {
+  "de": "Anfrage erhalten",
+  "es": "petición recibida",
+  "fr": "demande reçue",
+  "pl": "otrzymano prośbę",
+  "pt": "pedido recebido",
+  "ru": "получен запрос",
+  "tr": "istek alındı"
+ },
+ "request sent": {
+  "de": "Anfrage gesendet",
+  "es": "petición enviada",
+  "fr": "demande envoyée",
+  "pl": "prośba wysłana",
+  "pt": "pedido enviado",
+  "ru": "запрос отправлен",
+  "tr": "istek gönderildi"
+ },
+ "uridium": {
+  "de": "Uridium",
+  "es": "uridio",
+  "fr": "uridium",
+  "pl": "uridium",
+  "pt": "urídio",
+  "ru": "уридий",
+  "tr": "uridium"
+ },
+ "you": {
+  "de": "du",
+  "es": "tú",
+  "fr": "toi",
+  "pl": "ty",
+  "pt": "você",
+  "ru": "вы",
+  "tr": "sen"
+ }
+}

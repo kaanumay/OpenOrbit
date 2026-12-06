@@ -29,17 +29,46 @@ def flashres():
 
 
 def legacy(text):
-    """Command from ready text: legacy('0|A|STM|loadfull'). A parameterless STM that is not in flashres -> 0|A|CSTM|<key>|-1."""
+    """Command from ready text: legacy('0|A|STM|loadfull'). A parameterless STM that is not in flashres -> 0|A|CSTM|<key>|-1.
+    A gain line keeps its whole gain here (merge_reward_lines adds them up); split_gain cuts it for the client when it is sent."""
     if text.startswith('0|A|STM|') and text.count('|') == 3:
         keys = flashres()
         if keys is not None and text[8:] not in keys:
             text = '0|A|CSTM|%s|-1' % text[8:]
-    elif text.startswith(('0|LM|ST|CRE|', '0|LM|ST|URI|')):
-        p = text.split('|')                # the client reads the gain as SafeInt (the total as SafeLong): a gain over 2^31-1 would show as negative
-        if int(p[4]) > 2 ** 31 - 1:
-            p[4] = str(2 ** 31 - 1)
-            text = '|'.join(p)
     return (MODULE, {'message': text})
+
+
+GAIN_LINES = ('0|LM|ST|CRE|', '0|LM|ST|URI|', '0|LM|ST|EP|', '0|LM|ST|HON|')
+# the client reads the gain of a credits / uridium line as SafeInt (32-bit; a bigger one parses as 0 and shows "0 ... deducted"), the total
+# as SafeLong; an EP / honor line's gain goes into the text as it is (BoxCollectResponseAssemblyHelper, 1.1.119): only these two are cut
+GAIN_SPLIT = ('0|LM|ST|CRE|', '0|LM|ST|URI|')
+GAIN_MAX = 2 ** 31 - 1
+GAIN_LINES_MOST = 5
+
+
+def split_gain(text, whole=False):
+    """A credits / uridium gain line (0|LM|ST|CRE / URI | gain | total) whose gain is over 2^31-1 -> up to GAIN_LINES_MOST lines whose
+    gains add up to it and whose totals run up to the line's total (user request 2026-11-28 "везде убери макс лимит в 2.14 лярда": one
+    line showed 2,147,483,647 for a bigger gain); a gain beyond 5 lines' worth: the last line carries the rest, cut at 2^31-1 (the total,
+    which the HUD shows, stays exact). whole: the client's plugin prints a bigger gain itself (BigNumbers.cs told the server "BIG|1"): the
+    line goes whole. Any other text -> [text]."""
+    if whole or not text.startswith(GAIN_SPLIT):
+        return [text]
+    p = text.split('|')
+    try:
+        gain, total = int(p[4]), int(p[5])
+    except (IndexError, ValueError):
+        return [text]
+    if gain <= GAIN_MAX:
+        return [text]
+    out, left = [], gain
+    while left > 0 and len(out) < GAIN_LINES_MOST:
+        n = min(left, GAIN_MAX)
+        left -= n
+        q = list(p)
+        q[4], q[5] = str(n), str(total - max(0, left) if len(out) < GAIN_LINES_MOST - 1 else total)
+        out.append('|'.join(q))
+    return out
 
 
 def msg(*parts):

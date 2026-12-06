@@ -27,6 +27,20 @@ EVENT_WINDOWS = {'plutus': ('plutus',), 'frozen_labyrinth': ('labyrinth',), 'aga
 # the 1.1.115 windows are not in the interface in the recording: added to the profile as a copy of the Return of Hero item (title, size from game.xml);
 # before opening a window the client looks up the menu item by name (FeatureMenuHelper.GetFeatureItemById)
 NEW_WINDOWS = {'apotheosis': ('title_kristallon_apotheosis', 728, 460), 'recallBattlePass': ('return_pass_name', 800, 440)}
+# the 1.1.119 client's Xeno Resonator window (resonator.py; its game.xml: synthesis_resonator_title, 529 x 505): only with that client's
+# protocol; an older client never gets the item (it does not know the window)
+XENO_WINDOW = ('xeno_resonator', ('synthesis_resonator_title', 529, 505))
+# Dark Dominion's reactors (reactors.py, user request 2026-11-23): the client has no such window; the plugin (ReactorWindow.cs) gives the
+# item its icon and opens its own window when it is clicked (UIMainCenterNewSystem.OnClickMenuBtn), the title text is the plugin's too
+REACTOR_WINDOW = ('reactors', ('reactors_title', 760, 560))
+# Dark Dominion's H.I.T.A.C. Generator and Spaceball Fanshop (dd_events.py, user request 2026-11-23): the plugin's EventWindow.cs, like the reactors
+EVENT_CENTER_WINDOW = ('ddevents', ('ddevents_title', 860, 620))
+PLUGIN_WINDOWS = (REACTOR_WINDOW[0], EVENT_CENTER_WINDOW[0])
+
+
+def xeno_client():
+    import resonator as RS
+    return RS.xeno_client()
 # those whose visibility comes from the player's state, not the calendar: itemId -> () -> bool (stage 7: the Returnee Login campaign, stores.py)
 WINDOW_HOOKS = {}
 # the client opens the Urgent Missions window (diminish_quests) itself when a quest arrives (DiminishingQuestHandler.OpenWindow); if the item is not
@@ -130,14 +144,21 @@ QUICK_BUY_TIP = {'_': 'MessageKeyListWildcardModule', 'wildCardReplacements': []
 EQUIP_MENUS = ('equipment_extra_', 'ability_', 'equipment_weapon_rocketlauncher_', 'ammunition_rocketlauncher_', 'ammunition_mine_smb-01')
 DESIGN_KEYS = {'design': 'design', 'visual': 'appearance'}     # the drone's design slots -> the key in the ship's drone_design record
 
+
+def design_key(slot, n=0):
+    """The key of the drone's n-th design / look slot: design, design2, design3 ... (World Editor: more design slots on a drone)."""
+    return DESIGN_KEYS[slot] if not n else '%s%d' % (DESIGN_KEYS[slot], n + 1)
+
 _LEVELS = None
 _ITEMS = None
 
 
 def item():
+    """items.json with the world's patches (World Editor ships: slots of the ships, P.E.T. and drones)."""
     global _ITEMS
     if _ITEMS is None:
-        _ITEMS = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
+        import game_data as DATA
+        _ITEMS = DATA.load('items.json')
     return _ITEMS
 
 
@@ -255,9 +276,50 @@ def cargo_take(cargo, want, capacity, recipes=()):
 
 
 class Profile:
-    # single-player rule: everyone is Premium (the account in the recording was not; H72). Its advantages from the client's texts: rocket cooldown halved and
-    # repair robot x2 (world), P.E.T. repair free (pet), exit 5 s (game.LOGOUT_SEC). Ship repair at the panel's repair price.
-    premium = True
+    # Premium: the save's pilot.premium (the panel's switch; a save without the field is Premium: the old single-player rule, H72) and
+    # pilot.premium_until (epoch; 0: no end). Before 2026-11-14 it was always on and the panel's switch did nothing (user report). Its advantages
+    # from the client's texts: rocket cooldown halved and repair robot x2 (world), P.E.T. repair free (pet), exit 5 s (game.LOGOUT_SEC).
+    # Ship repair at the panel's repair price. Premium time items (resource_premium-weeks-N) add time (shop._reward -> add_premium).
+    @property
+    def premium(self):
+        pl = self.d.get('pilot') or {}
+        if not pl.get('premium', True):
+            return False
+        until = pl.get('premium_until') or 0
+        return not until or until > time.time()
+
+    def premium_left(self):
+        """Seconds of Premium left; None: no end (or no Premium at all: 0)."""
+        if not self.premium:
+            return 0
+        until = (self.d.get('pilot') or {}).get('premium_until') or 0
+        return max(0, int(until - time.time())) if until else None
+
+    def premium_cmd(self):
+        """The client's Premium state (AccountStatusChangeCommand; it has a handler): without it Premium won during the session (auction,
+        reward) or ended stayed as it was at login in the client (user report 2026-11-16)."""
+        self.premium_sent = self.premium
+        return ('AccountStatusChangeCommand', {'premium': self.premium_sent})
+
+    def add_jackpot(self, cents):
+        """The bonus-box euro jackpot (pilot.jackpot): bonus boxes, and the World Editor's reward 'currency_jackpot' counted in euro cents (pirate
+        and other boxes, quests, gates; user request 2026-11-23) -> (euro gained, new total). The plugin shows the total in the User window."""
+        with self.lock:
+            pl = self.d['pilot']
+            pl['jackpot'] = total = round(float(pl.get('jackpot') or 0) + int(cents) / 100.0, 2)
+            self.dirty = True
+        return int(cents) / 100.0, total
+
+    def add_premium(self, seconds):
+        """Premium time (a premium-weeks item): a Premium without an end stays so; otherwise from now or from its current end."""
+        with self.lock:
+            pl = self.d['pilot']
+            if self.premium and not pl.get('premium_until'):
+                return
+            start = max(time.time(), pl.get('premium_until') or 0) if self.premium else time.time()
+            pl['premium'] = True
+            pl['premium_until'] = int(start + seconds)
+            self.dirty = True
     # ores counted toward cargo: the client's total (UnitAttributeOreCountUpdate.UpdateHeroCargo: Prometium ... Palladium and Osmium).
     # Xenomit (3) stays in cargo, takes no space (user report 2026-10-24: 1,500 Xenomit filled the cargo)
     CARGO_ORES = frozenset((0, 1, 2, 4, 5, 6, 7, 8, 28))
@@ -440,11 +502,14 @@ class Profile:
             if not ref:
                 continue
             have = {it.get('itemId') for b in self.d['ui']['featureBars'] for it in b.get('featureBarItems', [])}
-            for item_id, (title, w, h) in NEW_WINDOWS.items():
+            windows = dict(NEW_WINDOWS, **({XENO_WINDOW[0]: XENO_WINDOW[1]} if xeno_client() else {}), **{REACTOR_WINDOW[0]: REACTOR_WINDOW[1]},
+                           **{EVENT_CENTER_WINDOW[0]: EVENT_CENTER_WINDOW[1]})
+            for item_id, (title, w, h) in windows.items():
                 if item_id in have:
                     continue
                 it = json.loads(json.dumps(ref))
-                it.update(itemId=item_id, windowTitle=title, width=w, height=h, maximized=False, visible=False)
+                it.update(itemId=item_id, windowTitle=title, width=w, height=h, maximized=False,
+                          visible=item_id in (XENO_WINDOW[0],) + PLUGIN_WINDOWS)
                 for m in it['toolTip']['commandList']:
                     m['baseKey'] = title
                 items.insert(items.index(ref) + 1, it)
@@ -500,6 +565,9 @@ class Profile:
         f.update(self.seed.get('ShipInitializationCommand') or {})
         f.update(self.d['pilot']); f.update(self.d['ship']); f.update(self.d['position'])
         f['premium'] = self.premium      # not written to Profile
+        # cloaked with the cloak CPU (cpu_hidden): the ship comes in cloaked. The ship record's False was sent, so after a login or map change
+        # the P.E.T. was cloaked but the player saw their own ship plain (others did not see it; user report 2026-11-19)
+        f['cloaked'] = bool(self.d.get('cpu_hidden'))
         import galaxy_gates as GALAXY
         f['galaxyGatesDone'] = GALAXY.rings(self)     # gate rings: the bit mask of completed gates
         if getattr(self, 'captain_energy', None):
@@ -531,6 +599,26 @@ class Profile:
         b.update(inPeaceArea=bool((inside and station.get('pvpPeace', True)) or gate_peace) and not void, inStation=inside)     # the area around the portal is also safe (recording), not the station
         return b
 
+    # key codes of the client's key bindings (Flash style): F, G; action 10 = PERFORMANCE_MONITORING (the Graphy FPS monitor, client 1.1.119)
+    KEY_F, KEY_G, PERFORMANCE_MONITORING = 70, 71, 10
+
+    def client_key_bindings(self):
+        """The player's key bindings as the client gets them at login. While F is the P.E.T. kamikaze key (panel "P.E.T. kamikaze key", the
+        plugin's PetKamikazeKey.cs), the performance monitor that sits on F goes to G (user 2026-11-28: "На клавишу G ставь фпс"), when no
+        other binding uses G; the save keeps its own keys. The client's keyboard settings then show G, and saving them there keeps it."""
+        kb = [dict(b) for b in self.d['key_bindings']]
+        try:
+            import settings as SET
+            f_is_kamikaze = int(SET.get('pet_kamikaze_key')) == 8
+        except (KeyError, TypeError, ValueError):
+            f_is_kamikaze = False
+        if not f_is_kamikaze or any(self.KEY_G in (b.get('keyCodes') or []) for b in kb):
+            return kb
+        for b in kb:
+            if b.get('actionType') == self.PERFORMANCE_MONITORING and list(b.get('keyCodes') or []) == [self.KEY_F]:
+                b['keyCodes'] = [self.KEY_G]
+        return kb
+
     def generate(self, marker, station=None):
         """@marker in the template -> (message name, fields)."""
         if marker == '@gemi':
@@ -546,10 +634,13 @@ class Profile:
                 a = dict(a, qualitySettingsModule=dict(q, notSet=False, qualityCustomized=False, **high))
             return 'UserSettingsCommand', a
         if marker == '@tuslar':
-            return 'UserKeyBindingsUpdate', {'changedKeyBindings': self.d['key_bindings']}
+            return 'UserKeyBindingsUpdate', {'changedKeyBindings': self.client_key_bindings()}
         if marker == '@arayuz':
             # the P.E.T. window's bar item is visible if there is a P.E.T. (the account in the recording had no P.E.T.: visible false)
             ui = json.loads(json.dumps(self.d['ui']))
+            if not xeno_client():                                 # back on an older client: no Xeno Resonator window there
+                for bar in ui.get('featureBars', []):
+                    bar['featureBarItems'] = [it for it in bar.get('featureBarItems', []) if it.get('itemId') != XENO_WINDOW[0]]
             for bar in ui.get('featureBars', []):
                 for it in bar.get('featureBarItems', []):
                     if it.get('itemId') == 'pet':
@@ -558,15 +649,15 @@ class Profile:
                         it['visible'] = True
                     if it.get('itemId') in EVENT_WINDOWS:         # event windows while the event runs (live test H47)
                         it['visible'] = event_window_visible(it['itemId'], hooks=self.window_hooks)
-                    if it.get('itemId') in CLOSED_AT_LOGIN:
-                        it['maximized'] = False
+                    if it.get('itemId') in CLOSED_AT_LOGIN or it.get('itemId') in PLUGIN_WINDOWS:
+                        it['maximized'] = False               # the reactors' / Event Center's window is the plugin's: the client never opens one itself
                     if it.get('itemId') in HIDDEN_WINDOWS:
                         it['visible'] = False
             # the right and left of the top row are on the same row: icons that do not fit on the left are never visible in the client (21 icons at 1280 width;
             # live test H45: Voyagers, NPC event, Rogue-Lite, R-Zone were unreachable). Mode windows to the second row (type 3).
             bars = {b.get('featureBarType'): b for b in ui.get('featureBars', [])}
             if 1 in bars and 3 in bars:
-                second = set(MODE_WINDOWS) | set(EVENT_WINDOWS)
+                second = set(MODE_WINDOWS) | set(EVENT_WINDOWS) | {XENO_WINDOW[0]} | set(PLUGIN_WINDOWS)
                 moving = [it for it in bars[1]['featureBarItems'] if it.get('itemId') in second]
                 bars[1]['featureBarItems'] = [it for it in bars[1]['featureBarItems'] if it.get('itemId') not in second]
                 bars[3]['featureBarItems'] = bars[3]['featureBarItems'] + moving
@@ -610,11 +701,15 @@ class Profile:
     # ---------------------------------------------------------------- in-game changes (world simulation)
     def gain(self, ep=0, honor=0, credits=0, uridium=0, reason=None, detail='', count=0):
         """Adds the rewards -> new totals and level (EP table: data/levels.json). The clan's tax from earned credits (clan.taxed: aliens,
-        players, ore, quests, gates, boxes) goes to the treasury (clan.tax; before the lock: the clan record's lock)."""
-        if credits > 0 and self.d['pilot'].get('clanId'):
+        players, ore, quests, gates, boxes) goes to the treasury (clan.tax; before the lock: the clan record's lock); the clan's uridium tax
+        from earned uridium of the same sources to its uridium treasury (clan.tax_uri)."""
+        if (credits > 0 or uridium > 0) and self.d['pilot'].get('clanId'):
             import clan as KL
             if KL.taxed(reason):
-                credits -= KL.tax(self, credits)
+                if credits > 0:
+                    credits -= KL.tax(self, credits)
+                if uridium > 0:
+                    uridium -= KL.tax_uri(self, uridium)
         with self.lock:
             p = self.d['pilot']
             p['ep'] = p.get('ep', 0) + ep
@@ -879,47 +974,70 @@ class Profile:
         s = self.ship(sid)
         return s.setdefault('drone_design', {}).setdefault(str(cid or s['active_config']), {})
 
-    def drone_design_id(self, x, slot, cid=None, sid=None):
-        """The drone's design in a ship's config (default: active) ('design', with bonus) or look ('visual') -> item
-        id."""
-        s = self.ship(sid)
-        return s.get('drone_design', {}).get(str(cid or s['active_config']), {}).get(str(x['uid']), {}).get(DESIGN_KEYS[slot])
+    @staticmethod
+    def design_slot_count(x, slot):
+        """How many design ('design', with bonus) or look ('visual') slots the drone has: 1, or the World Editor's (items.json drones
+        design_slots / visual_slots)."""
+        row = item()['drones'].get(x['lootId'], {})
+        return max(1, int(row.get('design_slots' if slot == 'design' else 'visual_slots', 1)))
 
-    def set_drone_design(self, x, slot, iid, cid=None, sid=None):
-        """Item to the drone's design/appearance slot (None: empty it)."""
+    def drone_design_id(self, x, slot, cid=None, sid=None, n=0):
+        """The drone's design in a ship's config (default: active) ('design', with bonus) or look ('visual') -> item
+        id. n: which of the drone's slots of that kind (0 the first; the others are stored as design2, appearance2 ...)."""
+        s = self.ship(sid)
+        return s.get('drone_design', {}).get(str(cid or s['active_config']), {}).get(str(x['uid']), {}).get(design_key(slot, n))
+
+    def drone_design_ids(self, x, slot, cid=None, sid=None):
+        """The items in all of the drone's slots of that kind (up to its slot count), in slot order."""
+        return [i for i in (self.drone_design_id(x, slot, cid, sid, n) for n in range(self.design_slot_count(x, slot))) if i]
+
+    def set_drone_design(self, x, slot, iid, cid=None, sid=None, n=0):
+        """Item to the drone's design/appearance slot n (None: empty it)."""
         per = self.drone_designs(cid, sid)
         if iid:
-            per.setdefault(str(x['uid']), {})[DESIGN_KEYS[slot]] = iid
+            per.setdefault(str(x['uid']), {})[design_key(slot, n)] = iid
             return
         cur = per.get(str(x['uid']), {})
-        cur.pop(DESIGN_KEYS[slot], None)
+        cur.pop(design_key(slot, n), None)
         if not cur:
             per.pop(str(x['uid']), None)
 
     def drone_design(self, x, slot, cid=None, sid=None):
-        """drone_design_id'nin lootId'si."""
+        """drone_design_id'nin lootId'si (the first slot: the drone's look in space)."""
         iid = self.drone_design_id(x, slot, cid, sid)
         return self.d['items'].get(str(iid)) if iid else None
 
+    def drone_design_loots(self, x, slot, cid=None, sid=None):
+        """The lootIds of all of the drone's designs of that kind."""
+        return [l for l in (self.d['items'].get(str(i)) for i in self.drone_design_ids(x, slot, cid, sid)) if l]
+
     def design_mods(self, cid=None, sid=None):
-        """The bonuses of a config's (default: active ship, active config) drone designs: those per drone are summed; if all
-        owned drones carry the same design, also the set bonus (client texts: Havoc +10% drone laser (drone_laser), Hercules
-        +20% HP ...; Havoc: "If all of the drones are equipped"). Event designs in the appearance slot (Champion/Eostra: Goal Rush,
-        Apocalypse Booty Box) give temporary NPC laser damage per fitted one while the event runs (per_event)."""
+        """The bonuses of a config's (default: active ship, active config) drone designs: those per drone are summed (every design of every
+        drone: a drone may have several design slots, World Editor); if all owned drones carry a design of the same group, also the set bonus
+        (client texts: Havoc +10% drone laser (drone_laser), Hercules +20% HP ...; Havoc: "If all of the drones are equipped"). Event designs in
+        the appearance slot (Champion/Eostra: Goal Rush, Apocalypse Booty Box) give temporary NPC laser damage per fitted one while the event runs
+        (per_event)."""
         designs = item()['drone_designs']
-        looks = [self.drone_design(x, 'design', cid, sid) for x in self.d.get('drones', [])]
+        per_drone = [self.drone_design_loots(x, 'design', cid, sid) for x in self.d.get('drones', [])]
         out = {}
-        for l in looks:
-            for k, v in designs.get(l or '', {}).get('per_drone', {}).items():
-                out[k] = out.get(k, 0) + v
+        for ls in per_drone:
+            for l in ls:
+                for k, v in designs.get(l, {}).get('per_drone', {}).items():
+                    out[k] = out.get(k, 0) + v
         grp = lambda l: designs.get(l or '', {}).get('set_group', l)     # Demon Silver and Epic mixed also count as "all drones Demon" (forum 127526)
-        if looks and looks[0] and len({grp(l) for l in looks}) == 1:
-            for k, v in designs.get(looks[0], {}).get('set_bonus', {}).items():
-                out[k] = out.get(k, 0) + v
+        if per_drone and all(per_drone):
+            common = set.intersection(*({grp(l) for l in ls} for ls in per_drone))
+            for g in common:                                             # one set bonus per group every drone carries
+                rep = next(l for l in per_drone[0] if grp(l) == g)
+                for k, v in designs.get(rep, {}).get('set_bonus', {}).items():
+                    out[k] = out.get(k, 0) + v
         for x in self.d.get('drones', []):          # the temporary bonus of an appearance design during the event (Goal Rush, Apocalypse: NPC laser)
-            e = designs.get(self.drone_design(x, 'visual', cid, sid) or '', {}).get('per_event')
-            if e and event_on(e['event']):
-                out['npc_laser'] = out.get('npc_laser', 0) + e['npc_laser']
+            for l in self.drone_design_loots(x, 'visual', cid, sid):
+                for k, v in designs.get(l, {}).get('per_drone', {}).items():     # a bonus the World Editor gave a look design
+                    out[k] = out.get(k, 0) + v
+                e = designs.get(l, {}).get('per_event')
+                if e and event_on(e['event']):
+                    out['npc_laser'] = out.get('npc_laser', 0) + e['npc_laser']
         return out
 
     def mods(self):
@@ -982,7 +1100,9 @@ class Profile:
             out[k] = out.get(k, 0) + v
         hb = row.get('map_bonus')
         m = self.d['position'].get('mapId', 0)
-        if hb and H.map_class(m) in hb['maps'] and H.company(m) == self.d['pilot'].get('factionId'):    # Leonov: in its own company
+        fid = self.d['pilot'].get('factionId')
+        if hb and ((H.map_class(m) in hb['maps'] and H.company(m) == fid)                                  # Leonov: in its own company
+                   or int(m or 0) in (hb.get('company_maps') or {}).get(str(fid), ())):                   # and its Boss A / B maps
             for k, v in hb['bonus'].items():
                 out[k] = out.get(k, 0) + v
         return out
@@ -1116,8 +1236,9 @@ class Profile:
             self.cpu_init_sent = dict(fields, advancedJumpCPUEquipped=CIT.has_ajp(self))
             return dict(self.cpu_init_sent)
         if name == 'LegacyModule' and fields.get('message', '').startswith('0|n|INV|'):
-            parts = fields['message'].split('|')                # hidden on login if cloaked with the cloaking CPU
-            return dict(fields, message='0|n|INV|%s|%d' % (parts[3], 1 if self.d.get('cpu_hidden') else 0))
+            parts = fields['message'].split('|')                # hidden on login if cloaked: the cloaking CPU, or Ultimate Cloaking still running
+            hidden = self.d.get('cpu_hidden') or SA.effect(self, 'cloak')         # (a re-login within its 30 s drew the ship visible)
+            return dict(fields, message='0|n|INV|%s|%d' % (parts[3], 1 if hidden else 0))
         if name == 'InvitationBlockModule':                     # group invite block (the profile's choice instead of false in the recording)
             return dict(fields, active=bool(self.d.get('invite_block')))
         if name == 'LegacyModule' and fields.get('message', '').startswith('0|S|CFG|'):

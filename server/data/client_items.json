@@ -52682,6 +52682,231 @@
     "ship_upgrades": 4,
     "QuantumFluidCore": 2
    }
+  },
+  "equipment_weapon_rocketlauncher_erebus": {
+   "type": "EREBUS",
+   "class_name": "HellstormLauncherType",
+   "equippable": [
+    "SHIP",
+    "PET",
+    "DRONE"
+   ],
+   "selling": 37500.0,
+   "upgrade": [
+    {
+     "type": "ROCKETLAUNCHER_DAMAGE_UPGRADE",
+     "percent": 1.5,
+     "maximum": 20,
+     "calc": "LINEAR_CALCULATION"
+    }
+   ]
+  },
+  "equipment_xenoresonator_c-strike-resonator": {
+   "type": "DRIVE_ATK",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_c-aegis-resonator": {
+   "type": "DRIVE_DEF",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_uc-strike-resonator": {
+   "type": "DRIVE_ATK",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_uc-aegis-resonator": {
+   "type": "DRIVE_DEF",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_r-strike-resonator": {
+   "type": "DRIVE_ATK",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_r-aegis-resonator": {
+   "type": "DRIVE_DEF",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_ep-strike-resonator": {
+   "type": "DRIVE_ATK",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_ep-aegis-resonator": {
+   "type": "DRIVE_DEF",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_ma-strike-resonator": {
+   "type": "DRIVE_ATK",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_ma-aegis-resonator": {
+   "type": "DRIVE_DEF",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_leg-strike-resonator": {
+   "type": "DRIVE_ATK",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_leg-aegis-resonator": {
+   "type": "DRIVE_DEF",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_ul-strike-resonator": {
+   "type": "DRIVE_ATK",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "equipment_xenoresonator_ul-aegis-resonator": {
+   "type": "DRIVE_DEF",
+   "class_name": "XenoResonatorType",
+   "equippable": [
+    "SHIP"
+   ]
+  },
+  "resource_attack-adhesion": {
+   "type": "ATTACK_ADHESION",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_attack-aftershock": {
+   "type": "ATTACK_AFTERSHOCK",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_attack-collapse": {
+   "type": "ATTACK_COLLAPSE",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_attack-evernight": {
+   "type": "ATTACK_EVERNIGHT",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_attack-expansion": {
+   "type": "ATTACK_EXPANSION",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_attack-stagnation": {
+   "type": "ATTACK_STAGNATION",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_defensive-detachment": {
+   "type": "DEFENSIVE_DETACHMENT",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_defensive-entry-buffer": {
+   "type": "DEFENSIVE_ENTRY_BUFFER",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_defensive-grav-tolerance": {
+   "type": "DEFENSIVE_GRAV_TOLERANCE",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_defensive-slowing-resistance": {
+   "type": "DEFENSIVE_SLOWING_RESISTANCE",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_defensive-zone-adaptation": {
+   "type": "DEFENSIVE_ZONE_ADAPTATION",
+   "class_name": "HardwareType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_collectable_umbra-alloy": {
+   "type": "UMBRA_ALLOY",
+   "class_name": "OreType",
+   "selling": 200.0,
+   "stack": 9.223372036854776e+18
+  },
+  "resource_resonance-activation-chip": {
+   "type": "RESONANCE_ACTIVATION_CHIP",
+   "class_name": "HardwareType",
+   "stack": 9.223372036854776e+18
+  },
+  "resource_resonance-calibration-chip": {
+   "type": "RESONANCE_CALIBRATION_CHIP",
+   "class_name": "HardwareType",
+   "stack": 9.223372036854776e+18
+  },
+  "resource_xeno-tech-fragments": {
+   "type": "XENO_TECH_FRAGMENTS",
+   "class_name": "HardwareType",
+   "stack": 9.223372036854776e+18
+  },
+  "ship_citadel-plus_design_citadel-plus-guardian": {
+   "type": "CITADEL_PLUS",
+   "class_name": "ShipDesignType",
+   "price": 10000000.0,
+   "selling": 200000.0
+  },
+  "ship_goliath-plus_design_goliath-plus-guardian": {
+   "type": "GOLIATH_PLUS",
+   "class_name": "ShipDesignType",
+   "price": 10000000.0,
+   "selling": 200000.0
+  },
+  "ship_hecate-plus_design_hecate-plus-prometheus": {
+   "type": "HECATE_PLUS",
+   "class_name": "ShipDesignType",
+   "price": 10000000.0
+  },
+  "ship_hyperion_design_hyperion-prometheus": {
+   "type": "HYPERION",
+   "class_name": "ShipDesignType",
+   "price": 10000000.0
   }
  }
 }

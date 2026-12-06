@@ -202,12 +202,12 @@ class GalaxyTrek:
         if count <= 0:
             self.log('   Galaxy Trek: no FTL Key')
             return [self.info_cmd(), self.key_cmd()]
-        self.p.add_resource(KEY, -count * D.get('cost', 1))
         events, planets, got = [], [], {}
         kinds = D.get('events', [])
         for _ in range(count):
             if st['done'] >= PLANETS:
-                break
+                break                      # the last planet is finished: the remaining explorations cost nothing
+            self.p.add_resource(KEY, -D.get('cost', 1))
             e = random.choices(kinds, [k['chance'] for k in kinds])[0]
             eid = random.choice(e['ids'])
             planet = st['planet']
@@ -232,10 +232,10 @@ class GalaxyTrek:
             else:
                 planets.append(mod('PlanetCommand', planetId=planet, increase=inc,
                                    planetPct=100 if st['planet'] != planet or st['done'] >= PLANETS else st['percent']))
-        msgs = self.m.resource_msgs(KEY, self.keys(), -count)
+        msgs = self.m.resource_msgs(KEY, self.keys(), -len(events) * D.get('cost', 1))
         for l, n in sorted(got.items()):
             msgs += self.m.prize(l, n)
-        self.log('   Galaxy Trek: %d explorations, planet %d (%%%d), done %d' % (count, st['planet'], st['percent'], st['done']))
+        self.log('   Galaxy Trek: %d explorations, planet %d (%%%d), done %d' % (len(events), st['planet'], st['percent'], st['done']))
         return [('SpaceSearchEventsCommand', dict(rewards=[mod('RewardModule', lootId=l, amount=n) for l, n in sorted(got.items())],
                                                   eventIds=events, planets=planets)),
                 self.info_cmd(), self.key_cmd()] + msgs + self.m.money_msgs()

@@ -9,7 +9,7 @@ data/gates.json).
             aliens' kill rewards; on failure the gate (with its parts) is lost. The Kronos part comes from the other gates.
 State bot.k['kapi'] = {'parca': {gate: count}, 'kurulu': [gate ...], 'carpan': n, 'kronos': count}.
 """
-import json, math, os, random
+import json, os, random
 
 from . import catalog as K
 

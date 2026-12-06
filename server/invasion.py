@@ -9,7 +9,7 @@ The gates run in the event gate engine (event_gate.py; rule company, level range
 Single-player adaptation: like the engine's other gates, an exit portal opens between waves (to leave without dying).
 In the profile: invasion {period, points {1, 2, 3}, wave}.
 """
-import json, os, random, time
+import json, os, random
 
 import event_gate as EKP
 import event_calendar as CAL

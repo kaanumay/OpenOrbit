@@ -27,9 +27,9 @@ def allows(pilot, what):
         g = pilot.quest_goal
         return (what in ('boxes', 'roam') or (what == 'hunt' and QUESTS.hunts(pilot))
                 or (what == 'harvest' and bool(g) and g['kind'] == 'ore')
-                or (what == 'sell' and bool(g) and (g['kind'] == 'ore' or g['box'] == 'cargo')))
-    if m == 'mining':
-        return what in ('harvest', 'sell', 'roam')
+                or (what == 'sell' and bool(g) and (g['kind'] == 'ore' or g['box'] == 'cargo') and c['ore']['sell']))
+    if m == 'mining':                                       # boxes only when ticked in the Mining block (bonus / cargo)
+        return what in ('harvest', 'sell', 'roam') or (what == 'boxes' and (c['mining']['bonus_boxes'] or c['mining']['cargo_boxes']))
     return False                                            # gate mode off the gate map: only its trip
 
 

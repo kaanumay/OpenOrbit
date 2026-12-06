@@ -32,6 +32,18 @@ import map_links as H
 from cbs import stm
 
 MAX_COUNT = 8                    # most members in a group (real game)
+
+
+def max_count():
+    """The most members in a group: the panel's "Group members" (group_max_members, 2-32; user request 2026-11-28 "increase group members to
+    32"), MAX_COUNT when unset. The client takes the size from GroupInitializationCommand.maxSize and adds a row per member."""
+    try:
+        import settings as SET
+        return max(2, int(SET.get('group_max_members')))
+    except (KeyError, TypeError, ValueError):
+        return MAX_COUNT
+
+
 INVITE_SEC = 120                # lifetime of an unanswered invitation
 INVITE_MAX = 10             # a player's pending invitations (sent or received)
 UPDATE_SEC = 1.0
@@ -185,7 +197,7 @@ def group_cmd(g, people, now):
             d = state(k, now)
             g.state.setdefault(u, d)          # the state the other members see does not change: update sends the difference (the returning member's "online")
             members.append(member_cmd(k, d))
-    return ('GroupInitializationCommand', {'id': g.id, 'leaderId': g.leader, 'maxSize': MAX_COUNT, 'members': members,
+    return ('GroupInitializationCommand', {'id': g.id, 'leaderId': g.leader, 'maxSize': max_count(), 'members': members,
                                            'invitationMode': mod('InvitationModeModule', mode=g.mod)})
 
 
@@ -287,7 +299,7 @@ def _invite(a, b, exit, now):
         err = CANDIDATE_NONEXISTENT
     elif g is not None and g.leader != a.uid and g.mod == MODE_LEADER:
         err = BOSS_ONLY
-    elif g is not None and len(g.members) + sum(1 for x, _ in INVITES if x in g.members) >= MAX_COUNT:
+    elif g is not None and len(g.members) + sum(1 for x, _ in INVITES if x in g.members) >= max_count():
         err = GROUP_FULL
     elif group_of(b.uid) is not None:
         err = CANDIDATE_IN_GROUP
@@ -335,7 +347,7 @@ def _accepted(b, a, exit, now):
         _add(exit, b.uid, error(a, b.uid, CANDIDATE_IN_GROUP))
         return
     g = group_of(a)
-    if g is not None and len(g.members) >= MAX_COUNT:
+    if g is not None and len(g.members) >= max_count():
         _invite_ended(a, b.uid, ACKNOWLEDGE, exit)
         _add(exit, b.uid, error(a, b.uid, GROUP_FULL))
         return
@@ -390,8 +402,8 @@ def _leave(u, reason, exit):
             MEMBER.pop(x, None)
         leaving += g.members
         del GROUPS[g.id]
-    elif g.leader == u:
-        g.leader = g.members[0]
+    elif g.leader == u:                           # a player before a bot (bots use neither invite mode nor kicking; see _accepted)
+        g.leader = next((x for x in g.members if not _bot(x)), g.members[0])
         for x in g.members:
             _add(exit, x, ('LeaderChangeCommand', {'leaderId': g.leader}))
     _leave_chat(g.id, leaving)

@@ -21602,9 +21602,8 @@
    "kinds": [
     "eg_plutus_ek_bountiful"
    ],
-   "event": "plutus",
    "npc_limit": 250,
-   "_source": "darkorbitwiki gauntlet-of-plutus-gate / equipment/cpu: Normal X-5..X-8, Easy X-3..X-5 and battle maps (4-x); cannot be used above 250 NPCs, in the DMZ, or while a CPU alien is alive; deleted when the event ends. Cooldown: like the other alien CPUs (adaptation)"
+   "_source": "darkorbitwiki gauntlet-of-plutus-gate / equipment/cpu: Normal X-5..X-8, Easy X-3..X-5 and battle maps (4-x); cannot be used above 250 NPCs, in the DMZ, or while a CPU alien is alive; deleted when the event ends. Cooldown: like the other alien CPUs (adaptation). Here they work outside the event too (user report 2026-11-24: 77 uses refused with 'plutus event is not running'; the client's tooltip names only the maps): the server never deletes them"
   },
   "ammunition_specialammo_bountiful-alien-cpu-easy": {
    "maps": [
@@ -21617,9 +21616,8 @@
    "kinds": [
     "eg_plutus_easy_ek_bountiful"
    ],
-   "event": "plutus",
    "npc_limit": 250,
-   "_source": "darkorbitwiki gauntlet-of-plutus-gate / equipment/cpu: Normal X-5..X-8, Easy X-3..X-5 and battle maps (4-x); cannot be used above 250 NPCs, in the DMZ, or while a CPU alien is alive; deleted when the event ends. Cooldown: like the other alien CPUs (adaptation)"
+   "_source": "darkorbitwiki gauntlet-of-plutus-gate / equipment/cpu: Normal X-5..X-8, Easy X-3..X-5 and battle maps (4-x); cannot be used above 250 NPCs, in the DMZ, or while a CPU alien is alive; deleted when the event ends. Cooldown: like the other alien CPUs (adaptation). Here they work outside the event too (user report 2026-11-24: the server never deletes them)"
   }
  }
 }

@@ -300,7 +300,7 @@ class WorldBoss:
         if n > 0:                                   # the event ended: the remaining fragments go to honor (official: after 24 h; no ratio, 1:1)
             self.p.add_resource(frag, -n)
             msgs += self.m.money_msgs()
-            tot = self.p.gain(honor=n * D.get('fragment_honor', 1), reason='worldboss_fragments')
+            self.p.gain(honor=n * D.get('fragment_honor', 1), reason='worldboss_fragments')
             msgs += legacy_line('history_msg_event_infiltrator_fragment_honor_converted', AMOUNT=n)
             self.log('   World Boss ended: %d Infiltrator Fragments to honor' % n)
         with self.p.lock:
@@ -355,7 +355,6 @@ class WbRun:
         self.cx, self.cy = world.map_w // 2, world.map_h // 2
         self.laser = None
         self.heal_next = 0.0
-        self.closing_sent = False
 
     @property
     def npcs(self):
@@ -645,7 +644,8 @@ class WbRun:
         hp0 = g.get('hitPoints', 0)
         self.m.p.set_hull(hp=min(g['hitMax'], hp0 + D['healing_beacon']['hp_per_sec']))
         w.send([('HitpointInfoCommand', dict(hitpoints=int(g['hitPoints']), hitpointsMax=g.get('hitMax', 0),
-                                             nanoHull=int(g.get('nanoHull', 0)), nanoHullMax=g.get('maxNanoHull', 0)))])
+                                             nanoHull=int(g.get('nanoHull', 0)), nanoHullMax=g.get('maxNanoHull', 0)))]
+               + w.heal_msgs(hp0))                                   # the green "+amount" (user request 2026-12-04)
         self.m.p.ach('wb_heal', count=g['hitPoints'] - hp0)               # World Boss achievement (recoverhp)
 
     def move_fortress(self, now):
@@ -810,22 +810,25 @@ class WbRun:
     def buff(self, kind):
         w, p = self.w, self.m.p
         g = p.d['ship']
+        hp0, sh0 = g.get('hitPoints', 0), g.get('shield', 0)
         if kind == 'speed':
             w.hero_effect('speed_up', max(60, int(self.close_at - time.time())), int(g.get('speed', 300) * 1.1), source='dreadfyre')
-            text = 'Speed boost!'
+            what = 'speed'
         elif kind == 'shield':
             p.set_hull(shield=min(g.get('shieldMax', 0), g.get('shield', 0) + int(g.get('shieldMax', 0) * 0.15)))
-            text = 'Shield boost!'
+            what = 'shield'
         elif kind == 'hp':
             p.set_hull(hp=min(g.get('hitMax', 0), g.get('hitPoints', 0) + int(g.get('hitMax', 0) * 0.15)))
-            text = 'Hull boost!'
+            what = 'hp'
         else:
             p.set_hull(hp=min(g.get('hitMax', 0), g.get('hitPoints', 0) + int(g.get('hitMax', 0) * 0.5)))
-            text = 'Repaired!'
+            what = 'repair'
+        import texts as TX                       # in the client's language (2026-12-06)
+        lg = TX.lang_of(w)
         return [('HitpointInfoCommand', dict(hitpoints=int(g['hitPoints']), hitpointsMax=g.get('hitMax', 0),
                                              nanoHull=int(g.get('nanoHull', 0)), nanoHullMax=g.get('maxNanoHull', 0))),
                 ('AttributeShieldUpdateCommand', {'shieldNow': int(g.get('shield', 0)), 'shieldMax': g.get('shieldMax', 0)}),
-                GALAXY.screen('Dreadfyre Box: ' + text)]
+                GALAXY.screen(TX.say(TX.DREADFYRE['box'], lg, text=TX.pick(TX.DREADFYRE[what], lg)))] + w.heal_msgs(hp0, sh0)   # green / blue "+amount" (2026-12-04)
 
     def on_death(self):
         return None

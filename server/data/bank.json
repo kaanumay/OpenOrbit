@@ -2,5 +2,7 @@
  "_description": "Uridium Bank (single-player adaptation): every uridium earned in the game accrues in the bank as well (up to the maximum; recorded UridiumBankInfoCommand.maxValue 34,500). In the real game the bank is opened with money; here each accrued uridium is bought for credit_price credits.",
  "maximum": 34500,
  "credit_price": 100,
+ "euro_price": 10,
+ "_euro_price": "User request 2026-11-14: the bank is bought with the bonus-box euro jackpot (pilot.jackpot); a full bank costs euro_price, a partial one its share. credit_price is no longer used.",
  "min_value": 1000
 }

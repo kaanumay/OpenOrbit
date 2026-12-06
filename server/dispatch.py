@@ -87,10 +87,6 @@ class Dispatch:
         busy = len(self.st['sent'])
         return ('DispatchSlotInfoCommand', dict(currentMaxSlotCount=self.st['slot'], availableSlotCount=self.st['slot'] - busy))
 
-    def slot_costs(self):
-        return ('DispatchSlotCostCommand', {'slotCosts': [mod('DispatchSlotModule', slotId=int(s), costList=[loot(l, n) for l, n in c.items()])
-                                                          for s, c in sorted(D['slots']['prices'].items())]})
-
     def event(self, now=None):
         return ('DispatchActiveEventCommand', {'activeEvent': DISPATCH_DAY if dispatch_day(now) else GALAXY_GATE_DAY if gate_day(now) else EVENT_NONE})
 
@@ -197,6 +193,8 @@ class Dispatch:
         g = self.st['sent'].get(slot)
         if not g:
             return [('DispatchMessageCommand', {'messageType': ERROR_COLLECT})]
+        if time.time() >= g['end_time']:                 # already finished: nothing to pay for (the coupon used to be taken again)
+            return self.retriever_list(IN_PROGRESS)[:1]
         cost = R[str(g['id'])]['instant']
         miss = INV.missing(self.p, cost)
         if miss:

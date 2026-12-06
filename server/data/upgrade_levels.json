@@ -1,0 +1,131 @@
+{
+ "_description": "Item upgrades (user request 2026-11-27, like Dark Dominion): max_level is the highest level the game shows (the protocol's level + 1); every class of the client's Assembly upgrades has max_level - 1 steps. Step n costs n x price in its currency (credits / uridium) plus n x each material amount and takes n x time_sec (the panel's waiting time multiplier applies). Editable in the World Editor (Upgrades).",
+ "max_level": 30,
+ "_extra_items": "Items the client's own upgrade classes leave out, added to a class (server upgrades.UP; the plugin's LegacyUpgrade adds them to the client's recipe Targets): UGS-HP01 in LF-5's class, first step 110,100 U like LF-5 (user request 2026-12-05; it was with the best shield generators in class2 before).",
+ "extra_items": {
+  "upgrade_upgrade-class6": [
+   "equipment_generator_shield_ugs-hp01"
+  ]
+ },
+ "classes": {
+  "upgrade_upgrade-class0": {
+   "currency": "credits",
+   "price": 500000,
+   "time_sec": 120,
+   "materials": [],
+   "_source": "below LF-3 (FS-01, SG3N-A01/A02, LF-1, MP-1)"
+  },
+  "upgrade_upgrade-class0-drone": {
+   "currency": "credits",
+   "price": 300000,
+   "time_sec": 120,
+   "materials": [],
+   "_source": "Flax, below Iris"
+  },
+  "upgrade_upgrade-class1": {
+   "currency": "credits",
+   "price": 2151000,
+   "time_sec": 180,
+   "materials": [],
+   "_source": "LF-3 2,151,000 C"
+  },
+  "upgrade_upgrade-class2": {
+   "currency": "uridium",
+   "price": 7500,
+   "time_sec": 360,
+   "materials": [],
+   "_source": "LF-4 7,500 U"
+  },
+  "upgrade_upgrade-class2-drone": {
+   "currency": "uridium",
+   "price": 6500,
+   "time_sec": 480,
+   "materials": [],
+   "_source": "Apis 6,500 U (Iris 3,200, Zeus 8,600)"
+  },
+  "upgrade_upgrade-class2-hydra": {
+   "currency": "uridium",
+   "price": 5500,
+   "time_sec": 240,
+   "materials": [],
+   "_source": "Hydra 5,500 U"
+  },
+  "upgrade_upgrade-class2-neptune": {
+   "currency": "uridium",
+   "price": 22000,
+   "time_sec": 1020,
+   "materials": [],
+   "_source": "Neptune 22,000 U"
+  },
+  "upgrade_upgrade-class2-ouroboros": {
+   "currency": "uridium",
+   "price": 22000,
+   "time_sec": 1020,
+   "materials": [],
+   "_source": "like Neptune"
+  },
+  "upgrade_upgrade-class2-triskelion": {
+   "currency": "uridium",
+   "price": 11000,
+   "time_sec": 480,
+   "materials": [],
+   "_source": "Triskelion 11,000 U"
+  },
+  "upgrade_upgrade-class3-cbs": {
+   "currency": "uridium",
+   "price": 10000,
+   "time_sec": 600,
+   "materials": [],
+   "_source": "battle station outer modules"
+  },
+  "upgrade_upgrade-class4-cbs": {
+   "currency": "uridium",
+   "price": 15000,
+   "time_sec": 600,
+   "materials": [],
+   "_source": "battle station Hull / Deflector"
+  },
+  "upgrade_upgrade-class5": {
+   "currency": "uridium",
+   "price": 27500,
+   "time_sec": 600,
+   "materials": [],
+   "_source": "like LF-4 Hyperplasmoid 27,500 U"
+  },
+  "upgrade_upgrade-class6": {
+   "currency": "uridium",
+   "price": 110100,
+   "time_sec": 1020,
+   "materials": [],
+   "_source": "LF-5 110,100 U"
+  },
+  "upgrade_upgrade-class7": {
+   "currency": "uridium",
+   "price": 110100,
+   "time_sec": 1020,
+   "materials": [],
+   "_source": "like LF-5"
+  },
+  "upgrade_upgrade-class8": {
+   "currency": "uridium",
+   "price": 110100,
+   "time_sec": 1020,
+   "materials": [],
+   "_source": "like LF-5"
+  },
+  "upgrade_upgrade-class9": {
+   "currency": "uridium",
+   "price": 20000,
+   "time_sec": 720,
+   "materials": [],
+   "_source": "cannons"
+  },
+  "upgrade_upgrade-class10": {
+   "currency": "uridium",
+   "price": 30000,
+   "time_sec": 1020,
+   "materials": [],
+   "_source": "drives and lenses"
+  }
+ }
+}

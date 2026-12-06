@@ -15,6 +15,10 @@
   "patterns": [[22, "{first_name}{number}"], [16, "{word}{adjective}"], [12, "{word}{number}"], [10, "{first_name_k}{separator}{word_k}"], [10, "{single}"], [10, "{word}{suffix}"], [8, "Le{word}"], [6, "xX{word}Xx"], [6, "{leet:single|word}"]]
  },
  "templates": {
+  "revenge_threat": ["tu tires sur les tiens, {name} ? tu vas le payer", "tir ami, sérieux {name} ? à très vite", "j'arrive {name}", "retiens bien mon nom {name}"],
+  "revenge_call": ["{name} m'a abattu sur {map}, aidez-moi", "à l'aide ! {name} tue les siens sur {map}", "qui est dans le coin ? {name} sur {map} mérite une leçon", "{name} m'a tué, on le chope sur {map}"],
+  "revenge_help": ["j'arrive", "j'arrive, il est où ?", "compris, je chasse {name}", "ok, {name} est fini"],
+  "revenge_done": ["ça c'est pour avoir tiré sur les tiens, {name}", "maintenant on est quittes, {name}", "je t'avais dit que je reviendrais", "ne tire plus sur les tiens {name}"],
   "banter_kill": ["{name} retour a la base mdr", "{name} ma grand-mere vole mieux", "quelqu'un d'autre? {name} a eu sa part", "{name} desinstalle", "farm {name} sur {map}, suivant", "merci pour l'honneur {name}"],
   "banter_harsh": ["pleure encore", "dit celui que je farm tous les jours", "viens en 4-4 le dire", "parler c'est facile, bats-toi", "mdr tu reves", "continue d'ecrire, ca t'aidera pas a viser"],
   "banter_company": ["{company} c'est de l'honneur gratuit", "{company} se cache encore a la base", "ou est {company}? peur?", "{company} tient meme pas ses maps", "toute la nuit a farm {company} ez"],

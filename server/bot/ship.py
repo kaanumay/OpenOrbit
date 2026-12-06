@@ -28,11 +28,13 @@ from . import playstyle as PL
 from . import appearance as GR
 from . import society as T
 from . import manager as MGR
+from . import revenge as REV
 from .goals.pvp import order_grudge
 
 CARRIER = next(iter(WD.CFG['types']))       # a type that exists for NPC.__init__ (later replaced with the bot's values)
 LASER_RANGE = WD.COMBAT['laser_range']
 COMBAT_SEC = 8.0                                 # regenerates this long after the last damage
+ALLY_GRUDGE_SEC = 60.0                           # an allied bot fights back this long after the pilot's last hit (can_attack_player)
 REGEN_RATE = 0.02                               # outside combat, the share of max HP+shield per second
 JUMP_SEC = H.JUMP_DELAY_SEC
 TAKEOFF_SEC = 4.0                  # typical wait after arriving on a map before setting off (BotShip.takeoff's mode)
@@ -99,8 +101,10 @@ def appearance(w, n):
         minimapStrategyModule=WD.mod('MinimapStrategyModule', minimapStrategy=0), specialNpcType=''))
 
 
-def extra_look(n):
-    return GR.messages(n)
+def extra_look(n, w=None):
+    """Title, drones and the P.E.T. (appearance.pet_show) that go out with the bot's ship."""
+    x, y = n.mover.pos(time.time())
+    return GR.messages(n) + GR.pet_show(n, x, y, shown_relation(w, n.bot) if w is not None else 0)
 
 
 def relation_msgs(w, n):
@@ -140,16 +144,24 @@ def tick(w, now):
     y = MGR.ACTIVE
     if y is None or now < getattr(w, '_bot_t', 0):
         return
-    w._bot_t = now + 1.0
     try:
         m = int(w.map_id)
     except ValueError:
+        w._bot_t = now + 1.0
         return
     if is_gate_world(w):
         return gate_tick(w, now, y)
-    with y.lock:
+    # the bots' tick holds this lock for up to a second with a big pack (S9 benchmark, 1500 bots: p99 0.4-0.8 s): the world loop does not
+    # wait for it every second (the 2026-11-06 freezes), it tries again at its next step
+    if not y.lock.acquire(timeout=0.02):
+        return
+    w._bot_t = now + 1.0
+    try:
+        y.run_deferred()                                 # a queued death or jump first: the bot must not come back where it left
         wanted = {b.uid: b for b in y.on_map.get(m, ()) if b.online and b.dead_until <= now
                    and now - b.__dict__.get('in_gate', 0) > 5}           # a bot at the gate with the player is not visible on another map
+    finally:
+        y.lock.release()
     var = {uid: n for uid, n in w.npcs.items() if n.bot is not None}
     msgs = []
     for uid, n in var.items():
@@ -204,16 +216,25 @@ def gate_tick(w, now, y):
     import group as GR
     wanted = {}
     roster = getattr(w, 'mode_bots', None)              # a mode's own bots (team_deathmatch.py): its roster, at its spawn
-    if roster is not None:
-        with y.lock:
+    if not y.lock.acquire(timeout=0.02):                # as in tick: the world loop does not wait behind a long bot tick
+        return
+    w._bot_t = now + 1.0
+    try:
+        y.run_deferred()
+        if roster is not None:
             wanted = roster(now)
-    elif y.permission('gate_filler') and not w.hero_dead:
-        g = GR.group_of(w.hid)
-        with y.lock:
+        elif y.permission('gate_filler') and not w.hero_dead:
+            g = GR.group_of(w.hid)
             for b in y.bots:
+                t = b.target
                 if (g is not None and b.uid in g.members and b.online and b.dead_until <= now
-                        and (b.target is None or b.target.name not in ('gate', 'mod', 'duel', 'pvp_match'))):
+                        and (t is None or t.name not in ('gate', 'mod', 'duel', 'pvp_match'))):
                     wanted[b.uid] = b
+                    if t is None or t.name != 'group':       # under the lock (it was outside: a race with the bot's own decision)
+                        from . import brain as BR
+                        BR.force(b, 'group', pay=2.0, duration=3600, now=now)
+    finally:
+        y.lock.release()
     msgs = []
     for uid, n in [(u, n) for u, n in w.npcs.items() if n.bot is not None]:
         if uid not in wanted:
@@ -235,9 +256,6 @@ def gate_tick(w, now, y):
             if hook:
                 hook(n, now)
             continue
-        if b.target is None or b.target.name != 'group':
-            from . import brain as BR
-            BR.force(b, 'group', pay=2.0, duration=3600, now=now)
         if b.body is not None and (not b.body.alive or w.npcs.get(b.body.id) is not b.body):
             b.body = None
         if uid in w.npcs or b.body is not None:
@@ -277,7 +295,8 @@ def spawn_point(w, b, now=None):
         return x, y, since
     flown = max(0.0, now - since - TAKEOFF_SEC) * b.value()['speed'] * 0.8      # routes curve, it lingers at boxes
     a, r = random.uniform(0, 2 * math.pi), random.uniform(*scatter)
-    g = next((g for g in H.gates(w.map_id, b.company) if g['target'] == b.en_route[0]), None) if b.en_route else None
+    route = b.en_route                                   # read once (the bots thread may clear it)
+    g = next((g for g in H.gates(w.map_id, b.company) if g['target'] == route[0]), None) if route else None
     if g is not None:                                    # on its way to the next portal (it jumps when its abstract time comes)
         f = min(0.85, flown / max(1.0, math.hypot(g['x'] - ox, g['y'] - oy)))
         ox, oy = ox + (g['x'] - ox) * f, oy + (g['y'] - oy) * f
@@ -310,16 +329,18 @@ def resume(n, now):
 
 def remove(w, n):
     """The ship leaves the map (exit, jump, after death): position to the save, the bot to the abstract simulation."""
-    n.alive = False
+    was_alive, n.alive = n.alive, False
     b = n.bot
     x, y = n.mover.pos(time.time())
-    b.k['x'], b.k['y'] = int(x), int(y)
-    b.carry = dict(t=time.time(), hp=n.hp, shield=n.shield,
-                   state={k: v for k, v in n.__dict__.items() if k in CARRY or k.startswith('cd_')})     # resume; cleared on death
+    if was_alive:                  # a ship released from outside (team_deathmatch.draft_bots moved the bot to a match) leaves its new state alone
+        b.k['x'], b.k['y'] = int(x), int(y)
+        b.carry = dict(t=time.time(), hp=n.hp, shield=n.shield,
+                       state={k: v for k, v in n.__dict__.items() if k in CARRY or k.startswith('cd_')})     # resume; cleared on death
     if b.body is n:
         b.body = None
     b.last_abstract = time.time()
-    g = next((g for g in H.gates(w.map_id, b.company) if g['target'] == b.en_route[0]), None) if b.en_route else None
+    route = b.en_route                                   # read once (the bots thread may clear it)
+    g = next((g for g in H.gates(w.map_id, b.company) if g['target'] == route[0]), None) if route else None
     if g is not None:              # left mid-route (the player left the map): the abstract jump waits for the rest of the flight to the portal
         b.en_route_time = time.time() + math.hypot(g['x'] - x, g['y'] - y) / max(1.0, b.value()['speed'])
     return w.remove_npc(n) + ([('AttackAbortLaserCommand', {'uid': n.id})] if n.fire else [])
@@ -447,15 +468,17 @@ def attack_error(w, n, now=None):
     pl = w.p.d['pilot']
     clan = int(pl.get('clanId') or 0)
     if clan and clan == int(T.profile(b).d['pilot'].get('clanId') or 0):
-        return [legacy('0|A|STM|friendlyfire_disabled')]
-    if relation(w, b) in (1, 2):
-        return [legacy('0|A|STM|friendlyfire_disabled')]
+        return [legacy('0|A|STM|friendlyfire_disabled')]       # one's own clan: never
     if int(pl.get('factionId') or 0) == b.company and getattr(getattr(w, 'gate', None), 'team_mode', False):
         return [legacy('0|A|STM|friendlyfire_disabled')]       # Team Deathmatch / Sector Control: no friendly fire (wiki)
-    if int(pl.get('factionId') or 0) == b.company and relation(w, b) != 3 and not WD.SET.get('company_pvp'):
-        return [legacy('0|A|STM|friendlyfire_disabled')]       # panel: attacking one's own company is off (except a clan at war)
-    if int(pl.get('factionId') or 0) == b.company and H.company(w.map_id) == b.company and H.name(w.map_id).split('-')[-1] in ('1', '2'):
-        return [legacy('0|A|STM|no_attack_on_start_maps')]
+    rel = relation(w, b)
+    if (int(pl.get('factionId') or 0) == b.company or rel in (1, 2)) and rel != 3:
+        # one's own company and allied / non-aggression clans: everywhere but X-1 and X-2 (player_combat.attack_error; user request
+        # 2026-11-27, an alliance used to forbid it on every map)
+        if not WD.SET.get('company_pvp'):
+            return [legacy('0|A|STM|friendlyfire_disabled')]   # panel: attacking one's own company is off (except a clan at war)
+        if H.starter_map(w.map_id):
+            return [legacy('0|A|STM|no_attack_on_start_maps')]
     return []
 
 
@@ -475,6 +498,21 @@ def was_hit(w, n, attacker=None):
 
 
 # ------------------------------------------------------------------------------------------------------------ death
+def bots_do(y, b, fn):
+    """The world thread's bookkeeping on a bot under the bot lock (death, quest progress, portal jump): at once if the lock is free within
+    20 ms, otherwise queued for the manager's next tick or the next ship.tick, whichever comes first (in order). A kill used to stall the
+    world loop behind a bot tick holding the lock for up to a second with a big pack."""
+    if y.lock.acquire(timeout=0.02):
+        try:
+            y.run_deferred()
+            fn()
+        finally:
+            y.lock.release()
+    else:
+        b._deferred = True
+        y.deferred.append((b, fn))
+
+
 def was_killed(w, n):
     """The player (or their P.E.T., mine, ability) destroyed the bot -> messages (in place of kill)."""
     import player_combat as OS
@@ -501,13 +539,25 @@ def was_killed(w, n):
     name = w.p.d['pilot'].get('userName', '')
     if handled:
         return msgs
-    if b.target is not None and b.target.name == 'duel':
+    t = b.target                                            # read once (the bots thread may set it meanwhile)
+    if t is not None and t.name == 'duel':
         b.plan['finished'] = True                           # lost the duel
         b.k['intent'] = None
     y_ = MGR.ACTIVE
     if y_ is not None:
-        with y_.lock:
-            S.death(b, y_, reason='player', killer=name, now=time.time())
+        # a pilot of its own company shot it down: vendetta, with friends and clan mates when it is weaker (revenge.py, 2026-11-28)
+        duel = t is not None and t.name == 'duel'           # an agreed duel is no reason for revenge
+        same = int(w.p.d['pilot'].get('factionId') or 0) == b.company and not duel
+        power, game_map = hero_power(w), int(w.map_id)
+        import clan as KL
+        kl = KL.clan_of(w.p)
+        clan_id = kl['id'] if kl else None
+
+        def died(now=time.time()):
+            S.death(b, y_, reason='player', killer=name, now=now)
+            if same:
+                REV.start(y_, b, name, power, game_map, clan_id, now)
+        bots_do(y_, b, died)
     w.log('   bot %s destroyed (%s)' % (b.name, H.name(w.map_id)))
     return msgs
 
@@ -525,7 +575,9 @@ def player_died(w, n):
     b.memory.event(name, 'i_killed')
     b.mood.it(morale=0.12, confidence=0.1, anger=-0.3)
     b.event('i_killed_player', name=name)
-    if b.target is not None and b.target.name == 'duel':
+    REV.finished(y, b, name)                                 # a vendetta against the pilot is over (revenge.py)
+    t = b.target                                            # read once (the bots thread may set it meanwhile)
+    if t is not None and t.name == 'duel':
         b.plan['finished'] = True                           # won the duel
         b.k['intent'] = None
     n.target = None
@@ -567,16 +619,22 @@ def bot_die(w, t, killer_bot=None, npc=None):
     y = MGR.ACTIVE
     if y is None:
         return
-    with y.lock:
+
+    def died(now=time.time()):
         if killer_bot is not None:
-            S.pvp_reward(killer_bot, b, y, time.time())
-        S.death(b, y, reason='player' if killer_bot else 'npc', killer=killer_bot.name if killer_bot else None, now=time.time())
+            S.pvp_reward(killer_bot, b, y, now)
+        S.death(b, y, reason='player' if killer_bot else 'npc', killer=killer_bot.name if killer_bot else None, now=now)
+    bots_do(y, b, died)
 
 
 def kill_npc(w, m, n, now):
     """The bot killed an alien: the alien is removed and respawns (kill's rewardless form), the reward goes to the bot, the cargo box next to it (the bot's; others
     see it as blue). If the alien is tagged by someone else (the player or another bot) the world's kill gives the reward to them."""
     who = WD.tag_owner(m, now)
+    if getattr(m, 'reactor', None) is not None:               # a reactor (reactor_world.py): the world's kill writes the logbook and drops its cargo
+        w.send(w.kill(m))
+        n.target = None
+        return
     if (who is not None and tuple(who) != ('b', n.id)) or getattr(m, 'damage_split', None):     # damage_split: a group alien, the world splits
         w.send(w.kill(m))
         n.target = None
@@ -596,7 +654,7 @@ def kill_npc(w, m, n, now):
     try:
         msgs += w.alien.on_kill(m, x, y)
     except Exception:
-        pass
+        w.step_error('bot kill on_kill')                 # the alien's death mechanics failed: in the log (it was silent), the kill goes on
     w.send(msgs)
     # group (group.py): if the bot is in a group with the hero, the reward is shared with the hero on the map and the bots in the group, and counts for the hero's quest
     pay = [w] if w.is_group_member(n.id) and w.running and not w.hero_dead and not w.jumping else []
@@ -650,15 +708,33 @@ def _fire(b, pvp=False, ammo=None):
     y = K.outfit(b.k['gear'], b.shield_share())
     multiplier = K.ITEMS['laser_ammo'].get(ammo or b.k['gear']['ammunition'], {}).get('multiplier', 1)
     lab = b.body.lab_shot if b.body is not None and hasattr(b.body, 'lab_shot') else 0.0
-    return int(sum(y['laser']) * multiplier * (1 + lab) * random.uniform(*K.ITEMS['damage_random']))
+    # its P.E.T.'s share of the damage (level, protocols, gears: catalog.pet_bonus), as its power counts it; the P.E.T. fires next to it
+    # (fire). Before 2026-11-28 the P.E.T. only counted in the power ("Fix that bots dont buy pet and dont use it")
+    pet = K.pet_bonus(b.k['gear']).get('dps', 0)
+    return int(sum(y['laser']) * multiplier * (1 + lab) * (1 + pet) * random.uniform(*K.ITEMS['damage_random']))
+
+
+def _pet_laser(n, target, color):
+    """Its P.E.T.'s laser at the same target (the P.E.T. shown next to it: appearance.PETS) -> [AttackLaserRunCommand] or []."""
+    e = GR.PETS.get(n.id)
+    if e is None:
+        return []
+    return [('AttackLaserRunCommand', dict(attackerId=e[0], targetId=target, laserColor=color, isDiminishedBySkillShield=False,
+                                           skilledLaser=False, visualType=0))]
+
+
+def _abort(n):
+    """The laser stops: the ship's and its P.E.T.'s (AttackAbortLaserCommand ends a salvo, like the player's P.E.T.: pet.abort_msgs)."""
+    e = GR.PETS.get(n.id)
+    return [('AttackAbortLaserCommand', {'uid': n.id})] + ([('AttackAbortLaserCommand', {'uid': e[0]})] if e else [])
 
 
 def fire(w, n, now):
-    """Fire at the target (once every 1.1 s): at an alien, a player or another bot."""
+    """Fire at the target (once every 1.1 s): at an alien, a player or another bot. Its P.E.T. fires with it (_pet_laser)."""
     if n.target is None:
         if n.fire:
             n.fire = False
-            _broadcast(w, [('AttackAbortLaserCommand', {'uid': n.id})], n.id)
+            _broadcast(w, _abort(n), n.id)
         return
     if now < n.next_shot:
         return
@@ -683,7 +759,7 @@ def fire(w, n, now):
     if ammo is None:                                      # out of rounds: cannot fire (resupply at decision time)
         if n.fire:
             n.fire = False
-            _broadcast(w, [('AttackAbortLaserCommand', {'uid': n.id})], n.id)
+            _broadcast(w, _abort(n), n.id)
         return
     n.fire = True
     n.chase, n.attack_until = target, now + WD.ITEMS['out_of_combat_sec']        # its DMZ is void while it fights (fighting, _chasing)
@@ -695,11 +771,12 @@ def fire(w, n, now):
         AC.chain_impulse(w, n, now)
     run = ('AttackLaserRunCommand', dict(attackerId=n.id, targetId=target, laserColor=_color(n.bot, ammo), isDiminishedBySkillShield=False,
                                          skilledLaser=False, visualType=0))
+    pet = _pet_laser(n, target, 0)
     is_hard = o is not None or (m is not None and (m.bot is not None or (m.d.get('hp', 0) + m.d.get('shield', 0))
                                                / max(1, n.bot.value()['dps']) > WP.HARD_SEC))
     landed = random.random() < AC.aim(n, WD.COMBAT['laser_hit_chance'], is_hard)      # AIM CPU (Xenomit)
     if o is not None:
-        msgs = [run]
+        msgs = [run] + pet
         if landed:
             dmg = int(_fire(n.bot, pvp=True, ammo=ammo) * (1 + n.__dict__.get('damage_bonus', 0)))     # Sector Control's underdog bonus
             AC.leech(n, dmg, n.bot.value()['hp'], now)
@@ -712,15 +789,15 @@ def fire(w, n, now):
         n.target = None
         return
     if not landed:
-        _broadcast(w, [run, ('AttackMissedCommand', dict(attackType=WD.attack_type(1), targetUserId=target, skillColorId=0))], n.id, target)
+        _broadcast(w, [run] + pet + [('AttackMissedCommand', dict(attackType=WD.attack_type(1), targetUserId=target, skillColorId=0))], n.id, target)
         return
     dmg = int(_fire(n.bot, pvp=m.bot is not None, ammo=ammo) * (1 + n.__dict__.get('damage_bonus', 0)))
     AC.leech(n, dmg, n.bot.value()['hp'], now)
     if m.bot is not None:
-        _broadcast(w, [run], n.id, target)
+        _broadcast(w, [run] + pet, n.id, target)
         bot_damage(w, m, dmg, n.id, now, killer_bot=n.bot)
         return
-    hit_npc(w, n, m, dmg, now, 1, [run], ammo=ammo)
+    hit_npc(w, n, m, dmg, now, 1, [run] + pet, ammo=ammo)
 
 
 def salvo(w, n, target, m, o, now):
@@ -746,7 +823,6 @@ def salvo(w, n, target, m, o, now):
     dmg = int(r.get('pvp_damage' if pvp else 'damage', r['damage']))
     for i in range(capacity):
         def at(i=i):
-            t = time.time()
             if not n.alive:
                 return
             _broadcast(w, [legacy('0|v|%d|%d|H|%d|0|0' % (n.id, target, r.get('uid', 9)))], n.id, target)
@@ -883,8 +959,7 @@ def npc_reward(b, m, pay=1):
     b.ist('npc')
     b.ist('npc_points', T.npc_rank_points(m.tip))
     if y_ is not None:
-        with y_.lock:
-            y_.npc_killed(b, m.tip, 1)
+        bots_do(y_, b, lambda tip=m.tip: y_.npc_killed(b, tip, 1))
 
 
 def group_bots(w):
@@ -901,7 +976,12 @@ def drop_cargo(w, m, uid, x, y):
     if not cargo:
         return
     owner_tag = ('b', uid) if WD.SET.get('cargo_ownership') else None
-    w.later(WD.COMBAT['box_delay_sec'], lambda: w.drop_box('FROM_SHIP', x, y, cargo, WD.COMBAT['box_life_sec'], owner_tag=owner_tag))
+
+    def drop():
+        h = w.drop_box('FROM_SHIP', x, y, cargo, WD.COMBAT['box_life_sec'], owner_tag=owner_tag)
+        if h in w.boxes:
+            w.boxes[h]['dropper'] = uid                   # whose kill it was (collect_box: the bot fetches its own box from farther away)
+    w.later(WD.COMBAT['box_delay_sec'], drop)
 
 
 def _bot(uid):
@@ -959,10 +1039,17 @@ def can_attack_player(w, n, o, now):
         return False                                     # the manager is not attacked (wiki Administrator: "should not be shot at"); PvP warning
     if now < o.invuln_until or o.invulnerable or o.hero_effects.invulnerable(now):
         return False
-    if OS.protected(o, now, chased=_chasing(n, o.hid, now)) or relation(o, n.bot) in (1, 2):
-        return False                                     # the pilot's DMZ (player_combat.protected); its clan is an ally or in non-aggression
-    return int(o.p.d['pilot'].get('factionId') or 0) != n.bot.company or not (
-        H.company(w.map_id) == n.bot.company and H.name(w.map_id).split('-')[-1] in ('1', '2'))
+    if OS.protected(o, now, chased=_chasing(n, o.hid, now)):
+        return False                                     # the pilot's DMZ (player_combat.protected)
+    rel = relation(o, n.bot)
+    if rel == 3 or (int(o.p.d['pilot'].get('factionId') or 0) != n.bot.company and rel not in (1, 2)):
+        return True
+    if H.starter_map(w.map_id):
+        return False                                     # one's own company / allies: never on X-1 and X-2 (attack_error)
+    # an ally or non-aggression partner only fights back against a pilot who shot at it (the player may attack allies since 2026-11-27)
+    # or who is on its vendetta list (revenge.py)
+    return (rel not in (1, 2) or now - n.attacker.get(o.hid, 0) < ALLY_GRUDGE_SEC or _chasing(n, o.hid, now)
+            or REV.against(n.bot, o.p.d['pilot'].get('userName', ''), now))
 
 
 def can_attack_bot(w, n, m, now):
@@ -1083,10 +1170,11 @@ def think(w, n, now):
         return go_logout(w, n, now)                     # session over: flies to the station or portal and leaves there
     if getattr(n, 'shelter', None) is not None and sheltering(w, n, now, d):
         return                                           # fled: no box, goal or fight until it has recovered in its shelter
+    goal = b.target                                      # read once: the bots thread may set it to None in between (AttributeError)
     if (n.target is None and not any(now - t < 6 for t in n.attacker.values()) and not b.en_route
-            and (b.target is None or b.target.name != 'gate') and collect_box(w, n, now)):
+            and (goal is None or goal.name != 'gate') and collect_box(w, n, now)):
         return                                           # picks up a box on its route (on every job; when not fighting)
-    if b.target is not None and b.target.concrete(b, n, w, now):
+    if goal is not None and goal.concrete(b, n, w, now):
         return
     ratio = (n.hp + n.shield) / max(1, d['hp'] + d['shield'])
     attackers = [u for u, t in n.attacker.items() if now - t < 6]
@@ -1129,7 +1217,7 @@ def think(w, n, now):
             n.target = None
         else:
             return approach(w, n, pos, now)
-    h = b.target.name if b.target is not None else 'grinding'
+    h = goal.name if goal is not None else 'grinding'
     if h == 'resting':
         return rest(w, n, now)
     return go_hunt(w, n, now)
@@ -1164,10 +1252,11 @@ def approach(w, n, pos, now):
     nx, ny = n.mover.pos(now)
     dist = math.hypot(pos[0] - nx, pos[1] - ny)
     pl = PL.profile(n.bot)
-    wanted = (280 + 300 * (1 - n.bot.o('aggression'))) * pl['range']         # its own preferred distance (playstyle.py)
+    # its own preferred distance (playstyle.py), inside the laser range: a long-range pilot held 600-930 units off and never fired
+    wanted = min((280 + 300 * (1 - n.bot.o('aggression'))) * pl['range'], LASER_RANGE - 60)
     pvp = n.target in w.npcs and w.npcs[n.target].bot is not None or n.target not in w.npcs
     sk = PL.skill(n.bot, 'pvp' if pvp else 'combat')
-    if dist > wanted + 120 or dist < 120:
+    if dist > min(wanted + 120, LASER_RANGE) or dist < 120:
         a = math.atan2(ny - pos[1], nx - pos[0]) + random.uniform(-0.5, 0.5)
         _go_to(w, n, pos[0] + math.cos(a) * wanted, pos[1] + math.sin(a) * wanted, now)
     elif n.mover.t1 <= now and random.random() < (0.12 + 0.6 * pl['orbit']) * (0.55 + 0.9 * sk):     # skilled pilots keep moving
@@ -1187,14 +1276,19 @@ def pvp_target(w, n, now):
     nx, ny = n.mover.pos(now)
     sight = WD.COMBAT['sight_range']
     candidates = []
+    kin = set()                     # pilots of its own company on its vendetta list: hunted, but no invaders (no call_defense)
     if y.permission('attack_player') and y.permission('pvp'):
         for o in ([w] + [x for x in (w.shared.members if w.shared else []) if x is not w]):
-            if not o.running or int(o.p.d['pilot'].get('factionId') or 0) == b.company:
+            # a pilot of its own company only on a vendetta (revenge.py: they shot it or one of its friends / clan mates down)
+            same = int(o.p.d['pilot'].get('factionId') or 0) == b.company
+            if not o.running or (same and not REV.against(b, o.p.d['pilot'].get('userName', ''), now)):
                 continue
             hx, hy = o.hero_pos(now)
             if math.hypot(hx - nx, hy - ny) > sight or not can_attack_player(w, n, o, now):
                 continue
             candidates.append((o.hid, hero_power(o), o.p.d['pilot'].get('userName', ''), relation(o, b)))
+            if same:
+                kin.add(o.hid)
     if y.permission('pvp'):
         for m in w.npcs.values():
             if m.bot is None or m is n or not m.alive:
@@ -1207,16 +1301,19 @@ def pvp_target(w, n, now):
         return None
     own = max(0.5, b.value()['power'])
     ev = H.company(w.map_id) == b.company                  # its own company's map: defends its map against an invader
-    hunt = b.target is not None and b.target.name in ('pvp', 'assist', 'duel')
-    rival = str(b.plan.get('name', '')).lower() if b.target is not None and b.target.name == 'duel' else ''
+    t = b.target                                           # read once (the bots thread may set it meanwhile)
+    hunt = t is not None and t.name in ('pvp', 'assist', 'duel')
+    rival = str(b.plan.get('name', '')).lower() if t is not None and t.name == 'duel' else ''
     en, ep = None, 0.0
     for uid, power, name, rel in candidates:
         ratio = power / own
         grudge = -min(0.0, b.memory.relation(name, now)) + (0.6 if rel == 3 else 0.0)     # clan war: a member of the enemy clan
         grudge += order_grudge(b, name, now)                      # clan order: the person to hunt / the clan in focus (goals/pvp.py)
+        if REV.against(b, name, now):
+            grudge += 1.5                                         # vendetta (revenge.py): it goes for them even when they are stronger
         if rival and str(name).lower() == rival:
             return uid                                   # duel: attacks the challenger at once
-        defending = ev and uid not in w.npcs                    # a foreign company's player on its own map
+        defending = ev and uid not in w.npcs and uid not in kin      # a foreign company's player on its own map
         p = (0.04 + 0.5 * b.o('aggression') * b.o('rivalry')) * (2.2 if hunt else 1.0)
         if defending:
             p = max(p, 0.06) * (2.0 + b.o('aggression'))
@@ -1229,7 +1326,7 @@ def pvp_target(w, n, now):
     # a probability per decision (every 4 s) rather than per second: it looks like attacking after a while, not immediately
     if en is None or random.random() >= min(0.9, ep * 0.5):
         return None
-    if ev and en not in w.npcs:
+    if ev and en not in w.npcs and en not in kin:
         call_defense(w, n, en, now)
     return en
 
@@ -1252,7 +1349,8 @@ def call_defense(w, n, uid, now):
     for m in w.npcs.values():
         if m is n or m.bot is None or not m.alive or m.bot.company != n.bot.company or m.target is not None:
             continue
-        if m.bot.target is not None and m.bot.target.name in ('gate', 'mod', 'duel', 'group', 'pvp_match'):
+        goal = m.bot.target                                # read once (the bots thread may set it meanwhile)
+        if goal is not None and goal.name in ('gate', 'mod', 'duel', 'group', 'pvp_match'):
             continue
         if now - m.last_damage < COMBAT_SEC or m.bot.en_route or not can_attack_player(w, m, o, now):
             continue
@@ -1330,7 +1428,8 @@ def flee(w, n, now):
     if not jumps:
         _go_to(w, n, g['x'] + random.uniform(-200, 200), g['y'] + random.uniform(-200, 200), now)    # simple: no zone protects it here
         return True
-    if not b.en_route or b.en_route[0] != g['target']:
+    route = b.en_route                                    # read once (the bots thread may clear it)
+    if not route or route[0] != g['target']:
         b.en_route = [g['target']]
     portala(w, n, now, urgent=True)
     return True
@@ -1372,21 +1471,24 @@ def drop_mine(w, n, x, y, now):
 def portala(w, n, now, urgent=False):
     """Fly to the portal of the route's next map; on arrival, JUMP_SEC later leave the map (the manager moves the bot to the new map)."""
     b = n.bot
-    if not b.en_route:
+    route = b.en_route                                   # read once: the bots thread may replace or clear it (this runs outside its lock)
+    if not route:
         return
-    if len(b.en_route) > 2 and not urgent:                     # jump CPU: the long route to base in a single jump
+    if len(route) > 2 and not urgent:                     # jump CPU: the long route to base in a single jump
         from . import extras as EX
-        cpu = EX.jump(b, b.en_route[-1])
+        cpu = EX.jump(b, route[-1])
         y = MGR.ACTIVE
         if cpu and y is not None and EX.use(b, cpu):
-            target = b.en_route[-1]
+            target = route[-1]
             w.send(remove(w, n))
-            with y.lock:
-                S.jump_to(b, target, y, time.time())
+
+            def jump(now=time.time()):
+                S.jump_to(b, target, y, now)
                 b.en_route = None
                 b.ist('jump_cpu')
+            bots_do(y, b, jump)
             return
-    g = next((g for g in H.gates(w.map_id, b.company) if g['target'] == b.en_route[0]), None)
+    g = next((g for g in H.gates(w.map_id, b.company) if g['target'] == route[0]), None)
     if g is None:
         b.en_route = None
         return
@@ -1414,12 +1516,20 @@ def portala(w, n, now, urgent=False):
     if now < n.portal_time:
         return
     y = MGR.ACTIVE
-    target = b.en_route.pop(0)
+    if y is None:
+        route.pop(0)
+        w.send(remove(w, n))
+        return
+    target = route[0]
     w.send(remove(w, n))
-    if y is not None:
-        with y.lock:
-            S.jump_to(b, target, y, time.time())
-            b.en_route_time = time.time() + S.jump_duration(b)
+
+    def jump(now=time.time()):
+        if b.en_route is not route or not route or route[0] != target:
+            return                                      # a new decision of the bot's own changed the route meanwhile: no jump
+        route.pop(0)
+        S.jump_to(b, target, y, now)
+        b.en_route_time = now + S.jump_duration(b)
+    bots_do(y, b, jump)
 
 
 def can_kill(b, m):
@@ -1634,7 +1744,8 @@ def collect_box(w, n, now):
     nx, ny = n.mover.pos(now)
     own = ('b', n.id)
     decision = n.__dict__.setdefault('stealing', {})
-    en, best_score = None, 900.0 * PL.box_factor(b) ** 0.7       # a box hunter sees boxes from far away (playstyle.py)
+    sight = 900.0 * PL.box_factor(b) ** 0.7                      # a box hunter sees boxes from far away (playstyle.py)
+    en, best_score = None, 1e18
     for h, k in w.boxes.items():
         tip = k.get('tip')
         if k.get('event'):                                 # event box: keyless, everyone collects
@@ -1658,7 +1769,10 @@ def collect_box(w, n, now):
             if not decision[h]:
                 continue
         dd = math.hypot(k['x'] - nx, k['y'] - ny)
-        if dd < best_score:
+        # its own cargo box (the alien it just killed, from its firing range) is always fetched: with the box-interest sight alone
+        # (~475 units for most bots) the box at the alien's spot was often out of reach and left behind (user report 2026-11-12)
+        mine = tip in WD.CARGO_BOXES and (k.get('dropper') == n.id or owner_tag is not None and tuple(owner_tag) == own)
+        if dd < (max(sight, 2500.0) if mine else sight) and dd < best_score:
             en, best_score = h, dd
     if en is None:
         return False
@@ -1812,8 +1926,6 @@ def park_spot(w, n, now):
 def rest(w, n, now):
     """Rest: parks somewhere around its own station and stays there ("afk", chat, shopping); relocates now and then at long intervals.
     The parking spot is chosen once (before, picking a new random point every second drew a zigzag around the station)."""
-    b = n.bot
-    s = w.station
     nx, ny = n.mover.pos(now)
     park = getattr(n, 'park', None)
     if park is None or now > getattr(n, 'park_end', 0):

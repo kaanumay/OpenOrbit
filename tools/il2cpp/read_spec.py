@@ -16,7 +16,12 @@ Output (ordered steps for each module):
 Usage: python read_spec.py <protocol.json> <output.json> [Class ...]
 """
 import sys, re, json, bisect
-import capstone
+try:
+    import capstone
+except ImportError:                          # installed with pip --user: python -I (the panel's protocol tool) leaves the user's site out
+    import site
+    sys.path.append(site.getusersitepackages())
+    import capstone
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # also with python -I: the modules next to it
 from il2types import describe, type_name, S as S2

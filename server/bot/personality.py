@@ -224,16 +224,21 @@ class Memory:
         k = str(name).lower()
         e = self.d.setdefault(k, {'d': 0.0, 'n': {}, 's': now, 'name': str(name)})
         self._forget(e, now)
-        e['d'] = round(clamp(e['d'] + EVENTS.get(kind, 0) * multiplier, -1, 1), 3)
+        if e.get('pin') is None:                           # a pinned attitude (the panel, clan bots) is not moved by events
+            e['d'] = round(clamp(e['d'] + EVENTS.get(kind, 0) * multiplier, -1, 1), 3)
         e['n'][kind] = e['n'].get(kind, 0) + 1
         e['s'] = now
         if len(self.d) > self.MAX_COUNT:
-            del self.d[min(self.d, key=lambda x: self.d[x]['s'])]
+            loose = [x for x in self.d if self.d[x].get('pin') is None] or list(self.d)      # a pinned attitude is kept
+            del self.d[min(loose, key=lambda x: self.d[x]['s'])]
         if self.listener is not None:
             self.listener(name, kind, now)
         return e['d']
 
     def _forget(self, e, now):
+        if e.get('pin') is not None:                       # pinned in the panel: not forgotten
+            e['d'] = e['pin']
+            return
         dt = now - e.get('s', now)
         if dt > 0:
             e['d'] = e['d'] * 0.5 ** (dt / self.FORGET_SEC)
@@ -242,6 +247,8 @@ class Memory:
         e = self.d.get(str(name).lower())
         if not e:
             return 0.0
+        if e.get('pin') is not None:
+            return e['pin']
         dt = (now or time.time()) - e.get('s', 0)
         return e['d'] * 0.5 ** (max(0, dt) / self.FORGET_SEC)
 

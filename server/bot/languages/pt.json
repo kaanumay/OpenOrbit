@@ -15,6 +15,10 @@
   "patterns": [[22, "{first_name}{number}"], [16, "{word}{adjective}"], [12, "{word}{number}"], [10, "{first_name_k}{separator}{word_k}"], [12, "{single}"], [12, "{word}{suffix}"], [6, "xX{word}Xx"], [6, "{leet:single|word}"]]
  },
  "templates": {
+  "revenge_threat": ["atiras nos teus, {name}? vais pagar por isso", "fogo amigo, sério {name}? até já", "estou indo atrás de ti {name}", "lembra do meu nome {name}"],
+  "revenge_call": ["{name} me derrubou em {map}, me ajudem", "socorro! {name} mata os seus em {map}", "quem está perto? {name} em {map} precisa de uma lição", "{name} me matou, vamos pegá-lo em {map}"],
+  "revenge_help": ["a caminho", "indo, onde ele está?", "entendido, caçando {name}", "ok, {name} já era"],
+  "revenge_done": ["isso é por atirar nos teus, {name}", "agora estamos quites, {name}", "eu disse que voltaria", "não atires mais nos teus {name}"],
   "banter_kill": ["{name} de volta pra base kkk", "{name} minha avo voa melhor", "mais alguem? {name} ja levou", "{name} desinstala", "farmei {name} no {map}, proximo", "valeu pela honra {name}"],
   "banter_harsh": ["chora mais", "fala o cara que eu farmo todo dia", "vem no 4-4 falar isso", "falar e facil, luta", "kkk sonha", "continua digitando, tua mira nao melhora"],
   "banter_company": ["{company} e honra de graca", "{company} escondido na base de novo", "cade a {company}? medo?", "{company} nem segura os proprios mapas", "a noite toda farmando {company} ez"],

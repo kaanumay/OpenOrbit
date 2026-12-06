@@ -320,7 +320,7 @@ class VogRun:
         self.npcs = set()
         self.wave_boxes = set()
         self.boss_id = None
-        self.boss_done = False
+        self.boss_done = mode.st.get('boss_session') == start       # killed in this session already: re-entering brought a new Battleray
         self.holder = False
         self.zones = []                            # [x, y, entity]
         self.zone_times = set()
@@ -533,8 +533,10 @@ class VogRun:
         w.send(msgs)
         self.m.was_in = False
         home = self.m.home()
-        if self.m.change_map:
-            w.later(2.0, lambda: self.m.change_map(home, None, 'station'))
+        if self.m.change_map:              # dead (the session ended meanwhile): the death screen's base repair takes them home (no 0 HP jump)
+            w.later(2.0, lambda: not w.hero_dead and self.m.change_map(home, None, 'station'))
+            if w.hero_dead:
+                w.send([('KillScreenUpdateCommand', {'options': w.repair_options()})])      # the on-the-spot repair is gone (repair_offers)
 
     def spot(self, on):
         return ('VisualModifierCommand', dict(userId=self.w.hid, modifier=SPOT_LIGHT, attribute=0, additionalAttribute='',
@@ -550,6 +552,9 @@ class VogRun:
             self.dirty = True
         elif npc.id == self.boss_id:
             self.boss_id, self.boss_done = None, True
+            with self.m.p.lock:
+                self.m.st['boss_session'] = self.start              # one Battleray per session (VogRun.__init__)
+                self.m.p.dirty = True
             self.holder = True
             msgs += [self.spot(True), legacy('0|A|STM|strikeandexit_message_user_bounty|%%USERNAME%%|%s'
                                              % self.m.p.d['pilot'].get('userName', ''))]
@@ -583,7 +588,7 @@ class VogRun:
         pass
 
     def repair_offers(self):
-        return {world_module.REPAIR_BASE: 0, REPAIR_SAE: 0}
+        return {world_module.REPAIR_BASE: 0, REPAIR_SAE: 0} if not self.left else {world_module.REPAIR_BASE: 0}
 
     def repair_texts(self, kind):
         left = max(0, int(D['spawn_cooldown_sec'] - (time.time() - (self.w.death_time or 0))))

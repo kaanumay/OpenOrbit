@@ -58,6 +58,40 @@ def _memory_id(a):
 ROSTER_FIELDS = ('traits', 'likes', 'talent', 'spend')      # edits that live in the roster (the pack file), not in the state
 
 
+def player():
+    """The server's own player -> {name, clan} (clan: the clan id, 0 if none): the live profile while the game server runs, otherwise
+    the active save's file (the panel)."""
+    import sys
+    g = sys.modules.get('game')
+    pl = None
+    if g is not None and getattr(g, 'PROFILE', None) is not None:
+        pl = g.PROFILE.d.get('pilot')
+    else:
+        try:
+            import json
+            import paths as PTH
+            with open(PTH.profile_path(), encoding='utf8') as fh:
+                pl = json.load(fh).get('pilot')
+        except (OSError, ValueError):
+            pl = None
+    pl = pl or {}
+    return {'name': str(pl.get('userName') or ''), 'clan': int(pl.get('clanId') or 0)}
+
+
+def _attitude(k, me):
+    """The bot's attitude toward the player (user request 2026-11-19): {name, value, pinned, in_clan}. Settable only while the bot is in
+    the player's clan; a set value is pinned (personality.Memory: neither events nor forgetting move it)."""
+    e = (k.get('memory') or {}).get(me['name'].lower()) if me['name'] else None
+    in_clan = bool(me['clan']) and int(k.get('clan') or 0) == me['clan']
+    if e is None:
+        v = 0.0
+    elif e.get('pin') is not None:
+        v = e['pin']
+    else:
+        v = e.get('d', 0) * 0.5 ** (max(0.0, time.time() - e.get('s', time.time())) / 21600.0)
+    return {'name': me['name'], 'value': round(float(v), 3), 'pinned': bool(e and e.get('pin') is not None), 'in_clan': in_clan}
+
+
 def _profile(roster_row):
     """The pack's play profile of the bot (stored in the roster, otherwise derived from the name without storing it)."""
     from . import playstyle as PL
@@ -129,7 +163,7 @@ def appearance(k, roster_row, online=None):
         impression=[{'key': a, 'name': v.get('name', a), 'text': v.get('text', '')} for a, v in (k.get('impression') or {}).items()],
         ledger=[x['text'] for x in k.get('ledger') or [] if not x.get('finished')],
         reminder=[{'text': x.get('text'), 'time_left_sec': max(0, int(x.get('due', now) - now))} for x in k.get('reminder') or []],
-        savings=k.get('savings'), agent=list(k.get('agent') or [])[-20:])
+        savings=k.get('savings'), agent=list(k.get('agent') or [])[-20:], attitude=_attitude(k, player()))
     return out
 
 
@@ -265,6 +299,20 @@ def apply(k, roster_row, value, online=False):
         jobs.append(lambda a=a, v=v: mem[a].update(d=v, s=time.time()))
     for a in value.get('delete_relation') or ():
         jobs.append(lambda a=a: mem.pop(a, None))
+    if 'attitude' in value:                  # the attitude toward the player: only a bot in the player's clan; None releases it
+        me = player()
+        if not me['name'] or not me['clan'] or int(k.get('clan') or 0) != me['clan']:
+            raise EditError('not_clan', 'attitude')
+        v = value['attitude']
+        v = None if v is None else round(_number(v, -1.0, 1.0, 'attitude', full=False), 3)
+
+        def pin(v=v, key=me['name'].lower(), name=me['name']):
+            e = mem.setdefault(key, {'d': 0.0, 'n': {}, 's': time.time(), 'name': name})
+            if v is None:
+                e.pop('pin', None)
+            else:
+                e.update(pin=v, d=v, s=time.time())
+        jobs.append(pin)
     if 'memory_log' in value or 'delete_memory' in value:
         mems = k.setdefault('memories', []) if k is not None else []
         ids = {_memory_id(a): a for a in mems}

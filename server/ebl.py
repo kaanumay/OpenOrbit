@@ -11,7 +11,7 @@ reset when the run ends. Uridium at most 75,000 per run (after that aliens give 
 player: only the player; the Hall of Fame's EternalGate list).
 In the profile: pve.ebl {gate, run {wave, points, option [3], weight {type: multiplier}, active {type: %}, uridium, start}, best, best_at}.
 """
-import json, math, os, random, time
+import json, os, random, time
 
 import settings as SET
 import galaxy_gates as GALAXY

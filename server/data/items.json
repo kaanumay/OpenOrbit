@@ -3426,6 +3426,8 @@
   "ammunition_laser_cbo-100": {
    "multiplier": 3,
    "shield_multiplier": 1,
+   "npc_hp_leech": 0.33,
+   "_npc_hp_leech": "user request 2026-11-10: against aliens a share of the damage dealt also heals the hull (0.33 of the x3 damage = about one base laser damage, as much as the shield leech); not against players",
    "_note": "client: MCB-50 damage and half of SAB-50's Shield Leech (\"x3 / Shield Leech x1\")"
   },
   "ammunition_laser_sab-50": {
@@ -3918,7 +3920,9 @@
   "equipment_generator_shield_ugs-hp01": {
    "shield": 30000,
    "absorb": 0.8,
-   "_note": "the client's Equipment data; no source in the game"
+   "hp_bonus": 0.1,
+   "hp_bonus_level": 0.001,
+   "_note": "the client's Equipment data; sold in the Dark Age shop for euro and at the auction. hp_bonus: each fitted one (ship and drones) adds this share of the ship's maximum HP (the item's own text: \"Each equipped generator gives the ship's maximum HP a 10% bonus\"; user request 2026-12-05, shop.stats); hp_bonus_level: and this much more per upgrade level (+0.1% per level next to the shield's +1.0%, user request 2026-12-05)"
   },
   "equipment_generator_shield_fs-01": {
    "shield": 3200,
@@ -4277,6 +4281,12 @@
      "X-3",
      "X-4"
     ],
+    "company_maps": {
+     "1": [466, 224],
+     "2": [504, 112],
+     "3": [471, 31]
+    },
+    "_company_maps": "User request 2026-11-15: the bonus also on the company's own Boss A / Boss B custom maps (MMO 466/224, EIC 504/112, VRU 471/31), like its X-1..X-4.",
     "bonus": {
      "hp_flat": 96000,
      "shield": 1.0,
@@ -5023,6 +5033,8 @@
    "single": true
   }
  },
+  "cannon_same_type": 1,
+ "_cannon_same_type": "How many particle cannons of one type (Helios, Indra, Nidhogg ...) a ship can carry; the game allows 1, 0 = no limit (World Editor; particle.same_type_limit).",
  "max_drones": 8,
  "drone_levels": [
   {
@@ -5632,9 +5644,9 @@
    "2": 10,
    "3": 10
   },
-  "maximum": 1000000
+  "maximum": 1000000000000000, "maximum_by_part": {"0": 1000000000000000, "1": 1000000000000000, "2": 1000000000000000, "3": 1000000000000000}
  },
- "_lab_source": "Refine recipes are the values of the client's game.xml <ores refiner> (same as the wiki): Prometid = 20 Prometium + 10 Endurium, Duranium = 10 Endurium + 20 Terbium, Promerium = 10 Prometid + 10 Duranium + 1 Xenomit. Upgrade bonuses (LabItem: 0 laser, 1 rocket, 2 engine, 3 shield) from the wiki and the client's lab_effect_* texts. Units from the client's <refinementWindow><update><items>: laser rounds, rocket count, engine/shield minutes; 1 ore = 10 rounds/units/minutes (unit, per part; official Resources FAQ: Prometid 10 units, Duranium 10 minutes; wiki '1 ore for 10 shots'; user report 2026-10-24: 1 Seprom gave 1 shot; on 2026-10-28 engine/shield was set to 1 minute, on 2026-10-31 it was reverted to 10 minutes), at most 1,000,000 units per part (maximum; Team DarkOrbit 2019: nothing is added to a part that exceeded the cap, the leftover ore stays in cargo). Engine and shield minutes run in real time, also while the pilot is offline (player report 2026-11-04, an experienced player). Upgrading with another ore erases the previous one (client: lab_alert).",
+ "_lab_source": "Refine recipes are the values of the client's game.xml <ores refiner> (same as the wiki): Prometid = 20 Prometium + 10 Endurium, Duranium = 10 Endurium + 20 Terbium, Promerium = 10 Prometid + 10 Duranium + 1 Xenomit. Upgrade bonuses (LabItem: 0 laser, 1 rocket, 2 engine, 3 shield) from the wiki and the client's lab_effect_* texts. Units from the client's <refinementWindow><update><items>: laser rounds, rocket count, engine/shield minutes; 1 ore = 10 rounds/units/minutes (unit, per part; official Resources FAQ: Prometid 10 units, Duranium 10 minutes; wiki '1 ore for 10 shots'; user report 2026-10-24: 1 Seprom gave 1 shot; on 2026-10-28 engine/shield was set to 1 minute, on 2026-10-31 it was reverted to 10 minutes), at most 2,147,483,647 units per part (maximum / maximum_by_part: int32 for the client; it was 1,000,000 as on the official server until the user request 2026-11-23 'убери лимит в 999999', the client plugin's LabNoCap.cs lifts the client's own 1,000,000 cap; Team DarkOrbit 2019: nothing is added to a full part, the leftover ore stays in cargo). Engine and shield minutes run in real time, also while the pilot is offline (player report 2026-11-04, an experienced player). Upgrading with another ore erases the previous one (client: lab_alert).",
  "pet": {
   "loot": "pet_pet10",
   "name": "P.E.T.",
@@ -5940,6 +5952,396 @@
     "repair_uridium": 350,
     "damage": 0.16,
     "shield": 0.18,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 180000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.17,
+    "shield": 0.18,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 216000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.17,
+    "shield": 0.19,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 259000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.18,
+    "shield": 0.19,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 311000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.18,
+    "shield": 0.2,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 373000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.19,
+    "shield": 0.2,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 448000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.19,
+    "shield": 0.21,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 537000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.2,
+    "shield": 0.21,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 645000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.2,
+    "shield": 0.22,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 774000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.21,
+    "shield": 0.22,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 929000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.21,
+    "shield": 0.23,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 1110000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.22,
+    "shield": 0.23,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 1340000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.22,
+    "shield": 0.24,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 1600000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.23,
+    "shield": 0.24,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 1930000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.23,
+    "shield": 0.25,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 2310000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.24,
+    "shield": 0.25,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 2770000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.24,
+    "shield": 0.26,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 3330000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.25,
+    "shield": 0.26,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 3990000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.25,
+    "shield": 0.27,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 4790000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.26,
+    "shield": 0.27,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 5750000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.26,
+    "shield": 0.28,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 6900000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.27,
+    "shield": 0.28,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 8280000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.27,
+    "shield": 0.29,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 9940000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.28,
+    "shield": 0.29,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 11900000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.28,
+    "shield": 0.3,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 14300000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.29,
+    "shield": 0.3,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 17200000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.29,
+    "shield": 0.31,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 20600000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.3,
+    "shield": 0.31,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 24700000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.3,
+    "shield": 0.32,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 29700000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.31,
+    "shield": 0.32,
+    "slot": {
+     "lasers": 12,
+     "generators": 22,
+     "gears": 6,
+     "protocols": 12
+    }
+   },
+   {
+    "ep": 35600000000,
+    "fuel_per_min": 47,
+    "repair_uridium": 350,
+    "damage": 0.31,
+    "shield": 0.33,
     "slot": {
      "lasers": 12,
      "generators": 22,
@@ -6613,6 +7015,8 @@
    "pet_designs_spectrum-eostra": 301
   },
   "_designs": "P.E.T. design -> appearance in space (game.xml class=\"pet\" types; tools/pet_designs.py). A fitted design replaces the level's appearance; those that cannot be mapped do not change the appearance.",
+  "design_bonus": {},
+  "_design_bonus": "World Editor (Designs section, 2026-11-22): a P.E.T. design's bonus to the ship (laser, rocket, shield, hp ... as fractions) while the P.E.T. wearing it is in space (pet.heat_mods). The game's own designs have none.",
   "heat": {
    "levels": [
     {
@@ -8599,6 +9003,18 @@
    {
     "lootId": "resource_defensive-zone-adaptation",
     "uridium": 2000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "items_o6"
+   },
+   {
+    "lootId": "resource_resonance-activation-chip",
+    "uridium": 1000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "items_o6"
+   },
+   {
+    "lootId": "resource_resonance-calibration-chip",
+    "uridium": 5000,
     "template": "resource_collectable_luminaflux-alloy",
     "_tool": "items_o6"
    },
@@ -13340,6 +13756,21 @@
      "type": 2,
      "capacity": 6,
      "rocket_bonus": 0.05
+    },
+    "equipment_weapon_rocketlauncher_erebus": {
+     "type": 2,
+     "capacity": 5,
+     "target_multiplier": {
+      "Impulse": 3.5,
+      "Attend": 3.5,
+      "Invoke": 3.5,
+      "Behemoth": 3.5,
+      "Purpose": 3.5,
+      "Abide": 3.5,
+      "Steadfast": 3.5,
+      "Strokelight": 3.5
+     },
+     "_note": "client 1.1.119 (items_equipment_weapon_rocketlauncher_erebus_description): an upgraded Hellstorm, up to 5 rockets, 3.5x damage against Black Light aliens (the names of equipment_weapon_laser_pr-l's table)"
     }
    },
    "refill_sec": 1.0,
@@ -13498,9 +13929,25 @@
      "gg_kronos_10_3"
     ],
     "_source": "Official Turkish forum 127576 (Hangar-Extras): the Saturn Transmitter CPU spawns a random Saturn alien near you (Venom, Sentinel, Spectrum, Diminisher, Solace, Spearhead, Citadel, Aegis, Goliath); Saturns outside the Galaxy Gate count as enemy players in PvP quests; on X-5..X-8, X-BL and battle maps. The types are the Saturn aliens of the Kronos gate"
+   },
+   "ammunition_specialammo_frozen-portal": {
+    "maps": [
+     "X-3",
+     "X-4",
+     "X-5",
+     "X-6",
+     "X-7",
+     "X-8"
+    ],
+    "cooldown_group": 54,
+    "cooldown_sec": 60,
+    "kinds": [
+     "event_super_ice_meteoroid"
+    ],
+    "_source": "The client's text (items ammunition_specialammo_frozen-portal): 'If the Super Ice Meteoroid doesn't come to the pilot, the pilot goes to the Super Ice Meteoroid: activate the frozen portal on battle maps and X-3..X-8 maps and the Super Ice Meteoroid appears'; the client's menu item: cooldown type 54 (data/defaults/login.json); the duration like the Cubi Portal's. Added 2026-11-24 (user report: 'проверь все процессоры на работоспособность вызова врагов'; it answered 'menu action not available yet')"
    }
   },
-  "_alien_cpu": "Chaos Alien CPUs and Cubi Portal (client texts): if its map is suitable (X-3..X-7 class or a 4-x battle map), a random alien from its tier spawns near you; while a CPU alien is alive on the map a new one does not spawn (msg_aliencpu_npc_already_exists), not usable in a safe zone (msg_aliencpu_dmz). Cooldown groups are the client's CooldownType (ALIEN_CPU 56, CUBI_PORTAL 55); duration is an adaptation. Tiers are an adaptation (common: Aberration/Oddity, rare: Boss and Uber, legend: Awakened and Sheer Chaos); \"Chaos Cubikon\" has no separate NPC in the client: Cubikon. Chaos types in tools/event_aliens.py. Saturn Transmitter (ss-cpu): Saturn aliens count as players (bot players); Ice Portal (frozen-portal) has no source; Bountiful Alien CPU KNOWN (Stage 7b)",
+  "_alien_cpu": "Chaos Alien CPUs, Cubi Portal and Frozen Portal (client texts): if its map is suitable (its maps or a 4-x battle map), a random alien from its tier spawns near you; while a CPU alien is alive on the map a new one does not spawn (msg_aliencpu_npc_already_exists), not usable in a safe zone (msg_aliencpu_dmz). Cooldown groups are the client's CooldownType from its menu items (ALIEN_CPU 56 shared by every Chaos / Bountiful / Saturn CPU, CUBI_PORTAL 55, FROZEN_PORTAL 54); duration is an adaptation. A refused use says why on screen (cooldown left, the maps; combat_items.alien_cpu). Tiers are an adaptation (common: Aberration/Oddity, rare: Boss and Uber, legend: Awakened and Sheer Chaos); \"Chaos Cubikon\" has no separate NPC in the client: Cubikon. Chaos types in tools/event_aliens.py. Saturn Transmitter (ss-cpu): Saturn aliens count as players (bot players); Frozen Portal: the Super Ice Meteoroid (2026-11-24); Bountiful Alien CPUs: event_gates.json cpu, usable without the Gauntlet of Plutus since 2026-11-24",
   "ghost": {
    "menu": "ammunition_specialammo_ghostifier",
    "duration_sec": 60,
@@ -13517,11 +13964,9 @@
  },
  "technology": {
   "_source": "belgeler/wiki/extras_cpu_tech.md (wiki: effects); visuals from the client's code (VisualModifierCommand visual, 0|n|A|S|SBU, 0|n|ECI, 0|n|BT, 0|n|NNK). Most durations and cooldowns are neither on the wiki nor in the client: adaptation. Items go into the profile's \"technology\" counter via Assembly (roadmap Stage 5). Cooldown: Backup Shield 2 and Battle Repair Bot 2 600 s, Speed Burst 180 s (darkorbitwiki event pages); for Burning Trail, Explosive Charging Blob and NPC Nuke only the old fandom 20 min exists, the current wiki and client give no number: 120 s adaptation remained (BT/ECB/NNK have \"minutes\" units in the client but no value). Cooldowns also run while offline (the fandom's \"stops while not logged in\" rule is not in a current source: adaptation).",
-  "ammo_types": [
-   "ammunition_laser_lcb-10",
-   "ammunition_laser_mcb-25",
-   "ammunition_laser_mcb-50",
-   "ammunition_laser_ucb-100"
+  "_no_leech": "Energy Leech (HP transfer) works with every laser ammo except the ones listed here (player reports 2026-11-28: \"HP transfer is not working with A-BL ammo\", then \"among the laser ammo only SAB should be the exception\"): SAB-50 deals shield damage only. Before, it worked only with LCB-10, MCB-25, MCB-50 and UCB-100",
+  "no_leech": [
+   "ammunition_laser_sab-50"
   ],
   "items": {
    "tech_energy-leech": {
@@ -13592,13 +14037,16 @@
     "interval_sec": 2
    },
    "tech_npc-nuke": {
-    "duration_sec": 60,
+    "duration_sec": 10,
     "cooldown_sec": 120,
-    "damage": 100000,
-    "interval_sec": 10,
-    "radius": 700,
-    "_adaptation": "radius 700 is not in the sources (same as Chain Impulse); cooldown 120 s (wiki: 20 min)",
-    "_note": "client items_tech_npc-nuke_description: 100,000 to the aliens around the ship every 10 s (600,000 total); no target needed"
+    "damage": 75000,
+    "interval_sec": 1,
+    "radius": 5000,
+    "hull_only": true,
+    "name": "Ghost Attack",
+    "euro_price": 5,
+    "_ghost_attack": "User request 2026-11-22: Dark Dominion's Ghost Attack on the NPC Nuke item (the client knows only 15 tech items, all taken): 75,000 to the hull of every alien within 5,000 every second for 10 s, cooldown 2 min; sold in the shop's Extras tab for 5 euro of the bonus-box jackpot (world shop product currency E). Name and description in the game: plugin AmmoNames (item_texts.json).",
+    "_note": "was NPC Nuke: 100,000 to the aliens within 700 every 10 s for 60 s"
    },
    "tech_anti-ai-emergency-reserves": {
     "visual": 100,
@@ -13640,6 +14088,10 @@
   }
  },
  "sale_values": {
+  "ammunition_": [
+   "credits",
+   10000
+  ],
   "drone_designs_": [
    "uridium",
    5000

@@ -53,6 +53,7 @@ const PIL_STOP = {
   players: N('Enemy pilot nearby.'), gate_done: N('Galaxy gate completed.'), gate_not_built: N('The galaxy gate is not built.'),
   gate_lives: N('No life left for the galaxy gate.'), gate_lives_low: N("The gate's lives fell to the limit set: the gate is kept for later."), gate_no_route: N('No route to the galaxy gate.'), gate_none: N('No galaxy gate chosen.'),
   no_quest: N('No quest to play.'), quest_done: N('The chosen quest is done.'), quest_gone: N('The chosen quest is no longer accepted.'),
+  no_repair: N('Low HP and no repair robot.'),
 };
 // the journal's lines: the server sends the English template and its values (server/pilot, Pilot.note); each one is listed here so the
 // panel's languages carry it (test_pilot checks that every server template is here)
@@ -68,7 +69,10 @@ const PIL_NOTES = [N('Started in {0} mode.'), N('Stopped.'), N('Stopped: {0}'), 
   N('No route to {0}: staying here.'), N('Flying to {0}.'), N('Nothing left to do here: on to {0}.'),
   N('{0}: {1}/{2} parts ({3} U spent on spins).'), N('Shield low ({0} %): SAB-50 on the shielded aliens.'), N('Shield back to {0} %: normal ammo.'),
   N("{0} is inside an immobile alien\'s zone: drawing it out."), N('{0} did not follow: out of the zone, another try.'),
-  N("{0} does not leave the immobile alien\'s zone: left alone for a while."), N("{0} is inside an immobile alien\'s zone: HP too low to draw it out.")];
+  N("{0} does not leave the immobile alien\'s zone: left alone for a while."), N("{0} is inside an immobile alien\'s zone: HP too low to draw it out."),
+  N('Cargo full and selling is off: quest step set aside.'), N('Skylab upgrade not possible (budget, credits or resources): quest step set aside.'),
+  N('Laboratory upgrade not possible (the part is full): quest step set aside.'), N('Quest step made no progress for {0} minutes: set aside.'),
+  N('Quest step set aside: {0}')];
 const PIL_QKIND = { q_kill: N('aliens to destroy'), q_visit: N('a map to visit'), q_giver: N('back to the quest giver'),
   q_point: N('a point to reach'), q_travel: N('a distance to fly'), q_stay: N('time to spend on a map'), q_boxes: N('bonus boxes to collect'),
   q_ore: N('ore to collect'), q_grind: N('any aliens to destroy'), q_gate: N('a galaxy gate'), q_pvp: N('enemy pilots'),
@@ -95,7 +99,10 @@ async function renderPilot() {
   clearInterval(PIL.timer);
   pilMapStop();
   await loadGameImages();
-  try { PIL.data = await api('/api/pilot'); } catch (e) { return gameError(e, 'pilot'); }
+  let d;
+  try { d = await api('/api/pilot'); } catch (e) { return S.page === 'pilot' && gameError(e, 'pilot'); }
+  if (S.page !== 'pilot') return;                 // another page was opened meanwhile: drawing here would cover it (and poll for nothing)
+  PIL.data = d;
   if (!PIL.data.online) return gameError(new Error(T('Opens once you have logged in to the game.')), 'pilot');     // the other In-game pages' text
   if (PIL.data.status?.catalog) PIL.cat = PIL.data.status.catalog;
   if (!PIL.tab) { const t = pilMem('tab'); PIL.tab = PIL_TABS.some(([k]) => k === t) ? t : 'mode'; }
@@ -635,7 +642,9 @@ function pilDraw(now) {
   }
   if (L.boxes) for (const [x, y, kind] of r.boxes || []) {
     const sx = X(x), sy = Y(y);
-    if (!pilDrawSprite(ctx, kind === 'cargo' ? 'cargo_box' : 'bonus_box', sx, sy, IS * 0.7, 0, kind === 'other' ? 0.5 : 1)) {
+    if (kind === 'booty') {                       // keyed box: a green diamond (no sprite of its own on the map)
+      ctx.fillStyle = '#5be37a'; ctx.beginPath(); ctx.moveTo(sx, sy - 5); ctx.lineTo(sx + 5, sy); ctx.lineTo(sx, sy + 5); ctx.lineTo(sx - 5, sy); ctx.closePath(); ctx.fill();
+    } else if (!pilDrawSprite(ctx, kind === 'cargo' ? 'cargo_box' : 'bonus_box', sx, sy, IS * 0.7, 0, kind === 'other' ? 0.5 : 1)) {
       ctx.fillStyle = '#ffb94d'; ctx.fillRect(sx - 3, sy - 3, 6, 6);
     }
     PILM.hits.push({ x: sx, y: sy, r: 7, kind: 'box', d: kind });
@@ -908,7 +917,7 @@ function pilTip(hit, px, py) {
   } else if (hit.kind === 'portal') {
     body = [h('div', { class: 'pil-tip-head' }, art('map_portal', 'pil-tip-ic'), h('b', null, hit.d.name ? T('Portal to {0}', hit.d.name) : T('Portal')))];
   } else if (hit.kind === 'box') {
-    body = [h('b', null, { bonus: T('Bonus box'), cargo: T('Cargo box'), event: T('Event box') }[hit.d] || T('Box'))];
+    body = [h('b', null, { bonus: T('Bonus box'), cargo: T('Cargo box'), event: T('Event box'), booty: T('Booty box') }[hit.d] || T('Box'))];
   } else if (hit.kind === 'ore') {
     const o = (PIL.cat.ores || []).find(x => x.id === hit.d);
     body = [h('b', null, o ? itemName(o.loot) : T('Ore'))];
@@ -1067,9 +1076,11 @@ PILC.push({ id: 'areas', tab: ['mode:hunt', 'mode:quest', 'mode:mining'], order:
   T('Draw them on the map above. In the work area the ship hunts, collects and patrols; it never enters an area to avoid. One set per map.'),
   h('div', { class: 'pil-areas-box' })) });
 
-PILC.push({ id: 'boxes', tab: ['mode:hunt', 'mode:quest'], order: 30, build: () => pilCard('box', T('Boxes and patrol'), null,
+PILC.push({ id: 'boxes', tab: 'mode:hunt', order: 30, build: () => pilCard('box', T('Boxes and patrol'), null,
   h('div', { class: 'row wrap', style: { gap: '14px' } },
-    pilCheck('boxes.bonus', T('Bonus boxes')), pilCheck('boxes.cargo', T('Cargo boxes')), pilCheck('boxes.event', T('Event boxes'))),
+    pilCheck('boxes.bonus', T('Bonus boxes')), pilCheck('boxes.cargo', T('Cargo boxes')), pilCheck('boxes.event', T('Event boxes')),
+    pilCheck('boxes.booty', T('Booty boxes'))),
+  h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, T('Booty boxes (pirate, Black Light, Astral ...) are taken only when you have their key (green: also when its automatic purchase is on in the game settings); the ship waits on the box while it opens.')),
   pilFields(field(T('Box distance'), pilNum('box_radius', 0, 20000, 100))),
   pilCheck('roam', T('Patrol the map when there is nothing to do'))) });
 
@@ -1097,6 +1108,9 @@ PILC.push({ id: 'gates', tab: 'mode:gate', order: 10, build: () => {
       pilGauge(T('Parts'), cur.parts, cur.need, 'var(--violet)', cur.parts + ' / ' + cur.need),
       pilGauge(T('Lives'), cur.lives, Math.max(cur.lives, 10), 'var(--ok)', String(cur.lives))) : null,
     pilCheck('gates.repeat', T("Once completed, play it again (built again within the build budget)")),
+    pilCheck('gates.next_ready', T('Once completed, jump into another gate that is ready on X-1')),
+    pilCheck('gates.cycle', T('Play the gates in a circle: Alpha, Beta, Gamma, Delta, Epsilon, Zeta, Kappa, Lambda, Kronos, Hades (built within the build budget)')),
+    h('p', { class: 'small muted', style: { margin: '2px 0 8px' } }, T('With either of these, a gate that cannot be played (not built, no lives) is skipped for the next one instead of stopping.')),
     h('p', { class: 'desc', style: { marginTop: '12px' } }, T('When the gate is done or cannot be played (not built, no life left, no route):')),
     pilThen('gates', 'gate'));
 } });
@@ -1131,7 +1145,10 @@ PILC.push({ id: 'mining', tab: 'mode:mining', order: 10, build: () => pilCard('c
   pilMapList('mining.maps', T('Empty: the bot stays on the map where it started.')),
   pilOres().length ? pilPickSet('mining.types', pilOres()) : pilNoGame(),
   pilFields(field(T('Ore distance'), pilNum('mining.radius', 0, 30000, 100)), field(T('Sell when free cargo at or below'), pilNum('mining.sell_free', 0, 100000, 10)),
-    field(T('Next map after (s) without ore'), pilNum('mining.leave_empty_sec', 0, 3600, 10)))) });
+    field(T('Next map after (s) without ore'), pilNum('mining.leave_empty_sec', 0, 3600, 10))),
+  h('div', { class: 'row wrap', style: { gap: '14px', marginTop: '10px' } },
+    pilCheck('mining.bonus_boxes', T('Also collect bonus boxes')), pilCheck('mining.cargo_boxes', T('Also collect cargo boxes'))),
+  pilFields(field(T('Box distance'), pilNum('mining.box_radius', 0, 20000, 100)))) });
 
 // ------------------------------------------------------------ Combat
 PILC.push({ id: 'combat', tab: 'combat', order: 10, build: () => {

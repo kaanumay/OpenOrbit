@@ -105,22 +105,74 @@ def run(pilot, s, now, key, end):
     if g is None:                                   # still none: the gate cannot be entered from here
         end('gate_no_route')
         return 'gate_trip'
-    if act.enter_portal(g, now) == 'jumping':
+    st = act.enter_portal(g, now)
+    if st == 'jumping':
         pilot.note('Entering the {0}.', info['name'])
+    elif st == 'refused':                           # the portal kept refusing the jump (act/travel.REFUSED_SEC)
+        end('gate_no_route')
     return 'gate_trip'
 
 
+# the gates' order for the "cycle" option (user request 2026-11-15: Alpha, Beta, Gamma ... round and round); keys the server does not have
+# are skipped
+CYCLE = ('alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'kappa', 'lambda', 'kronos', 'hades')
+
+
+def next_gate(pilot, cur):
+    """After gate `cur` (completed, or it cannot be played): the cycle's next gate that is ready or can be built, else (next_ready)
+    another gate that is ready on X-1 -> its key or None."""
+    c, act = pilot.cfg['gates'], pilot.act
+    order = [k for k in CYCLE if act.gate_info(k)]
+    failed = getattr(pilot, 'gate_failed', set())
+    if c.get('cycle') and order:
+        i = order.index(cur) if cur in order else -1
+        for k in order[i + 1:] + order[:i + 1]:
+            if k != cur and k not in failed and can_build(pilot, k):
+                return k
+    if c.get('next_ready'):
+        for k in order + [k for k in act_keys(act) if k not in order]:
+            info = act.gate_info(k)
+            if k != cur and k not in failed and info and info['ready'] and (info['lives'] > 0 or lives(pilot, k)):
+                return k
+    return None
+
+
+def act_keys(act):
+    import galaxy_gates as GG
+    return list(GG.GATES)
+
+
 def goal(pilot, s, now):
-    """Galaxy gate mode, off the gate map -> a label (it took the ship) or None."""
-    key = pilot.cfg['gates']['key']
+    """Galaxy gate mode, off the gate map -> a label (it took the ship) or None. pilot.gate_key: the gate being played (the settings' gate
+    at the start; the next one with next_ready / cycle)."""
+    c = pilot.cfg['gates']
+    if getattr(pilot, 'gate_start', None) != c['key']:           # the gate chosen in the panel changed: start from it
+        pilot.gate_start = pilot.gate_key = c['key']
+    key = pilot.gate_key or c['key']
     if not key:
         pilot.mode_end('gate_none')
         return 'gate_trip'
     if pilot.gate_done and not pilot.act.in_gate():
         pilot.gate_done = False
+        pilot.gate_failed = set()                    # a gate was completed: every gate may be tried again
         info = pilot.act.gate_info(key)
-        if not pilot.cfg['gates']['repeat'] or info is None or not can_build(pilot, key):
+        nxt = next_gate(pilot, key) if c.get('cycle') or c.get('next_ready') else None
+        if nxt:
+            pilot.note('{0} completed: on to the {1}.', info['name'] if info else key, pilot.act.gate_info(nxt)['name'])
+            pilot.gate_key = key = nxt
+        elif not c['repeat'] or info is None or not can_build(pilot, key):
             pilot.mode_end('gate_done')
             return 'gate_trip'
-        pilot.note('{0} completed: playing it again.', info['name'])
-    return run(pilot, s, now, key, pilot.mode_end)
+        else:
+            pilot.note('{0} completed: playing it again.', info['name'])
+
+    def end(reason):
+        # the gate cannot be played (not built, no life, low lives, no route): with next_ready / cycle the next gate instead of stopping
+        pilot.gate_failed = getattr(pilot, 'gate_failed', set()) | {key}
+        nxt = next_gate(pilot, key) if (c.get('cycle') or c.get('next_ready')) and reason != 'gate_none' else None
+        if nxt and nxt != key:
+            pilot.note('{0} cannot be played: on to the {1}.', (pilot.act.gate_info(key) or {}).get('name', key), pilot.act.gate_info(nxt)['name'])
+            pilot.gate_key = nxt
+            return
+        pilot.mode_end(reason)
+    return run(pilot, s, now, key, end)

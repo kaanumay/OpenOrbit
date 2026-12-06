@@ -4,10 +4,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from meta import Metadata
 from pe import PE
 
-# Client folder: the OO_CLIENT environment variable (protocol_update.py supplies it for a new version), else 1.1.117. The cache is per client
+# Client folder: the OO_CLIENT environment variable (protocol_update.py supplies it for a new version), else the newest
+# DarkOrbit_Version<x.y.z> folder in the project root (it was 1.1.117 until that client was deleted on 2026-12-06). The cache is per client
 # (1.1.114's is symbols.pkl as before).
 _HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.environ.get('OO_CLIENT') or os.path.join(os.path.dirname(os.path.dirname(_HERE)), 'DarkOrbit_Version1.1.117')
+
+
+def _newest_client():
+    import glob, re
+    root = os.path.dirname(os.path.dirname(_HERE))
+    found = [d for d in glob.glob(os.path.join(glob.escape(root), 'DarkOrbit_Version*')) if os.path.isdir(d)]
+    return max(found, key=lambda d: tuple(int(x) for x in re.findall(r'\d+', os.path.basename(d))) or (0,)) if found \
+        else os.path.join(root, 'DarkOrbit_Version1.1.119')
+
+
+ROOT = os.environ.get('OO_CLIENT') or _newest_client()
 _tag = os.path.basename(os.path.normpath(ROOT))
 CACHE = os.path.join(_HERE, 'symbols.pkl' if _tag == 'DarkOrbit_Version1.1.114' else 'symbols_%s.pkl' % _tag)
 
@@ -78,7 +89,12 @@ class Symbols:
         return sorted((n, a) for n, a in self.name2addr.items() if substr in n)
 
     def disasm(self, addr, max_insn=400, stop_at_ret=True):
-        import capstone
+        try:
+            import capstone
+        except ImportError:                  # installed with pip --user: python -I leaves the user's site out
+            import site
+            sys.path.append(site.getusersitepackages())
+            import capstone
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         md.detail = False
         off = self.pe.va2off(addr)

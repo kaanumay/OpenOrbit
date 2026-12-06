@@ -30,7 +30,16 @@ X1 = {1: 1, 2: 5, 3: 9}       # company -> X-1 map
 RIGHTS = ['hiremember', 'firemember', 'editranks', 'news', 'roundmail', 'tax', 'payout', 'diplo_start', 'diplo_end',
           'diplo_war', 'battle_station_replace_module', 'battle_station_deflector', 'battle_station_build']      # + Ö5 (CBS)
 MAX_TAX = 5               # official forum 127471, 127585: clan tax 0-5%
-MAX_MEMBERS = 50                # official forum 127471, 127585 (11.2): at most 50 players per clan (client err_clan_full)
+MAX_MEMBERS = 50                # official forum 127471, 127585 (11.2): at most 50 players per clan (client err_clan_full); the game value
+
+
+def max_members():
+    """The most players in a clan: the panel's "Clan members" (clan_max_members, 5-300; user request 2026-11-28 "increase clan members from
+    50 to 300"), MAX_MEMBERS when unset."""
+    try:
+        return max(1, int(SET.get('clan_max_members')))
+    except (KeyError, TypeError, ValueError):
+        return MAX_MEMBERS
 APPLICATION_FEE = 1500         # application to a clan (forum 127471, 127585 11.4; darkorbitwiki guides/clan): does not go to the treasury; not returned
 #                               on acceptance, refunded on rejection or withdrawal
 PAYOUT_FIRST, PAYOUT_INCREASE, PAYOUT_CAP = 5000000, 10000000, 250000000      # weekly limit from the treasury to a member (forum 127471): the week they joined
@@ -41,6 +50,11 @@ COMPANY_CBS, COMPANY_NO_CBS = 10, -1          # company hierarchy (forum 127469)
 COOLDOWN_SEC = 48 * 3600        # after leaving a clan no founding/joining a new clan; clan name/tag between two changes (client: clan_user_2dayblock,
 #                               err_clannameChange2Days; darkorbitwiki guides/clan: 48 hours)
 PAYOUT_FEE = 10          # share automatically deleted on a payout from the treasury to a member, percent (darkorbitwiki guides/clan)
+PAYOUT_WEEKLY_LIMIT = False      # the weekly per-member payout limit (payout_limit, forum 127471) is off (user request 2026-11-23)
+UNLIMITED = 2 ** 31 - 1           # "no limit" for the client's int fields (ClanMemberInfoCommand.maxPayout)
+# the clan's uridium (user request 2026-11-23; the client has no such fields: the plugin's clan window and panel_channel use it): a tax of
+# 0-5% on the uridium the members earn (the same sources as the credit tax) fills k['treasury_uri']; payouts in uridium lose 20%
+MAX_TAX_URI, URI_PAYOUT_FEE = 5, 20
 DIPLO_RIGHTS = {0: 'diplo_end', 1: 'diplo_start', 2: 'diplo_start', 3: 'diplo_war'}
 REQUESTS = {'LoginInitClanRequest', 'ClanFilterSearchRequest', 'ClanSearchNameTagRequest', 'ClanListRequest', 'ShowClanInfoRequest',
             'FoundClanRequest', 'ApplyClanRequest', 'DeleteClanApplyRequest', 'ClanApplyInfoListRequest', 'ApplyAcceptRequest',
@@ -56,6 +70,7 @@ REQUESTS = {'LoginInitClanRequest', 'ClanFilterSearchRequest', 'ClanSearchNameTa
 LOCK = threading.RLock()
 CLANS = {}                  # clan id -> main record
 DELETED = {}                  # deleted clan's id -> its key (so a connecting member's old copy does not come back)
+DELETED_MAX = 2000            # the newest kept (save): a member offline through 2,000 later deletions is not a real case
 FILE = None                  # file of the main records in multiplayer (configure)
 BOT_NAME_N = 0                  # last position of the bot name register (name_log.py) applied to these records
 
@@ -102,6 +117,7 @@ def name(p):
 def configure(path):
     """Multiplayer server (game.main): main records from file; written as they change."""
     global FILE, BOT_NAME_N
+    flush()                                          # a change waiting for the previous file goes there first
     FILE = path
     try:
         with open(path, encoding='utf8') as fh:
@@ -118,18 +134,55 @@ def configure(path):
     NL.apply_clans(sys.modules[__name__])        # bot names changed or deleted in the panel (while the game was closed)
 
 
+SAVE_SEC = 2.0          # clans.json at most this often: every change rewrote the whole file (1500 bots: ~28 ms per tick of the bot lock)
+_WRITE = threading.Lock()
+_PENDING = [False, None]        # [a change waits to be written, the writer thread]
+
+
 def save():
+    """A change to the main records: written within SAVE_SEC by the writer thread (flush: now; stop_gracefully and the bot pack's close
+    flush, a crash loses at most SAVE_SEC of clan changes)."""
     if not FILE:
         return
     with LOCK:
-        text = json.dumps({'clans': {str(i): k for i, k in CLANS.items()}, 'deleted': {str(i): a for i, a in DELETED.items()},
-                           'bot_name_log': BOT_NAME_N}, ensure_ascii=False)
-        tmp = FILE + '.tmp'
+        for i in list(DELETED)[:-DELETED_MAX]:          # the oldest go (it grew with every deletion; newest first to stay)
+            DELETED.pop(i, None)
+        _PENDING[0] = True
+        if _PENDING[1] is None or not _PENDING[1].is_alive():
+            _PENDING[1] = threading.Thread(target=_writer, name='clans', daemon=True)
+            _PENDING[1].start()
+
+
+def _writer():
+    while True:
+        time.sleep(SAVE_SEC)
+        flush()
+
+
+def flush(timeout=None):
+    """Writes the main records now if a change is waiting (atomic replace: the panel reads clans.json from its own process)."""
+    if not FILE or not _PENDING[0]:
+        return
+    with _WRITE:
+        if not LOCK.acquire(timeout=-1 if timeout is None else timeout):
+            print('clans.json could not be written: the clan lock stayed busy')
+            return
+        try:
+            if not _PENDING[0]:
+                return
+            _PENDING[0] = False
+            path = FILE
+            text = json.dumps({'clans': {str(i): k for i, k in CLANS.items()}, 'deleted': {str(i): a for i, a in DELETED.items()},
+                               'bot_name_log': BOT_NAME_N}, ensure_ascii=False)
+        finally:
+            LOCK.release()
+        tmp = path + '.tmp'
         try:
             with open(tmp, 'w', encoding='utf8') as fh:
                 fh.write(text)
-            os.replace(tmp, FILE)
+            os.replace(tmp, path)
         except OSError as e:
+            _PENDING[0] = True                            # tried again at the next round
             print('clans.json could not be written: %r' % e)
 
 
@@ -169,12 +222,31 @@ def people():
     return {name(x.profile): x for x in TP.all_().values()}
 
 
+def person(a):
+    """The pilot (a human on the server or a bot) with this clan name (name(): lowercase) -> community.Person or None: one lookup
+    (community.find: the bots by an index) instead of people(), which built the whole server's directory for one name (every clan change:
+    3000 bots, 2026-11-23)."""
+    import community as TP
+    k = TP.find(name=a)
+    return k if k is not None and name(k.profile) == a else None
+
+
+def human_people():
+    """name -> community.Person of the humans on the server only: a clan push goes to open clan windows, a bot's session has none."""
+    import community as TP
+    g = TP.GAME
+    return {} if g is None else {name(x.profile): x for x in TP._humans(g).values()}
+
+
 def _copy(k, p):
     """The copy in the profile and the ship tag according to the main record (k None: clanless) -> did the tag or id change."""
     pl = p.d['pilot']
     with p.lock:
         old = (pl.get('clanId', 0), pl.get('clanTag', ''))
-        p.d['clan'] = copy.deepcopy(k) if k else None
+        # a bot profile is never written to disk (bot/society.BotProfile): it reads the main record itself; a deep copy per member per
+        # change was the largest share of the bot lock with 1500 bots (audit 2026-11-22). Its readers only read (Clan.k id/key, rooms,
+        # tax's same-value update); name_log.apply_profile leaves a shared record to apply_clans.
+        p.d['clan'] = (k if getattr(p, 'shared_clan', False) else copy.deepcopy(k)) if k else None
         pl.update(clanId=k['id'] if k else 0, clanTag=k['tag'] if k else '')
         p.dirty = True
         return old != (pl['clanId'], pl['clanTag'])
@@ -216,10 +288,11 @@ def bind(p, log=print):
             u = m['members'][me]
             u.update(live(p))
             pay = int(u.pop('pending', 0) or 0)
+            pay_uri = int(u.pop('pending_uri', 0) or 0)        # a uridium payout made while they were offline
         _copy(m, p)
         if m is not None:
-            if pay:
-                p.gain(credits=pay, reason='clan_hl_auszahlungen', detail=m['name'])
+            if pay or pay_uri:
+                p.gain(credits=pay, uridium=pay_uri, reason='clan_hl_auszahlungen', detail=m['name'])
             save()
     refund_fee(p)
     return m
@@ -241,11 +314,12 @@ def changed(k, extra=()):
 
 
 def clan_of(p):
-    """The profile's clan's main record or None."""
+    """The profile's clan's main record or None. Without the lock (one dict lookup and one list test, each atomic): the world loop asks
+    it every step (cbs docking stations, in_peace) and waited behind a bot's clan work or the clan writer holding the lock, up to 1.2 s
+    with 3000 bots (live check 2026-11-23); a caller that needs the record steady holds LOCK itself (right)."""
     cid = int(p.d['pilot'].get('clanId', 0) or 0)
-    with LOCK:
-        k = CLANS.get(cid)
-        return k if k is not None and name(p) in k['members'] else None
+    k = CLANS.get(cid)
+    return k if k is not None and name(p) in k['members'] else None
 
 
 def right(p, right):
@@ -276,9 +350,8 @@ def clan_relation(a, b):
     """Clan b from clan a's point of view (like iliski)."""
     if not a or not b or a == b:
         return 0
-    with LOCK:
-        k = CLANS.get(a)
-        return next((d['type'] for d in (k or {}).get('diplomacy', ()) if d['clan'] == b and not is_war_over(d)), 0)
+    k = CLANS.get(a)                    # without the lock, as clan_of: every bot ship's colour and every docking check of the world loop
+    return next((d['type'] for d in list((k or {}).get('diplomacy', ())) if d['clan'] == b and not is_war_over(d)), 0)
 
 
 TAXED = ('bonus_abschussAlien', 'bonus_abschussPlayer', 'quest_won', 'galaxy_gate_done', 'collect_bonusbox', 'sell_ore')
@@ -319,6 +392,35 @@ def tax(p, credits):
                     s.update(treasury=k['treasury'], income=k['income'])
             if p.d.get('clan') and p.d['clan'].get('id') == k['id']:
                 p.d['clan'].update(treasury=k['treasury'], income=k['income'])
+        return tax
+
+
+def income_uri_today(k):
+    return int(k.get('income_uri', 0)) if k.get('income_uri_day') == time.strftime('%Y-%m-%d') else 0
+
+
+def tax_uri(p, uridium):
+    """The clan's tax from earned uridium (k['tax_uri'] 0-5%, as tax) -> uridium going to the clan's uridium treasury."""
+    if uridium <= 0 or not p.d['pilot'].get('clanId'):
+        return 0
+    with LOCK:
+        k = clan_of(p)
+        if not k or not k.get('tax_uri'):
+            return 0
+        tax = uridium * int(k['tax_uri']) // 100
+        if tax:
+            k['treasury_uri'] = int(k.get('treasury_uri') or 0) + tax
+            day = time.strftime('%Y-%m-%d')
+            if k.get('income_uri_day') != day:
+                k.update(income_uri=0, income_uri_day=day)
+            k['income_uri'] = int(k.get('income_uri', 0)) + tax
+            fields = dict(treasury_uri=k['treasury_uri'], income_uri=k['income_uri'], income_uri_day=k['income_uri_day'])
+            for x in profiles().values():               # the copies (one profile record in single player)
+                s = x.d.get('clan')
+                if s and s.get('id') == k['id']:
+                    s.update(fields)
+            if p.d.get('clan') and p.d['clan'].get('id') == k['id']:
+                p.d['clan'].update(fields)
         return tax
 
 
@@ -372,8 +474,9 @@ def live(p):
             'ship': sum((c.get('player') or {}).values()), 'alien': sum((c.get('npc') or {}).values())}
 
 
-def players(p=None):
-    """Known players on the server (name -> numbers): connected ones live, the clans' offline members with their last known state."""
+def players(p=None, names=None):
+    """Known players on the server (name -> numbers): connected ones live, the clans' offline members with their last known state.
+    names: only these (a clan's members, one applicant): the whole server's live numbers for 1500 bots per call otherwise."""
     prof = profiles()
     if p is not None:
         prof.setdefault(name(p), p)
@@ -381,9 +484,11 @@ def players(p=None):
     with LOCK:
         for k in CLANS.values():
             for a, u in k['members'].items():
-                if a not in prof:
+                if a not in prof and (names is None or a in names):
                     out[a] = dict(u)
     for a, x in prof.items():
+        if names is not None and a not in names:
+            continue
         out[a] = live(x)
         with LOCK:
             k = clan_of(x)
@@ -398,7 +503,10 @@ def points(k, who=None):
 
 
 def payout_limit(u, now=None):
-    """What can still be paid to a member from the treasury this week (forum 127471; client clan_message_error_payout_userMax_reached)."""
+    """What can still be paid to a member from the treasury this week (forum 127471; client clan_message_error_payout_userMax_reached);
+    UNLIMITED while PAYOUT_WEEKLY_LIMIT is off."""
+    if not PAYOUT_WEEKLY_LIMIT:
+        return UNLIMITED
     now = now or time.time()
     try:
         start = time.mktime(time.strptime(u.get('joined', ''), '%Y-%m-%d %H:%M:%S'))
@@ -582,14 +690,14 @@ class Clan:
     def member_cmd(self, u):
         from map_links import name as map_name
         return mod('ClanMemberInfoCommand', faction=int(u.get('company', 0)), mapName=map_name(int(u.get('map', 1))),
-                   name=u.get('name', ''), maxPayout=payout_limit(u), insertDate=u.get('joined', ''), ep=int(u.get('ep', 0)),
+                   name=u.get('name', ''), maxPayout=min(UNLIMITED, payout_limit(u)), insertDate=u.get('joined', ''), ep=int(u.get('ep', 0)),
                    userId=int(u.get('uid', 0)), ranksId=int(u.get('rank', 0)), rank=int(u.get('rank_no', 1)))
 
     def members(self, k=None):
         k = k or self.k
         if not k:
             return []
-        players(self.p)                                   # the connected members' numbers
+        players(self.p, names=k['members'])               # the connected members' numbers
         with LOCK:
             order = sorted(k['members'].items(), key=lambda uid_member: (uid_member[0] != k['leader'], uid_member[1].get('joined', ''), uid_member[0]))
             return [self.member_cmd(u) for _, u in order]
@@ -623,11 +731,13 @@ class Clan:
         return [m for m in k['messages'] if m.get('recipient') in (None, me) and me not in m.get('deleted_by', ())]
 
     def tax_cmd(self):
-        return mod('ClanTaxInfoCommand', income=income_today(self.k),
+        # income is a 32-bit field of the client's own (replaced) clan window; the plugin's clan window reads the real amount from the panel
+        # channel (clan_view: 8,756,821,433 on 2026-11-25 was clamped here with a "did not fit in 32 bits" warning at every login)
+        return mod('ClanTaxInfoCommand', income=min(UNLIMITED, income_today(self.k)),
                    logList=[mod('ClanTaxLogCommand', **x) for x in self.k['treasury_log'][:50]])
 
     def apply_cmd(self, b):
-        u = players().get(b['name']) or {}
+        u = players(names=(b['name'],)).get(b['name']) or {}
         return mod('ClanApplyInfoCommand', userName=b['first_name'], EP=int(u.get('ep', 0)), applyDesc=b['text'], level=int(u.get('level', 1)),
                    clanApplyId=b['id'], insertDate=b['date'], company=int(u.get('company', 0)))
 
@@ -709,7 +819,7 @@ class Clan:
             if self.on_change:
                 self.on_change()
             return
-        s = (people().get(name(x)) or None)
+        s = person(name(x))
         o = getattr(s.session, 'social', None) if s is not None and s.session is not None else None
         if o is not None:
             s.send([o.clan.tag_cmd()], 'clan tag')
@@ -717,7 +827,7 @@ class Clan:
 
     def push(self, k, extra=None, skip_self=True):
         """The current clan to the clan's other connected members (open window); extra: name -> extra messages."""
-        for a, s in people().items():
+        for a, s in human_people().items():
             if (skip_self and a == self.me) or a not in k['members'] or s.session is None:
                 continue
             o = getattr(s.session, 'social', None)
@@ -725,14 +835,9 @@ class Clan:
                 continue
             s.send([('LoginInitClanCommand', {'clanAllInfoCommand': o.clan.all_info()})] + list((extra or {}).get(a, ())), 'clan')
 
-    def push_clan(self, cid):
-        k = CLANS.get(cid)
-        if k:
-            self.push(k, skip_self=False)
-
     def kick_out(self, a):
         """The client of a connected player who dropped from the clan (removed, clan deleted): clanless window, ship tag, chat room."""
-        s = people().get(a)
+        s = person(a)
         if s is None:
             return
         _copy(None, s.profile)
@@ -845,7 +950,7 @@ class Clan:
             return reply(False, 'clan_errmsg_desc_to_long')
         if not self.valid_tag(tag):
             return reply(False, 'clan_errmsg_clantag_not_allowed')
-        if is_banned(cname) or is_banned(tag):                  # Game Rules 7 (official forum 131990)
+        if is_banned(cname) or is_banned(tag) or not cname.isprintable():      # Game Rules 7 (official forum 131990); control characters
             return reply(False, 'clan_name_not_allowed')
         busy = self.taken(cname, tag)
         if busy:
@@ -899,7 +1004,7 @@ class Clan:
                 return reply(False, 'err_clan_apply')
             if c['company'] and int(c['company']) != int(self.p.d['pilot'].get('factionId', 0)):     # clan bound to a company
                 return reply(False, 'err_clan_other_fractionID')
-            if len(c['members']) >= MAX_MEMBERS:
+            if len(c['members']) >= max_members():
                 return reply(False, 'err_clan_full')
         import inventory as INV
         if INV.spend(self.p, {'currency_credits': APPLICATION_FEE}, 'clan_hl_clan_bewerbung') is None:
@@ -1035,7 +1140,7 @@ class Clan:
         if len(cname) > 50:
             return reply(False, 'clan_errmsg_to_long')
         renamed = (tag, cname) != (k['tag'], k['name'])
-        if renamed and (is_banned(cname) or is_banned(tag)):
+        if renamed and (is_banned(cname) or is_banned(tag) or not cname.isprintable()):     # control characters too
             return reply(False, 'clan_name_not_allowed')
         if renamed and SET.get('clan_cooldown') and time.time() < k.get('name_changed_at', 0) + COOLDOWN_SEC:
             return reply(False, 'err_clannameChange2Days')
@@ -1072,11 +1177,11 @@ class Clan:
             other = next((c for c in CLANS.values() if b['name'] in c['members']), None)
             if accept and other is not None:
                 return reply(False, err('clan_user_in_clan'))
-            if accept and len(k['members']) >= MAX_MEMBERS:
+            if accept and len(k['members']) >= max_members():
                 k['applications'].append(b)
                 return reply(False, err('err_clan_full'))
             if accept:
-                u = players().get(b['name']) or {'name': b['first_name']}
+                u = players(names=(b['name'],)).get(b['name']) or {'name': b['first_name']}
                 k['members'][b['name']] = dict(u, rank=0, joined=stamp())
                 for c in CLANS.values():
                     c['applications'] = [x for x in c['applications'] if x['name'] != b['name']]
@@ -1084,7 +1189,7 @@ class Clan:
                         c['rejected'].remove(b['name'])
             elif b['name'] not in k['rejected']:
                 k['rejected'].append(b['name'])
-        s = people().get(b['name'])
+        s = person(b['name'])
         self.changed(k, extra=(s.profile,) if s is not None and accept else ())
         self.log('   clan application %s: %s -> [%s]' % ('accept' if accept else 'reject', b['first_name'], k['tag']))
         if s is not None:                                 # the connected applicant's fee: refunded at once on rejection (offline: next login)
@@ -1271,7 +1376,7 @@ class Clan:
         net = amount * (100 - PAYOUT_FEE) // 100            # the fee on the amount leaving the treasury is deleted
         log = {'balanceUserId': int(u.get('uid', 0)), 'credits': amount, 'insertDate': stamp(), 'toName': u.get('name', ''),
                'fromName': pl.get('userName', ''), 'moneyType': 'payout', 'reason': str(f.get('reason', ''))[:100]}
-        s = people().get(a) if a != self.me else None
+        s = person(a) if a != self.me else None
         with LOCK:
             if amount > k['treasury'] or amount > payout_limit(u):   # so the treasury does not go negative if two authorized members pay at once
                 return fail('err_clan_no_money')
@@ -1296,6 +1401,62 @@ class Clan:
         return [('PayoutClanCommand', {'success': True, 'errorMsg': err('success_clan_payout'),
                                        'clanTaxLogCommand': mod('ClanTaxLogCommand', **log), 'clanInfoCommand': self.info()})] + \
             (self.m.money_msgs() if self.m and a == self.me else [])
+
+    # -------------------------------------------------------- the clan's uridium (no client request: panel_channel calls these)
+    def set_tax_uri(self, tax):
+        """The uridium tax 0-5% (tax right) -> (ok, message key, {placeholder: value})."""
+        k = self.k
+        if not k:
+            return False, 'err_clan_no_access', {}
+        if not self.right('tax', k):
+            return False, 'err_clan_noRights', {}
+        if not 0 <= int(tax) <= MAX_TAX_URI:
+            return False, 'clan_err_wrong_value', {}
+        with LOCK:
+            k['tax_uri'] = int(tax)
+        self.changed(k)
+        self.log('   clan uridium tax: [%s] %d%%' % (k['tag'], int(tax)))
+        return True, 'oo_clan_tax_uri', {'%AMOUNT%': str(int(tax))}
+
+    def payout_uri(self, amount, uid):
+        """From the clan's uridium treasury to a member (payout right; URI_PAYOUT_FEE % of it is deleted, no weekly limit): at once if
+        connected, otherwise at their next login (bind: pending_uri) -> (ok, message key, {placeholder: value}, messages for the client)."""
+        k, pl = self.k, self.p.d['pilot']
+        if not k:
+            return False, 'err_clan_no_access', {}, []
+        amount = int(amount or 0)
+        a = self.member_name(k, uid) if uid else self.me
+        if not self.right('payout', k):
+            return False, 'err_clan_noRights', {}, []
+        if a is None:
+            return False, 'err_clan_user_not_in_clan', {}, []
+        if amount <= 0 or amount > int(k.get('treasury_uri') or 0):
+            return False, 'oo_clan_no_uridium', {'%AMOUNT%': '{:,}'.format(int(k.get('treasury_uri') or 0))}, []
+        u = k['members'][a]
+        net = amount * (100 - URI_PAYOUT_FEE) // 100
+        log = {'balanceUserId': int(u.get('uid', 0)), 'credits': amount, 'insertDate': stamp(), 'toName': u.get('name', ''),
+               'fromName': pl.get('userName', ''), 'moneyType': 'payout', 'reason': 'uridium'}
+        s = person(a) if a != self.me else None
+        with LOCK:
+            if amount > int(k.get('treasury_uri') or 0):     # two authorized members at once
+                return False, 'oo_clan_no_uridium', {'%AMOUNT%': '{:,}'.format(int(k.get('treasury_uri') or 0))}, []
+            k['treasury_uri'] = int(k.get('treasury_uri') or 0) - amount
+            k.setdefault('treasury_log_uri', []).insert(0, log)      # not in the client's log (it shows every entry as credits)
+            del k['treasury_log_uri'][200:]
+            if a != self.me and s is None:
+                u['pending_uri'] = int(u.get('pending_uri', 0)) + net
+        msgs = []
+        if a == self.me:
+            self.p.gain(uridium=net, reason='clan_hl_auszahlungen', detail=k['name'])
+            msgs = self.m.money_msgs() if self.m else []
+        elif s is not None:
+            s.profile.gain(uridium=net, reason='clan_hl_auszahlungen', detail=k['name'])
+            o = s.session
+            if o is not None and getattr(o, 'shop', None) is not None:
+                s.send(o.shop.money_msgs(), 'clan payment (uridium)')
+        self.changed(k)
+        self.log('   clan uridium payout: [%s] %d U. -> %s (%d after the fee)' % (k['tag'], amount, u.get('name', a), net))
+        return True, 'oo_clan_payout_uri', {'%AMOUNT%': '{:,}'.format(net), '%NAME%': u.get('name', a)}, msgs
 
     def delete(self, name):
         k = self.k

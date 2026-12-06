@@ -152,6 +152,8 @@ def info():
     for l, v in E['shield_generators'].items():
         stats(l, 'shield', v.get('shield'))
         stats(l, 'absorb', v.get('absorb'), 'p')
+        stats(l, 'hp_bonus', v.get('hp_bonus'), 'p')          # UGS-HP01: the ship's maximum HP per fitted one (2026-12-05)
+        stats(l, 'hp_bonus_level', v.get('hp_bonus_level'), 'p')      # and per upgrade level (+0.1%)
     for l, v in E['speed_generators'].items():
         stats(l, 'speed', v.get('speed'))
     for l, v in E['laser_ammo'].items():
@@ -178,7 +180,8 @@ def info():
             stats(l, 'drone_shield', v.get('drone_shield'), 'p')
             stats(l, 'drone_laser', (v.get('set_bonus') or {}).get('drone_laser'), 'p')
     hour = E['boosters'].get('hour', {})
-    for l in list(E['boosters']['kinds']) + list(BOOSTER.ALIAS):
+    # the shop's boosters and the booster table's own (booster_bb-01, the booty box booster, is only there: its "for ... h" stayed empty)
+    for l in dict.fromkeys(list(E['boosters']['kinds']) + list(BOOSTER.B['kinds']) + list(BOOSTER.ALIAS)):
         effect = BOOSTER.B['kinds'].get(l) or {}
         for k, x in effect.items():
             if k in BOOSTER_NAME:
@@ -228,6 +231,10 @@ def info():
             if isinstance(x, list) and k != 'price' and all(isinstance(y, (int, float)) for y in x):
                 stats(l, 'level_bonus', ' / '.join('%g%%' % (y * 100) for y in x), 't')
                 row(l)['ph'] = {'amount': '%g' % (x[0] * 100)}
+    # packs (shop deals: LF-5, IgniDrive ...): their contents, so the hint shows the item inside (its description, damage, upgrade)
+    for l, v in E.get('payment_packages', {}).items():
+        if isinstance(v, list) and v:
+            row(l)['pk'] = [[x[0], x[1]] for x in v if isinstance(x, list) and len(x) >= 2]
     return {'items': out}
 
 
@@ -247,7 +254,9 @@ def open_save(path):
 
 
 def levels():
-    return PA._load('levels.json').get('levels') or [[1, 0]]
+    """The EP table of the save's world (saves.py runs the editor with its OO_WORLD; player_profile.level_for reads the same)."""
+    import game_data as GD
+    return GD.load('levels.json').get('levels') or [[1, 0]]
 
 
 def level_of(ep):
@@ -435,9 +444,12 @@ def appearance(pr, m, original=None):
     k = p.d.get('position', {})
     quests = p.d.get('quests', {})
     out = {
-        'pilot': {'name': pl.get('userName'), 'company': pl.get('factionId'), 'level': lv, 'ep': pl.get('ep', 0), 'level_base': base,
+        'pilot': {'name': pl.get('userName'), 'id': pl.get('userId'), 'id_max': ID_MAX, 'company': pl.get('factionId'), 'level': lv, 'ep': pl.get('ep', 0), 'level_base': base,
                   'next_level': next_, 'max_level': lv_tab[-1][0], 'honor': pl.get('honourPoints', 0), 'credits': pl.get('credits', 0),
-                  'uridium': pl.get('uridium', 0), 'premium': bool(pl.get('premium')), 'clan': pl.get('clanTag') or '',
+                  'uridium': pl.get('uridium', 0), 'premium': bool(pl.get('premium', True)) and not (
+                      (pl.get('premium_until') or 0) and pl['premium_until'] <= time.time()),
+                  'premium_days': (max(0, round((pl['premium_until'] - time.time()) / 86400.0, 1)) if pl.get('premium_until') else 0),
+                  'clan': pl.get('clanTag') or '',
                   'rank': (p.d.get('rank') or {}).get('rank'), 'bank': p.d.get('bank', 0), 'play_sec': int(p.d.get('play_sec') or 0),
                   'created': p.d.get('created'), 'skill_points': (p.d.get('skills') or {}).get('points', 0)},
         'state': {'hp': int(p.d['ship'].get('hitPoints', 0)), 'max_hp': p.d['ship'].get('hitMax', 0),
@@ -482,7 +494,7 @@ def diff(a, b):
     """What changed from the original save (a) to the draft (b): fields [name, old, new], added/removed items (lootId -> count), count differences
     [lootId, old, new], equipment (number of items whose place changed), ships, drones."""
     pa, pb = a.get('pilot', {}), b.get('pilot', {})
-    fields = [[k, pa.get(f), pb.get(f)] for k, f in (('name', 'userName'), ('company', 'factionId'), ('level', 'level'), ('ep', 'ep'),
+    fields = [[k, pa.get(f), pb.get(f)] for k, f in (('name', 'userName'), ('id', 'userId'), ('company', 'factionId'), ('level', 'level'), ('ep', 'ep'),
                                                      ('credits', 'credits'), ('uridium', 'uridium'), ('honor', 'honourPoints'),
                                                      ('premium', 'premium')) if pa.get(f) != pb.get(f)]
     if a.get('active_ship') != b.get('active_ship'):
@@ -565,8 +577,44 @@ def _result(msgs, name):
         raise ValueError("The game didn't allow this: %s", key or '?')
 
 
+# the pilot's id (user request 2026-11-13: shown in the game's User window). Up to 150,000,000: above it are the server's own ids (aliens from
+# 150,300,000, P.E.T.s from 170,000,000, bots 1,800,000,000+, guests and extra players 2,000,000,000+, contacts 2,150,000,000+); an id
+# shared with one of them mixes the two up on the map.
+ID_MAX = 150000000
+
+
+def change_id(pr, new):
+    """The pilot's id -> new; the save's own records that name the old id (clan members, clan news/messages, auction history) follow."""
+    pl = pr.d['pilot']
+    old = pl.get('userId')
+    if new == old:
+        return
+    pl['userId'] = new
+
+    def walk(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k in ('uid', 'who', 'userId', 'winnerId', 'leader_uid') and v == old and not isinstance(v, bool):
+                    o[k] = new
+                else:
+                    walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    for key in ('clan', 'auction'):
+        walk(pr.d.get(key))
+
+
 def op_pilot(pr, m, o):
     pl = pr.d['pilot']
+    if 'id' in o:
+        try:
+            new = int(float(o['id']))
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError('A number was expected: %s', str(o['id']))
+        if not 1 <= new <= ID_MAX:
+            raise ValueError('The ID must be between 1 and %s.', '{:,}'.format(ID_MAX))
+        change_id(pr, new)
     if 'name' in o:
         import re
         name = str(o['name']).strip()
@@ -578,12 +626,20 @@ def op_pilot(pr, m, o):
         if key in o:
             pl[field] = _int(o[key], lo, hi)
     if 'level' in o:                                  # level: EP is that level's threshold (the game also computes the level from EP)
-        pl['level'], pl['ep'] = PA.level_ep(_int(o['level'], 1, 10 ** 3))
+        table = levels()
+        pl['level'] = max(table[0][0], min(_int(o['level'], 1, 10 ** 3), table[-1][0]))
+        pl['ep'] = next(need for lv, need in table if lv == pl['level'])
     if 'ep' in o:
         pl['ep'] = _int(o['ep'], 0, 2 ** 62)
         pl['level'] = level_of(pl['ep'])
     if 'premium' in o:
         pl['premium'] = bool(o['premium'])
+        if pl['premium'] and (pl.get('premium_until') or 0) and pl['premium_until'] <= time.time():
+            pl['premium_until'] = 0                       # switched on again after its time ran out: no end
+    if 'premium_days' in o:                               # days of Premium from now; 0: no end (2026-11-14)
+        days = max(0.0, min(36500.0, float(o['premium_days'] or 0)))
+        pl['premium'] = True
+        pl['premium_until'] = int(time.time() + days * 86400) if days > 0 else 0
     if 'company' in o and int(o['company']) != pl.get('factionId'):
         f = int(o['company'])
         if f not in COMPANIES:
@@ -616,7 +672,7 @@ def op_give(pr, m, o):
         if '_design_' not in loot and any(s['lootId'] == loot for s in pr.d['ships'].values()):
             raise ValueError('This ship is already in the hangar: %s', loot)        # one of each ship in the game (the reward path skips)
         before = set(pr.d['items'])
-        m.reward(loot, _int(n, 1, 10 ** 9))
+        m.reward(loot, _int(n, 1, 10 ** 15))
         if not equip:
             continue
         new_ = [int(i) for i, l in pr.d['items'].items() if i not in before and l == loot]
@@ -652,8 +708,37 @@ def op_delete(pr, m, o):
         if i in busy:
             raise ValueError("An equipped item can't be deleted: unequip it first.")
         pr.d['items'].pop(str(i), None)
-        for k in ('item_level', 'upgrade_level'):
+        for k in ITEM_RECORDS:                                           # every record kept per item id
             pr.d.get(k, {}).pop(str(i), None)
+    pr.dirty = True
+
+
+# an item's own records by item id (the server's own list, inventory.ITEM_RECORDS): P.E.T. gear/protocol level, upgrade level and what
+# was paid for it, unstable module, particle cannon/drive/lens and QFC attributes, Xeno Resonator effect; a copy gets all of them. Before
+# 2026-11-28 the copy left out the resonator effect and the paid upgrade (player request: "Duplicate an item N times (same level, upgrade
+# and attributes)")
+import inventory as INV  # noqa: E402
+ITEM_RECORDS = INV.ITEM_RECORDS
+DUPLICATE_MAX = 1000
+
+
+def op_duplicate(pr, m, o):
+    """Copies of an item with the same characteristics (user request 2026-11-19: modules, cannons with their random attributes, upgrade
+    level ...): new items in the inventory, count 1-DUPLICATE_MAX (100 before 2026-11-28)."""
+    import copy as CP
+    i = str(int(o.get('item') or 0))
+    loot = pr.d['items'].get(i)
+    if not loot:
+        raise ValueError('Item not found.')
+    if loot.startswith(('ship_', 'drone_')):
+        raise ValueError("Ships and drones can't be copied here.")
+    n = _int(o.get('count', 1), 1, DUPLICATE_MAX)
+    for _ in range(n):
+        new_ = str(pr.new_item(loot))
+        for k in ITEM_RECORDS:
+            rec = (pr.d.get(k) or {}).get(i)
+            if rec is not None:
+                pr.d.setdefault(k, {})[new_] = CP.deepcopy(rec)
     pr.dirty = True
 
 
@@ -775,7 +860,7 @@ def op_ammo(pr, m, o):
 def op_ore(pr, m, o):
     cur = {mm['oreType']['typeValue']: mm['count'] for mm in pr.d.get('ores', [])}
     for t, n in (o.get('counts') or {}).items():
-        cur[int(t)] = _int(n, 0, 10 ** 9)
+        cur[int(t)] = _int(n, 0, 10 ** 15)
     pr.d['ores'] = [{'_': 'OreCountModule', 'oreType': {'_': 'OreTypeModule', 'typeValue': t}, 'count': n}
                         for t, n in sorted(cur.items()) if n > 0]
     pr.sync_cargo()
@@ -803,10 +888,14 @@ def op_booster(pr, m, o):
         if not BOOSTER.is_booster(loot):
             raise ValueError('Unknown item: %s', loot)
         sec = _int(sec, 0, 10 ** 8)
-        if sec:
-            b[loot] = {'end_time': 0, 'remaining': float(sec)}
-        else:
-            b.pop(loot, None)
+        b.pop(loot, None)                               # an alias written as is by an older panel goes too
+        # an alias (a booster the client does not know: MAX-BP01, PCOMB ...) is stored as its equivalents, as booster.add does: the game's
+        # booster code knows only real kinds
+        for kind in [x for x, _h in BOOSTER.ALIAS[loot]] if loot in BOOSTER.ALIAS else [loot]:
+            if sec:
+                b[kind] = {'end_time': 0, 'remaining': float(sec)}
+            else:
+                b.pop(kind, None)
     m.apply_stats()
     pr.dirty = True
 
@@ -907,16 +996,48 @@ def op_reset(pr, m, o):
     pr.dirty = True
 
 
+# kept by the full reset: key bindings, the game's Settings window (display, gameplay, sound, quality, quest, window positions), the window
+# layout, auto-equip, the Auto Mode setup and the tips already shown
+KEEP_ON_RESET = ('key_bindings', 'settings', 'ui', 'auto_equip', 'autopilot', 'tips_shown')
+
+
+def op_full_reset(pr, m, o):
+    """Full progress reset (user request 2026-11-14, like the bots' reset): the save becomes a new pilot from the template (level 1, starting
+    money, ship and equipment, no clan, quests, history, P.E.T., drones ...) at the company's home station. Kept: the pilot's name, its id and
+    company (identity, not progress) and the player's settings (KEEP_ON_RESET, premium, system font). The clan the pilot led is gone with it; its bot members become clanless on their
+    own (bot/society.clan_actions: KL.clan_of None)."""
+    import tempfile
+    old = pr.d
+    pl = old['pilot']
+    name, uid, company = pl.get('userName'), pl.get('userId'), int(pl.get('factionId') or 1)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'profile.json')
+        PA.new_(path, name, company)
+        with open(path, encoding='utf8') as fh:
+            fresh = json.load(fh)
+    fresh['pilot']['userId'] = uid
+    for k in KEEP_ON_RESET:                      # the player's own settings are not progress (the game's Settings were lost, user report 2026-11-14)
+        if old.get(k):
+            fresh[k] = old[k]
+    for k in ('premium', 'useSystemFont'):
+        if k in pl:
+            fresh['pilot'][k] = pl[k]
+    old.clear()
+    old.update(fresh)
+    pr.dirty = True
+
+
 def op_keybinds(pr, m, o):
     import saves as SAV
     pr.d['key_bindings'] = SAV.default_key_bindings()
     pr.dirty = True
 
 
-OPS = {'pilot': op_pilot, 'give': op_give, 'carry': op_move, 'delete': op_delete, 'active_ship': op_active_ship, 'config': op_config,
+OPS = {'pilot': op_pilot, 'give': op_give, 'carry': op_move, 'delete': op_delete, 'duplicate': op_duplicate, 'active_ship': op_active_ship, 'config': op_config,
             'design': op_design, 'favorite': op_favorite, 'clean_up': op_clear, 'import_action': op_import, 'delete_ship': op_delete_ship, 'drone': op_drone,
             'drone_delete': op_delete_drone, 'item_level': op_item_level, 'ammunition': op_ammo, 'ore': op_ore, 'source': op_resource,
             'booster': op_booster, 'pet': op_pet, 'repair': op_repair, 'home_base': op_home_base, 'keybinds': op_keybinds, 'reset': op_reset,
+            'full_reset': op_full_reset,
             'rng': op_rng, 'cpu_charges': op_cpu_charges}
 
 

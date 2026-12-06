@@ -20,7 +20,6 @@ touched: adding play styles does not change any existing roster.
 """
 import math, random, time, zlib
 
-from . import personality as PS
 
 DOMAINS = ('combat', 'pvp', 'survival', 'economy', 'navigation', 'focus')
 ACTIVITIES = ('grind', 'quest', 'pvp', 'gate', 'explore', 'social', 'rest', 'trade', 'collect')
@@ -356,29 +355,51 @@ def on_login(bot, now):
             bot.event('topup', now, uridium=n)
 
 
+def around_clock():
+    """The player's Auto Mode is running: the bots play around the clock like it (user request 2026-11-19)."""
+    try:
+        from pilot import system as PILOT
+        return PILOT.any_running()
+    except Exception:
+        return False
+
+
+def daily_hours(bot):
+    """Daily play time: at least 14-16 hours (user request 2026-11-19: the bots were online ~8 h a day and levelled slowly); stable per
+    bot (from its name), a devoted pilot's own figure if higher."""
+    import zlib
+    floor = 14.0 + 2.0 * (zlib.crc32(('daily|%s' % bot.name).encode()) % 1000) / 999.0
+    return max(float(profile(bot).get('daily_h') or 0), floor)
+
+
 def cap_session(bot, now, end):
-    """The planned session end, cut to what is left of the pilot's daily play time (a little over is human)."""
-    if 'daily_h' not in profile(bot):
-        return end
+    """The planned session end, cut to what is left of the pilot's daily play time (a little over is human); no cap while the player's
+    Auto Mode runs."""
+    if around_clock():
+        return max(end, now + 6 * 3600)
     return min(end, now + max(900.0, daily_left(bot, now) * bot.r.uniform(1.0, 1.25)))
 
 
 def session_factor(bot):
-    """Session length multiplier: habit factor x motivation."""
+    """Session length multiplier: habit factor x motivation; x3.5 so a day's 14-16 hours come in a few long sessions (a simulation of the
+    login loop gives ~14-15 h a day for every habit)."""
     pl, st = profile(bot), state(bot)
-    return pl['session'] * (0.65 + 0.6 * st['motivation'])
+    return 3.5 * pl['session'] * (0.65 + 0.6 * st['motivation'])
 
 
 def online_factor(bot, now):
-    """Login tendency multiplier: weekday/weekend habit, how often they log in, motivation; 0 during a break."""
+    """Login tendency multiplier: weekday/weekend habit, how often they log in, motivation; 0 during a break. While the player's Auto
+    Mode runs, everyone logs in (no break, no daily limit)."""
+    if around_clock():
+        return 100.0
     pl, st = profile(bot), state(bot)
     if now < st.get('brk', 0):
         return 0.0
-    if 'daily_h' in pl and daily_left(bot, now) <= 0:
+    if daily_left(bot, now) <= 0:
         return 0.03                                        # played enough today (sleep, work): only now and then a little more
     wd = time.localtime(now).tm_wday
     day = pl['weekend'] if wd >= 5 else pl['weekday']
-    return day * pl['logins'] * (0.4 + 0.85 * st['motivation'])
+    return 10.0 * day * pl['logins'] * (0.4 + 0.85 * st['motivation'])    # x10: back in quickly while the day's hours are not played
 
 
 def hour_shift(bot):
@@ -463,7 +484,8 @@ def interest(bot, what):
     pl = profile(bot)
     u = (zlib.crc32(('%s|%s' % (bot.name, what)).encode()) % 1000) / 999.0
     if what == 'auction':
-        base, never = 0.05 + 0.6 * min(1.0, like(bot, 'trade') / 1.5) + 0.3 * pl['talent']['economy'] - 0.15, 0.4
+        # aggressive auction (user request 2026-11-13): fewer pilots ignore it (was 40%) and the others look more often
+        base, never = 0.35 + 0.6 * min(1.0, like(bot, 'trade') / 1.5) + 0.3 * pl['talent']['economy'], 0.1
     elif what == 'skylab':
         base, never = 0.15 + 0.5 * pl['talent']['economy'] + 0.25 * bot.o('patience'), 0.25
     else:
@@ -515,7 +537,7 @@ def played_today(bot, now):
 
 
 def daily_left(bot, now):
-    return profile(bot)['daily_h'] * 3600 - played_today(bot, now)
+    return daily_hours(bot) * 3600 - played_today(bot, now)
 
 
 def repair_urge(bot):

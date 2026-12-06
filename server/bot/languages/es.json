@@ -15,6 +15,10 @@
   "patterns": [[22, "{first_name}{number}"], [18, "{word}{adjective}"], [12, "{word}{number}"], [10, "{first_name_k}{separator}{word_k}"], [10, "{single}"], [10, "{word}{suffix}"], [8, "El{word}"], [5, "xX{word}Xx"], [5, "{leet:single|word}"]]
  },
  "templates": {
+  "revenge_threat": ["disparas a los tuyos, {name}? lo vas a pagar", "fuego amigo, en serio {name}? nos vemos pronto", "voy a por ti {name}", "recuerda mi nombre {name}"],
+  "revenge_call": ["{name} me derribó en {map}, ayudadme", "ayuda! {name} mata a los suyos en {map}", "quién anda cerca? {name} en {map} necesita una lección", "{name} me mató, vamos a por él en {map}"],
+  "revenge_help": ["voy para allá", "voy, dónde está?", "entendido, cazando a {name}", "ok, {name} está acabado"],
+  "revenge_done": ["eso por disparar a los tuyos, {name}", "ahora estamos en paz, {name}", "te dije que volvería", "no vuelvas a disparar a los tuyos {name}"],
   "banter_kill": ["{name} de vuelta a la base jaja", "{name} mi abuela vuela mejor", "alguien mas? {name} ya tuvo lo suyo", "{name} desinstala", "farmeado {name} en {map}, siguiente", "gracias por el honor {name}"],
   "banter_harsh": ["llora mas", "lo dice al que farmeo cada dia", "ven a 4-4 y dilo", "hablar es facil, pelea", "jaja ya quisieras", "sigue escribiendo, tu punteria no mejora"],
   "banter_company": ["{company} es honor gratis", "{company} escondidos en base otra vez", "donde esta {company}? miedo?", "{company} ni defiende sus mapas", "toda la noche farmeando {company} ez"],

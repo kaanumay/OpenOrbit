@@ -77,7 +77,7 @@ def mods(p, now=None):
         for k in MOD_KEYS.get(a, ()):
             out[k] = out.get(k, 0) + v / 100.0
     for l in active(p, now):                       # effects without a type in the display: hit (DMG-H01), npc (NPC-B01), pet_ep
-        for k, v in B['kinds'][l].items():
+        for k, v in B['kinds'].get(l, {}).items():          # an alias written as is (panel save editor) is not a kind: no KeyError on every mods()
             if k not in ATTRS:
                 out[k] = out.get(k, 0) + v / 100.0
     return out
@@ -114,11 +114,24 @@ def tick(p, now, dt):
     return gone
 
 
+PREMIUM_ROW = 'resource_premium-weeks-1'      # the in-game Boosters tab's row for timed Premium (an item the client knows: icon and name)
+
+
+def premium_row(p):
+    """Timed Premium as a row of the Boosters tab -> always [] now: the client lists only real boosters and its handler threw
+    NullReferenceException on this row ("Business handler failed for AttributeBoosterUpdateCommand", live log 2026-11-15); the countdown
+    is next to "PREMIUM" in the User window instead (plugin JackpotRow)."""
+    return []
+
+
 def update_cmd(p, removed=(), now=None):
     v = values(p, now)
+    rows = sorted(active(p, now).items()) + premium_row(p)
+    removed = list(removed) + ([PREMIUM_ROW] if not premium_row(p) and getattr(p, 'premium_shown', False) else [])
+    p.premium_shown = bool(premium_row(p))
     return ('AttributeBoosterUpdateCommand', dict(
         boostedAttributes=[mod('BoosterUpdateModule', attributeType=a, value=float(v.get(a, 0))) for a in ATTRS],
-        boostedDetailsUpdate=[mod('BoosterPlayerDetailModule', lootId=l, secondsLeft=int(s)) for l, s in sorted(active(p, now).items())],
+        boostedDetailsUpdate=[mod('BoosterPlayerDetailModule', lootId=l, secondsLeft=int(s)) for l, s in rows],
         # the removed one is also a BoosterPlayerDetailModule: the client deletes the row by its key (class id + lootId)
         # (BoosterModel.RemoveItem); when the base class BoosterDetailModule was sent, the key did not match and the row's time stayed
         # frozen (live test 2026-10-17)

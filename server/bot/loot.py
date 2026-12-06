@@ -73,7 +73,13 @@ def give(bot, loot, n):
         bot.add_cargo({ORE_LOOT[loot]: n})
     elif loot.startswith('booster_'):
         booster(bot, loot)
-    elif loot.startswith(('ship_', 'equipment_', 'ammunition_', 'tech_', 'drone_')) and bot.add(loot, n):
+    elif loot.startswith('ship_') and '_design_' in loot and loot.startswith(bot.k['gear']['ship'] + '_design_'):
+        bot.k['gear']['design'] = loot                   # a design for the ship it flies: worn at once (pack)
+        bot.loadout_changed()
+    elif loot.startswith('pet_designs_') and bot.k['gear'].get('pet'):
+        bot.k['gear']['pet']['design'] = loot            # P.E.T. design (appearance.pet_look)
+        bot.loadout_changed()
+    elif loot.startswith(('ship_', 'equipment_', 'ammunition_', 'tech_', 'drone_', 'pet_')) and bot.add(loot, n):
         pass
     else:
         s = stock(bot)
@@ -89,6 +95,37 @@ def booster(bot, loot):
         end_time = max(now, e[1] if e else now) + BOOSTER['duration_sec']
         b[kind] = [min(BOOSTER['cap'].get(kind, v), v), end_time]
     bot.loadout_changed()
+
+
+BOOSTER_WANT = {'DAMAGE': 'dps', 'HITPOINTS': 'ehp', 'SHIELD': 'ehp', 'EXPERIENCE_POINTS': 'ep', 'HONOUR_POINTS': 'honor'}
+
+
+def buy_boosters(bot):
+    """Boosters from the shop (user request 2026-11-12): a bot with uridium to spare keeps the boosters it cares about running: damage and
+    HP/shield for everyone who fights, EP for the ambitious, honor for PvP lovers. Only kinds the bot models (BOOSTER_WANT); the cheapest
+    booster of a kind; at most two per call; a frugal bot needs much more money in hand -> what was bought."""
+    if not bot.permission.get('shop', True) or bot.level < 5:
+        return []
+    t = bot.o('frugality')
+    want = {'DAMAGE': 0.6 + bot.o('aggression'), 'HITPOINTS': 0.4 + (1 - bot.o('risk')), 'SHIELD': 0.4 + (1 - bot.o('risk')),
+            'EXPERIENCE_POINTS': 0.3 + bot.o('ambition'), 'HONOUR_POINTS': 0.2 + bot.o('aggression') * bot.permission.get('pvp', True)}
+    m = bot.game_settings.multiplier('shop_price')
+    bought = []
+    for kind in sorted(want, key=lambda k: -want[k]):
+        if len(bought) >= 2 or want[kind] < 0.9 or booster_share(bot, kind):
+            continue
+        offers = [(K.price(l), l) for l, eff in BOOSTER['kinds'].items() if set(eff) == {kind} and K.price(l)]
+        if not offers:
+            continue
+        (cur, pr), loot = min(offers, key=lambda o: o[0][1] * (EXCHANGE_RATE if o[0][0] == 'U' else 1))
+        pr *= m
+        have = bot.k['uridium' if cur == 'U' else 'credits']
+        if have < pr * (6 + 14 * t) or not bot.pay(cur, pr):
+            continue
+        booster(bot, loot)
+        bot.event('purchase', item=loot, price=pr, currency=cur)
+        bought.append(loot)
+    return bought
 
 
 def booster_share(bot, kind):
@@ -118,14 +155,16 @@ def can_open(bot, kind):
     key = key_item(kind)
     if stock(bot).get(key, 0) > 0:
         return True
+    # any key the shop sells (green, and red, blue, silver ... when the World Editor puts them on sale; user request 2026-11-12), in its currency
     f = K.price(key)
-    if key != LOOT.GREEN_KEY or not f or not bot.permission.get('shop', True):
+    if not f or not bot.permission.get('shop', True):
         return False
     price = f[1] * bot.game_settings.multiplier('shop_price')
     t = bot.o('frugality')
-    if box_value(kind) < price * EXCHANGE_RATE * (0.8 + 0.8 * t) or bot.k['uridium'] < price * (2 + 4 * t):
+    have = bot.k['uridium' if f[0] == 'U' else 'credits']
+    if box_value(kind) < price * (EXCHANGE_RATE if f[0] == 'U' else 1) * (0.8 + 0.8 * t) or have < price * (2 + 4 * t):
         return False
-    if not bot.pay('U', price):
+    if not bot.pay(f[0], price):
         return False
     stock(bot)[key] = stock(bot).get(key, 0) + 1
     bot.ist('key_pickup')

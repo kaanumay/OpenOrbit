@@ -2,7 +2,7 @@
 
 Regenerates the protocol from the new version's GameAssembly.dll (protocol.py -> protocol.json, read_spec.py -> protocol_read.json;
 client folder via OO_CLIENT), puts it in the version folder (server/data/protocols/<version>/), compares it with the active protocol, reports
-the differences (belgeler/istemci/protokol_farki_<version>.md) and applies on request (the active files are backed up, the new ones go to server/data/;
+the differences (docs/client/protocol_diff_<version>.md) and applies on request (the active files are backed up, the new ones go to server/data/;
 the active version is in server/data/protocols/version.txt, which the panel compares the client version with).
 
 Report: added / deleted messages, ones whose id changed, ones whose fields changed (added, deleted, order or type changed), ones whose
@@ -45,7 +45,7 @@ def generate(folder, out, log=print):
     """Two files from the new client -> out/. Subprocess: the symbol cache is per client (symbols.py)."""
     os.makedirs(out, exist_ok=True)
     env = dict(os.environ, OO_CLIENT=os.path.abspath(folder), PYTHONIOENCODING='utf-8')
-    py = [sys.executable, '-I', '-X', 'utf8']
+    py = [sys.executable, '-E', '-X', 'utf8']        # not -I: capstone may be a user-site package (-I drops user site-packages)
     for args in ([os.path.join(HERE, 'protocol.py'), os.path.join(out, 'protocol.json')],
                  [os.path.join(HERE, 'read_spec.py'), os.path.join(out, 'protocol.json'), os.path.join(out, 'protocol_read.json')]):
         t = time.time()
@@ -129,6 +129,7 @@ def write_report(give, d, fixed, left, used, path):
     L += ['', '## Added messages', '', ', '.join('`%s`' % short(k) for k in d['added']) or '—']
     L += ['', '## Ambiguous fields', '', 'Fixed (text/bool, same name in the field list): ' + (', '.join(fixed) or '—'), '',
           'Remaining (by hand with server/protocol.py FIXES; the conversion from the client\'s read() disassembly): ' + (', '.join(left) or '—'), '']
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, 'w', encoding='utf8', newline='\n').write('\n'.join(L))
 
 
@@ -151,13 +152,13 @@ def apply(give, log=print):
 
 
 def run(folder, do_apply=False, log=print):
-    give = version_of(folder) or os.path.basename(os.path.normpath(folder))
+    give = re.sub(r'[^0-9A-Za-z._-]', '_', version_of(folder) or os.path.basename(os.path.normpath(folder)))   # the panel's activate takes only these
     out = os.path.join(VDIR, give)
     log('client %s -> %s' % (give, out))
     generate(folder, out, log)
     fixed, left = normalize(out)
     d = compare(DATA, out)
-    rep = os.path.join(ROOT, 'belgeler', 'istemci', 'protocol_diff_%s.md' % give)
+    rep = os.path.join(ROOT, 'docs', 'client', 'protocol_diff_%s.md' % give)
     write_report(give, d, fixed, left, server_names(), rep)
     summary = {k: len(v) for k, v in d.items()}
     summary.update(duzeltilen=len(fixed), ambiguous=len(left), version=give, report=rep)

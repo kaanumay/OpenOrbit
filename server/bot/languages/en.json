@@ -210,6 +210,10 @@
   ]
  },
  "templates": {
+  "revenge_threat": ["you shot your own, {name}? you'll pay for that", "friendly fire, really {name}? see you soon", "i'm coming for you {name}", "remember my name {name}, you will"],
+  "revenge_call": ["{name} shot me down on {map}, help me get him", "help! {name} kills his own on {map}", "who's around? {name} on {map} needs a lesson", "{name} killed me, let's get him on {map}"],
+  "revenge_help": ["on my way", "coming, where is he?", "got it, hunting {name}", "ok, {name} is done"],
+  "revenge_done": ["that's for shooting your own, {name}", "now we're even, {name}", "told you i'd be back", "don't shoot your own again {name}"],
   "banter_kill": ["just sent {name} back to base lol", "{name} you fly like my grandma", "anyone else want some? {name} already got his", "{name} uninstall maybe", "farmed {name} on {map}, next", "{name} thanks for the honor"],
   "banter_harsh": ["cry more", "says the guy i farm every day", "come to 4-4 and say that", "talk is cheap, fight me", "lol you wish", "keep typing, it wont help your aim"],
   "banter_company": ["{company} is just free honor", "{company} hiding at base again", "where is {company}? scared?", "{company} cant even hold their own maps", "farming {company} all night ez"],

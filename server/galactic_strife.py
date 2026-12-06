@@ -22,7 +22,6 @@ import json, math, os, time
 import event_calendar as CAL
 import map_links as H
 import rankings as RK
-from legacy_protocol import legacy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _PATH = os.path.join(HERE, 'data', 'extra_events.json')
@@ -105,12 +104,11 @@ def fever_times(now=None):
     f = D.get('fever', {})
     iv = []
     t0 = time.localtime(now)
-    midnight = time.mktime((t0.tm_year, t0.tm_mon, t0.tm_mday, 0, 0, 0, 0, 0, -1))
+    at = lambda d, h: time.mktime((t0.tm_year, t0.tm_mon, t0.tm_mday + d, h, 0, 0, 0, 0, -1))      # local clock time (DST days are 23/25 h)
     for d in range(0, 8):
-        base = midnight + d * 86400
-        wd = time.localtime(base + 3600).tm_wday
+        wd = time.localtime(at(d, 12)).tm_wday
         for a, b in f.get('weekend' if wd >= 5 else 'weekday', []):
-            iv.append((base + a * 3600, base + b * 3600))
+            iv.append((at(d, a), at(d, b)))
     cur = next((e for s, e in iv if s <= now < e), None)
     nxt = next((s for s, e in iv if s > now), None)
     return (int(cur - now) if cur else 0), (int(nxt - now) if nxt else 0)
@@ -323,6 +321,7 @@ class GalacticStrife:
                 x, y = H.random_arrival(int(w.map_id))
                 h = w.drop_box(kind, x + random.randint(-1500, 1500), y + random.randint(-1000, 1000), {}, CRATE_LIFE)
                 w.boxes[h]['no_pet'] = True               # the P.E.T. auto looter cannot pick them up (wiki)
+                w.boxes[h]['from_event'] = True           # the box vacuum takes them (world.vacuum_tick, user request 2026-11-24)
                 self.crates[h] = kind
 
     def collect(self, w, h, b, by_pet):
@@ -463,7 +462,7 @@ class GalacticStrife:
         self.next_label = now + LABEL_SEC
         if not self.here():
             if self.labels:                       # left the maps or the event ended: the labels go (a negative value hides them)
-                msgs = [('PVPSummerEventReputationUpdateCommand', dict(uid=uid, reputation=-1)) for uid in self.labels]
+                msgs += [('PVPSummerEventReputationUpdateCommand', dict(uid=uid, reputation=-1)) for uid in self.labels]
                 self.labels = {}
             return msgs
         if self.sent_rep != rep(self.p):

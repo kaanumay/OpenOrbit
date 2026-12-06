@@ -141,7 +141,7 @@ def give(path, items, pr=None):
     from player_profile import Profile
     from shop import Shop
     known = known_loots()
-    items = [(str(l), max(1, min(10 ** 9, int(n)))) for l, n in items]
+    items = [(str(l), max(1, min(10 ** 15, int(n)))) for l, n in items]
     bad = [l for l, n in items if l not in known and not l.startswith(('ammunition_', 'resource_', 'ship_', 'drone_', 'booster_'))]
     if bad:
         raise ValueError('Unknown item: %s', ', '.join(bad))
@@ -159,9 +159,6 @@ def give(path, items, pr=None):
     after = (len(pr.d.get('items', {})), len(pr.d.get('ships', {})), len(pr.d.get('drones', [])))
     return {'given': [[l, n] for l, n in items], 'item': after[0] - before[0], 'ship': after[1] - before[1],
             'drone': after[2] - before[2], 'notes': [x.strip() for x in notes if x.strip()][-20:]}
-
-
-RESETS = ('hints', 'ui', 'game_settings', 'active_quests', 'history')
 
 
 def reset(path, parts):

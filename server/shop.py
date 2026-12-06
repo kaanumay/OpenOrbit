@@ -60,10 +60,13 @@ import season as SE
 import skill_tree as SKL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ITEMS = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
+ITEMS = DATA.load('items.json')          # the world's (World Editor: ship / drone slots, max drones)
+_STANDARD_SHIPS = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))['ships']   # capacity: slots the world changed
 _F = json.load(open(os.path.join(HERE, 'data', 'prices.json'), encoding='utf8'))
 PRICE, EXCHANGE_RATE = _F['prices'], _F['exchange_rate']        # market balance (tools/market_balance.py); KUR: how many credits 1 U is
-WORLD_SHOP = DATA.load('shop')['products']    # World Editor: lootId -> {price, currency ('C' | 'U'), on_sale}; refreshed with refresh() while the game is open
+# World Editor: lootId -> {price, currency ('C' | 'U'), on_sale, category, template}; refreshed with refresh() while the game is open. 'category': a product
+# the client's shop does not have (LF-4 ...), added to that tab like an extra_shop row (Shop.add_world_products)
+WORLD_SHOP = DATA.load('shop')['products']
 
 
 def refresh():
@@ -72,8 +75,22 @@ def refresh():
     WORLD_SHOP.update(DATA.load('shop')['products'])
 CONFIG_COOLDOWN_SEC = 5          # between config switches (in the save the one after 2.4 s was rejected; the duration is an adaptation)
 PREMIUM_CARGO = 500             # Premium: "500 extra units of cargo space" (client breakingNewsContent_permPremiumAdvantages)
+PREMIUM_UNITS = {'resource_premium-days-': 86400, 'resource_premium-weeks-': 7 * 86400, 'resource_premium-months-': 30 * 86400}
+
+
+def premium_seconds(loot):
+    """A Premium time item (resource_premium-days-1, -weeks-1, -months-1) -> its seconds; 0 for anything else."""
+    for pre, sec in PREMIUM_UNITS.items():
+        if loot.startswith(pre) and loot[len(pre):].isdigit():
+            return int(loot[len(pre):]) * sec
+    return 0
 
 CURRENCY = {'virtual': 'credits', 'real': 'uridium'}
+# a World Editor product's currency -> the pilot field paid from; E: the bonus-box euro jackpot (user request 2026-11-22: Ghost Attack for 5 euro)
+WORLD_CURRENCY = {'C': 'credits', 'U': 'uridium', 'E': 'jackpot'}
+# the euro jackpot as a reward (World Editor: pirate and other boxes, quests, gates; user request 2026-11-23): counted in euro cents, added to
+# pilot.jackpot (player_profile.add_jackpot); not a client item, so never a shop product or an auction lot
+JACKPOT_LOOT = 'currency_jackpot'
 SLOTS = (('equipment_weapon_laser_', 'laser'), ('equipment_weapon_rocketlauncher_', 'rocket'),
          ('equipment_generator_', 'generators'), ('equipment_extra_', 'extra'), ('equipment_shipupgrade_', 'upgrades'),
          ('equipment_core_', 'QuantumFluidCore'),       # Quantum Fluid Core: the ship's special slots (qfc.py)
@@ -84,6 +101,8 @@ PANELS = {'ship': None, 'laser': 'laser', 'lasers': 'laser', 'generator': 'gener
           'extra': 'extra', 'extras': 'extra', 'rocket': 'rocket', 'rockets': 'rocket', 'rocketlauncher': 'rocket',
           'upgrades': 'upgrades', 'upgrade': 'upgrades', 'ship_upgrades': 'upgrades', 'shipupgrade': 'upgrades'}
 INVENTORY = ('inventory', '')
+# the 1.1.119 client's Xeno Resonator window, the Synthesis window's xeno_resonator tab and the hangar (resonator.py)
+XENO_REQUESTS = ('XenoResonatorConfigRequest', 'XenoResonatorInventoryRequest', 'XenoResonatorEffectRequest', 'XenoResonatorUpgradeRequest')
 DEFAULT_SLOTS = {'laser': 15, 'generators': 15, 'extra': 3, 'rocket': 1, 'upgrades': 3, 'QuantumFluidCore': 2, 'cannon': 3,
                  'cannonShield': 6, 'drive': 0, 'lens': 0}
 EQUIP_SLOTS = ('laser', 'generators', 'extra', 'rocket', 'upgrades', 'QuantumFluidCore', 'cannon', 'cannonShield', 'drive', 'lens')
@@ -111,7 +130,9 @@ NEW_RESOURCES = ('resource_collectable_evocation-chip', 'resource_collectable_ca
                  'resource_collectable_luminaflux-alloy', 'resource_collectable_armory-token',       # Hyperforge (qfc.py), Armory
                  'resource_collectable_armory-token-mega', 'resource_collectable_optigrad-chip',       # Restabilize (particle.py)
                  'resource_collectable_horizon-shard', 'resource_collectable_containment-node',       # driver sub-attributes
-                 'resource_collectable_pulse-core', 'resource_ignishard-l01', 'resource_beacon-crystal')
+                 'resource_collectable_pulse-core', 'resource_ignishard-l01', 'resource_beacon-crystal',
+                 'resource_collectable_ggeu',          # GGEU: Dispatch and the Galaxy Gate auto-complete token (galaxy_gates.AUTO_TOKEN)
+                 'resource_collectable_umbra-alloy')   # Umbra Alloy (client 1.1.119: the Erebus launcher's material; no recipe in the client yet)
 PASS_ITEMS = ('resource_season-pass-point', 'resource_gold-pass', 'resource_ext-gold-pass', 'resource_battle-pass',
               'resource_monthly-deluxe')
 # items that have no trait (Traits) in the client's definition (only type and class in data/client_items.json): when one becomes an inventory
@@ -127,7 +148,7 @@ def mod(name, **f):
     return f
 
 
-from legacy_protocol import legacy, loot_kind, loot_line  # noqa: E402,F401  (old text protocol: legacy_protocol.py)
+from legacy_protocol import legacy, loot_line             # noqa: E402,F401  (old text protocol: legacy_protocol.py)
 
 
 def keyed(key, **wild):
@@ -216,6 +237,8 @@ REASONS = {
                   "Quantum Fluid Core satılamaz; Hyperforge'da (Assembly) geri dönüştürebilirsin."),
     'rh_bond_duration': ('Returnees must bond with an active player within 24 hours of logging in.',
                       'Dönen oyuncular girişten sonraki 24 saat içinde aktif bir oyuncuya bağlanmalı.'),
+    'special_rocket_pvp': ('Special rockets cannot be used against players.', 'Özel roketler oyunculara karşı kullanılamaz.'),
+    'rented_sale': ('Rented items cannot be sold.', 'Kiralık eşyalar satılamaz.'),
 }
 
 
@@ -230,7 +253,7 @@ RES_REPLACEMENT = {'drone_have_max': ('items_drone_have_max', {}),
 
 
 # resources that are ingredients in Assembly recipes (those sold in the shop: Prismatic Socket, Nano Case ...; assembly.py)
-ASSEMBLY_PARTS = {l for r in json.load(open(os.path.join(HERE, 'data', 'recipes.json'), encoding='utf8'))['recipes'].values()
+ASSEMBLY_PARTS = {l for r in DATA.load('recipes.json')['recipes'].values()
                   for l in r['parts'] if l.startswith('resource_')}
 STAT_TABLES = (('lasers', 'damage'), ('shield_generators', 'shield'), ('speed_generators', 'speed'))
 # no effect, not sold (hidden in the shop): the Radar CPU (diplomacy colors: bot players). The Serum CPU cures IM-01 infection
@@ -246,6 +269,14 @@ SHOP_MAX = 255                     # the counter of ShopItemListCommand.itemList
 # On click the total box writes the price without rounding ("0.000000001 U."): the client's BepInEx plugin rounds it (panel/plugin/Patches.cs ShopAmount).
 FREE_PRICE = 1e-9
 FREE_COUNT = 1000000
+# the most pieces of equipment (lasers, generators, CPUs, repair bots ...) in one purchase: each piece is an inventory item of its own and two
+# client messages, so MAX with billions of credits would make tens of thousands of items at once (the client hangs, the save swells).
+# The record's own caps were 30 / 200 (user requests 2026-11-25 "убери лимит в 200", "снять предел 30")
+EQUIPMENT_MAX = 1000
+# the amount box a product gets when the record gave it none (user request 2026-11-27 "у всех добавь количество"): the client's buttons as on
+# Luminaflux Alloy; tabs whose products are owned once (ships, ship / drone / P.E.T. designs, drones) keep none
+AMOUNT_BUTTONS = '["five","twenty","max"]'
+NO_AMOUNT_TABS = ('ship', 'shipdesign', 'customization', 'drone')
 
 
 def design_base(loot):
@@ -258,8 +289,9 @@ def slot_of(loot):
 
 
 def loose_item(loot):
-    """An item that has no ship slot and enters the inventory as an instance: drone and P.E.T. design, P.E.T. gear and protocol (fitted in the hangar)."""
-    return loot in DESIGNS or loot in PETM.DESIGNS or PETM.slot_for(loot) in ('gears', 'protocols')
+    """An item that has no ship slot and enters the inventory as an instance: drone and P.E.T. design, P.E.T. gear and protocol (fitted in the hangar),
+    Xeno Resonator (its own slots; before 2026-11-23 a resonator reward fell into the invisible store: rescue_depot brings those back)."""
+    return loot in DESIGNS or loot in PETM.DESIGNS or PETM.slot_for(loot) in ('gears', 'protocols') or RS.is_item(loot)
 
 
 def hidden(loot):
@@ -305,6 +337,8 @@ def loot_type(loot):
     and ship modules did not show in the inventory at all and could not be fitted in the hangar (live test H68)."""
     if loot in DESIGNS:
         return DESIGN_TYPES[DESIGNS[loot]['slot']]
+    if RS.is_item(loot) and RS.xeno_client():
+        return RS.XENO_CLASS              # 1.1.119: the client's own resonator class (the hangar's resonator category and slots)
     t = next((t for p, t in sorted(ITEMS['loot_types'].items(), key=lambda x: -len(x[0])) if loot.startswith(p)), ITEM_TYPE)
     if t == ITEM_TYPE and loot in CLIENT_CLASS:
         return CLASS_PATHS[CLIENT_CLASS[loot]]
@@ -320,6 +354,7 @@ def catalog(replies):
     fixed (priced by its own rule: drones, P.E.T. products with levels, G-HP1, fuel)}]."""
     m = Shop.__new__(Shop)
     m.lists, m.catalog, m.payment, m.extra_entry, m.credit = {}, {}, {}, {}, {}
+    m.world_added = None                 # the standard catalog: without the world's added products
     m.build_catalog(copy(replies))
     out = {}
     for cat, lst in m.lists.items():
@@ -350,6 +385,7 @@ class Shop:
         self.lists, self.catalog = {}, {}
         self.payment = {}        # single player: an item sold for real money ("Payment") -> uridium price
         self.extra_entry = {}    # extra_shop row (calendar / once: the packages of the Ö7 shops)
+        self.world_added = set()  # products the World Editor added to a tab (WORLD_SHOP 'category')
         self.credit = {}         # market balance: "Payment" product with credits -> credit price (data/fiyatlar.json)
         self.shop_gate = None    # (row, lootId) -> is it sold now (stores.py: event, campaign, one time, level)
         self.on_bought = []      # after the purchase (lootId, count) -> messages (stores.py: VIP, Pre-BF, Mileage counters)
@@ -392,8 +428,8 @@ class Shop:
                 if tpl and x['lootId'] not in self.catalog:
                     is_credit = 'credits' in x                    # credit row (Liberator 40,000 C: player request 2026-10-30)
                     amount = x['credits'] if is_credit else x['uridium']
-                    it = dict(copy(tpl), lootId=x['lootId'], price=[float(amount)], currency='virtual' if is_credit else 'real', isPaymentItem=0,
-                              cost='{:,} {}'.format(amount, 'C.' if is_credit else 'U.'))
+                    it = self.own_limits(dict(copy(tpl), lootId=x['lootId'], price=[float(amount)], currency='virtual' if is_credit else 'real',
+                                              isPaymentItem=0, cost='{:,} {}'.format(amount, 'C.' if is_credit else 'U.')), tpl)
                     lst['itemList'].append(it)
                     self.catalog[x['lootId']] = it
         # P.E.T. fuel on the PET/GEAR tab, at the shortcut's unit price (uridium: real save 1,000 units = 250 U, so the unit is 0.25 U),
@@ -406,7 +442,72 @@ class Shop:
                       cost='{:g} U.'.format(f['uridium'] / f['count']))
             lst['itemList'].append(it)
             self.catalog[PET_FUEL] = it
+        self.add_world_products()
         self.apply_prices()
+
+    @staticmethod
+    def own_limits(it, tpl):
+        """A product copied from another row does not take that row's purchase limit: the record's Luminaflux Alloy has 1,000 per 6 hours
+        (limitType 1, limitMax / limitAmount, expiresSeconds), and its copies (Pulse Core, the resonator materials, the Helios / Indra /
+        Nidhogg energies ...) showed "Limit 1000/1000" with a countdown and the client cut every purchase to it (UIShopSystem.ReturnAmountNum;
+        the server never counted it; user report 2026-11-25)."""
+        if tpl.get('lootId') != it.get('lootId'):
+            it.update({k: 0 for k in ('limitType', 'limitMax', 'limitAmount', 'expiresSeconds') if k in it})
+        return it
+
+    @staticmethod
+    def template_for(loot, items):
+        """The row an added product is copied from: the product of the tab whose lootId shares the longest start with it
+        (LF-4 <- LF-3: equipment_weapon_laser_), so the client draws it the same way (amount selector, level buttons ...)."""
+        best, score = None, -1
+        for it in items:
+            other = it['lootId']
+            n = len(os.path.commonprefix([loot, other]))
+            if n > score:
+                best, score = it, n
+        return best
+
+    def add_world_products(self):
+        """World Editor: products with a 'category' that the catalog does not have are added to that tab (a copy of a similar row, the world's price).
+        Runs when the catalog is built and before each list: a product added while the game is open shows on the next list."""
+        if self.world_added is None:
+            return
+        # a product whose template is another product this world adds to the same tab waits for it (UGS-HP01 drawn like SG3N-B03, user
+        # request 2026-12-05): rounds until nothing more comes; a template that never comes (a loop, an item the server can't give) gives
+        # way to the tab's closest row in a last round
+        pending = list(WORLD_SHOP.items())
+        for strict in (True, False):
+            progress = True
+            while pending and progress:
+                progress, rest = False, []
+                for loot, w in pending:
+                    cat = w.get('category')
+                    lst = self.lists.get(cat) if cat else None
+                    if not lst or loot in self.catalog or w.get('price') is None or self.contents(loot, 1) is None:
+                        continue
+                    ids = {it['lootId'] for it in lst['itemList']}
+                    t = w.get('template')
+                    if strict and t and t not in ids and t != loot and (WORLD_SHOP.get(t) or {}).get('category') == cat:
+                        rest.append((loot, w))
+                        continue
+                    tpl = (self.catalog.get(t) if t in ids else None) or self.template_for(loot, lst['itemList'])
+                    if tpl:
+                        self.add_world_product(loot, w, tpl, lst)
+                        progress = True
+                pending = rest
+
+    def add_world_product(self, loot, w, tpl, lst):
+        """One World Editor product into its tab: a copy of the template row with the world's price."""
+        is_credit = w.get('currency') == 'C'
+        unit = 'C.' if is_credit else '€' if w.get('currency') == 'E' else 'U.'
+        it = self.own_limits(dict(copy(tpl), lootId=loot, price=[float(w['price'])], currency='virtual' if is_credit else 'real',
+                                  isPaymentItem=0, cost='{:,} {}'.format(int(w['price']), unit)), tpl)
+        # the template's level rows would show its own prices: emptied like on a product without levels (LF-3: [], '', -1); the fields stay,
+        # the protocol writes every field of the row
+        it.update({k: v for k, v in (('LevelDataList', []), ('levelGrades', ''), ('maxlevel', -1)) if k in it})
+        lst['itemList'].append(it)
+        self.catalog[loot] = it
+        self.world_added.add(loot)
 
     def apply_prices(self):
         """Market balance prices (data/prices.json <- tools/market_balance.py): the price of Payment products and of the extra shop
@@ -442,7 +543,8 @@ class Shop:
                         'HangarShipDetailRequest', 'HangarShipMoveItemsRequest', 'LabRefinementRequest', 'LabUpdateItemRequest',
                         'LabUpdateRequest', 'HangarShipUnlockSlotRequest', 'HangarShipRenamePetRequest', 'HangarShipSellItemRequest',
                         'HangarShipSellDroneRequest', 'HangarShipFavouriteRequest', 'HangarShipClearConfigRequest',
-                        'HangarShipSaveConfigRequest', 'HangarShipLoadConfigRequest', 'HangarShipImportConfigRequest')
+                        'HangarShipSaveConfigRequest', 'HangarShipLoadConfigRequest', 'HangarShipImportConfigRequest') \
+            or name in XENO_REQUESTS
 
     def ship_sid(self, ship_id):
         """The active ship if the shipId in the request is not in the profile."""
@@ -477,6 +579,7 @@ class Shop:
             # HangerListCallBack throws NullReferenceException (live test). In the save the shop was always opened first.
             with self.p.lock:          # those left in slots the client cannot see (fitted earlier) go to the inventory: otherwise the hangar does not open
                 trimmed = [i for sid in self.p.d['ships'] for i in self.trim_slots(sid)]
+                trimmed += self.pet.trim_slots() if self.pet.owned else []      # the P.E.T.'s too (2026-11-14)
                 if trimmed:
                     self.p.sync_equipment()
                     self.p.dirty = True
@@ -510,6 +613,14 @@ class Shop:
             return self.pet.unlock(f) + self.money_msgs()
         if name == 'HangarShipRenamePetRequest':
             return self.pet.rename(f)
+        if name == 'XenoResonatorConfigRequest':                      # the 1.1.119 Xeno Resonator window and tab (resonator.py)
+            return [RS.config_cmd()]
+        if name == 'XenoResonatorInventoryRequest':
+            return RS.inventory_cmds(self)
+        if name == 'XenoResonatorEffectRequest':
+            return RS.effect_request(self, f)
+        if name == 'XenoResonatorUpgradeRequest':
+            return RS.upgrade_request(self, f)
         return None
 
     # ------------------------------------------------------------ refining and upgrades
@@ -547,7 +658,11 @@ class Shop:
             return [self.lab_cmd()]
         old = self.p.d.get('upgrades', {}).get(str(item))
         have = old[1] if old and old[0] == t else 0
-        n = min(n, max(0, LAB['maximum'] - have) // LAB['unit'][str(item)])
+        # no 1,000,000 cap: lasers/rockets since the user request 2026-11-10, engine/shield since 2026-11-23; no 2,147,483,647 cap since
+        # 2026-11-28 ("обогащение ... убери макс лимит в 2.14 лярда"): items.json lab maximum 10^15 (OreCountModule.count is a 64-bit field
+        # of the client; the client's own cap in the amount dialog is lifted by the plugin's LabNoCap.cs)
+        cap = (LAB.get('maximum_by_part') or {}).get(str(item), LAB['maximum'])
+        n = min(n, max(0, cap - have) // LAB['unit'][str(item)])
         if n <= 0:
             self.log('   upgrade failed: part %s is full (%d)' % (item, have))
             return [self.lab_cmd()]
@@ -578,6 +693,8 @@ class Shop:
             return QF.slots(self.p.ship(sid)['lootId'])
         if slot in PC.SLOTS:                                         # cannon, breaker, driver, lens: the client's ship data
             return PC.slots(self.p.ship(sid)['lootId'], slot)
+        if slot in RS.SLOT_KEYS:                                     # Xeno Resonator: one of each type with a drive slot (1.1.119)
+            return RS.slot_capacity(self.p, sid)
         ship = self.p.ship_row(sid)                                  # with the slots of the design being worn (Tyrannos 15 lasers ...)
         bonus = 0
         if slot == 'extra':
@@ -585,9 +702,13 @@ class Shop:
         if slot == 'extra' and self.equip_tpl and 'extra' not in ship:
             return self.equip_tpl.get('extrasSlotsSize1', DEFAULT_SLOTS['extra']) + bonus
         n = ship.get(slot, DEFAULT_SLOTS[slot]) + bonus
-        if slot in CLIENT_SLOTS:          # the client draws these slots from its own ship data (the count is not in HangarShipEquipmentCommand):
-            # items fitted to hand-increased items.json slots did not show, and on the second edit the hangar did not open (player report 2026-10-31)
-            y = CLIENT_SHIP_SLOTS.get(self.p.ship_look(sid)) or CLIENT_SHIP_SLOTS.get(self.p.ship(sid)['lootId']) or {}
+        base = self.p.ship(sid)['lootId']
+        world_changed = ITEMS['ships'].get(base, {}).get(slot) != _STANDARD_SHIPS.get(base, {}).get(slot)
+        if slot in CLIENT_SLOTS and not world_changed:
+            # the client draws these slots from its own ship data (the count is not in HangarShipEquipmentCommand):
+            # items fitted to hand-increased items.json slots did not show, and on the second edit the hangar did not open (player report 2026-10-31).
+            # A count the World Editor changed is not capped: the client plugin (panel/plugin/ItemSlots.cs) gives the client the same count
+            y = CLIENT_SHIP_SLOTS.get(self.p.ship_look(sid)) or CLIENT_SHIP_SLOTS.get(base) or {}
             n = min(n, y.get(CLIENT_SLOTS[slot], n))
         return n
 
@@ -632,7 +753,7 @@ class Shop:
         if PC.is_item(loot) and str(iid) in self.p.d['items']:
             it.update(PC.hangar_fields(self.p, iid, loot))              # cannon: base damage, attributes, star, UL's ship
         elif RS.is_item(loot) and str(iid) in self.p.d['items']:
-            it['modifiers'] = RS.modifiers_str(self.p, iid)             # attributes of the Xeno Resonator (Ö6)
+            it.update(RS.hangar_fields(self.p, iid, loot))              # Xeno Resonator (Ö6): level (quality), its effect (1.1.119)
         elif loot.startswith(QF.PREFIX) and QF.state(self.p, iid):
             it['ships'] = GM.ship_ids([QF.state(self.p, iid)['ship']])  # QFC: linked ship and attributes (qfc.modifiers_str)
             it['modifiers'] = QF.modifiers_str(self.p, iid)
@@ -698,6 +819,21 @@ class Shop:
         """An item owned once: ship, ship design, drone formation, P.E.T., unique drone."""
         return g.startswith('ship_') or g in FORMS or g == PET_LOOT or bool(g in DRONES and DRONES[g].get('single'))
 
+    def amount_box(self, it, category):
+        """Does a product without an amount box get one (user request 2026-11-27 "у всех добавь количество")? Everything bought more than once:
+        not the tabs of things owned once, not the P.E.T. and its levelled gear and fuel, not once-only packages, N.O.V.A. captains (the roster
+        has room for a few), a unique item or a package with one (a second copy would only repeat what is owned)."""
+        loot = it['lootId']
+        if it.get('amountsSelectable') or category in NO_AMOUNT_TABS or loot == PET_FUEL or loot.startswith(('pet_', 'captain_')):
+            return False
+        if (self.extra_entry.get(loot) or {}).get('once') or PETM.level_prices(loot) or self.unique_loot(loot):
+            return False
+        try:
+            grants = self.contents(loot, 1) or []
+        except Exception:
+            return False
+        return bool(grants) and not any(self.unique_loot(g) for g, _n in grants)
+
     def package_done(self, loot):
         """A unique package (containing a ship, design, formation, P.E.T. or unique drone; Defcom-Raven, Stellar, Dusklight ...) is bought once;
         if it was bought or all of its unique contents are already owned it does not appear in the shop and cannot be bought (player report 2026-10-27:
@@ -721,6 +857,8 @@ class Shop:
                 skipped.append((g, 1, 'eqt_error_generic'))
             elif g in FORMS and (g == 'drone_formation_default' or g in self.p.d['formations']):
                 skipped.append((g, 1, 'items_drone_formation_already_in_use'))
+            elif design_base(g) and any(g in s.get('designs', []) for s in self.p.d['ships'].values()):
+                skipped.append((g, 1, 'items_design_already_in_use'))      # buy() skipped it silently (Black Friday design sets)
             elif g in DRONES:
                 single = DRONES[g].get('single')
                 k = max(0, min(n, self.drone_slots(g) - (0 if single else taken)))
@@ -753,7 +891,7 @@ class Shop:
         w = WORLD_SHOP.get(loot)
         if not w or w.get('price') is None or loot not in self.catalog or loot in DRONES or loot in (PETM.HULL, PET_FUEL) or PETM.level_prices(loot):
             return None
-        return ('credits' if w.get('currency') == 'C' else 'uridium'), w['price']
+        return WORLD_CURRENCY.get(w.get('currency'), 'uridium'), w['price']
 
     def price(self, loot, level=1):
         """-> (currency field, unit price) or None (an item not in the save). "Payment" items in uridium.
@@ -782,6 +920,8 @@ class Shop:
         """Purchase price: price() x the panel's shop price multiplier (sale and recycling values come from price(), without the multiplier); for purchases
         with uridium, Shop Discount."""
         pr = self.price(loot, level)
+        if pr and pr[0] == 'jackpot':
+            return pr                                # the bonus-box euro: the shop multipliers and discounts do not apply
         uri = bool(pr) and pr[0] == 'uridium'
         k = SET.multiplier('shop_price', 'uridium' if uri else 'credits') * (1 - self.discount() if uri else 1)
         return pr if not pr or k == 1.0 else (pr[0], pr[1] * k)
@@ -794,12 +934,15 @@ class Shop:
     def gate_ok(self, loot):
         if WORLD_SHOP.get(loot, {}).get('on_sale') is False:      # World Editor: a product removed from sale
             return False
+        if self.world_added and loot in self.world_added and not WORLD_SHOP.get(loot, {}).get('category'):      # an added product the world took back
+            return False
         if not EG.in_shop(loot):          # when the panel's setting is off, event appearances only from their events
             return False
         entry = self.extra_entry.get(loot) or FORM_RULES.get(loot) or SALE_RULES.get(loot)      # Bat only at Halloween; weekly sales
         return self.shop_gate(entry, loot) if self.shop_gate else True
 
     def shop_list(self, category):
+        self.add_world_products()          # added in the World Editor while the game is open
         t = self.lists.get(category)
         if not t:
             return None
@@ -839,7 +982,8 @@ class Shop:
             wp = self.world_price(it['lootId'])
             if wp:
                 is_credit = wp[0] == 'credits'
-                it.update(price=[float(wp[1])], currency='virtual' if is_credit else 'real', cost='{:,} {}'.format(int(wp[1]), 'C.' if is_credit else 'U.'),
+                unit = 'C.' if is_credit else '€' if wp[0] == 'jackpot' else 'U.'
+                it.update(price=[float(wp[1])], currency='virtual' if is_credit else 'real', cost='{:,} {}'.format(int(wp[1]), unit),
                           isPaymentItem=0)
         for it in t['itemList']:
             if it['lootId'] in DRONES:
@@ -851,7 +995,7 @@ class Shop:
         credit_mult, uridium_mult, disc = SET.multiplier('shop_price', 'credits'), SET.multiplier('shop_price', 'uridium'), self.discount()
         if credit_mult != 1.0 or uridium_mult != 1.0 or disc:              # the panel's shop price multiplier and Shop Discount (uridium): the price and text the client shows
             for it in t['itemList']:      # (the client does not apply UserInventoryModule.activePremiumDiscount to the price, live round 2)
-                if it.get('price') and it['price'][0] > 0 and it.get('cost') != 'Payment':
+                if it.get('price') and it['price'][0] > 0 and it.get('cost') != 'Payment' and '€' not in str(it.get('cost')):    # euro: no multiplier
                     price_mult = uridium_mult * (1 - disc) if it.get('currency') == 'real' else credit_mult
                     if it['lootId'] == PET_FUEL:         # unit 0.25 U: not rounded up to the ceiling (it would show 1 U and look 4 times more expensive)
                         it['price'] = [round(u * price_mult, 4) for u in it['price']]
@@ -889,14 +1033,31 @@ class Shop:
                 pr = self.buy_price(PET_FUEL)
                 n = min(self.fuel_room(), int(self.p.d['pilot'].get(pr[0], 0) // pr[1]) if pr[1] > 0 else FREE_COUNT)
                 it['maxAmount'] = n if n >= 1 else -1
-        if category == 'ammunition':
-            for it in t['itemList']:
-                pr = self.buy_price(it['lootId'])
-                if pr and pr[1] > 0:
-                    n = int(self.p.d['pilot'].get(pr[0], 0) // pr[1])
-                    it['maxAmount'] = min(n, 2 ** 31 - 1) if n >= 1 else -1
-                elif pr:
-                    it['maxAmount'] = FREE_COUNT              # free: not the save's amount (what the saved account's money afforded)
+        for it in t['itemList']:
+            # every product bought more than once gets the amount box (user request 2026-11-27 "у всех добавь количество"): the record gave it
+            # only to some; the client draws "Quantity" from amountsSelectable, with buyMore and no level buttons (amount_box says which)
+            if self.amount_box(it, category):
+                it.update(amountsSelectable=AMOUNT_BUTTONS, buyMore=True, maxlevel=-1, levelGrades='')
+            # no booster subscription button (user request 2026-11-27: "удали полностью кнопку" "Отменить подписку"): the record's
+            # canBeSubscribedTo made the client show Subscribe / Cancel subscription (UIShopSystem.RefreshBooster)
+            it.update(canBeSubscribedTo=False, isSubscriptionRunning=False, isSubscriptionPaused=False)
+        for it in t['itemList']:
+            loot = it['lootId']
+            ent = self.extra_entry.get(loot) or {}
+            if loot == PET_FUEL or ent.get('once') or PETM.level_prices(loot) or (category != 'ammunition' and not it.get('amountsSelectable')):
+                continue
+            # ammunition and every product with an amount box, whose cap per purchase was the record's 200 / 30 (user requests 2026-11-25
+            # "убери лимит в 200", "снять предел 30"): as many as the money affords, equipment at most EQUIPMENT_MAX, a max_count package at
+            # most that (the client takes the smaller of this and what it affords: UIShopSystem.ReturnAmountNum)
+            pr = self.buy_price(loot)
+            top = EQUIPMENT_MAX if loot.startswith('equipment_') else 2 ** 31 - 1
+            if ent.get('max_count'):
+                top = min(top, int(ent['max_count']))
+            if pr and pr[1] > 0:
+                n = int(self.p.d['pilot'].get(pr[0], 0) // pr[1])
+                it['maxAmount'] = min(n, top) if n >= 1 else -1
+            elif pr:
+                it['maxAmount'] = min(FREE_COUNT, top)    # free: not the save's amount (what the saved account's money afforded)
         for it in t['itemList']:
             if it.get('amountsSelectable') and it.get('price') and it['price'][0] == 0:
                 it['price'] = [FREE_PRICE] + it['price'][1:]
@@ -964,56 +1125,38 @@ class Shop:
         return out
 
     def buy_cmd(self, loot, category, buy_category, result, amount=0, error=None, equip_ids=(), free=0, success=None):
-        sub = self.p.d.get('booster_subscription', {}).get(loot)
+        # no booster subscription (user request 2026-11-27: "удали полностью кнопку"): the client shows its button only for canBeSubscribedTo
         return ('ShopItemBuyCommand', dict(
             canEquipItemId=[float(i) for i in equip_ids], slotSet='', hintEquipTo='hint_equip_to_ship' if equip_ids else '',
-            canBeSubscribedTo=BOOSTER.is_booster(loot), userHasBoosterPackage=False, buyCategory=buy_category, resultId=result,
+            canBeSubscribedTo=False, userHasBoosterPackage=False, buyCategory=buy_category, resultId=result,
             configId=self.p.active_config if equip_ids else 0, errorMessage=error, lootId=loot, category=category,
-            hangarId=self.hangar_id if equip_ids else 0, realBuyAmount=amount, isSubscriptionRunning=bool(sub),
+            hangarId=self.hangar_id if equip_ids else 0, realBuyAmount=amount, isSubscriptionRunning=False,
             allowAutoEquip=1 if equip_ids else 0, sucessMessage=success, emptySlotCount=free, droneId=0,
-            isSubscriptionPaused=bool(sub and sub.get('state') == 'paused'),
-            secondsLeft=int(BOOSTER.left(self.p, loot)) if sub else 0, action='toggleSubscription' if sub else ''))
+            isSubscriptionPaused=False, secondsLeft=0, action=''))
 
     def toggle_subscription(self, loot, category='', buy_category=''):
-        """Booster subscription (official forum 127558 Hangar-Booster: "ABONE OL" / "ABONELİĞİ BİTİR"; the client's button
-        ShopItemBuyRequest action 'toggleSubscription'): when subscribed it is bought once; before the time runs out it is bought again if the uridium suffices,
-        if not the subscription pauses until there is money (subscription_tick)."""
-        if not BOOSTER.is_booster(loot):
-            return [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('shop_item_not_found'))]
-        subs = self.p.d.setdefault('booster_subscription', {})
+        """Booster subscription (official forum 127558 Hangar-Booster; the client's button ShopItemBuyRequest action 'toggleSubscription'):
+        removed with its button on 2026-11-27 (user request "удали полностью кнопку" on "Отменить подписку"). A request that still comes
+        (an old list in the client) only ends a subscription of the save; nothing starts one."""
+        subs = self.p.d.get('booster_subscription') or {}
         if loot in subs:
             with self.p.lock:
-                del subs[loot]
+                subs.pop(loot, None)
                 self.p.dirty = True
             self.log('   booster subscription ended: %s' % loot)
             return [self.buy_cmd(loot, category, buy_category, 1, success=self.reason('subscription_ended'))]
-        msgs = self.buy(loot, 1, category, buy_category)
-        if not BOOSTER.left(self.p, loot):
-            return msgs                                  # could not be bought (no money): the subscription does not start
-        with self.p.lock:
-            subs[loot] = {'state': 'active'}
-            self.p.dirty = True
-        self.log('   booster subscription: %s' % loot)
-        return msgs + [self.buy_cmd(loot, category, buy_category, 1, success=self.reason('subscribed'))]
+        return [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('shop_item_not_found'))]
 
     def subscription_tick(self, now):
-        """Boosters with a running subscription: when under 60 s remain they are bought again if the uridium suffices, otherwise they pause."""
-        msgs = []
-        for loot, sub in list(self.p.d.get('booster_subscription', {}).items()):
-            if BOOSTER.left(self.p, loot, now) > 60:
-                continue
-            pr = self.buy_price(loot)
-            ok = pr and (self.p.d['pilot'].get('uridium', 0) if pr[0] == 'uridium' else self.p.d['pilot'].get('credits', 0)) >= pr[1]
-            state = 'active' if ok else 'paused'
-            if ok:
-                msgs += [m for m in self.buy(loot, 1) if m[0] != 'ShopItemBuyCommand']
-            if sub.get('state') != state:
-                with self.p.lock:
-                    sub['state'] = state
-                    self.p.dirty = True
-                if not ok:
-                    self.log('   booster subscription paused (no money): %s' % loot)
-        return msgs
+        """The subscriptions a save still has (the shop no longer offers them, 2026-11-27): ended, so nothing is bought again by itself;
+        the boosters keep their time."""
+        subs = self.p.d.get('booster_subscription')
+        if subs:
+            with self.p.lock:
+                self.p.d['booster_subscription'] = {}
+                self.p.dirty = True
+            self.log('   booster subscriptions ended (the shop has no subscription any more): %s' % ', '.join(sorted(subs)))
+        return []
 
     def free_slots(self, slot, cid=None):
         return max(0, self.capacity(slot) - len(self.p.config(cid).get(slot, [])))
@@ -1061,7 +1204,10 @@ class Shop:
             return [(loot, amount)]
         if loot in PASS_ITEMS or loot in EVENT_ITEMS:                                # Gold Pass, Battle Pass, points, Monthly Deluxe; event currencies
             return [(loot, amount)]
-        if loot.startswith(('captain_', 'resource_collectable_energy-')) or loot in NEW_RESOURCES or loot in RS.SOURCES:  # + Ö6 resonator resources
+        if loot.startswith(('captain_', 'resource_collectable_energy-')) or loot in NEW_RESOURCES or loot in RS.SOURCES \
+                or loot in RS.XENO_RESOURCES:          # + Ö6 resonator resources, the 1.1.119 chips and Xeno-Tech Fragments
+            return [(loot, amount)]
+        if RS.is_item(loot):                          # Xeno Resonator (an instance per piece, resonator.py)
             return [(loot, amount)]
         if loot.startswith('ammunition_') or slot_of(loot) or loot in DESIGNS or PETM.slot_for(loot) in ('gears', 'protocols'):
             return [(loot, amount)]
@@ -1097,6 +1243,9 @@ class Shop:
             amount = 1
         elif (self.extra_entry.get(loot) or {}).get('max_count'):
             amount = min(amount, self.extra_entry[loot]['max_count'])
+        if loot.startswith('equipment_') and amount > EQUIPMENT_MAX:     # the shop list's cap also for a request that asks for more
+            self.log('   purchase cut to %d: %s x%d' % (EQUIPMENT_MAX, loot, amount))
+            amount = EQUIPMENT_MAX
         if loot == PET_FUEL:                        # as much as the store's free space (the excess is not charged)
             if self.fuel_room() <= 0:
                 self.log('   no purchase: P.E.T. fuel tank is full or there is no P.E.T.')
@@ -1104,7 +1253,6 @@ class Shop:
             amount = min(amount, self.fuel_room())
         pr = self.buy_price(loot, level)
         grants = self.contents(loot, amount)
-        is_ammo = loot.startswith('ammunition_')
         fail = lambda key: [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg(key))]
         if not pr or not grants:
             self.log('   no purchase: %s (%s)' % (loot, 'not in the shop' if not pr else 'contents not on the server yet'))
@@ -1144,16 +1292,31 @@ class Shop:
             if pkg:
                 grants, skipped = self.package_fit(grants, owned)
         cur, unit = pr
-        cost = math.ceil(unit * amount - 1e-9)
-        with self.p.lock:
-            pl = self.p.d['pilot']
-            if pl.get(cur, 0) < cost:
-                self.log('   not enough money: %s x%d = %d %s (have %d)' % (loot, amount, cost, cur, pl.get(cur, 0)))
-                return fail('not_enough_' + cur)
-            pl[cur] -= cost
-            self.p.dirty = True
-        RT.money(self.p, cur, -cost, RT.buy_desc(loot), loot, amount)           # account history
-        msgs = self.quick_buy_msgs(cur) + self.money_msgs()
+        if cur == 'jackpot':                        # paid with the bonus-box euro (WORLD_CURRENCY E): in cents, the total in the User window
+            cost = round(unit * amount, 2)
+            with self.p.lock:
+                pl = self.p.d['pilot']
+                have = round(float(pl.get('jackpot') or 0), 2)
+                if have + 1e-9 < cost:
+                    self.log('   not enough euro: %s x%d = %.2f (have %.2f)' % (loot, amount, cost, have))
+                    import galaxy_gates as GG
+                    import texts as TX                          # in the client's language (2026-12-06)
+                    return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('shop_item_not_found')),
+                                             GG.screen(TX.say(TX.NO_EURO, self.lang, have='%.2f €' % have, cost='%.2f €' % cost))]
+                pl['jackpot'] = round(have - cost, 2)
+                self.p.dirty = True
+            msgs = [legacy('0|LM|ST|JPE|%.2f|%.2f' % (-cost, pl['jackpot']))]      # the plugin's User window row takes the new total
+        else:
+            cost = math.ceil(unit * amount - 1e-9)
+            with self.p.lock:
+                pl = self.p.d['pilot']
+                if pl.get(cur, 0) < cost:
+                    self.log('   not enough money: %s x%d = %d %s (have %d)' % (loot, amount, cost, cur, pl.get(cur, 0)))
+                    return fail('not_enough_' + cur)
+                pl[cur] -= cost
+                self.p.dirty = True
+            RT.money(self.p, cur, -cost, RT.buy_desc(loot), loot, amount)           # account history
+            msgs = self.quick_buy_msgs(cur) + self.money_msgs()
         equip_ids, free = [], 0
         for g, n in grants:
             if design_base(g):
@@ -1298,9 +1461,19 @@ class Shop:
         not fitted if "Auto-equip new items" is off), ship, ship design, ore, booster, gate energy, log disc. A reward with no counterpart on the server (Assembly
         resource, voucher ...) is kept in the profile (diger_esyalar). level: the level of a P.E.T. gear/protocol with levels (Assembly recipes)."""
         msgs = []
+        if loot == JACKPOT_LOOT:                   # euro cents to the jackpot (the client's jackpot log line; the User window takes the total)
+            gain, total = self.p.add_jackpot(n)
+            self.log('   jackpot reward: +%.2f EUR (total %.2f)' % (gain, total))
+            return [legacy('0|LM|ST|JPE|%.2f|%.2f' % (gain, total))] if n > 0 else []
         RT.note(self.p, 'received_item', loot, n)                              # logbook
         if loot == PET_LOOT:                       # on the reward path the P.E.T. fell into the store and vanished (live test H43)
             return self.grant_pet()
+        sec = premium_seconds(loot)
+        if sec:                                    # Premium time (2026-11-14): before, a dead counter; days too (the auction's day lot, 2026-11-15)
+            self.p.add_premium(sec * max(1, int(n)))
+            left = self.p.premium_left()
+            self.log('   premium: +%.1f days (%s)' % (sec * max(1, int(n)) / 86400.0, 'no end' if left is None else '%.1f days left' % (left / 86400.0)))
+            return [BOOSTER.update_cmd(self.p)]
         got = SE.reserve(loot, n)
         if got is not None:                        # Season Pass reserve: its contents (season.py; before, it fell into the invisible store)
             for l, k in got:
@@ -1318,6 +1491,11 @@ class Shop:
             got = self.new_.reward(loot, n)
             if got is not None:
                 return got
+        if loot.startswith('resource_premium-') and UPG.ITEMS.get(loot, {}).get('type') == 'PREMIUM':   # Premium days/weeks: always on in single
+            with self.p.lock:                                    # player, only the record (like event_gate's premium_30); they piled up unseen in the store
+                self.p.d['pilot']['premium'] = True
+                self.p.dirty = True
+            return msgs + [legacy('0|LM|ST|LOT|%s|%d' % (loot, n))]
         if loot in PAY_CURRENCY:                    # money / EP in the package (not counted in the account history or the Uridium Bank)
             field, kind = PAY_CURRENCY[loot]
             with self.p.lock:
@@ -1453,6 +1631,14 @@ class Shop:
         contents are merged so the logbook does not fill up). Those still not recognized stay in the store, with a warning in the log. The session calls this once per connection,
         before the login messages -> the moved [(lootId, count)]."""
         moved, opened = [], {}
+        # Premium time won before it was handled (the auction's day lot went to the store, user report 2026-11-15): becomes Premium time
+        for loot, n in sorted(self.p.d.get('other_items', {}).items()):
+            sec = premium_seconds(loot)
+            if sec and int(n) > 0:
+                self.p.add_resource(loot, -int(n))
+                self.p.add_premium(sec * int(n))
+                moved.append((loot, int(n)))
+                self.log('   premium from the store: %s x%d' % (loot, int(n)))
         # designs whose ship is bought later: a ship bought from the shop did not hand out the waiting ones (user report 2026-10-24: Assembly's
         # Spectrum Legend was also missing after Spectrum was bought)
         for base in sorted({s['lootId'] for s in self.p.d['ships'].values()}):
@@ -1524,7 +1710,8 @@ class Shop:
         can be sold they are sold (InventoryItemRemovedCommand / counter update + money), otherwise none."""
         fail = lambda reason=None: [('HangarShipSellItemCommand', dict(
             errorMessage=self.reason(reason) if reason else stack_msg('eqt_error_generic'), resultId=0))]
-        equipped = self.p.equipped_ids()
+        import inventory as INV
+        equipped, rented = self.p.equipped_ids(), INV.on_loan(self.p)[1]
         ammo_ids = {self.item_id(l): l for l in self.p.d['ammunition']}
         plan = []
         for pk in f.get('itemList') or []:
@@ -1536,6 +1723,9 @@ class Shop:
                 if iid in equipped:
                     self.log('   no sale: %s is fitted' % loot)
                     return fail('equipped_sale')
+                if iid in rented:                               # Astral's rented items: the run's end deletes them
+                    self.log('   no sale: %s is rented' % loot)
+                    return fail('rented_sale')
                 if UPG.busy(self.p, iid):
                     self.log('   no sale: %s is being upgraded' % loot)
                     return fail('upgrading')
@@ -1558,7 +1748,7 @@ class Shop:
             if str(iid) in self.p.d['items']:
                 with self.p.lock:
                     del self.p.d['items'][str(iid)]
-                    self.p.d.get('item_level', {}).pop(str(iid), None)
+                    INV.forget(self.p, iid)                 # upgrade, payment, module/particle/resonator records go too (used to stay)
                     self.p.dirty = True
                 msgs.append(('InventoryItemRemovedCommand', {'itemId': iid}))
             else:
@@ -1692,11 +1882,14 @@ class Shop:
         t = copy(self.equip_tpl)
         t.pop('_m', None)
         cur = ship['active_config']
+        xeno = RS.xeno_client()
         for c in t['shipConfigs']:
             pc = ship['configs'].get(str(c['setId']), {})
             for slot in EQUIP_SLOTS:
                 c[slot] = list(pc.get(slot, []))
             c['active'] = c['setId'] == cur
+            if xeno:                          # 1.1.119: the config's Xeno Resonator slots (resonator.slot_modules)
+                c['xenoResonators'] = RS.slot_modules(self.p, sid or self.p.d['active_ship'], c['setId'])
         # lootId with appearance (design attached): the client keeps the slot layout under the name in the ship list and looks it up with this (ships_cmd)
         t.update(currentConfigId=cur, lootId=self.p.ship_look(sid), hangarId=ship['hangarId'], shipId=int(sid or self.p.d['active_ship']),
                  extrasSlotsSize1=self.capacity('extra', sid, 1), extrasSlotsSize2=self.capacity('extra', sid, 2),
@@ -1712,8 +1905,8 @@ class Shop:
         team = self.p.design_mods(cid, sid).get('drone_laser', 0)   # Havoc, Cerberus: to the drone lasers when all drones have that design
         for i, x in enumerate(self.p.d['drones']):
             lv = LEVELS[x['level'] - 1]
-            shd = DESIGNS.get(self.p.drone_design(x, 'design', cid, sid) or '', {}).get('drone_shield', 0)     # Hercules: to that drone's shield
-            look, design = self.p.drone_design_id(x, 'visual', cid, sid), self.p.drone_design_id(x, 'design', cid, sid)
+            shd = sum(DESIGNS.get(l, {}).get('drone_shield', 0) for l in self.p.drone_design_loots(x, 'design', cid, sid))   # Hercules: that drone's shield
+            looks, designs = self.p.drone_design_ids(x, 'visual', cid, sid), self.p.drone_design_ids(x, 'design', cid, sid)
             # client (UINewHangarSystem.CreateItemInfo): "Effect: weaponEffect%/shieldEffect%"; a value with ...Bouns > 0 is blue.
             # The effect of level, design and Assembly upgrade is the same as in combat (world: drone laser, shop: drone shield); 0/0
             # was being sent (live round 2), the upgrade was not counted (user report 2026-10-24: "the upgraded drone gives no bonus").
@@ -1721,10 +1914,10 @@ class Shop:
             up = UPG.drone_level(x)
             weapon = ((1 + lv['laser'] + team) * UPG.factor(x['lootId'], up, UPG.DRONE_DAMAGE) - 1) * 100
             shield = ((1 + lv['shield'] + shd) * UPG.factor(x['lootId'], up, UPG.DRONE_SHIELD) - 1) * 100
-            drones.append(mod('SingleDroneEquipmentMsg', level=x['level'], visual=[look] if look else [],
+            drones.append(mod('SingleDroneEquipmentMsg', level=x['level'], visual=looks,
                               shieldBouns=round(shield - lv['shield'] * 100, 2), repairValue='eqt_error_generic', defaults=list(dc.get(str(x['uid']), [])),
                               weaponBouns=round(weapon - lv['laser'] * 100, 2), damageUpgradeLevel=up + 1, shieldUpgradeLevel=up + 1,
-                              design=[design] if design else [], shieldEffect=round(shield, 2),
+                              design=designs, shieldEffect=round(shield, 2),
                               position=i, droneId=x['uid'], damage=0.0, repairType='0', weaponEffect=round(weapon, 2)))
         return mod('HangarDroneEquipmentMsg', setId=int(cid), active=active, position=0, setDroneEquipment=drones)
 
@@ -1826,21 +2019,26 @@ class Shop:
         shields = [(shield_table[g]['shield'] * UPG.factor(g, glv[i] if i < len(glv) else 0, UPG.SHIELD), shield_table[g]['absorb'])
                    for i, g in enumerate(gens) if g in shield_table]
         ship_gens = len(shields)
+        # UGS-HP01 (items.json hp_bonus; user request 2026-12-05): each fitted one, on the ship or a drone, adds a share of the maximum HP,
+        # and hp_bonus_level more per upgrade level of that generator (+0.1% per level next to the shield's +1.0%)
+        hp_share = lambda g, lv: shield_table[g].get('hp_bonus', 0) + (lv or 0) * shield_table[g].get('hp_bonus_level', 0)
+        gen_hp = sum(hp_share(g, glv[i] if i < len(glv) else 0) for i, g in enumerate(gens) if g in shield_table)
         cid = self.p.ship(sid)['active_config']
         for (x, loots), (dloot, dup, ilv) in zip(self.p.drone_loadout(sid), self.p.drone_levels(sid)):
             # drone level and the drone's design (Hercules: +15% to that drone's shield generators); the drone's and generator's upgrade
-            bonus = 1 + LEVELS[x['level'] - 1]['shield'] + DESIGNS.get(self.p.drone_design(x, 'design', cid, sid) or '', {}).get('drone_shield', 0)
+            bonus = 1 + LEVELS[x['level'] - 1]['shield'] + sum(DESIGNS.get(l, {}).get('drone_shield', 0) for l in self.p.drone_design_loots(x, 'design', cid, sid))
             bonus *= UPG.factor(dloot, dup, UPG.DRONE_SHIELD)
             shields += [(shield_table[g]['shield'] * bonus * UPG.factor(g, ilv[j] if j < len(ilv) else 0, UPG.SHIELD), shield_table[g]['absorb'])
                         for j, g in enumerate(loots) if g in shield_table]
+            gen_hp += sum(hp_share(g, ilv[j] if j < len(ilv) else 0) for j, g in enumerate(loots) if g in shield_table)
         total = sum(k for k, e in shields)
         absorb = sum(k * e for k, e in shields) / total if total else 0.8
         absorb = max(0.0, min(1.0, absorb + form.get('absorb', 0)))
         hp = self.p.ship_row(sid).get('hp')
         total *= 1 + ((active and self.p.lab_bonus(3)) or 0)     # shield upgrade (Duranium, Promerium, Seprom, Osmium)
-        # the panel's ship HP and shield multipliers; the shield goes to the client as 32 bits (AttributeShieldUpdateCommand)
-        shield_max = min(SET.I32, int(total * (1 + form.get('shield', 0)) * SET.multiplier('ship_shield')))
-        hp_max = max(1, int(hp * (1 + form.get('hp', 0)) * SET.multiplier('ship_hp') + form.get('hp_flat', 0))) if hp else None
+        # the panel's ship HP and shield multipliers; no 32-bit cap since 2026-11-28 (the shield's 32-bit fields go scaled: fit32.py)
+        shield_max = int(total * (1 + form.get('shield', 0)) * SET.multiplier('ship_shield'))
+        hp_max = max(1, int(hp * (1 + form.get('hp', 0) + gen_hp) * SET.multiplier('ship_hp') + form.get('hp_flat', 0))) if hp else None
         if hp_max and active:
             hp_max = max(1, int(hp_max * form.get('hp_multiplier', 1.0)))   # infection: 15% of the total hull, Pilot Bio included
         return dict(display=display, speed=speed, shield_max=shield_max, absorb=absorb,
@@ -1938,6 +2136,7 @@ class Shop:
         import upgrades as UPG
         counts = self.count_msgs()
         hour, shop = UPG.bonus_hour(), self.discount()
+        self.sent_discount = (round(hour, 4), round(shop, 4))      # what the client prices upgrades with (upgrades.Upgrade.tick resends a change)
         disc = [('UserInventoryModule', dict(activePremiumDiscount=int(round(shop * 100)), activeRebateSubDiscount=0,
                                              inventoryItemModules=[f['item'] for n, f in counts],
                                              activeHappyUpgradeDiscount=int(round(hour * 100))))] if hour or shop else []
@@ -2164,8 +2363,11 @@ class Shop:
                     x = self.p.drone(d)
                     for k, i in per.items():
                         d_row = DESIGNS.get(es.get(str(i), ''))
-                        if x and d_row and DESIGN_SLOTS.get(k) == d_row['slot'] and free(i, c):
-                            self.p.set_drone_design(x, DESIGN_SLOTS[k], i, c, sid)
+                        base = k.rstrip('0123456789')          # design2, appearance2 ...: the drone's further design slots (World Editor)
+                        n = int(k[len(base):]) - 1 if k[len(base):] else 0
+                        if (x and d_row and DESIGN_SLOTS.get(base) == d_row['slot'] and n < self.p.design_slot_count(x, d_row['slot'])
+                                and free(i, c)):
+                            self.p.set_drone_design(x, DESIGN_SLOTS[base], i, c, sid, n)
                         else:
                             missing += 1
             for c, slots in (s_pet or {}).items():
@@ -2201,7 +2403,8 @@ class Shop:
             return fail()
         a, b = self.p.ship(src), self.p.ship(dst)
         drop = lambda s, i: ((s == 'upgrades' and not GM.equip_allowed(self.p, i, b['lootId']))
-                             or (s == 'QuantumFluidCore' and QF.equip_allowed(self.p, i, b['lootId'], []) is not None))
+                             or (s == 'QuantumFluidCore' and QF.equip_allowed(self.p, i, b['lootId'], []) is not None)
+                             or (s in RS.SLOT_KEYS and RS.slot_capacity(self.p, dst) < 1))      # Xeno Resonator: the target has no drive slot
         go = {c: {s: [i for i in ids if not drop(s, i)] for s, ids in cfg.items()} for c, cfg in a['configs'].items()}
         for c, cfg in go.items():
             extras = [self.p.d['items'].get(str(i), '') for i in cfg.get('extra', [])]       # the Slot CPU is moved too
@@ -2296,15 +2499,22 @@ class Shop:
                     if dst != 'drone' or not drone:
                         fail('%s yalnız drona takılır (%r)' % (loot, dst))
                         continue
-                    old = self.p.drone_design_id(drone, DESIGNS[loot]['slot'], cid, sid)
-                    if old == iid:
+                    kind = DESIGNS[loot]['slot']
+                    cap = self.p.design_slot_count(drone, kind)            # 1, or the World Editor's design / visual slots of this drone
+                    have = [self.p.drone_design_id(drone, kind, cid, sid, n) for n in range(cap)]
+                    if iid in have:
                         continue
                     if busy.get(iid, ship['hangarId']) != ship['hangarId']:
                         fail('%s başka gemide takılı' % loot, 'other_ship')
                         continue
+                    if loot in [self.p.d['items'].get(str(i)) for i in have if i]:
+                        fail('%s zaten bu dronda takılı' % loot, 'pet_already')      # the same design twice on one drone: its bonus would count twice
+                        continue
+                    n = next((k for k, i in enumerate(have) if not i), 0)          # the first free slot; all full: the first one is replaced
+                    old = have[n]
                     detach(iid)
                     # only in this config of this ship (the design of the other config and the other ships stays the same)
-                    self.p.set_drone_design(drone, DESIGNS[loot]['slot'], iid, cid, sid)
+                    self.p.set_drone_design(drone, kind, iid, cid, sid, n)
                     moved.append((iid, loot))
                     if old:
                         moved.append((old, self.p.d['items'].get(str(old), '')))
@@ -2337,6 +2547,26 @@ class Shop:
                         detach(iid)
                         lst.append(iid)
                         moved.append((iid, loot))
+                elif RS.is_item(loot):
+                    # Xeno Resonator (1.1.119): into its type's slot of this config (client FindMoveSlot: slotSet xeno_resonators,
+                    # index = slot - 1; one slot of each type); the resonator already there returns to the inventory
+                    key = RS.SLOT_KEY[RS.kind_of(loot)]
+                    lst = cfg.setdefault(key, [])
+                    if iid in lst:
+                        continue
+                    if not RS.xeno_client() or dst not in PANELS:
+                        fail('%s buraya takılamaz (%r)' % (loot, dst))
+                    elif busy.get(iid, ship['hangarId']) != ship['hangarId']:
+                        fail('%s başka gemide takılı' % loot, 'other_ship')
+                    elif self.capacity(key, sid) < 1:
+                        fail('%s: the ship has no drive slot' % loot)
+                    else:
+                        old = [i for i in lst if i != iid]
+                        detach(iid)
+                        del lst[:]
+                        lst.append(iid)
+                        moved.append((iid, loot))
+                        moved += [(i, self.p.d['items'].get(str(i), '')) for i in old]
                 elif not slot:
                     fail('%s buraya takılamaz (%r)' % (loot, dst))
                 elif dst == 'drone':

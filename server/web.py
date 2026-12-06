@@ -216,8 +216,9 @@ BROWSER_SEC = 10
 def request_session(h, entry=False):
     """The session of login.php and setLang.php: the PHPSESSID cookie. The client reads the cookie from the embedded browser's storage; because the clients share the same
     browser folder (Vuplex chromium-cache), on an extra client the read occasionally comes back empty, even if the browser's own request carried
-    the cookie: the extra client was entering as the main player (live test 2026-10-30). If the cookie is empty, the extra session that came to internalWebGL within the last BROWSER_SEC and
-    has not logged in yet (login: login.php, the matching record drops)."""
+    the cookie: the extra client was entering as the main player (live test 2026-10-30). If the cookie is empty, the session (main or extra) whose browser came to
+    internalWebGL last within BROWSER_SEC and has not logged in yet (login: login.php, the matching record drops); the main one counts too, otherwise
+    an empty-cookie main client took a newer extra client's session."""
     sid, now = cookie(h, 'PHPSESSID'), time.time()
     with lock:
         if not sid:
@@ -356,6 +357,9 @@ def cdn_file(base):
     if not rel or '..' in rel.split('/'):
         return None
     p = os.path.join(CDN_DIR, *rel.split('/'))
+    root = os.path.normcase(os.path.realpath(CDN_DIR))     # Windows: a drive part ('/C:../C:../save/...', '/D:/x') leaves the folder in join
+    if not os.path.normcase(os.path.realpath(p)).startswith(root + os.sep):
+        return None
     if not os.path.isfile(p) and not cdn_fetch(rel, p):
         return None
     return CDN_TYPES.get(os.path.splitext(p)[1].lower(), 'application/octet-stream'), open(p, 'rb').read()
@@ -390,7 +394,7 @@ class H(BaseHTTPRequestHandler):
 
     def _all(self):
         n = int(self.headers.get('Content-Length') or 0)
-        body = self.body = self.rfile.read(n) if n else b''
+        body = self.body = self.rfile.read(n) if n > 0 else b''      # a negative length read until the connection closed
         path = self.path.split('#')[0]
         base = path.split('?')[0]
         port = self.server.server_address[1]
@@ -404,7 +408,7 @@ class H(BaseHTTPRequestHandler):
             ctype, out = 'text/html; charset=utf-8', info_page(base[len('/info/'):])
         elif 'indexInternal.es' in path:
             o = session(cookie(self, 'dosid'))
-            if o and o[0] != SESSION:
+            if o:                    # the main player's browser too: an empty-cookie login.php takes the latest browser, not an older extra one
                 with lock:
                     _browser[o[0]] = time.time()
             ctype, out = 'text/plain', o[0] if o else 'gecersiz'
@@ -441,6 +445,7 @@ class H(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     filtered = False                         # a low port opened on 0.0.0.0 on macOS: only this computer (compat.listen_address)
+    request_queue_size = 128                 # the client asks for images in bursts; Windows refuses what overflows socketserver's backlog of 5
 
     def verify_request(self, request, client_address):
         return not self.filtered or CP.is_local(client_address[0])

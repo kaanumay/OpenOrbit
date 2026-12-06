@@ -19,7 +19,7 @@ Message flows from the real server recording (belgeler/istemci/kayit_analizi.md,
           KillScreenRepairRequest -> ShipInitializationCommand (repair at the station / portal / on the spot)
 Numeric values come from data/npc.json, repair prices from data/items.json (death_screen).
 """
-import json, math, os, random, re, string, threading, time, traceback, weakref
+import math, os, random, re, string, threading, time, traceback, weakref
 import game_data as DATA
 
 import map_links as H
@@ -29,6 +29,7 @@ import ship_ability as SA
 import status_effects as STATE
 import extras as EX
 import lasers as LASERS
+import buff_panel as BUFF                     # buff timers for the plugin's panel (buffs_tick; 2026-11-28)
 import combat_items as CIT
 import technology as TECH
 import mimesis_chest as MCH
@@ -56,7 +57,6 @@ CREDITS_ITEM, URIDIUM_ITEM = -1908845164, -707736347      # InventoryItemModule.
 # on-screen lines for the kill reward and their texts in the client (flashres: "You received %! EP." …); at most this often on screen (kill_notice)
 REWARD_LINES = ('0|LM|ST|EP|', '0|LM|ST|HON|', '0|LM|ST|CRE|', '0|LM|ST|URI|')
 NOTICE_GAP_SEC = 1.0
-LASER_AMMO = 'ammunition_laser_lcb-10'
 DEATH = ITEMS['death_screen']
 # the client's KillScreenOptionTypeModule.OptionType enum (global-metadata.dat)
 RAPID_AMMO, RAPID_VOLLEYS, RAPID_STEP = 'ammunition_laser_rsb-75', 4, 0.5     # RSB-75 salvo: pulse laser (laserColor 6, sound 32 laser6_0 1.23 s) 4 commands x 0.5 s (the user's official game video)
@@ -87,7 +87,7 @@ def ore_prices(honor):
     k = SET.multiplier('ore_price')                    # panel: ore sale price (the window shows this too)
     for t, (base, div, cap) in ORE['prices'].items():
         v = min(cap, base + (int(honor // div) if div else 0))
-        out[int(t)] = v if k == 1.0 else min(SET.I32, max(0, int(round(v * k))))
+        out[int(t)] = v if k == 1.0 else max(0, int(round(v * k)))      # no 32-bit cap (2026-11-28; the panel's limit gives at most ~60 million)
     return out
 DRONE_POINTS = ITEMS['drone_points']
 INVINCIBILITY = 33                             # VisualModifierCommand.modifier (the client's VisualModifier enum)
@@ -114,8 +114,12 @@ REPAIR_VOUCHERS = 10             # coupon cost of an instant repair at the repai
 COMBAT_OUT_OF_RANGE, COMBAT_CONTINUES, COMBAT_ESCAPED = 0, 1, 2
 
 
+# AttackRangeExceededCommand.AttackType (client enum and recording: lasers 0, rockets 1; not AttackTypeModule's order)
+RANGE_LASER, RANGE_ROCKET, RANGE_HELLSTORM = 0, 1, 2
+
+
 def range_exceeded(uid, max_range, kind):
-    """Out of range: the client shows a range effect on the target (AttackRangeExceededCommand; type 0 rocket, 1 laser)."""
+    """Out of range: the client shows a range effect on the target (AttackRangeExceededCommand; kind RANGE_LASER/ROCKET/HELLSTORM)."""
     return ('AttackRangeExceededCommand', {'uid': uid, 'maxRange': int(max_range), 'type': kind})
 
 
@@ -157,6 +161,7 @@ def tag_owner(n, now):
     return t[0] if t is not None and now - t[1] <= TAG_SEC and SET.get('tag') else None
 
 
+JACKPOT_LOOT = 'currency_jackpot'    # the World Editor's euro jackpot reward, counted in euro cents (shop.JACKPOT_LOOT)
 CARGO_BOXES = ('FROM_SHIP', 'CANDY_CARGO', 'TURKEY_CARGO')     # the alien's cargo box (CANDY_CARGO: in Halloween's CandyCargo, recording; TURKEY_CARGO: at Thanksgiving)
 # collectible resources an alien drops in a box of their own, not in the cargo box (the client's box types; official recording 2026-10-27)
 # alien materials dropped as a box of their own next to the cargo (official recordings 2026-10-27/28: MUCOSUM, SCRAPIUM, AURUS_BOX x1 on
@@ -164,6 +169,7 @@ CARGO_BOXES = ('FROM_SHIP', 'CANDY_CARGO', 'TURKEY_CARGO')     # the alien's car
 RESOURCE_BOXES = {'resource_collectable_mucosum': 'MUCOSUM', 'resource_collectable_scrapium': 'SCRAPIUM',
                   'resource_collectable_prismatium': 'PRISMATIUM', 'resource_collectable_aurus': 'AURUS_BOX',
                   'resource_collectable_boltrum': 'BOLTRUM', 'resource_collectable_bifenon': 'BIFENON'}
+VACUUM_RESOURCES = frozenset(RESOURCE_BOXES.values())      # the box vacuum takes these too (vacuum_tick)
 AUTO_REFINE = (4, 5, 6)       # products of automatic refining (laboratory recipes, in this order): Prometid, Duranium, Promerium
 
 
@@ -250,7 +256,8 @@ class NPC:
         self.id, self.tip, self.d = uid, tip, CFG['types'][tip]
         k = SET.multiplier('npc_hp', 'wave' if wave else 'map')     # wave: alien of a gate and mode wave
         if k != 1.0 and not self.d.get('friendly'):        # the panel's HP multiplier: a copy of the type, not the shared dict (n.d maximum value)
-            self.d = dict(self.d, hp=max(1, int(self.d['hp'] * k)), shield=min(SET.I32, int(self.d['shield'] * k)))
+            # no 32-bit cap on the shield since 2026-11-28 (its 32-bit fields go scaled: fit32.py)
+            self.d = dict(self.d, hp=max(1, int(self.d['hp'] * k)), shield=int(self.d['shield'] * k))
         self.model = self.d.get('model', tip)      # the client's ship model (differs from the type key for types sharing the same model)
         self.mover = Mover(x, y)
         self.hp, self.shield = self.d['hp'], self.d['shield']
@@ -314,6 +321,7 @@ def rand_hash():
 # gathered by going back and forth through a portal). Galaxy Gate maps are not saved (galaxy_gates.py keeps its own state).
 ROCKET_ALLOWANCE = 0.25               # the allowance given to the client in the rocket cooldown (s)
 WORLD_CACHE = {}
+CACHE_LOCK = threading.Lock()     # friend server: two worlds store/take at once (the eviction's min() over a changing dict, a double del)
 WORLD_CACHE_SEC = 600             # adaptation: 10 minutes
 WORLD_CACHE_MAX = 8
 
@@ -370,6 +378,7 @@ class World:
         self.step_errors = {}               # last line of the loop error -> the moment it was last written to the log (step_error)
         self.step_peace = None              # in the step's alien loop: hero position -> in a safe zone (hero_in_peace)
         self._batch = None                 # what is to be sent while the loop step runs (in a single frame at the end of the step)
+        self.due = []                      # the step's due timers not run yet (step; stop takes them over)
         self._loop_ident = None             # the loop's thread (defer: also queues the session's messages inside the step)
         self.cbs_trade = None               # ore sale at the Clan Battle Station: () -> price multiplier or None (cbs.py)
         self.last_asset_attacker = None     # (CBS module uid, hit time): PET guard retaliation.
@@ -406,6 +415,7 @@ class World:
         self.target = None
         self.last_target = None        # the target that just died: the killing hit's number still shows (hit_shown)
         self.attacking = False
+        self.lit = None                # laser ammo whose attack highlight the client shows (ammo_highlight)
         self.next_laser = 0.0
         self.ammo_ready = {}           # ammo with its own cooldown (RSB-75, RCB-140: 3 s) -> the moment it can fire again
         self.ammo_timer_end = {}       # cooldown group -> end of the countdown shown on the shortcut bar (ammo_timer)
@@ -484,6 +494,7 @@ class World:
         self.next_overdrive = 0.0      # SL-01, Prometheus: extra damage every 5 s (lasers.py)
         self.anger = LASERS.Fervor()       # Asmodeus Fervor
         self.ramp = [1.0, 0.0]        # IDB-125: multiplier, last hit
+        self.next_buffs, self.buffs_sent = 0.0, None     # buff timers for the plugin's panel (buffs_tick, buff_panel.py)
         self.crit = False              # the last laser_damage was an Odysseus crit (strike in the hit message)
         self.quick_buy = None          # when money changes, the state of the quick-buy items in the shortcut bar (shop.py)
         self.map_msgs = None           # the map's objects on entry (station, turrets): sent again on reload
@@ -496,6 +507,11 @@ class World:
         self.drone_item = None         # inventory item of the drone that levels up (Assembly's Upgrade tab reads the level from it)
         self.unit_msgs = None          # look tied to the ship (title, drones, modules): when the ship is rebuilt in place (badge_refresh)
         self.stats_msgs = None         # when the drone level changes, shield etc. are recalculated (shop.apply_stats)
+        self.client_lang = lambda: ''  # the client's language (game.py)
+        self.next_vacuum = 0.0         # box vacuum (vacuum_tick)
+        self.vacuum_on = None          # the box vacuum's last state (an on-screen message when it changes)
+        self.next_target_info = 0.0    # the selected target's HP / shield message (target_info_tick)
+        self.target_shown = None       # (id, hp, shield) last shown
         self.settings_version, self.next_setting = None, 0.0     # when the panel's settings file changes, the ship's values are recalculated (settings_tick)
         self.ore_pack = None           # when ore counts change, the hangar inventory (shop.py)
         self.quest_event = None        # quest progress: (event, ...) -> messages (quest.py)
@@ -523,6 +539,7 @@ class World:
         self.shared = OH.take(self.map_id) if shared else None     # shared map: lock, aliens, boxes, ores, spawns
         self.shared_released = False
         self.stopped = False             # stop once (when the session reconnects it is also stopped on login, game.Session.devret)
+        self.closed = False              # stop() finished: nothing more goes to this world's client (deliver)
         self.cache_key = self.map_id   # WORLD_CACHE key (on the friend server the player's own copy is per player; game.start_world)
         if self.shared:
             o = self.shared
@@ -556,8 +573,12 @@ class World:
     def deliver(self, msgs, hold=True):
         """To this world's client (through the view filters; if in a loop step, at the end of the step). hold: the hero's damage waits for the
         window's single number (merge_hits)."""
+        if self.closed:
+            return
         if self.npcs:       # the movement of an NPC out of view does not go to the client (it does not know it)
             msgs = [m for m in msgs if not (m[0] == 'MoveCommand' and m[1]['userId'] in self.npcs and m[1]['userId'] not in self.visible)]
+            if BGA.PETS:
+                msgs = BGA.pet_traffic(self, msgs)       # the bots' P.E.T.s follow their ships (bot/appearance.py)
         msgs = [self.hero_miss(m) for m in msgs if self.item_filter(m) and self.hit_shown(m)]
         if hold:
             msgs = self.merge_hits(msgs)
@@ -705,8 +726,20 @@ class World:
             if self.running and not self.hero_dead and not self.jumping and self.on_jump:
                 self.jumping, self.attacking, self.target = True, False, None
                 self.send([('JumpInitiatedCommand', {'mapId': g['target'], 'gateId': g['gateId']})])
-                self.later(H.JUMP_DELAY_SEC, lambda: self.hero_dead or self.on_jump(g['target'], g))
+                self.later(H.JUMP_DELAY_SEC, lambda: self.jump_done(g))
         self.later(delay, go)
+
+    def jump_done(self, g):
+        """The jump countdown is over (died in it: no jump): the session's map change. If that fails before this world stops, the ship
+        must not stay 'jumping' for good (no attack, no portal, no move saved); the error goes on to the step's log."""
+        if self.hero_dead:
+            return
+        try:
+            self.on_jump(g['target'], g)
+        except Exception:
+            if not self.stopped:
+                self.jumping = False
+            raise
 
     def schedule(self, delay, kind, value=None):
         """Respawn (alien, bonus box, ore): saved together with the map state (WORLD_CACHE)."""
@@ -742,14 +775,17 @@ class World:
                 n.engaged, n.flee, n.children, n.foe, n.park, n.firing = False, False, set(), None, None, False
                 n.pend_dmg = 0                   # their timers went with the world: if they stayed, the alien never dealt damage again (npc_hit_tick)
                 n.ab.pop('summon_queued', None)
-            WORLD_CACHE[self.cache_key] = dict(an=time.time(), npcs=npcs, boxes=dict(self.boxes), ores=dict(self.ores),
-                                            pending=list(self.pending), ore_fields=list(self.ore_fields), next_uid=self.next_uid)
-        while len(WORLD_CACHE) > WORLD_CACHE_MAX:
-            del WORLD_CACHE[min(WORLD_CACHE, key=lambda k: WORLD_CACHE[k]['an'])]
+            c = dict(an=time.time(), npcs=npcs, boxes=dict(self.boxes), ores=dict(self.ores),
+                     pending=list(self.pending), ore_fields=list(self.ore_fields), next_uid=self.next_uid)
+        with CACHE_LOCK:
+            WORLD_CACHE[self.cache_key] = c
+            while len(WORLD_CACHE) > WORLD_CACHE_MAX:
+                del WORLD_CACHE[min(WORLD_CACHE, key=lambda k: WORLD_CACHE[k]['an'])]
 
     def restore_state(self):
         """Saved state (if it has not expired) -> True: aliens in place, boxes and ores the same, pending spawns continue."""
-        c = WORLD_CACHE.pop(self.cache_key, None) if self.keep_state else None
+        with CACHE_LOCK:
+            c = WORLD_CACHE.pop(self.cache_key, None) if self.keep_state else None
         now = time.time()
         if not c or now - c['an'] > WORLD_CACHE_SEC:
             return False
@@ -901,7 +937,7 @@ class World:
         if h in self.boxes and (not self.own(self.boxes[h]) or self.cargo_hidden(self.boxes[h])):     # someone else's loot (group)
             return False
         p = self.item_pos(h)
-        lim = COMBAT['box_drop' if h in self.seen_items else 'box_sight']
+        lim = COMBAT['box_drop' if h in self.seen_items else 'box_sight'] * SET.multiplier('view_range', 'boxes')    # panel: view range (zoom out)
         return bool(p) and math.hypot(p[0] - hx, p[1] - hy) <= lim
 
     def item_filter(self, m):
@@ -915,7 +951,7 @@ class World:
             self.seen_items.add(f['hash'])
         elif name == 'RemoveCollectableCommand':
             if f['hash'] not in self.seen_items:
-                return False
+                return str(f['hash']).startswith('CTB-')      # a Capture the Beacon beacon (capture_beacon.HASH; it keeps its own list)
             self.seen_items.discard(f['hash'])
         return True
 
@@ -940,10 +976,17 @@ class World:
             return True
         if getattr(self.gate, 'all_visible', False):
             return True                     # Galaxy Gate: every alien of the map is on the minimap (player report 2026-11-04)
+        seen = n.__dict__.get('always_seen')
+        if seen is None:
+            seen = n.always_seen = n.bot is None and 'Emperor' in str(n.d.get('name') or '')
+        if seen:
+            return True                     # the Emperors are always on the minimap, however far (their own minimap icons, game.xml
+                                            # mapIcon_npc_122/123/124; user request 2026-11-27 "что бы всегда высвечивались на картах емперы")
         if hx is None:
             hx, hy = self.hero_pos(now)
         nx, ny = n.mover.pos(now)
-        lim = COMBAT['view_drop' if n.id in self.visible else 'sight_range'] * self.abilities.view_factor(now)   # Recon
+        lim = (COMBAT['view_drop' if n.id in self.visible else 'sight_range'] * self.abilities.view_factor(now)   # Recon
+               * SET.multiplier('view_range', 'ships'))                                                         # panel: view range (zoom out)
         return math.hypot(nx - hx, ny - hy) <= lim
 
     def show(self, n, now):
@@ -951,7 +994,7 @@ class World:
         self.visible.add(n.id)
         msgs = [self.ship_create(n)]
         if n.bot is not None:
-            msgs += BG.extra_look(n)                 # the bot's title and drones (like the player's ship)
+            msgs += BG.extra_look(n, self)           # the bot's title, drones and P.E.T. (like the player's ship)
         msgs += list((getattr(n, 'images', None) or {}).values())     # permanent visuals (Ö4: evacuation zone, Guardian area)
         m = n.mover
         if m.t1 > now:
@@ -1059,7 +1102,7 @@ class World:
             msgs.append(('ShipRemoveCommand', {'userId': uid}))
         msgs += [('RemoveCollectableCommand', {'collected': False, 'hash': h}) for h in list(self.seen_items)
                  if h not in self.boxes and h not in self.ores]
-        lim = self.abilities.view_factor(now)
+        lim = self.abilities.view_factor(now) * SET.multiplier('view_range', 'ships')   # Recon; panel view range (zoom out)
         msgs += self.shared.visibility(self, now, hx, hy, COMBAT['sight_range'] * lim, COMBAT['view_drop'] * lim)
         if self.choice is not None and self.target == self.choice[1]['userId']:     # the selected other player
             w = self.player(self.target)
@@ -1188,7 +1231,7 @@ class World:
         """owner: the box belongs only to this hero (loot that drops for everyone in a group; other players do not see it and cannot collect it). owner_tag: the cargo box's
         owner ('h', hero) or ('b', bot): others see it blue, and if they collect it they lose honor if from the same company (cargo_penalty)."""
         h = rand_hash()
-        while h in self.boxes:
+        while h in self.boxes or h in self.ores:           # one hash space on the client (RemoveCollectableCommand, seen_items)
             h = rand_hash()
         self.boxes[h] = dict(tip=kind, x=int(x), y=int(y), contents=content, end_time=time.time() + life if life else None)
         if owner is not None:
@@ -1310,6 +1353,10 @@ class World:
                     n.next_think = time.time() + 600     # let it stand still until attacked
                     self.log('   test NPC %d %s position=(%d,%d), player=(%d,%d)' % (n.id, n.d['name'], n.mover.x1, n.mover.y1, hx, hy))
             self.send(self.visible_msgs(time.time()) + self.map_effect_msgs())
+            try:
+                RW.populate(self)                  # the pilot's placed reactors and the bots' ones (reactor_world.py)
+            except Exception:
+                self.step_error('reactors')
             self.deliver(self.items.mine_snapshot(time.time()) + self.items.mine_effect_msgs(replay=True))    # only to the new client; do not mirror again to neighbors
             if not restored:
                 for _ in range(SET.count('box_abundance', m.get('bonus_boxes', 0), 'bonus')):
@@ -1344,6 +1391,16 @@ class World:
         if self.stopped:
             return
         self.stopped = True
+        with self.lock:                        # kill rewards still waiting for their 0.3 s (npc_reward) are given now, not lost with the timers
+            due, self.due = self.due, []       # stopped by a timer of its own step: that step's timers not run yet end here too
+            keep = [t for t in due + self.timers if getattr(t[1], 'on_stop', False)]
+            self.timers = [t for t in self.timers if not getattr(t[1], 'on_stop', False)]
+            del due[:]                         # (the step's loop over them ends)
+            for _, fn in keep:
+                try:
+                    fn()
+                except Exception:
+                    self.step_error('timer')
         BG.detach(self)                        # bot ships are not stored with the map state
         with self.lock:
             self.particle.clear()
@@ -1367,6 +1424,17 @@ class World:
                 self.send(self.stats_msgs())
         if getattr(self.p, 'world_mods', None) == self.all_mods:
             self.p.world_mods = None
+        with self.lock:
+            # stopped inside its own step (the portal jump's timer runs the session's map change): what the step gathered so far goes now,
+            # before the session's JumpToServerCommand; nothing of this map reaches the client afterwards (its aliens' movement used to
+            # arrive after the new map's login bundle)
+            if self._batch and threading.get_ident() == self._loop_ident:
+                batch, self._batch = self._batch, []
+                try:
+                    self.send_raw(batch)
+                except OSError:
+                    pass
+            self.closed = True
 
     def cinematic(self, x, y, hold=3.0):
         """Cinematic camera (Ö2; the panel's 'cinematic' setting): the camera goes to a point (CameraLockToCoordinatesCommand; the client locks
@@ -1858,7 +1926,7 @@ class World:
             self.send([('JumpInitiatedCommand', {'mapId': g['target'], 'gateId': g['gateId']})])
             self.log('   portal %d: %s -> %s jump started' % (g['gateId'], H.name(self.map_id), H.name(g['target'])))
             if self.on_jump:
-                self.later(H.JUMP_DELAY_SEC, lambda: self.hero_dead or self.on_jump(g['target'], g))     # died in the countdown: no jump
+                self.later(H.JUMP_DELAY_SEC, lambda: self.jump_done(g))
             return True
 
     def resend(self):
@@ -1874,7 +1942,8 @@ class World:
             msgs = self.visible_msgs(time.time()) + \
                    [self.box_cmd(h, b) for h, b in self.boxes.items()] + \
                    [self.ore_msg(h) for h in self.ores] + [H.jumpgate_create(g) for g in self.gates if 'designId' in g] + \
-                   self.alien.capsule_msgs() + (self.low.asset_msgs() if self.low else []) + self.items.mine_msgs()
+                   self.alien.capsule_msgs() + (self.low.asset_msgs() if self.low else []) + self.items.mine_msgs() + \
+                   (self.mode_brain.resend_msgs(self) if getattr(self.mode_brain, 'resend_msgs', None) else [])     # CTB beacons
             self.near_assets, self.near_giver = None, None
             left = self.invuln_until - time.time()
             if left > 0:
@@ -1929,14 +1998,18 @@ class World:
         """The position of a hittable map entity (rival station module) or None."""
         return self.asset_targets.asset_pos(uid) if self.asset_targets and uid not in self.npcs else None
 
+    def singularity_retarget(self, uid):
+        """forum 160373: Cyborg Singularity II ends when another target is clicked (an alien or, since 2026-12-04, a clan base module)."""
+        if self.target not in (None, uid) and self.p.ship()['lootId'] == 'ship_cyborg' and SA.is_active(self.p, 'ability_venom'):
+            self.abilities.end_now('ability_venom', time.time())
+
     def select(self, f):
         with self.lock:
             n = self.npcs.get(f.get('targetId'))
             if n and n.alive and n.bot is not None and time.time() < n.__dict__.get('emp_lock', 0):
                 self.send([('ShipDeselectionCommand', {})])      # the bot's EMP: the targeting device does not work for a short time (bot/active_items.emp)
             elif n and n.alive:
-                if self.target not in (None, n.id) and self.p.ship()['lootId'] == 'ship_cyborg' and                         SA.is_active(self.p, 'ability_venom'):           # forum 160373: Cyborg Singularity II ends when another target is clicked
-                    self.abilities.end_now('ability_venom', time.time())
+                self.singularity_retarget(n.id)
                 if self.attacking and self.target != n.id:
                     self.laser_stop()            # the attack ends when another target is selected (real game; in the client ShipInfo.set_Target drops IsAtk)
                 self.target = n.id
@@ -1947,6 +2020,7 @@ class World:
                 self.target = self.pet.pid
                 self.send([self.pet.selection_msg()])
             elif self.asset_at(f.get('targetId')):          # the client selects the entity with ShipSelectionCommand + AssetInfoCommand
+                self.singularity_retarget(f.get('targetId'))
                 if self.attacking and self.target != f.get('targetId'):
                     self.laser_stop()
                 self.target = f.get('targetId')
@@ -1976,8 +2050,8 @@ class World:
                 if denied:
                     self.send(denied)
                     return
-            if (not asset and not pet and not player and (not n or not n.alive)) or self.hero_dead:
-                return
+            if (not asset and not pet and not player and (not n or not n.alive or n.d.get('friendly'))) or self.hero_dead or self.jumping:
+                return                                      # friendly ship (Echoes, Mimesis escort): hit_npc refuses it, every salvo only spent ammo
             if asset:                                       # entity (double click: AttackLaserRequest) - cannot be hit while the deflector is on
                 err = self.asset_targets.asset_attackable(f.get('targetId'))
                 if err:
@@ -1989,21 +2063,33 @@ class World:
             self.items.reveal()                  # the cloak CPU too
             self.target, self.attacking = uid, True
             self.next_laser = max(self.next_laser, time.time())
-            self.send([('UIItemAddHighlightCommand', dict(
-                soundModule=mod('SoundTriggerModule', playSound=False, soundId=0), itemSource=mod('UiItemSourceModule', itemSource=0),
-                highlightType=mod('HighlightTypeModule', type=6), itemId=LASER_AMMO)),
-                legacy('0|n|LSH|%d|%d' % (uid, self.hid))])
+            ammo = self.p.d['selected'].get('laser')
+            self.send(([self.ammo_highlight(self.lit, False)] if self.lit and self.lit != ammo else [])
+                      + ([self.ammo_highlight(ammo, True)] if ammo else []) + [legacy('0|n|LSH|%d|%d' % (uid, self.hid))])
+
+    def ammo_highlight(self, ammo, on):
+        """The attack's highlight on the selected laser ammo in the shortcut bar (UIItemAdd/RemoveHighlightCommand ACTIVE 6; recording
+        20261027_235305: the selected ammo, not always LCB-10). The client keeps it until the Remove: self.lit is the lit ammo."""
+        f = dict(itemId=ammo, itemSource=mod('UiItemSourceModule', itemSource=0), highlightType=mod('HighlightTypeModule', type=6))
+        self.lit = ammo if on else None
+        if on:
+            return ('UIItemAddHighlightCommand', dict(f, soundModule=mod('SoundTriggerModule', playSound=False, soundId=0)))
+        return ('UIItemRemoveHighlightCommand', f)
+
+    def highlight_moves(self, kind, ammo):
+        """The laser ammo changed during an attack: Remove(old) then Add(new) (recording 20261027_235305 t=50.658, 63.904)."""
+        if kind != 'laser' or not self.attacking or self.lit == ammo:
+            return []
+        return ([self.ammo_highlight(self.lit, False)] if self.lit else []) + [self.ammo_highlight(ammo, True)]
 
     def laser_stop(self, notify=True):
         with self.lock:
-            was = self.attacking
             self.attacking = False
             if notify:
                 self.fire = False            # the end goes to everyone below (so step does not resend it)
                 msgs = [('AttackAbortLaserCommand', {'uid': self.hid})]
-                if was:
-                    msgs.append(('UIItemRemoveHighlightCommand', dict(itemId=LASER_AMMO, itemSource=mod('UiItemSourceModule', itemSource=0),
-                                                                     highlightType=mod('HighlightTypeModule', type=6))))
+                if self.lit:                 # also after a kill (attacking already dropped): the client's AttackAbortLaserRequest (recording)
+                    msgs.append(self.ammo_highlight(self.lit, False))
                 self.send(msgs)
 
     def rocket(self, f):
@@ -2020,7 +2106,8 @@ class World:
             special = CIT.special(rocket)          # the special rocket has its own cooldown (combat_items.py)
             # cooldown allowance: since the client starts its counter when the message arrives, a request can arrive just before the cooldown ends (live trial:
             # a rocket arriving at 3.89 s in a 4 s cooldown was silently ignored)
-            if (not special and now < self.rocket_ready - ROCKET_ALLOWANCE) or (not asset and (not n or not n.alive)) or self.hero_dead or self.jumping:
+            if (not special and now < self.rocket_ready - ROCKET_ALLOWANCE) or (not asset and (not n or not n.alive or n.d.get('friendly'))) \
+                    or self.hero_dead or self.jumping:
                 return
             if asset:
                 denied = self.asset_targets.asset_attackable(uid)
@@ -2031,8 +2118,8 @@ class World:
                     return
             hx, hy = self.hero_pos(now)
             nx, ny = asset if asset else n.mover.pos(now)
-            if math.hypot(nx - hx, ny - hy) > COMBAT['rocket_range']:
-                self.send([range_exceeded(uid, COMBAT['rocket_range'], 0)])
+            if math.hypot(nx - hx, ny - hy) > self.rocket_range():
+                self.send([range_exceeded(uid, self.rocket_range(), RANGE_ROCKET)])
                 return
             if special:
                 self.items.fire_special(rocket, n if n else uid, now)
@@ -2092,6 +2179,9 @@ class World:
         itself, in 2D its Y is always 0 (in 2D boxes were not being collected, H80). If the ship is still on its way the box is taken on arrival."""
         with self.lock:
             h = f.get('itemHash')
+            if h not in self.boxes and getattr(self.mode_brain, 'collect', None):       # a beacon at rest (capture_beacon.collect)
+                self.send(self.mode_brain.collect(self, h))
+                return
             if h not in self.boxes or not self.own(self.boxes[h]) or self.hero_dead or self.jumping:
                 return
             if not self.box_near(h):
@@ -2120,6 +2210,88 @@ class World:
             self.collect_wish = None
         elif not self.jumping and self.box_near(h, now):
             self.collect_wish = None
+            self.take_box(h)
+
+    TARGET_TEXT = {'ru': 'Щит', 'tr': 'Kalkan', 'en': 'Shield', 'de': 'Schild', 'es': 'Escudo', 'fr': 'Bouclier', 'pl': 'Tarcza', 'pt': 'Escudo'}
+
+    def target_info_tick(self, now):
+        """The selected alien's or bot's HP and shield in the on-screen message line (user request 2026-11-13: in numbers, where the vacuum's
+        message shows): once a second at most, and only when one of them changed (the first time on selecting it)."""
+        if now < self.next_target_info:
+            return
+        self.next_target_info = now + 1.0
+        n = self.npcs.get(self.target) if self.target is not None else None
+        if n is None or not n.alive or self.hero_dead:
+            self.target_shown = None
+            return
+        hp_max, sh_max = int(n.d.get('hp') or 0), int(n.d.get('shield') or 0)
+        state = (n.id, int(n.hp), int(n.shield))
+        if state == self.target_shown:
+            return
+        self.target_shown = state
+        import galaxy_gates as GALAXY
+        name = re.sub(r'^[-=\[\]:.{}()\\/*\s]+|[-=\[\]:.{}()\\/*\s]+$', '', str(n.d.get('name') or '')) or str(n.id)
+        f = lambda x: '{:,}'.format(int(x)).replace(',', ' ')
+        lang = (self.client_lang() or '')[:2]
+        text = '%s: HP %s / %s' % (name, f(n.hp), f(hp_max))
+        if sh_max:
+            text += '  ·  %s %s / %s' % (self.TARGET_TEXT.get(lang, 'Shield'), f(n.shield), f(sh_max))
+        self.send([GALAXY.screen(text)])
+
+    VACUUM_TEXT = {'ru': ('Пылесос бонус-боксов включён (радиус %d)', 'Пылесос бонус-боксов выключен'),
+                   'tr': ('Bonus kutusu süpürgesi açık (yarıçap %d)', 'Bonus kutusu süpürgesi kapalı'),
+                   'en': ('Bonus box vacuum on (radius %d)', 'Bonus box vacuum off'),
+                   'de': ('Bonusbox-Sauger an (Radius %d)', 'Bonusbox-Sauger aus'),
+                   'es': ('Aspirador de cajas de bonificación activado (radio %d)', 'Aspirador de cajas de bonificación desactivado'),
+                   'fr': ('Aspirateur de boîtes bonus activé (rayon %d)', 'Aspirateur de boîtes bonus désactivé'),
+                   'pl': ('Odkurzacz bonusowych skrzynek włączony (promień %d)', 'Odkurzacz bonusowych skrzynek wyłączony'),
+                   'pt': ('Aspirador de caixas de bônus ligado (raio %d)', 'Aspirador de caixas de bônus desligado')}
+
+    def vacuum_tick(self, now):
+        """Box vacuum (panel setting box_vacuum, toggled in the game with Z / X by the client plugin: user request 2026-11-12): twice a second
+        every bonus box, resource box (Scrapium, Mucosum ...), free cargo box and event drop (2026-11-24: event boxes, boxes with their own
+        collect function, event crates) within box_vacuum_radius of the ship is taken as if collected (take_box: the same reward), at most 30
+        at a time; boxes opened with a key are left to the ship. An on-screen message when it is switched on or off."""
+        if now < self.next_vacuum:
+            return
+        self.next_vacuum = now + 0.5
+        on = bool(SET.get('box_vacuum'))
+        radius = int(SET.get('box_vacuum_radius'))
+        if on != self.vacuum_on:
+            if self.vacuum_on is not None:                  # not on entering the map: only when it is switched
+                import galaxy_gates as GALAXY
+                lang = (self.client_lang() or '')[:2]
+                t = self.VACUUM_TEXT.get(lang, self.VACUUM_TEXT['en'])
+                self.send([GALAXY.screen(t[0] % radius if on else t[1])])
+                self.log('   box vacuum %s (radius %d)' % ('on' if on else 'off', radius))
+            self.vacuum_on = on
+        if not on or self.hero_dead or self.jumping:
+            return
+        hx, hy = self.hero_pos(now)
+        room = self.p.cargo_free() >= 1                     # a full cargo: cargo boxes are left (else "cargo full" twice a second)
+
+        def wanted(b):
+            # bonus boxes, the aliens' resource boxes (Scrapium, Mucosum ...) and the cargo boxes that are free to take: own, the group's or
+            # nobody's (another pilot's would cost honor; user request 2026-11-15); and every event drop taken by touching it (user requests
+            # 2026-11-24 "пылесос собирает ящики со спейсбола?", "добавь к пылесосу все что есть с ивентов"): event boxes (Spaceball,
+            # H.I.T.A.C., Chromin, map events, boss chests ...), boxes with their own collect function (Vortex coins, Plutus' Experiments,
+            # the world boss's buffs) and event crates (Galactic Strife). Boxes opened with a key (booty, Echo chests, Apotheosis booty) are
+            # not the vacuum's: only the ship opens them, standing on them (user 2026-11-24: "ящики событий с ключом пылесос не должен
+            # собирать, только корабль должен")
+            if not self.own(b):
+                return False
+            if b.get('event') or b.get('al'):
+                return True
+            if b.get('from_event'):
+                return b['tip'] not in LOOT.BOXES                # never a keyed box
+            if b['tip'] == 'BONUS_BOX' or b['tip'] in VACUUM_RESOURCES:
+                return True
+            return (b['tip'] in CARGO_BOXES and room and not self.cargo_hidden(b)
+                    and (not SET.get('cargo_ownership') or self.own_tag(b.get('owner_tag'))))
+        near = sorted((math.hypot(b['x'] - hx, b['y'] - hy), h) for h, b in list(self.boxes.items()) if wanted(b))
+        for d, h in near[:30]:                              # up to 30 at a time (user request 2026-11-13)
+            if d > radius:
+                break
             self.take_box(h)
 
     def take_box(self, h, by_pet=False):
@@ -2214,6 +2386,7 @@ class World:
                     if self.boxes_taken * amount >= lim:
                         what, amount = rest
                     self.boxes_taken += 1
+                cents = amount                   # a euro jackpot row (World Editor, euro cents) takes no box multiplier
                 x1 = self.x1_reward()            # at a high level in its own X-1 the bonus box also decreases (fandom 1-1, 2-1, Lowers)
                 amount = int(amount * boost * (1 + m.get('bonus_box', 0)) * (1 + (m.get('bonus_uridium', 0) if what == 'uridium' else 0))
                              * (1 + (m.get('bonus_box_extra', 0) if what != 'energy' else 0))      # TDM company reward: not energy (wiki)
@@ -2228,6 +2401,8 @@ class World:
                 elif what == 'energy':
                     msgs += self.gg_energy(amount) if self.gg_energy else []      # the Galaxy Gate generator's free energy
                     RT.note(self.p, 'gg_extra_energy_got', count=amount)
+                elif what == JACKPOT_LOOT:
+                    msgs += self.jackpot_gain(cents)
                 elif not what.startswith('ammunition_'):
                     # the World Editor's non-ammo reward (ABR, resource, equipment): the shop's reward path (it was written to ammo and did not
                     # show in Assembly: player report 2026-10-30)
@@ -2243,6 +2418,7 @@ class World:
                     self.p.add_ammo(what, amount)
                     msgs.append(legacy('0|LM|ST|BAT|%s|%d' % (what, amount)))
                     self.p.ach('box_ammo', weapon='LASER' if what.startswith('ammunition_laser_') else 'ROCKET_LAUNCHER', count=amount)
+                msgs += self.jackpot_drop()
                 self.schedule(random.uniform(30, 60) * SET.multiplier('box_respawn'), 'bonus')
                 msgs += self.quest('bonus')
             self.send(msgs)
@@ -2253,6 +2429,25 @@ class World:
             if by_pet:
                 self.log('   P.E.T. collected a box: %s' % b['tip'])
             return True
+
+    def jackpot_drop(self, rng=random):
+        """Euro jackpot (the old game's bonus-box euro, user request 2026-11-14): with the panel's chance a bonus box also holds 1..N cents,
+        added to pilot.jackpot (ShipInitializationCommand.jackpot). The client's "0|LM|ST|JPE|<gained>|<total>" line
+        (BoxCollectResponseAssemblyHelper.AssembleJackpot) writes the log line; the plugin's JackpotRow shows the total in the Ship window."""
+        if not SET.get('jackpot') or rng.random() * 100 >= float(SET.get('jackpot_chance')):
+            return []
+        cents = rng.randint(1, max(1, int(SET.get('jackpot_cents'))))
+        gain, total = self.p.add_jackpot(cents)
+        self.log('   jackpot: +%.2f EUR (total %.2f)' % (gain, total))
+        return [legacy('0|LM|ST|JPE|%.2f|%.2f' % (gain, total))]
+
+    def jackpot_gain(self, cents):
+        """A reward of euro cents ('currency_jackpot': World Editor boxes) -> the client's jackpot log line (the User window takes the total)."""
+        if cents <= 0:
+            return []
+        gain, total = self.p.add_jackpot(cents)
+        self.log('   jackpot reward: +%.2f EUR (total %.2f)' % (gain, total))
+        return [legacy('0|LM|ST|JPE|%.2f|%.2f' % (gain, total))]
 
     def box_extra(self, extra, boost):
         """The resources dropped with an alien (extra_loot box) when their box is collected -> messages."""
@@ -2291,9 +2486,14 @@ class World:
         if self.p.resource(key) < 1:
             self.send([legacy('0|A|STM|%s' % box['missing_message'])])
             return False
+        if LOOT.OPEN_SEC <= 0:                    # World Editor: opening time 0, the box is taken at once like a bonus box
+            if msgs:
+                self.send(msgs)
+            return self.finish_booty(h, b)
         self.opening = {'h': h, 'end_time': time.time() + LOOT.OPEN_SEC}
-        self.send(msgs + [legacy('0|LM|ST|SLA'), legacy('0|A|SLA|0|%d|%d' % (self.hid, LOOT.OPEN_SEC))])
-        self.log('   %s opening (%d s)' % (box['name'], LOOT.OPEN_SEC))
+        # the client's countdown takes whole seconds: a fraction (0.5 s) shows as 1 and the box is taken when the server's time is up
+        self.send(msgs + [legacy('0|LM|ST|SLA'), legacy('0|A|SLA|0|%d|%d' % (self.hid, max(1, math.ceil(LOOT.OPEN_SEC))))])
+        self.log('   %s opening (%g s)' % (box['name'], LOOT.OPEN_SEC))
         return True
 
     def booty_tick(self, now):
@@ -2429,6 +2629,8 @@ class World:
             if immune:
                 dmg = 0
             k = 1.0 if source_asset else SET.multiplier('player_damage', 'pve' if n.bot is None else 'bot')                     # the panel's damage multiplier (laser, rocket, mine, cannon, P.E.T. …)
+            if getattr(n, 'reactor', None) is not None:
+                k *= RW.damage_to(self, n, 1000) / 1000.0          # Damage to Reactors research (reactor_world.py)
             if k != 1.0:
                 dmg = int(dmg * k)
                 if split:
@@ -2530,6 +2732,11 @@ class World:
     def npc_range(n):
         """The NPC's firing range: the type's own value; immobile ones longer than the player's range (otherwise they cannot answer back)."""
         r = n.d.get('range') or (COMBAT['npc_fixed_range'] if n.d['speed'] <= 0 else COMBAT['npc_range'])
+        if n.d.get('reactor'):
+            # a reactor reaches as much further as the player's lasers do (user 2026-11-28: "дальность стрельбы увеличь пропорционально
+            # дальности стрельбы лазеров у игрока"): its 1,000 x the panel's laser weapon range; with lasers at x1.6 (1,120) the pilot
+            # outranged it and shot it without an answer
+            r *= SET.multiplier('weapon_range', 'laser')
         return r * SET.multiplier('npc_range')          # panel: alien firing range (laser, rockets, sticky bomb, guards)
 
     def grant_loot(self, loot, n, source='box'):
@@ -2541,6 +2748,11 @@ class World:
         if loot.startswith('olay_puani:'):                                 # event points (Hatching Out's Viral Boxes: VPP)
             import event_points as OP
             return OP.add(self.p, loot.split(':', 1)[1], n, self.grant)
+        if loot.startswith('dd_event:'):                                   # Dark Dominion's H.I.T.A.C. tickets / Spaceball Coins (dd_events.py)
+            import dd_events as DDE
+            return DDE.grant(self.p, loot.split(':', 1)[1], n, DDE.lang_of(getattr(self.grant, '__self__', None)))
+        if loot == JACKPOT_LOOT:                                           # euro cents (World Editor box reward): no collecting multiplier
+            return self.jackpot_gain(n)
         cur = {'currency_credits': 'credits', 'currency_uridium': 'uridium', 'currency_experience': 'ep', 'currency_honour': 'honor'}
         if not LOOT.unique(loot):           # ships and designs stay at one: below x1 they rounded to 0 and the key bought nothing
             m = SET.amount(cur.get(loot, 'collecting'), n, source)             # the panel's multipliers
@@ -2635,6 +2847,9 @@ class World:
     def kill(self, n):
         if n.bot is not None:
             return BG.was_killed(self, n)
+        r = RW.killed(self, n)                       # a reactor (reactor_world.py): logbook / cargo box and reward, no respawn
+        if r is not None:
+            return r
         n.alive = False
         del self.npcs[n.id]
         x, y = n.mover.pos(time.time())
@@ -2803,6 +3018,7 @@ class World:
             self.log('   %s destroyed%s: +%d EP, +%d honor, +%d credits, +%d uridium (level %d)' % (
                 n.d['name'], ' (group share 1/%d%s)' % (share, '' if own else ', hit by a group member') if share > 1 else '',
                 o['ep'], o['honor'], o['credits'], o['uridium'], tot['level']))
+        reward.on_stop = True                 # given even if the world stops within the 0.3 s (stop: disconnect, map change)
         self.later(0.3, reward)
         cargo = {} if EVT.no_cargo(n) or not box else self.cargo_of(n)        # Curcubitor: only its chest (event_maps)
         kind = self.event.cargo_kind() or ('CANDY_CARGO' if CAL.has_type('CandyCargo') else 'FROM_SHIP')
@@ -2969,7 +3185,13 @@ class World:
 
     def laser_range(self):
         """Laser range: -25% if SL-01 is equipped (on the ship or a drone) (lasers.py); the accumulated charge of Momentum/Stockpile (+5 per charge)."""
-        return int(COMBAT['laser_range'] * LASERS.range_factor(self.lasers() + self.drone_lasers())) + SA.range_bonus(self.p)
+        return (int(COMBAT['laser_range'] * LASERS.range_factor(self.lasers() + self.drone_lasers()) * SET.multiplier('weapon_range', 'laser'))
+                + SA.range_bonus(self.p))                                                                  # panel: weapon range, lasers
+
+    @staticmethod
+    def rocket_range():
+        """Rocket range with the panel's weapon range (rockets)."""
+        return int(COMBAT['rocket_range'] * SET.multiplier('weapon_range', 'rocket'))
 
     def other_ammo(self, kind, empty, need):
         """The strongest ordinary ammo in hand in place of the ammo that ran out -> lootId (laser: AUTO_AMMO order; rocket: by damage, excluding special
@@ -2993,7 +3215,7 @@ class World:
             name = sub.rsplit('_', 1)[-1].upper()
             msgs = [('MenuItemStatusCommand', st) for st in (self.p.menu_status(empty), self.p.menu_status(sub)) if st]
             self.log('   ammo ran out (%s): switched to %s ammo' % (empty, sub))
-            return sub, msgs + [stm('chgbat' if code == 'L' else 'chgrok', '%!', name)]
+            return sub, msgs + self.highlight_moves(kind, sub) + [stm('chgbat' if code == 'L' else 'chgrok', '%!', name)]
         self.log('   ammo ran out (%s): %s' % (empty, 'other ammo in hand' if sub else 'none at all'))
         return None, [legacy('0|W|%s|0|1' % code) if sub else legacy('0|W|%s' % code)] + ([] if sub else self.p.hint(IP.GET_MORE_AMMO))
 
@@ -3074,8 +3296,10 @@ class World:
                 drained = self.last_shield_hit
                 if drained:
                     g = self.p.d['ship']
-                    self.p.set_hull(shield=g.get('shield', 0) + drained)
-                    self.send([('AttributeShieldUpdateCommand', dict(shieldNow=int(g['shield']), shieldMax=int(g.get('shieldMax', 0))))])
+                    sh0 = g.get('shield', 0)
+                    self.p.set_hull(shield=sh0 + drained)
+                    self.send([('AttributeShieldUpdateCommand', dict(shieldNow=int(g['shield']), shieldMax=int(g.get('shieldMax', 0))))]
+                              + self.heal_msgs(sh0=sh0))       # the blue "+amount" on the ship
             if dmg:
                 self.hit_asset(uid, dmg, 1)
         self.side_laser(now, uid, pos, hit, asset=True)
@@ -3149,7 +3373,7 @@ class World:
         if math.hypot(pos[0] - hx, pos[1] - hy) > rng:
             if self.range_warned != uid:
                 self.range_warned = uid
-                self.send([range_exceeded(uid, rng, 1)] + self.combat_state(COMBAT_OUT_OF_RANGE, now))
+                self.send([range_exceeded(uid, rng, RANGE_LASER)] + self.combat_state(COMBAT_OUT_OF_RANGE, now))
             return
         if self.range_warned == uid:
             self.send(self.combat_state(COMBAT_CONTINUES, now))
@@ -3217,7 +3441,7 @@ class World:
         if math.hypot(nx - hx, ny - hy) > rng:
             if self.range_warned != n.id:               # the client draws a range effect (AttackRangeExceededCommandHandler)
                 self.range_warned = n.id
-                self.send([range_exceeded(n.id, rng, 1)] + self.combat_state(COMBAT_OUT_OF_RANGE, now))
+                self.send([range_exceeded(n.id, rng, RANGE_LASER)] + self.combat_state(COMBAT_OUT_OF_RANGE, now))
             return
         if self.range_warned == n.id:                   # back in range: "The battle continues."
             self.send(self.combat_state(COMBAT_CONTINUES, now))
@@ -3260,11 +3484,17 @@ class World:
                 self.hit_npc(n.id, shield_dmg, 1, shield_only=True, ammo=ammo)
                 if self.last_shield_hit:                 # Shield Leech (SAB-50 x2, CBO-100 x1): the drained shield goes to the player
                     g = self.p.d['ship']
-                    self.p.set_hull(shield=g.get('shield', 0) + self.last_shield_hit)
-                    self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})])
+                    sh0 = g.get('shield', 0)
+                    self.p.set_hull(shield=sh0 + self.last_shield_hit)
+                    self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})]
+                              + self.heal_msgs(sh0=sh0))       # the blue "+amount" on the ship
             if dmg:
                 self.hit_npc(n.id, dmg, 1, strike=self.crit, ammo=ammo)
-                self.tech.leech(ammo, dmg)               # Energy Leech
+                hp0 = self.p.d['ship'].get('hitPoints', 0)
+                leeched = self.tech.leech(ammo, dmg)                 # Energy Leech
+                leeched = self.hull_leech(ammo, dmg) or leeched      # CBO-100 against aliens: the hull heals too
+                if leeched:          # one green "+amount" for both (player report 2026-12-03: Energy Leech healed with no number)
+                    self.send([self.hp_msg()] + self.heal_msgs(hp0))
             proc = LASERS.slow_proc(self.lasers())        # LF-5 Anchorlock: slowing by chance depending on count
             if proc and n.alive and random.random() < proc[0]:
                 self.npc_effect(n, 'slow', proc[2], proc[1], source='lf-5-al')
@@ -3275,6 +3505,17 @@ class World:
         self.items.auto_weapons(n, now)         # AROL-X, RL-LB1
         if n.alive:
             self.particle.auto(n, now)          # RG-SL (slug), AGS-X (GSP)
+
+    def hull_leech(self, ammo, dmg):
+        """Laser ammo with npc_hp_leech (items.json; CBO-100 0.33, user request 2026-11-10): a share of the damage dealt to an alien heals the hull
+        (on top of the shield leech). Only on the alien hit path (hero_laser): not against players, the P.E.T. or assets. -> True if the hull
+        healed (hero_laser sends the HP and one green "+amount" for it and Energy Leech)."""
+        share = ITEMS['laser_ammo'].get(ammo, {}).get('npc_hp_leech', 0)
+        g = self.p.d['ship']
+        if share <= 0 or dmg <= 0 or g.get('hitPoints', 0) >= g.get('hitMax', 0):
+            return False
+        self.p.set_hull(hp=g.get('hitPoints', 0) + int(dmg * share))
+        return True
 
     def menu_action(self, f):
         """Shortcut bar. The actionType the client sends depends on the item type (the client's code, ItemMenuActionRequest): single-use
@@ -3297,7 +3538,8 @@ class World:
                     return
                 self.p.d['selected'][kind] = item
                 self.p.dirty = True
-                self.send([('MenuItemStatusCommand', st) for st in (self.p.menu_status(old), self.p.menu_status(item)) if st])
+                self.send([('MenuItemStatusCommand', st) for st in (self.p.menu_status(old), self.p.menu_status(item)) if st]
+                          + self.highlight_moves(kind, item))
                 self.log('   %s ammo: %s' % (kind, item))
                 if act == 1 and kind == 'laser' and self.quickslot_on() and not self.attacking:
                     self.quickslot_start()
@@ -3509,6 +3751,22 @@ class World:
             c.guard = (n.id, v['guard'])
         n.children.add(c.id)
 
+    def buffs_tick(self, now):
+        """Buff timers for the plugin's panel (buff_panel.py; player request 2026-11-28 "a timer for the different buffs ... like Asmodeus"):
+        once a second the hero's buffs without an indicator of their own, sent when the list changes (an empty one when the panel setting
+        "buff_timers" is off)."""
+        if now < self.next_buffs:
+            return
+        self.next_buffs = now + 1.0
+        try:
+            lst = BUFF.collect(self, now) if SET.get('buff_timers') and not self.hero_dead else []
+            sig = BUFF.signature(lst, now)
+            if sig != self.buffs_sent:
+                self.buffs_sent = sig
+                self.send([BUFF.line(lst)])
+        except Exception:
+            self.step_error('buffs')
+
     def npc_regen(self, n, now):
         """regeneration {hp_sec, shield_per_sec, cooldown_sec}: if not hit for cooldown_sec, HP/shield refill per second (Cubikon …)."""
         r = n.behavior['regeneration']
@@ -3586,9 +3844,11 @@ class World:
                 for dmg in n.effect.poison_due(now):        # poison (Venom …): to the hull
                     self.hit_npc(n.id, dmg, 1, hull_only=True)
                 n.effect.expired(now)
-            if n.alive and 'regeneration' in n.behavior:
+            # gate aliens (Galaxy Gate, event gate and mode waves) do not regenerate (user request 2026-11-28 "gate aliens no longer
+            # regenerate": a wave alien left alone refilled its shield, a Cubikon in a gate its HP)
+            if n.alive and 'regeneration' in n.behavior and not n.gate:
                 self.npc_regen(n, now)
-            if n.alive and n.bot is None and n.shield < n.d['shield']:
+            if n.alive and n.bot is None and n.shield < n.d['shield'] and not n.gate:
                 self.npc_shield_regen(n, now)
         expired = self.hero_effects.expired(now) if self.hero_effects.d else set()
         expired.update(kind for kind in self.items.mine_visuals if not self.hero_effects.get(kind, now))
@@ -3648,12 +3908,20 @@ class World:
     def heal_msgs(self, hp0=None, sh0=None):
         """The "+amount" number of healing (Ö1): 0|A|HL|<healer>|<target>|HPT or SHD|<new value>|<amount>. The client
         (SetAttributeAssemblyHelper.AssembleHealInfo) writes the target's HP/shield and shows the number (HP green, shield blue).
-        hp0 / sh0: values before the healing; no message if it did not increase. Not used for the shield's own refill."""
+        hp0 / sh0: values before the healing; no message if it did not increase. Not used for the shield's own refill (regeneration, Diamond).
+        Every other gain on the player's own ship shows it, the leeches too (Energy Leech, CBO-100, SAB-50, SR-5 ...: player report and user
+        request 2026-12-03/04 "HP green, shield blue")."""
         g, out = self.p.d['ship'], []
         for kind, before, now in (('HPT', hp0, g.get('hitPoints', 0)), ('SHD', sh0, g.get('shield', 0))):
             if before is not None and int(now) > int(before):
-                out.append(legacy('0|A|HL|%d|%d|%s|%d|%d' % (self.hid, self.hid, kind, int(now), int(now) - int(before))))
+                out.append(self.heal_line(kind, int(now) - int(before)))
         return out
+
+    def heal_line(self, kind, amount):
+        """One "+amount" number on the player's own ship: HPT (green) or SHD (blue), with the current value (0|A|HL, heal_msgs)."""
+        g = self.p.d['ship']
+        now = g.get('hitPoints', 0) if kind == 'HPT' else g.get('shield', 0)
+        return legacy('0|A|HL|%d|%d|%s|%d|%d' % (self.hid, self.hid, kind, int(now), int(amount)))
 
     def repair_tick(self, now):
         g = self.p.d['ship']
@@ -3747,6 +4015,7 @@ class World:
         roll = random.random()
         if roll < aim * (1 - m.get('evasion', 0)):
             raw = n.d['damage'] * random.uniform(0.8, 1.0) * self.alien.laser_factor(n, now)      # recording: x0.8-1.0; rage, DMG capsule
+            raw = RW.damage_from(self, n, raw)                  # a reactor's shot: Ship Reactor Shields research (reactor_world.py)
             if random.random() < n.d.get('double_chance', 0):
                 raw *= 2                         # Cloning Mimesis (forum 127094): 30-38K, sometimes doubled to 70K+
             dmg = int(raw * max(0.0, 1 + m.get('laser_taken', 0)))                              # Spectrum
@@ -3796,7 +4065,9 @@ class World:
                 self.hit_npc(killer.id, int(raw * back), 1, reactive=True)
             heal = SA.effect(self.p, 'absorb_hp', now) or self.hero_effects.ability('absorb_hp', now)  # Orcus Assimilate (Mimesis Chest's too): the alien damage turns into HP
             if heal:
-                self.p.set_hull(hp=g.get('hitPoints', 0) + dmg * heal)
+                hp0 = g.get('hitPoints', 0)
+                self.p.set_hull(hp=hp0 + dmg * heal)
+                msgs += self.heal_msgs(hp0)         # the green "+amount" before the hit's own number
                 dmg = int(dmg * (1 - heal))
         self.last_hurt = self.last_combat = now
         self.stop_repair()
@@ -3841,6 +4112,8 @@ class World:
                                               victimHitpoints=int(g['hitPoints']), victimShield=int(g.get('shield', 0)),
                                               victimNanoHull=int(g.get('nanoHull', 0)), damage=dmg, skilled=False, strike=False,
                                               cannonType=0)))
+        if stim and g['hitPoints'] > 0 and not self.invulnerable:
+            msgs.append(self.heal_line('HPT', stim))     # Stim Barrier: the hull damage turned into HP shows as a green "+amount"
         if g['hitPoints'] > 0 and self.pet:
             self.pet.ship_hurt(now, None if source_player or source_asset else killer)    # G-KK1: low ship HP or an alien attacking
         if g['hitPoints'] <= 0 and not self.hero_dead:
@@ -3855,6 +4128,10 @@ class World:
         dt = 1.0 if self.next_booster == 0 else now - self.next_booster + 1.0
         self.next_booster = now + 1.0
         gone = BOOSTER.tick(self.p, now, min(dt, 5.0))
+        if getattr(self.p, 'premium_sent', None) != self.p.premium and hasattr(self.p, 'premium_cmd'):
+            # Premium switched on (won, bought, the panel) or ran out: the client's state follows (AccountStatusChangeCommand)
+            self.send([self.p.premium_cmd()])
+            self.log('   premium %s' % ('on' if self.p.premium_sent else 'off'))
         if gone:
             self.send([BOOSTER.update_cmd(self.p, removed=gone)] + (self.stats_msgs() if self.stats_msgs else []))
             self.log('   booster finished: %s' % ', '.join(gone))
@@ -4013,6 +4290,7 @@ class World:
         for n in self.npcs.values():
             if self.ours(n):
                 n.engaged = False
+                n.pend_dmg = 0              # shots summed for the next second (npc_hit_tick) do not hit the ship after a quick repair
         msgs.append(('ShipDestroyedCommand', dict(destroyedUserId=self.hid, explosionTypeId=0)))
         bot_killer = killer is not None and getattr(killer, 'bot', None) is not None     # bot player (bot/ship.py)
         killer_name = source_player.p.d['pilot'].get('userName', '') if source_player else killer.d['name'] if killer else ''
@@ -4569,15 +4847,20 @@ class World:
         """One step of the loop (0.1 s; under the world lock): timers, view, aliens, boxes … The measuring tool
         (tools/performance.py) calls it without a thread."""
         self.timers, timers = [], self.timers       # later() from a packet thread appends to one of the two lists, never lost
-        due = [t for t in timers if t[0] <= now]
+        self.due = due = [t for t in timers if t[0] <= now]     # stop() inside one of them takes over the rest (a kill reward due now)
         self.timers.extend(t for t in timers if t[0] > now)
-        for _, fn in due:
+        while due:
+            _, fn = due.pop(0)
             try:                               # if one fails, the other timers in the same step must not be lost
                 fn()
             except Exception:
                 self.step_error('timer')
+        if self.stopped:
+            return                             # a timer changed the map (portal jump, auto jump): this world's map is over
         if self.collect_wish:
             self.collect_tick(now)
+        self.vacuum_tick(now)
+        self.target_info_tick(now)
         if self.opening:
             self.booty_tick(now)
         if not self.jumping:
@@ -4591,8 +4874,13 @@ class World:
         if leader:
             self.respawn_tick(now)
             BG.tick(self, now)                 # bots (bot/ship.py): those on the map as ships
+        try:
+            RW.tick(self, now)                 # reactors: deliveries, research, the own reactors' damage, enemy bots going for them
+        except Exception:
+            self.step_error('reactors')
         self.auto_tick(now)
         self.effects_tick(now)
+        self.buffs_tick(now)
         self.abilities.tick(now)
         self.items.tick(now)
         self.tech.tick(now)
@@ -4626,12 +4914,21 @@ class World:
         if self.labyrinth:
             self.labyrinth.tick(now)
         if self.session_tick:
-            self.session_tick(now)
+            try:                               # a session system's error (quests, Assembly …) must not freeze the map's aliens
+                self.session_tick(now)
+            except Exception:
+                self.step_error('session')
+            if self.stopped:
+                return                         # a session system changed the map (Galactic Strife shuffle, a mode's end): as after the timers
         self.step_peace = {}
         try:
             for n in list(self.npcs.values()):
-                if self.owner(n, now):        # the world that owns the alien on a shared map (the one it fights or the nearest player)
-                    self.think(n, now)
+                # n.alive: one destroyed earlier in this loop (by a bot ship's shot, reflected damage) does not fire or move once more
+                if n.alive and self.owner(n, now):        # the world that owns the alien on a shared map (the one it fights or the nearest player)
+                    try:
+                        self.think(n, now)
+                    except Exception:          # one alien's error must not stop the others (bot ships: think itself)
+                        self.step_error('alien %s' % n.tip)
         finally:
             self.step_peace = None
         for h, b in list(self.boxes.items()) if leader else ():
@@ -4640,3 +4937,5 @@ class World:
                 self.send([('RemoveCollectableCommand', {'collected': False, 'hash': h})])
 
 import bot.ship as BG  # noqa: E402  (bot players; ship imports world: after the classes)
+import bot.appearance as BGA  # noqa: E402  (the bots' P.E.T.s in space: pet_traffic)
+import reactor_world as RW  # noqa: E402  (Dark Dominion's reactors on the map; imports world: after the classes)

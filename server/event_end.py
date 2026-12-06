@@ -21,11 +21,13 @@ CONVERT = {
     'immortal_union': [('history_msg_event_valentine_honor_converted',
                         {'resource_collectable_styxus-shard': 1, 'resource_collectable_charopos-shard': 1}, None)],
 }
-# event -> CPUs deleted from the inventory when it ends (wiki: "Use your Bountiful Alien CPUs before the event ends as they will be removed")
+# event -> CPUs deleted from the inventory when it ends (wiki: "Use your Bountiful Alien CPUs before the event ends as they will be removed"):
+# only a CPU tied to its event (event_gates.json cpu 'event'); the Bountiful ones work at any time since 2026-11-24 and are kept
 REMOVE = {}
 for _loot, _c in EKP.D.get('cpu', {}).items():
-    REMOVE.setdefault(_c['event'], []).append(_loot)
-    CONVERT.setdefault(_c['event'], [])
+    if _c.get('event'):
+        REMOVE.setdefault(_c['event'], []).append(_loot)
+        CONVERT.setdefault(_c['event'], [])
 # event -> (how many seconds after the end, the resources deleted): darkorbitwiki mimesis-mutiny "Byte Remnant ... removed 24 hours after the event ends"
 LATER = {'mimesis_mutiny': (24 * 3600, ['resource_collectable_byte-remnant'])}
 # event -> (title, rank score): when it ends the top 10 (score > 0) get the title. Frozen Labyrinth Synk hunt: Elite Marksman
@@ -76,7 +78,15 @@ class EventEnd:
     def tick(self, now):
         msgs = self.delayed(now)
         for ev, rows in CONVERT.items():
-            if CAL.is_active(ev, now):
+            start = (CAL.period(ev, now) or (None,))[0] if CAL.is_active(ev, now) else None
+            if start is not None and ev in self.st and self.st[ev] != start:
+                if CAL.period(ev, self.st[ev]) is None:      # seen first while forced open with no period: the calendar run that
+                    with self.p.lock:                        # began is the same run (it converted the currency mid-event)
+                        self.st[ev] = start
+                        self.p.dirty = True
+                    continue
+                # a new run while the last one's end was never seen (offline in the gap): that one's leftovers convert first
+            elif CAL.is_active(ev, now):
                 if ev not in self.st:
                     with self.p.lock:
                         self.st[ev] = (CAL.period(ev, now) or (now,))[0]

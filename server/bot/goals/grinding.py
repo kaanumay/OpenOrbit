@@ -14,11 +14,12 @@ class Farming(Goal):
 
     def points(self, bot, b):
         o = bot.traits
-        p = 0.35 + 0.35 * o['ambition'] + 0.25 * o['patience'] + (0.2 if bot.archetype == 'grinder' else 0)
+        # levelling harder (user request 2026-11-19): grinding weighs more and fatigue / boredom pull it down less
+        p = 0.65 + 0.4 * o['ambition'] + 0.25 * o['patience'] + (0.25 if bot.archetype == 'grinder' else 0)
         from .. import weapons as WP
         if not WP.has_laser(bot):
             p *= 0.3                                      # no ammo: can only collect bonus boxes (sells cargo first, rests)
-        return p * (1 - 0.5 * bot.mood['fatigue']) * (1 - 0.3 * bot.mood['boredom'])
+        return p * (1 - 0.3 * bot.mood['fatigue']) * (1 - 0.15 * bot.mood['boredom'])
 
     def start(self, bot, b):
         plan = (bot.k.get('intent') or {}).get('plan') or {}

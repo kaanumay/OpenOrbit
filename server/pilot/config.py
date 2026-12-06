@@ -1,6 +1,6 @@
 """Auto Mode settings: defaults, validation, the file the panel writes (pilot.json next to the save slot's profile.json) and the status
 file the bot writes for the panel (<log folder>/pilot_status_<slot>.json). Standard library only: the panel imports it too."""
-import json, os
+import glob, json, os, threading, time
 
 WHEN = ('hp', 'shield', 'fight', 'big', 'always')
 # operating modes (tasks/modes.py): one at a time; a mode with nothing left to do goes on with its 'then' (stop, or another mode)
@@ -113,7 +113,8 @@ TOP = {
     'priority': ('fn', {}, _aliens),               # map id (text) -> type keys taken first when one is around (the map's star in the panel)
     'zones': ('fn', {}, _zones),                   # map id (text) -> the work area and the areas to avoid drawn on the map
     'stuck_sec': ('int', 20, 0, 600),              # the target lost no HP / shield for this long: left alone for a while (0: never)
-    'boxes': ('block', None, {'bonus': ('bool', True), 'cargo': ('bool', True), 'event': ('bool', True)}),
+    'boxes': ('block', None, {'bonus': ('bool', True), 'cargo': ('bool', True), 'event': ('bool', True),
+                              'booty': ('bool', True)}),          # keyed boxes (pirate booty, Black Light, Astral ...) when their key is there
     'laser_ammo': ('fn', '', _laser_ammo),         # lootId selected when the bot starts; empty: keep the current ammo
     'rockets': ('bool', True),                     # fire the selected rocket at the target each time it is ready (rocket range)
     'rocket_ammo': ('fn', '', _rocket_ammo),       # rocket selected when the bot starts; empty: keep the current one
@@ -191,6 +192,8 @@ BLOCKS = {
         'build_budget': ('int', 0, 0, 10 ** 9),    # uridium for the generator's spins per session (a gate whose parts are missing)
         'leave_lives': ('int', 0, 0, 10),          # once the gate's lives are down to this (after a death), leave it for 'then'; 0: off
         'repeat': ('bool', False),                 # once completed, again if the parts are complete again
+        'next_ready': ('bool', False),             # once completed (or not playable), into another gate that is ready on X-1
+        'cycle': ('bool', False),                  # once completed (or not playable), the next gate in order: Alpha, Beta, Gamma ...
         'then': ('choice', 'stop', THEN),          # the gate is done, not built, out of lives or out of reach
     },
     'mining': {                                    # Mining mode: ore only (no hunting)
@@ -199,6 +202,9 @@ BLOCKS = {
         'radius': ('int', 3000, 0, 30000),
         'sell_free': ('int', 0, 0, 100000),        # free cargo space at or below which the ship goes to sell
         'leave_empty_sec': ('int', 120, 0, 3600),  # no ore for this long: on to the next map of the list (0: never)
+        'bonus_boxes': ('bool', False),            # also collect bonus boxes (user request 2026-11-14)
+        'cargo_boxes': ('bool', False),            # also collect cargo boxes (the aliens' cargo; fills the cargo like ore)
+        'box_radius': ('int', 1500, 0, 20000),     # boxes farther than this are ignored
     },
 }
 
@@ -343,13 +349,35 @@ def read_json(path):
 
 def write_json(path, d):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf8') as fh:
-        json.dump(d, fh, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    tmp = '%s.%d.%d.tmp' % (path, os.getpid(), threading.get_ident())     # the panel and the game (and their threads) write the same file
+    try:
+        with open(tmp, 'w', encoding='utf8') as fh:
+            json.dump(d, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)                          # a failed write (the file in use on Windows, a full disk) leaves no temporary file
+        except OSError:
+            pass
+        raise
+
+
+STALE_TMP_SEC = 60            # a writer's temporary file lives for milliseconds: older ones are left by a process that crashed meanwhile
+
+
+def clean_tmp(path, now=None):
+    """Removes the temporary files of write_json(path) that a crashed writer left behind (each process / thread has its own name)."""
+    now = time.time() if now is None else now
+    for f in glob.glob(glob.escape(path) + '.*.tmp'):
+        try:
+            if now - os.path.getmtime(f) > STALE_TMP_SEC:
+                os.remove(f)
+        except OSError:
+            pass
 
 
 def load(path):
+    clean_tmp(path)
     return clean(read_json(path))
 
 

@@ -1,0 +1,26 @@
+{
+ "_description": "Custom maps on client map ids the server never used (so no existing map, portal, spawn or level changes except the entry portals added on the host maps). A map: name, level (pilot level to enter), entries (a portal on the host map 'from' at pos that leads here; the host can be another custom map), back (portals on the map itself: 'to' = the map they lead to, pos, optional company 1/2/3 = visible only to that company), spawn and bonus_boxes (copied into npc.json 'maps' by tools/custom_maps.py; the World Editor edits them there). The look of a map: 'background' (a picture in data/backgrounds, made by tools/map_backgrounds) and the name are drawn by the client plugin (panel/plugin/MapLooks.cs) instead of the client map id's own; a map without 'background' keeps the map id's picture. 'galaxy': the map's hexagon on the galaxy map window (plugin SpaceMap.cs; the window's coordinates, x -338..338, y -201..201, y up), joined by lines to the maps of its entries; a map without it is not drawn there. Another client map id:  python tools/custom_maps.py --reslot \"Boss EIC A\" 422. Never use client map ids that a game mode owns (the client opens that mode's own windows there): 473 is the Deep Space Echoes Command Hall.",
+ "_slots": "Client map ids (full size 21000x13100) the server never uses: the World Editor's 'New map' picks from these, tools/custom_maps.py --reslot too.",
+ "min_level": 23,
+ "slots": [
+  422,
+  423,
+  424,
+  425,
+  468,
+  507,
+  508,
+  151,
+  152,
+  153,
+  154,
+  155,
+  156,
+  157
+ ],
+ "back_portal": [
+  1500,
+  6550
+ ],
+ "maps": {}
+}

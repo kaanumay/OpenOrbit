@@ -3,7 +3,6 @@ them), ship abilities (ship_ability.py, World.abilities), technologies (technolo
 as game.py's "S|CFG|n" handler does it) and the P.E.T. (pet.py, World.pet)."""
 import combat_items as CIT
 import pet as PETM
-import world as W
 import ship_ability as SA
 import technology as TECH
 
@@ -26,7 +25,7 @@ class Combat:
     def fire_rocket(self, uid, dist, now):
         """The selected rocket at the target once it is ready and in rocket range (World.rocket checks the rest) -> whether it went."""
         w, r = self.w, self.rocket()
-        if not r or dist > W.COMBAT['rocket_range'] or w.hero_dead or w.jumping:
+        if not r or dist > w.rocket_range() or w.hero_dead or w.jumping:
             return False
         if self.p.ammo(r) <= 0 and (CIT.special(r) or not w.other_ammo('rocket', r, 1)):
             return False                                    # empty with nothing to switch to; otherwise World.rocket switches (autoChangeAmmo)
@@ -131,6 +130,8 @@ class Combat:
         if pet is None or not pet.d.get('destroyed'):
             return 0
         cost = pet.repair_cost()
+        if cost > self.p.d['pilot'].get('uridium', 0):
+            return None                                     # pet.repair would only send "not enough uridium" again every PET_FAIL_SEC
         pet.repair()
         return cost if not pet.d.get('destroyed') else None
 

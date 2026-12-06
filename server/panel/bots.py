@@ -269,10 +269,18 @@ def parse_custom(text, used=()):
 
 
 def _custom_lang(d, summary):
-    """The built-in language model is English only: in Advanced mode the custom bot's language is English too (bot/llm.py)."""
-    if d.get('mode') == 'advanced' and not PRV.multilingual():
-        return [dict(o, lang='en') if o.get('lang') else o for o in summary]
+    """The built-in language model speaks English and Russian only: in Advanced mode a custom bot's other language becomes English (bot/llm.py)."""
+    if d.get('mode') == 'advanced':
+        return [dict(o, lang='en') if o.get('lang') and not PRV.lang_allowed(o['lang']) else o for o in summary]
     return summary
+
+
+def _model_lang(d_mode, lang):
+    """The chat language allowed by the selected model in Advanced mode: the built-in model English or Russian ('mixed': each bot in its
+    name's language, the bot manager turns the others into English); another provider any."""
+    if d_mode == 'advanced' and lang != 'mixed' and not PRV.lang_allowed(lang):
+        return 'en'
+    return lang
 
 
 def name_lang(d):
@@ -305,8 +313,7 @@ def create(name, description='', world=None, mode='normal', progression='progres
     with _LOCK:
         name = _clean_name(name)
         pid = _new_id(name)
-        if mode == 'advanced' and not PRV.multilingual():
-            lang = 'en'                         # the built-in language model is English only (bot/llm.py; free on another provider)
+        lang = _model_lang(mode, lang)          # the built-in model: English or Russian (bot/llm.py; free on another provider)
         d = {'name': name, 'description': str(description or '')[:DESCRIPTION_LENGTH], 'world': None, 'mode': mode,
              'progression': progression if progression in PROGRESSIONS else 'progressive', 'seed': random.randrange(1, 2 ** 31),
              'lang': lang if lang in LANGUAGES else 'mixed', 'name_lang': name_lang_ if name_lang_ in LANGUAGES else 'mixed',
@@ -368,8 +375,8 @@ def roster(pid, count=None, lang=None, company_distribution=None, regenerate=Fal
             d['name_lang'] = d.get('lang') or 'mixed'
         if name_source in NAME_SOURCES:
             d['name_source'] = name_source           # to newly added bots and to regeneration (existing names do not change)
-        if d.get('mode') == 'advanced' and not PRV.multilingual():
-            lang = 'en'                         # the built-in language model is English only (bot/llm.py; free on another provider)
+        if lang is not None:
+            lang = _model_lang(d.get('mode'), lang)      # the built-in model: English or Russian (bot/llm.py; free on another provider)
         if lang in LANGUAGES and lang != d.get('lang'):
             d['lang'] = lang
             apply_chat_lang(d)
@@ -417,7 +424,8 @@ def edit_error(e):
     return {'value': _('Invalid value: %s', e.area), 'interval': _('Value out of range: %s', e.area),
             'item': _('Unknown item: %s', e.area), 'none': _('Not found: %s', e.area),
             'no_state': _('This bot has not appeared in the game yet: only its personality can be edited.'),
-            'online': _("An online bot's map can't be changed: try once it is offline.")}.get(e.code, str(e))
+            'online': _("An online bot's map can't be changed: try once it is offline."),
+            'not_clan': _('Only a bot in your clan can have its attitude toward you set.')}.get(e.code, str(e))
 
 
 def _roster_row(d, no):
@@ -506,7 +514,8 @@ def remove(pid):
     p = _route(pid)
     if not os.path.isfile(p):
         raise BotError(_('Bot pack not found.'))
-    NL.add([{'type': 'delete', 'name': x['name']} for x in read(pid)['roster']])
+    roster = (_read_file(p) or {}).get('roster')                 # a damaged pack can be deleted too
+    NL.add([{'type': 'delete', 'name': x['name']} for x in roster if isinstance(x, dict) and x.get('name')] if isinstance(roster, list) else [])
     target = os.path.join(folder(), '_trash')
     os.makedirs(target, exist_ok=True)
     timestamp = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
@@ -542,7 +551,7 @@ def world_pack(world):
     """The world's package (id) or None."""
     for pid in list_ids():
         d = _read_file(_route(pid))
-        if d and d.get('world') == world:
+        if d and d.get('world') == world and isinstance(d.get('roster'), list):     # a damaged pack is not given to the server
             return pid
     return None
 
@@ -575,8 +584,9 @@ def entries():
     for pid in list_ids():
         try:
             out.append(summary(pid))
-        except BotError:
-            pass
+        except (BotError, KeyError, IndexError, TypeError, ValueError, AttributeError):    # a pack file damaged by hand: shown, can be deleted
+            if os.path.isfile(_route(pid)):
+                out.append({'id': pid, 'name': pid, 'corrupt': True, 'update': None})
     out.sort(key=lambda x: x['update'] or '', reverse=True)
     return out
 
@@ -604,30 +614,14 @@ def _station_name(aid):
     return _STATION.get(str(aid), str(aid))
 
 
-def clans(pid):
-    """The clans of the package's bots (the server's last record: clans.json next to state.json): logo (OP-017), leader, members, treasury,
-    tax, budget, stations and race (bot/clan_stations.py), latest news. Crowded first."""
+def clans(pid, profile=None):
+    """The clans of the package's bots and the player's own (the server's last record: clans.json next to state.json), for the panel's
+    clan window in the game's style (user request 2026-11-23): the same summary the game's own clan window draws (server/clan_view.py)."""
+    import clan_view as CV
+    import settings as SET
     d = _read_file(os.path.join(os.path.dirname(state_path(pid)), 'clans.json')) or {}
-    names = {x['name'].lower() for x in read(pid)['roster']}
-    out = []
-    for k in (d.get('clans') or {}).values():
-        members = k.get('members') or {}
-        bot = sum(1 for a in members if a in names)
-        if not bot:
-            continue
-        s = k.get('cbs') or {}
-        out.append({'name': k.get('name', ''), 'tag': k.get('tag', ''), 'logo': k.get('logo'), 'company': k.get('company', 0),
-                    'leader': (members.get(k.get('leader')) or {}).get('name', k.get('leader')), 'bot_leader': k.get('leader') in names,
-                    'member': len(members), 'bot': bot, 'treasury': k.get('treasury', 0), 'tax': k.get('tax', 0), 'budget': k.get('budget'),
-                    'founded': k.get('founded'), 'description': k.get('description', ''),
-                    'ranks': [r.get('name') for r in k.get('ranks') or []],
-                    'stations': [_station_name(a) for a, x in (s.get('seen') or {}).items() if x == 'built'],
-                    'race': _station_name(s['target']) if s.get('target') else None,
-                    'diplomacy': [{'type': x.get('type'), 'name': x.get('name') or ((d.get('clans') or {}).get(str(x.get('clan'))) or {}).get('name', '')}
-                                  for x in k.get('diplomacy') or []],
-                    'clan_news': [x.get('text') for x in k.get('clan_news') or [] if x.get('text')][:3]})
-    out.sort(key=lambda x: (-x['member'], x['name']))
-    return out
+    most = SET.read(PTH.settings_path()).get('clan_max_members', SET.DEFAULTS['clan_max_members'])     # the active save's "Clan members"
+    return CV.summarize(d.get('clans') or {}, {x['name'].lower() for x in read(pid)['roster']}, profile, most)
 
 
 def detail(pid):

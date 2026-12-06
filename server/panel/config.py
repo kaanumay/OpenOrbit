@@ -47,6 +47,7 @@ DEFAULTS = {
     'rp_group': True,                # Play with Friends: group size
     'rp_buttons': True,            # Discord server and GitHub buttons
     'rp_in_panel': True,             # even when the game is closed (in the panel)
+    'default_world_done': '',        # the default world (build.json default_world) last given to the saves without a world (panel.py)
 }
 CHOICES = {'window_mode': ('windowed', 'fullscreen', 'borderless'), 'when_client_closes': ('close', 'on'),
            'when_window_closes': ('wait', 'close'), 'update': ('auto', 'notify', 'off'),

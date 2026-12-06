@@ -25,6 +25,7 @@ import json, math, os, random, time
 
 import settings as SET
 import inventory as INV
+import game_data as DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(HERE, 'data', 'particle.json'), encoding='utf8'))
@@ -58,8 +59,29 @@ def is_item(loot):
     return slot_of(loot) is not None
 
 
+_WORLD_ITEMS = None
+
+
+def world_items():
+    """The world's items.json (loaded once: DATA.load merges the world's patches on every call)."""
+    global _WORLD_ITEMS
+    if _WORLD_ITEMS is None:
+        _WORLD_ITEMS = DATA.load('items.json')
+    return _WORLD_ITEMS
+
+
 def slots(ship_loot, slot):
+    """Cannon / breaker / drive / lens slots: the World Editor's count (items.json ships.<ship>.<slot>) or the client's ship data."""
+    w = (world_items()['ships'].get(ship_loot) or {}).get(slot)
+    if w is not None:
+        return int(w)
     return int((ITEMS.get(ship_loot, {}).get('slots') or {}).get(SHIP_SLOTS[slot], 0))
+
+
+def same_type_limit():
+    """How many cannons of one type (Helios, Indra, Nidhogg ...) a ship can carry: items.json cannon_same_type (the game: 1; 0 = no limit;
+    World Editor, user request 2026-11-12)."""
+    return int(world_items().get('cannon_same_type', 1))
 
 
 def state(p, iid):
@@ -172,12 +194,13 @@ def hangar_fields(p, iid, loot):
 
 
 def equip_allowed(p, iid, slot, current):
-    """-> error text or None: one cannon of each type on the ship."""
+    """-> error text or None: at most same_type_limit() cannons of each type on the ship (the game: one)."""
     loot = p.d['items'].get(str(iid), '')
-    if slot == 'cannon':
+    limit = same_type_limit()
+    if slot == 'cannon' and limit > 0:
         kind = CANNONS[loot]['type']
-        if any(CANNONS.get(p.d['items'].get(str(i), ''), {}).get('type') == kind for i in current if i != iid):
-            return 'the ship already has a %s cannon' % kind
+        if sum(CANNONS.get(p.d['items'].get(str(i), ''), {}).get('type') == kind for i in current if i != iid) >= limit:
+            return 'the ship already has %d %s cannon(s)' % (limit, kind)
     return None
 
 
@@ -186,13 +209,28 @@ def equipped(p, slot, sid=None, cid=None):
 
 
 def cannon_for(p, element):
-    """The cannon of this type equipped in the active config -> itemId or None."""
-    return next((i for i in equipped(p, 'cannon') if CANNONS.get(p.d['items'][str(i)], {}).get('element') == element), None)
+    """The cannon of this type equipped in the active config -> itemId or None; with several of the type (cannon_same_type) the best one
+    (highest quality, then upgrade level) fires."""
+    own = [i for i in equipped(p, 'cannon') if CANNONS.get(p.d['items'][str(i)], {}).get('element') == element]
+    return max(own, key=lambda i: CANNONS[p.d['items'][str(i)]]['order'], default=None)
 
 
 def shield_npc(p, e):
     """Damage bonus (points) of the equipped breakers against aliens of element e."""
     return sum(attrs(p, i).get('cannon_damage_npc_' + e, 0) for i in equipped(p, 'cannonShield'))
+
+
+def target_bonus(p, a, e, n):
+    """The cannon's damage bonus (percent) that depends on the target (user check 2026-11-23: the tooltip's "damage to player ships" and "... of a
+    different faction" were never applied, and the NPC bonus also hit player bots): against a player bot cannon_damage_pvp_<e> and, if its
+    company is not the pilot's, cannon_damage_factions_<e>; against an alien cannon_damage_npc_<e> and the equipped refractors' NPC bonus."""
+    bot = getattr(n, 'bot', None)
+    if bot is not None:
+        bonus = a.get('cannon_damage_pvp_' + e, 0)
+        if getattr(bot, 'company', None) != int(p.d['pilot'].get('factionId') or 0):
+            bonus += a.get('cannon_damage_factions_' + e, 0)
+        return bonus
+    return a.get('cannon_damage_npc_' + e, 0) + shield_npc(p, e)
 
 
 def mods(p, ship_loot, cfg):
@@ -425,7 +463,7 @@ class Shot:
     def in_range(self, n, now, rng):
         hx, hy = self.w.hero_pos(now)
         nx, ny = n.mover.pos(now)
-        return math.hypot(nx - hx, ny - hy) <= rng
+        return math.hypot(nx - hx, ny - hy) <= rng * SET.multiplier('weapon_range', 'particle')     # panel: weapon range (cannons, drives)
 
     def others(self, x, y, radius, skip, now):
         out = []
@@ -475,8 +513,8 @@ class Shot:
             from world import attack_type
             w.send([('AttackMissedCommand', dict(attackType=attack_type(CANNON_ATTACK), targetUserId=n.id, skillColorId=0))])
             return True
-        dmg = base_damage(p, iid, p.ship()['lootId']) * (1 + 0.005 * (level(p, iid) - 1)) * SLUGS[slug]['multiplier']
-        dmg *= random.uniform(*C['damage_range']) * (1 + (a.get(DMG_KEY[e], 0) + a.get('cannon_damage_npc_' + e, 0) + shield_npc(p, e)) / 100.0)
+        dmg = base_damage(p, iid, p.ship()['lootId']) * (1 + C['upgrade_per_level'] * (level(p, iid) - 1)) * SLUGS[slug]['multiplier']
+        dmg *= random.uniform(*C['damage_range']) * (1 + (a.get(DMG_KEY[e], 0) + target_bonus(p, a, e, n)) / 100.0)
         dmg *= 1 + p.mods().get('top', 0)
         crit = random.random() < C['crit'] + a.get('cannon_strike_' + e, 0) / 100.0
         if crit:
@@ -562,27 +600,33 @@ class Shot:
         return True
 
     def resonate(self, z, now):
-        """Attributes of the best Strike Resonator (resonator.py, Ö6): radius, duration, total damage, aftershock, slowdown,
-        following the main target. Damage is per second: the total damage (duration x per-second) is kept with the multiplier."""
+        """The Strike Resonator (resonator.strike_mods: the one in the active config's slot, on 1.1.117 the best one): its level's base damage
+        and its effect as the 1.1.119 client describes it: Expansion field radius +x; Collapse duration -10%, total damage +x; Eternal Night
+        duration +50%, total damage +x; Aftershock 75% over the field with +x damage, 25% explodes at the end in a 50% larger radius;
+        Stasis slows those in the field by x; Adhesion the field follows the main target for its whole duration, x less damage.
+        Damage is per second: the total damage (duration x per-second) is kept with the multipliers."""
         import resonator as RS
         a = RS.strike_mods(self.p)
         if not a:
             return z
-        duration, total = float(DR['duration_sec']), 1.0
-        if 'collapse' in a:
-            duration, total = duration * 0.75, total * (1 + a['collapse'] / 100.0)
-        elif 'evernight' in a:
-            duration, total = duration * 1.25, total * (1 + a['evernight'] / 100.0)
+        eff, v, fixed = a.get('effect'), a.get('value', 0.0), a.get('fixed')
+        duration, total = float(DR['duration_sec']), 1.0 + a.get('damage', 0.0) / 100.0
+        if eff in ('COLLAPSE', 'ETERNAL_NIGHT'):
+            duration, total = duration * (1 + fixed / 100.0), total * (1 + v / 100.0)
         per = z['damage'] * total * DR['duration_sec'] / duration
-        z.update(end_time=now + duration, damage=per, area=z['area'] * (1 + a.get('expansion', 0) / 100.0), resonator=a)
-        if 'aftershock' in a:                       # 75% over the field's duration, 25% at the end (radius +x)
-            z['aftershock_dmg'] = per * 0.25 * duration
-            z['damage'] = per * 0.75
-            z['aftershock_area'] = z['area'] * (1 + a['aftershock'] / 100.0)
-        if 'stagnation' in a:
-            z['slow'] = a['stagnation'] / 100.0
-        if 'adhesion' in a:
-            z['follow'] = now + min(a['adhesion'], duration)
+        z.update(end_time=now + duration, damage=per, resonator=a)
+        if eff == 'EXPANSION':
+            z['area'] = z['area'] * (1 + v / 100.0)
+        elif eff == 'AFTERSHOCK':
+            active, blast, radius = fixed
+            z['aftershock_dmg'] = per * blast / 100.0 * duration
+            z['damage'] = per * active / 100.0 * (1 + v / 100.0)
+            z['aftershock_area'] = z['area'] * (1 + radius / 100.0)
+        elif eff == 'STASIS':
+            z['slow'] = v / 100.0
+        elif eff == 'ADHESION':
+            z['follow'] = now + duration
+            z['damage'] = per * (1 - v / 100.0)
         return z
 
     def zone_tick(self, z, now):
@@ -623,13 +667,14 @@ class Shot:
                     continue
                 if now >= z['end_time']:
                     self.zones.remove(z)
+                    # The client can cancel an effect by unit ID after that unit was removed. Before the explosion: a kill in it can stop
+                    # the world (the last alien of a gate), and a stopped world sends nothing more
+                    self.w.send([self.zone_end(z)])
                     if z.get('aftershock_dmg'):                                  # Aftershock: the remaining 25% explodes at the end
                         for m in self.others(z['x'], z['y'], z['aftershock_area'], set(), now):
                             if self.w.hero_dead or self.zones is not zones:
                                 break
                             self.w.hit_npc(m.id, int(z['aftershock_dmg']), DRIVE_ATTACK)
-                    # The client can cancel an effect by unit ID after that unit was removed.
-                    self.w.send([self.zone_end(z)])
                 else:
                     self.zone_tick(z, now)
         for uid, k in list(self.corrosive.items()):

@@ -179,8 +179,8 @@ def advance(p, root, vals, kind, kw, map_id=None, notify=True, fn=measure, only=
         for c in conditions(root):
             v = cap(c, vals.get(str(c['id']), 0))
             moved = after[c['id']] != before[c['id']]
-            if c['id'] in ids and (moved or kind not in FREQUENT or now - LAST_SENT.get(c['id'], 0) >= THROTTLE_SEC):
-                LAST_SENT[c['id']] = now
+            if c['id'] in ids and (moved or kind not in FREQUENT or now - LAST_SENT.get((id(p), c['id']), 0) >= THROTTLE_SEC):
+                LAST_SENT[(id(p), c['id'])] = now
                 msgs.append(cond_update(c['id'], v, True, False))
             if moved:
                 msgs.append(cond_update(c['id'], v, *after[c['id']]))

@@ -11,7 +11,7 @@
   AIM CPU          10 Xenomit per shot: miss rate 25% / 50% lower
 All of them depend on the bot's permissions (technology, extra, mine) and its stock; cooldowns are the player's values.
 """
-import math, random, time
+import math, random
 
 from legacy_protocol import legacy
 from . import catalog as K

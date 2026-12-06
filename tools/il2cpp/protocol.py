@@ -6,7 +6,12 @@ The write() pattern (x86, virtual calls of the BigEndian EndianBinaryWriter):
 Field transforms: (x >>> a | x << b) bit rotation, for short ((x>>>a)&mask | x<<b).
 """
 import sys, re, json, struct
-import capstone
+try:
+    import capstone
+except ImportError:                          # installed with pip --user: python -I (the panel's protocol tool) leaves the user's site out
+    import site
+    sys.path.append(site.getusersitepackages())
+    import capstone
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # also with python -I: the neighboring modules
 from symbols import Symbols

@@ -26,23 +26,60 @@ async function setLang(lang) {
 }
 // the first of the browser's languages that the panel has (pt-BR -> pt); otherwise English
 const guessLang = () => (navigator.languages || [navigator.language || '']).map(x => x.toLowerCase().split('-')[0]).find(langOf) || 'en';
+// this copy's name and support cards (server/panel/build.json, put into index.html by panel.py; 2026-12-06). An older panel.py still
+// running leaves the meta empty: then no cards and the page's own title
+const BUILD = (() => { try { return JSON.parse($('meta[name="panel-build"]').content || '{}') || {}; } catch (e) { return {}; } })();
+const BUILD_NAME = BUILD.name || document.title || 'OpenOrbit';
+document.documentElement.style.setProperty('--brand-label', JSON.stringify('// ' + BUILD_NAME.toUpperCase()));   // the label above each page title (panel.css)
 function applyStatic() {
   const sub = $('#brand-sub'); if (sub) sub.textContent = T('Local Server Panel');
-  // support link at the very bottom of the sidebar (Buy Me a Coffee; opens in the default browser: /api/bagis)
+  // support cards at the very bottom of the sidebar: the author's (Buy Me a Coffee; opens in the default browser: /api/donate) and Crysis's
   const coffee = $('#coffee');
   if (!coffee) return;
-  const open_ = () => act(() => api('/api/donate', {}));
-  const button = h('button', { class: 'coffee', type: 'button', title: 'buymeacoffee.com/kaanumay', onclick: open_ }, art('drone_coffee', 'coffee-drone'),
-    h('span', null, h('b', null, T('Buy me a coffee')), h('small', null, T("Support OpenOrbit"))));
-  coffee.replaceChildren(button);
-  // below it the latest supporters scroll by to the left (Recent supporters on the page; if offline the list comes back empty, the strip never appears)
-  api('/api/supporters').then(d => {
-    if (!d.names || !d.names.length || !button.isConnected) return;   // if applyStatic rebuilt it when the language changed, the old one should not be added
-    const group = () => h('span', { class: 'coffee-group' }, d.names.map(a => h('span', null, a)));
-    const duration = Math.max(12, d.names.join('').length * 0.45 + d.names.length * 2);   // so the speed stays constant as the number of names grows
-    coffee.append(h('button', { class: 'coffee-strip', type: 'button', title: T('Recent supporters'), 'aria-label': T('Recent supporters') + ': ' + d.names.join(', '), onclick: open_ },
-      h('span', { class: 'coffee-marquee', style: { animationDuration: duration + 's' } }, group(), group())));
-  }).catch(() => {});
+  const kids = [];
+  if (BUILD.donate_author === true) {
+    const open_ = () => act(() => api('/api/donate', {}));
+    const button = h('button', { class: 'coffee', type: 'button', title: 'buymeacoffee.com/kaanumay', onclick: open_ }, art('drone_coffee', 'coffee-drone'),
+      h('span', null, h('b', null, T('Buy me a coffee')), h('small', null, T("Support OpenOrbit"))));
+    kids.push(button);
+    // below it the latest supporters scroll by to the left (Recent supporters on the page; if offline the list comes back empty, the strip never appears)
+    api('/api/supporters').then(d => {
+      if (!d.names || !d.names.length || !button.isConnected) return;   // if applyStatic rebuilt it when the language changed, the old one should not be added
+      const group = () => h('span', { class: 'coffee-group' }, d.names.map(a => h('span', null, a)));
+      const duration = Math.max(12, d.names.join('').length * 0.45 + d.names.length * 2);   // so the speed stays constant as the number of names grows
+      button.after(h('button', { class: 'coffee-strip', type: 'button', title: T('Recent supporters'), 'aria-label': T('Recent supporters') + ': ' + d.names.join(', '), onclick: open_ },
+        h('span', { class: 'coffee-marquee', style: { animationDuration: duration + 's' } }, group(), group())));
+    }).catch(() => {});
+  }
+  const c = BUILD.crysis || {};
+  if (c.show) kids.push(h('button', { class: 'coffee crysis', type: 'button', title: c.label, onclick: crysisDonate }, cupArt(),
+    h('span', null, h('b', null, c.label || 'COFFEE FOR CRYSIS♥️'), h('small', null, T('Support this build')))));
+  coffee.replaceChildren(...kids);
+}
+// the Crysis card's picture: a coffee cup with a heart rising from it (drawn, so it stays sharp in the narrow sidebar too)
+function cupArt() {
+  const s = document.createElementNS(SVGNS, 'svg');
+  s.setAttribute('viewBox', '0 0 40 40'); s.setAttribute('class', 'coffee-cup'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<defs><linearGradient id="cup-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe1ea"/><stop offset="1" stop-color="#ff7aa2"/></linearGradient></defs>'
+    + '<path d="M20 19.2s-6.4-3.7-6.4-7.6c0-2.3 1.9-3.7 3.6-3.7 1.3 0 2.3.7 2.8 1.8.5-1.1 1.5-1.8 2.8-1.8 1.7 0 3.6 1.4 3.6 3.7 0 3.9-6.4 7.6-6.4 7.6z" fill="#ff4f86"/>'
+    + '<path d="M9.5 22.5h19v4.2a8 8 0 0 1-8 8h-3a8 8 0 0 1-8-8z" fill="url(#cup-fill)"/>'
+    + '<path d="M28.5 24.4h1.4a3.1 3.1 0 0 1 0 6.2h-2" fill="none" stroke="#ffc2d4" stroke-width="1.8" stroke-linecap="round"/>'
+    + '<path d="M7 37h24" stroke="#ff8fb1" stroke-width="1.8" stroke-linecap="round"/>';
+  return s;
+}
+// a click: the support page opens in the default browser, and a USDT (TRC-20) address shows with a copy button; neither set: "soon"
+function crysisDonate() {
+  const c = BUILD.crysis || {};
+  if (c.url && !c.usdt_trc20) return act(() => api('/api/donate', { who: 'crysis' }));
+  const body = [];
+  if (c.url) body.push(h('div', null, btn(T('Open the support page'), () => act(() => api('/api/donate', { who: 'crysis' })), 'primary', 'link')));
+  if (c.usdt_trc20) body.push(field(T('USDT, TRC-20 network (Tron)'),
+    h('div', { class: 'row' }, h('input', { class: 'input mono', value: c.usdt_trc20, readonly: true, onfocus: e => e.target.select() }),
+      btn(T('Copy'), () => copyText(c.usdt_trc20), 'ghost', 'copy'))),
+    h('div', { class: 'muted small' }, T('Send only USDT on the TRC-20 (Tron) network to this address; other coins or networks are lost.')));
+  if (!body.length) body.push(h('div', null, T('The support link is not set yet. It comes with the next version of this build.')));
+  const m = modal({ title: c.label || 'COFFEE FOR CRYSIS♥️', sub: T('Thank you for supporting this build!'), body,
+    foot: [btn(T('Close'), () => m.close(), 'ghost')] });
 }
 
 // ------------------------------------------------------------------ icons (24x24, line)
@@ -120,7 +157,7 @@ const btn = (label, onclick, cls = '', iconEl = null, props = {}) =>
   h('button', Object.assign({ class: 'btn ' + cls, onclick, type: 'button' }, props), iconEl ? icon(iconEl) : null, label ? h('span', null, label) : null);
 const badge = (text, cls = '') => h('span', { class: 'badge ' + cls }, text);
 const dot = cls => h('span', { class: 'dot ' + (cls || '') });
-const art = (name, cls = 'art') => h('img', { class: cls, src: 'images/' + name + '.webp', sub: '' });   // ui/images/ (Orders.md)
+const art = (name, cls = 'art') => h('img', { class: cls, src: 'images/' + name + '.webp', alt: '' });   // ui/images/ (Orders.md)
 const N = s => s;     // marker for text to be translated: it stays in a variable, shown with T() (test_panel_lang.py collects it)
 const field = (label, ...ctl) => h('div', { class: 'field' }, h('label', null, label), ...ctl);
 
@@ -159,7 +196,7 @@ async function api(path, body) {
     opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body);
   }
   let r;
-  try { r = await fetch(path, opt); } catch (e) { throw new Error(T("Can't reach the panel: it may have closed.")); }
+  try { r = await fetch(path, opt); } catch (e) { throw Object.assign(new Error(T("Can't reach the panel: it may have closed.")), { offline: true }); }
   const d = await r.json().catch(() => ({}));
   if (r.status === 403 && d.error && d.error !== 'host' && !api.reloading) { api.reloading = true; location.reload(); }   // the panel restarted
   if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
@@ -245,6 +282,8 @@ const PAGES = [
   { id: 'hangar', name: N('Hangar'), ic: 'hangar', sprite: 'hangar_normal', game: true, sub: N('Your ships and their equipment: click an item to equip or unequip it; it changes in the game right away.') },
   { id: 'skylab', name: N('Skylab'), ic: 'lab', sprite: 'skylab_normal', game: true, sub: N('Modules, production, storage and transport to your ship; the same as the Skylab in the game.') },
   { id: 'auction', name: N('Auction'), ic: 'gavel', sprite: 'auction_normal', game: true, sub: N('Bid, bid on everything, set auto-bids and alarms; they work in the game even with the panel closed.') },
+  { id: 'gates', name: N('Galaxy Gates'), ic: 'star', sprite: 'icon_gate', game: true, sub: N('A GG token completes a gate you have already completed yourself: its rewards at once.') },
+  { id: 'ddevents', name: N('Event Center'), ic: 'gift', game: true, sub: N('The H.I.T.A.C. Generator turns your tickets into rewards; the Spaceball Fanshop sells for Spaceball Coins.') },
 ];
 const S = { state: null, page: null, sig: {}, timers: [] };
 
@@ -255,7 +294,7 @@ function buildNav() {
     h('span', null, T(p.name)), p.beta ? h('span', { class: 'beta-label' }, 'Beta') : null,
     h('span', { class: 'badge', id: 'nav-badge-' + p.id, style: { display: 'none' } }));
   nav.replaceChildren(...PAGES.filter(p => !p.game).map(navBtn),
-    h('div', { class: 'nav-game', id: 'nav-game', style: { display: 'none' } }, h('div', { class: 'nav-title' }, T('In-game')),
+    h('div', { class: 'nav-game', id: 'nav-game' }, h('div', { class: 'nav-title' }, T('In-game')),
       PAGES.filter(p => p.game).map(navBtn)));
 }
 function go(id, push = true) {
@@ -288,6 +327,7 @@ function renderChrome() {
   const tr = $('#top-right');
   const kids = [];
   if (S.offline) kids.push(h('span', { class: 'pill' }, dot('err'), T('Panel closed')));
+  else if (S.statusError) kids.push(h('span', { class: 'pill', title: S.statusError }, dot('err'), S.statusError.slice(0, 80)));   // the panel answers with an error
   else if (d) {
     if (d.active) kids.push(h('span', { class: 'pill' }, icon('save'), T('Save:') + ' ', h('b', null, d.active.name)));
     const running = st.client === 'on', srv = st.game === 'on';
@@ -300,14 +340,8 @@ function renderChrome() {
       friends.host ? T('Friend server running') : T("On a friend's server:") + ' ', friends.host ? null : h('b', null, friends.address)));
   }
   tr.replaceChildren(...kids);
-  const navGame = $('#nav-game'), gameOpen = st.game === 'on' && st.client === 'on';
-  if (navGame) navGame.style.display = gameOpen ? '' : 'none';
-  // when the game closes the user on an in-game page returns to the Play page (the page's data comes from the game server)
-  if (d && !gameOpen && PAGES.find(p => p.id === S.page)?.game) {
-    if (S.game_was_open) toast(T('The game closed: back to the Play page.'), 'info');
-    go('play');
-  }
-  S.game_was_open = gameOpen;
+  // the in-game pages work without the game too (user request 2026-11-14): the panel starts the game server on its own and the server
+  // answers from an offline session of the save (panel.ensure_game_server, game.offline_session)
   const setBadge = (id, text, cls) => {
     const b = $('#nav-badge-' + id); if (!b) return;
     b.style.display = text ? '' : 'none'; b.textContent = text || ''; b.className = 'badge ' + (cls || '');
@@ -323,15 +357,16 @@ function renderChrome() {
 }
 
 async function poll() {
-  try { S.state = await api('/api/status'); S.offline = false; } catch (e) { S.offline = true; }
-  if (S.state?.panel?.updated && S.state.panel.uptime_sec < 60 && !S.updToast) { S.updToast = true; toast(T('The panel was updated and restarted.'), 'ok'); }
-  renderChrome();
-  if (S.page === 'play') { renderPlayBody(); liveTick(); }
-  if (S.page === 'server') renderServerCards();
-  if (S.page === 'friend' && FRD.data) friendsTick();
-  poll.n = (poll.n || 0) + 1;
-  if (poll.n % 3 === 0) auctionEventTick();      // auction notifications (~5 s)
-  setTimeout(poll, S.state?.play?.running ? 500 : 1500);
+  try {
+    try { S.state = await api('/api/status'); S.offline = false; S.statusError = null; } catch (e) { S.offline = !!e.offline; S.statusError = e.offline ? null : e.message; }
+    if (S.state?.panel?.updated && S.state.panel.uptime_sec < 60 && !S.updToast) { S.updToast = true; toast(T('The panel was updated and restarted.'), 'ok'); }
+    renderChrome();
+    if (S.page === 'play') { renderPlayBody(); liveTick(); }
+    if (S.page === 'server') renderServerCards();
+    if (S.page === 'friend' && FRD.data) friendsTick();
+    poll.n = (poll.n || 0) + 1;
+    if (poll.n % 3 === 0) auctionEventTick();      // auction notifications (~5 s)
+  } finally { setTimeout(poll, S.state?.play?.running ? 500 : 1500); }      // a drawing error must not stop the status poll for good
 }
 window.addEventListener('pagehide', () => navigator.sendBeacon && navigator.sendBeacon('/api/closed', '{}'));
 
@@ -382,9 +417,10 @@ function renderPlayBody() {
         { ok: T('Close'), danger: true })) act(() => api('/api/client/close', {}));
     }, 'danger sm', 'power'));
   } else {
-    main = h('button', { class: 'play-btn', disabled: !a || clientMissing, onclick: () => act(() => api('/api/play', {})) }, icon('play'), T('PLAY'));
+    const launch = (ev, body) => { const b = ev.currentTarget; b.disabled = true; act(() => api('/api/play', body)).then(() => { b.disabled = false; }); };   // a double click: no "Launch in progress." error
+    main = h('button', { class: 'play-btn', disabled: !a || clientMissing, onclick: ev => launch(ev, {}) }, icon('play'), T('PLAY'));
     if (srv) sub.push(btn(T('Stop the server'), () => act(() => api('/api/server/stop', {}), T('Servers stopped.')), 'ghost sm', 'stop'));
-    else sub.push(btn(T('Start the server only'), () => act(() => api('/api/play', { server_only: true })), 'ghost sm', 'server', { disabled: !a }));
+    else sub.push(btn(T('Start the server only'), ev => launch(ev, { server_only: true }), 'ghost sm', 'server', { disabled: !a }));
   }
   const playCol = h('div', { class: 'play-col' }, main, h('div', { class: 'play-sub' }, sub),
     a ? h('div', { class: 'small muted' }, running ? (S.panelCfg?.when_client_closes === 'on' || d.multi?.clients?.length ? T('Have a good flight! The servers stay on when you close the game.')
@@ -997,23 +1033,35 @@ function settingRow(s, v, def) {
   const over = h('span', { class: 'tag manual', title: T('Outside the recommended range ({0} – {1}); the largest value you can type is {2}.', fmtMult(s.min ?? 0), fmtMult(s.max ?? 0), fmtMult(top)) }, T('Manual'));
   const markOver = x => { over.hidden = !(x > s.max); };
   if (s.type === 'multiplier') {
-    const vals = MULTIPLIER_VALUES.filter(x => x >= s.min && x <= s.max);
+    // s.base [[units, label], ...]: distances (view range, weapon range) are shown and typed in units instead of ×1, ×2 …; the multiplier is saved
+    // a fine-tuning row of a distance keeps ×: its total in units is shown next to its name (paintEff, data-base)
+    if (s.parent && s.base) row.dataset.base = JSON.stringify(s.base);
+    const base = !s.parent && s.base && s.base.length ? s.base : null, u0 = base ? base[0][0] : 1;
+    const vals = base ? [] : MULTIPLIER_VALUES.filter(x => x >= s.min && x <= s.max);
+    if (base) for (let u = Math.ceil(s.min * u0 / 100) * 100; u <= s.max * u0 + 1e-6; u += u0 >= 1500 ? 300 : 100) vals.push(u / u0);   // steps of 100 / 300 units
     if (!vals.includes(s.max)) vals.push(s.max);
     const near = x => vals.reduce((best_i, y, i) => Math.abs(y - x) < Math.abs(vals[best_i] - x) ? i : best_i, 0);
-    const lab = h('span', { class: 'mult' }, '×' + fmtMult(v));
+    const text = x => base ? base.map(([u, name]) => name + ' ' + fmtN(Math.round(x * u))).join(' · ') : '×' + fmtMult(x);
+    // distances: the units go under the slider (in the narrow control column they ran over the number box: user report 2026-11-12)
+    const lab = h(base ? 'div' : 'span', { class: 'mult', style: base ? { display: 'block', width: 'auto', minWidth: 0, textAlign: 'left', whiteSpace: 'normal',
+      marginTop: '6px', fontSize: '12px', lineHeight: '1.3' } : null }, text(v));
     const range = h('input', { type: 'range', min: 0, max: vals.length - 1, step: 1, value: near(v) });
-    const num = h('input', { class: 'input num', type: 'number', min: s.min, max: top, step: 'any', value: v, title: T('At most {0}', fmtMult(top)) });
+    const num = h('input', { class: 'input num', type: 'number', min: s.min * u0, max: top * u0, step: base ? 50 : 'any', value: base ? Math.round(v * u0) : v,
+      title: T('At most {0}', base ? fmtN(Math.round(top * u0)) : fmtMult(top)) });
     const paint = () => range.style.setProperty('--p', (range.value / (vals.length - 1) * 100) + '%');
-    const show = x => { num.value = x; lab.textContent = '×' + fmtMult(x); markOver(x); row.dataset.v = x; paintEff(s.parent || s.key); };
+    const show = x => { num.value = base ? Math.round(x * u0) : x; lab.textContent = text(x); markOver(x); row.dataset.v = x; paintEff(s.parent || s.key); };
     range.addEventListener('input', () => { show(vals[+range.value]); paint(); });
     range.addEventListener('change', () => queueSave(s.key, vals[+range.value]));
     num.addEventListener('change', () => {
-      const x = Math.min(top, Math.max(s.min, parseFloat(String(num.value).replace(',', '.')) || 0));
+      const typed = parseFloat(String(num.value).replace(',', '.')) || 0;
+      const x = Math.min(top, Math.max(s.min, base ? typed / u0 : typed));
       show(x); range.value = near(x); paint(); queueSave(s.key, x);
     });
-    const reset = btn('', () => { show(def); range.value = near(def); paint(); queueSave(s.key, def); }, 'ghost sm icon', 'undo', { title: T('Default (×{0})', fmtMult(def)) });
+    const reset = btn('', () => { show(def); range.value = near(def); paint(); queueSave(s.key, def); }, 'ghost sm icon', 'undo',
+      { title: base ? T('Default ({0})', text(def)) : T('Default (×{0})', fmtMult(def)) });
     paint(); markOver(v);
-    ctl = h('div', { class: 'ctl' }, h('div', { style: { flex: 1, minWidth: '140px' } }, range), over, lab, num, reset);
+    ctl = base ? h('div', { class: 'ctl' }, h('div', { style: { flex: 1, minWidth: '140px' } }, range, lab), over, num, reset)
+      : h('div', { class: 'ctl' }, h('div', { style: { flex: 1, minWidth: '140px' } }, range), over, lab, num, reset);
   } else if (s.type === 'number') {
     const num = h('input', { class: 'input num', type: 'number', min: s.min, max: top, step: 1, value: v, title: T('At most {0}', fmtMult(top)) });
     const fix = x => Math.min(top, Math.max(s.min, Math.round(parseFloat(String(x).replace(',', '.')) || 0)));
@@ -1058,7 +1106,11 @@ function setOpen(row, sub, open) {
 function paintEff(parent) {          // the effective multiplier of the sub-settings (general x sub): if general is not x1, "total ×6"
   const p = document.querySelector(`.set-row[data-key="${parent}"]`), sub = document.querySelector(`.set-sub[data-parent="${parent}"]`);
   if (!p || !sub) return;
-  sub.querySelectorAll('.set-row').forEach(c => { c.querySelector('.eff').textContent = +p.dataset.v === 1 ? '' : T('total ×{0}', fmtMult(p.dataset.v * c.dataset.v)); });
+  sub.querySelectorAll('.set-row').forEach(c => {
+    const base = c.dataset.base ? JSON.parse(c.dataset.base) : null;      // distances: the total in units (general × row × game value)
+    c.querySelector('.eff').textContent = base ? T('total: {0}', base.map(([u, name]) => name + ' ' + fmtN(Math.round(p.dataset.v * c.dataset.v * u))).join(' · '))
+      : +p.dataset.v === 1 ? '' : T('total ×{0}', fmtMult(p.dataset.v * c.dataset.v));
+  });
 }
 const fmtMult = x => (Math.round(x * 100) / 100).toLocaleString(LOC());
 
@@ -1076,6 +1128,24 @@ const EV_FEAT = { pass: [N('Battle Pass'), 'orange'], map: [N('On the maps'), 'i
   decor: [N('Map decoration'), ''] };
 const EV_SHOW = [['all', N('All')], ['on', N('On now')], ['off', N('Off')]];
 
+// A pass's length in days typed right where it is shown (user request 2026-11-24 "сделай возможным в панели редактировать дни пассов"): the Season
+// Pass card and the season window (season_duration), the Battle Pass card (battle_pass_duration). The same game setting as on the Settings page,
+// so it also applies to the running season / pass. label: shown before the box (null: none); [lo, hi]: the setting's bounds (missing while a
+// panel started before this change still runs: the settings clamp the value anyway); after(): redraw.
+function passDays(label, key, value, limits, after) {
+  const [lo, hi] = limits || [1, 3650];
+  const inp = h('input', { class: 'input num', type: 'number', min: lo, max: hi, step: 1, value, 'aria-label': label || T('days') });
+  const save = async () => {
+    const n = Number(String(inp.value).trim().replace(',', '.'));
+    if (!Number.isInteger(n) || n < lo || n > hi) { toast(T('Type a whole number of days from {0} to {1}.', lo, fmtN(hi)), 'err'); inp.value = value; return; }
+    if (n === value) return;
+    if (await act(() => api('/api/settings', { values: { [key]: n } }), T('Saved.'))) after();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+  return h('div', { class: 'pass-days' }, label ? h('span', { class: 'lbl' }, label) : null,
+    h('span', { class: 'box' }, inp, h('span', { class: 'unit' }, T('days'))), btn(T('Save'), save, 'sm', 'check'));
+}
+
 async function renderEvents(data) {
   const r = data || await act(() => api('/api/events')); if (!r || S.page !== 'events') return;
   EVF.data = r;
@@ -1090,12 +1160,20 @@ async function renderEvents(data) {
       passCard('season', T('Always on · not an event'), 'Season Pass',
         p.season ? T('Season {0} · {1} left', p.season.name, fmtDur(p.season.left_sec)) : T('Starts once you are in the game.'),
         T('Daily, weekly and season missions with a reward track. Seasons follow one another ({0} days each); the switches on this page do not affect it.', p.season_days),
-        h('div', { class: 'row wrap' }, btn(T('Choose season'), seasonPicker, 'sm', 'star'), btn(T('Season length'), () => go('settings'), 'sm ghost', 'sliders'))),
+        h('div', { class: 'pass-foot' }, passDays(T('Season length'), 'season_duration', p.season_days, p.season_limits, () => renderEvents()),
+          btn(T('Choose season'), seasonPicker, 'sm', 'star'))),
       passCard('battle', T('Comes with an event'), 'Battle Pass', bp,
         T('Quests and keys of one event. It starts when an event marked Battle Pass opens and lasts {0} days, even if the event ends sooner.', p.pass_days),
-        btn(T('Show Battle Pass events'), () => { EVF.cat = 'pass'; EVF.show = 'all'; renderEvents(EVF.data); }, 'sm ghost', 'star')),
-      passCard('mode', T('Always on · monthly'), T("Voyagers' and Trinity passes"), T('Reset at the start of each month'),
-        T("Score tracks of Voyagers' Ascent and Trinity Trials, filled by playing those modes; they do not depend on events."), null)),
+        h('div', { class: 'pass-foot' }, passDays(T('Battle Pass duration'), 'battle_pass_duration', p.pass_days, p.pass_limits, () => renderEvents()),
+          btn(T('Show Battle Pass events'), () => { EVF.cat = 'pass'; EVF.show = 'all'; renderEvents(EVF.data); }, 'sm ghost', 'star'))),
+      // their length too (user request 2026-11-24): mode_pass_duration, 0 = the calendar month (missing: a panel started before this change)
+      passCard('mode', p.mode_days ? T('Always on · every {0} days', p.mode_days) : T('Always on · monthly'), T("Voyagers' and Trinity passes"),
+        p.mode_left_sec == null ? T('Reset at the start of each month')
+          : [p.mode_days ? T('Reset every {0} days', p.mode_days) : T('Reset at the start of each month'), ' · ', T('{0} left', fmtDur(p.mode_left_sec))],
+        T("Score tracks of Voyagers' Ascent and Trinity Trials, filled by playing those modes; they do not depend on events."),
+        p.mode_left_sec == null ? null : h('div', { class: 'pass-foot' },
+          passDays(T('Pass length'), 'mode_pass_duration', p.mode_days, p.mode_limits, () => renderEvents()),
+          h('div', { class: 'muted small' }, T('0: the calendar month, as in the game. Otherwise a new pass every N days (7: every Monday). A change keeps the running pass until the end of the current period.'))))),
     h('div', { class: 'alert info' }, icon('info'), h('div', null, T("Event aliens, boxes and discounts on the map change while the game is running; the client's event icons and windows update when you re-enter the game (changing maps or logging out and in is enough).")),
       btn(T('Show on calendar'), () => go('calendar'), 'sm', 'agenda')),
     h('div', { class: 'card' },
@@ -1154,10 +1232,23 @@ async function seasonPicker() {
         s.state === 'paused' ? btn(T('Continue'), () => pick(d, s), 'sm primary', 'play')
           : s.state === 'new' ? btn(T('Start'), () => pick(d, s), 'sm', 'play') : null));
   };
+  // the season length (passDays): built once per length, so the banner poll's redraw does not wipe a number being typed; saving it
+  // reloads the list into d (every tile's time comes from the length)
+  let lengthEl = null;
+  const reload = async () => {
+    const x = await act(() => api('/api/seasons')); if (!x || !body.isConnected) return;
+    d = Object.assign(x, { banners_loading: d.banners_loading }); draw(d);
+  };
+  const lengthRow = v => v.days == null ? null                 // a panel started before this change: no length in its reply
+    : lengthEl && lengthEl.dataset.days === String(v.days) ? lengthEl
+    : (lengthEl = h('div', { class: 'sp-length', 'data-days': v.days }, icon('clock'),
+        h('div', { class: 'txt' }, h('b', null, T('Season length')),
+          h('div', { class: 'muted small' }, T('One length for every season. It also applies to the running season: a season that has already run longer ends and the next one starts; its unclaimed rewards are booked to you.'))),
+        passDays(null, 'season_duration', v.days, v.days_limits, reload)));
   const draw = d => body.replaceChildren(
     d.busy ? h('div', { class: 'alert warning' }, icon('alert'), h('div', null, T('The game is open: you can look at the seasons, but to change the season close the game first.')))
       : h('div', { class: 'alert info' }, icon('info'), h('div', null, T('The change is written to the save; you will find it the next time you enter the game.'))),
-    nowStrip(d), h('div', { class: 'sp-grid' }, d.seasons.map(s => tile(d, s))));
+    nowStrip(d), lengthRow(d), h('div', { class: 'sp-grid' }, d.seasons.map(s => tile(d, s))));
   const nowStrip = d => {
     const cur = d.seasons.find(s => s.state === 'running'), n = k => d.seasons.filter(s => s.state === k).length;
     return h('div', { class: 'sp-now' + (cur && cur.banner ? ' banner' : ''), style: cur && cur.banner ? { '--img': `url("${cur.banner}")` } : null },
@@ -1442,9 +1533,12 @@ function dlBox(st, refresh, { haveClient = false } = {}) {      // haveClient: t
       call('/api/client/download_delete', T('The unfinished download was deleted.'));
   };
   const head = { preparing: T('Preparing the download…'), downloading: T('Downloading the game: {0}%', pct), verifying: T('Checking the files…'),
-    finished: T('The game was downloaded and installed.'), error: T('The download stopped.'), stopped: T('Download paused ({0}%).', pct) }[st.state]
+    finished: T('The game was downloaded and installed.'), error: T('The download stopped.'), stopped: T('Download paused ({0}%).', pct),
+    waiting: T('The download server paused the download ({0}%).', pct) }[st.state]
     || (st.partial ? T('The previous download was not finished.') : T('Download the game'));
-  const info = st.state === 'downloading' ? dlInfo(st)
+  const at = st.resume_at ? new Date(st.resume_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const info = st.state === 'waiting' ? T('It goes on by itself at {0} over one connection; the files already downloaded are kept.', at)
+    : st.state === 'downloading' ? dlInfo(st)
     : st.state === 'finished' ? st.target
     : st.state === 'error' ? st.error
     : haveClient && st.partial ? T('The selected client is in use; you can delete the unfinished files.')
@@ -1583,8 +1677,29 @@ function runnerCard(c, cfg, saveCfg) {
     h('div', { class: 'small muted', style: { marginTop: '12px' } }, T("If the game doesn't open, look at the wine.log log on the Server page.")));
 }
 
+// ---- a newer client on the official download server (/api/client/check, client_download.newer; user request 2026-11-23): the versions
+// after the one in use, each downloadable into its own folder (the one in use stays until it is changed under Clients found)
+function clientCheckBox(r) {
+  const chk = r.check, dl = r.download || {};
+  const day = s => { const d = new Date(s); return isNaN(d) ? '?' : d.toLocaleDateString(); };
+  const check = () => act(() => api('/api/client/check', {})).then(x => x && renderClient());
+  const get = v => act(() => api('/api/client/download_version', { version: v }), T('Download started.')).then(x => x && renderClient());
+  const vs = chk ? chk.versions : [];
+  const last = vs.length ? vs[vs.length - 1] : null;
+  const body = !chk ? null
+    : !last ? h('div', { class: 'small muted', style: { marginTop: '6px' } }, T('No newer client: {0} is the latest on the official server (checked {1}).', chk.base, chk.time))
+    : h('div', { class: 'alert warning', style: { marginTop: '10px' } }, icon('download'), h('div', { class: 'stack', style: { gap: '6px', flex: 1, minWidth: 0 } },
+        h('b', null, vs.length > 1 ? T('New client versions: {0}', vs.map(v => v.version).join(', ')) : T('New client version: {0}', last.version)),
+        h('div', { class: 'small' }, T('Newest: {0}, released {1}, {2} to download (checked {3}).', last.version, day(last.date), fmtBytes(last.size), chk.time)),
+        h('div', { class: 'small' }, T("The server is written for {0}. A new version is downloaded into its own folder next to the one in use, which stays in use until you choose the new one (Clients found > Use). Then adapt the new client below (its protocol), otherwise the login or some windows may not work.", chk.supported)),
+        h('div', { class: 'row wrap' }, vs.slice().reverse().map(v => v.on_disk ? badge(T('{0} is on the computer', v.version), 'ok')
+          : btn(T('Download {0}', v.version), () => get(v.version), v === last ? 'primary sm' : 'sm', 'download', { disabled: !!dl.running })))));
+  return [h('div', { class: 'row wrap', style: { marginTop: '10px' } }, btn(T('Check for a new client'), check, 'sm', 'refresh')), body];
+}
+
 async function renderClient(data) {
   const r = data || await act(() => api('/api/client')); if (!r || S.page !== 'client') return;
+  S.timers.forEach(clearInterval); S.timers = [];          // redrawn after every setting: the previous drawing's refreshes stop
   const c = r.control, cfg = r.settings;
   const dlWrap = !c.valid || DL_ACTIVE(r.download) ? h('div', { class: 'dl-wrap' }) : null;
   const yWrap = c.valid && r.patch.required ? h('div', { class: 'dl-wrap' }) : null;
@@ -1597,6 +1712,7 @@ async function renderClient(data) {
       checkRow(c.exe, 'DarkOrbit.exe'), checkRow(c.data, T('DarkOrbit_Data folder')),
       c.valid ? checkRow(c.compatible, versionText(c, r.supported), !c.compatible) : null),
     c.issues.length && !c.valid && !r.download.running ? h('div', { class: 'alert error' }, icon('alert'), h('div', null, c.issues.join(' '))) : null,
+    clientCheckBox(r),
     h('hr', { class: 'sep' }), h('div', { class: 'lbl' }, T('Download the game')),
     h('div', { class: 'set-row' }, h('div', null, h('div', { class: 'name' }, T('Fast download')),
       h('div', { class: 'help' }, T('When on, the game downloads over 3 connections at once; when off, over a single connection (slower). Applies to the next download.'))),
@@ -1687,6 +1803,7 @@ async function protoTick(force) {
 let logState = { name: 'gs.log', row: 400, filter_by: '', auto: true };
 async function renderServer() {
   const cfg = await act(() => api('/api/panel_settings')); if (!cfg || S.page !== 'server') return;
+  S.timers.forEach(clearInterval); S.timers = [];          // redrawn after every setting: one live log refresh
   S.panelCfg = cfg;
   const saveCfg = vals => act(() => api('/api/panel_settings', { values: vals }), T('Saved.')).then(() => renderServer());
   const seg = (key, opts) => h('div', { class: 'seg' }, opts.map(([k, t]) => h('button', { class: cfg[key] === k ? 'on info' : '', onclick: () => saveCfg({ [key]: k }) }, t)));
@@ -1760,7 +1877,7 @@ function showLog(name) { logState.name = name; loadLog(); const v = $('#log-view
 async function loadLog(quiet) {
   const view = $('#log-view'); if (!view) return;
   let r;
-  try { r = await api('/api/log?name=' + encodeURIComponent(logState.name) + '&satir=' + logState.row); } catch (e) { if (!quiet) toast(e.message, 'err'); return; }
+  try { r = await api('/api/log?name=' + encodeURIComponent(logState.name) + '&row=' + logState.row); } catch (e) { if (!quiet) toast(e.message, 'err'); return; }
   const tabs = $('#log-tabs');
   if (tabs) tabs.replaceChildren(...r.entries.map(g => h('button', { class: 'btn sm ' + (g.name === logState.name ? 'primary' : 'ghost'), onclick: () => { logState.name = g.name; loadLog(); } },
     g.name, g.size != null ? h('span', { class: 'dim', style: { fontWeight: 400 } }, fmtBytes(g.size)) : null)));
@@ -1779,15 +1896,17 @@ async function loadLog(quiet) {
 }
 
 // ================================================================== PANEL
-// ---- updates (updater.py, /api/guncelleme): the latest version on GitHub, automatic installation
-const UPD_TEXT = { up_to_date: N('The panel is up to date.'), var: N('A new version is available.'), downloading: N('Downloading the new version…'), installing: N('Installing the new version…'),
+// ---- updates (updater.py, /api/update): the latest version on GitHub, only by hand (user request 2026-11-24 "удали автопроверку обновлений":
+// no automatic check, no automatic install; the "Automatic updates" switch is gone). 'exists' used to be the Turkish 'var' here: the raw
+// state "exists" was shown instead of the text.
+const UPD_TEXT = { up_to_date: N('The panel is up to date.'), exists: N('A new version is available.'), downloading: N('Downloading the new version…'), installing: N('Installing the new version…'),
   installed: N('New version installed: if the game and servers are closed, the panel restarts now.'), unknown: N('Not checked yet.'),
   local_changes: N("There is a new version on GitHub, but this copy has local changes: get the update with git."),
   local_ahead: N("This copy has commits that are not on GitHub yet: nothing to install.") };
 const fmtVersion = v => v && v.version ? v.version.slice(0, 7) + (v.date ? ' · ' + new Date(v.date).toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short' }) : '') : T('unknown');
 function updCard() {
   const card = h('div', { class: 'card' }, h('h2', null, icon('refresh'), T('Updates')),
-    h('p', { class: 'desc' }, T("The panel checks the latest version on GitHub and installs it if it is newer. Your saves, settings and game client are not changed; the old versions of changed files are backed up.")),
+    h('p', { class: 'desc' }, T("The panel does not check for updates by itself: press Check now to see the latest version on GitHub, and Install update to install it. Your saves, settings and game client are not changed; the old versions of changed files are backed up.")),
     h('div', { class: 'upd-body' }));
   let sig = '';
   const draw = r => {
@@ -1797,12 +1916,6 @@ function updCard() {
     const cls = r.state === 'error' ? 'error' : ['exists', 'installed', 'local_changes'].includes(r.state) ? 'warning' : 'info';
     const text = r.state === 'error' ? r.error : r.running && r.state !== 'downloading' && r.state !== 'installing' ? T('Checking…') : T(UPD_TEXT[r.state] || r.state);
     const pct = r.total ? Math.floor(100 * r.claimed / r.total) : null;
-    const save = k => act(() => api('/api/panel_settings', { values: { update: k } }), T('Saved.')).then(x => x && load());
-    const toggle = on => {                               // when off, a new version is only announced (notify)
-      save(on ? 'auto' : 'notify');
-      if (!on) { const m = modal({ title: T('Automatic updates turned off'), body: T('Updates can come out very often during the day; checking frequently is recommended.'),
-        foot: [btn(T('OK'), () => m.close(), 'primary')] }); }
-    };
     body.replaceChildren(h('div', null,                  // h() skips empty values (replaceChildren turns null into text)
       h('div', { class: 'kv', style: { maxWidth: '620px' } },
         h('div', null, T('Installed version'), h('b', null, fmtVersion(r.built))),
@@ -1815,9 +1928,6 @@ function updCard() {
           r.state === 'exists' && !r.idle ? h('div', { class: 'small' }, T('The game, the servers or another task is running: it can be installed once they are closed.')) : null)),
       r.state === 'downloading' && pct != null ? h('div', { class: 'meter', style: { marginTop: '8px' } }, h('div', { class: 'meter-bar' }, h('span', { style: { width: pct + '%' } }))) : null,
       h('div', { class: 'stack', style: { gap: '12px', marginTop: '14px' } },
-        h('div', { class: 'set-row' }, h('div', null, h('div', { class: 'name' }, T('Automatic updates')),
-          h('div', { class: 'help' }, T('When on, a new version installs by itself once the game and servers are closed; when off, you are only notified.'))),
-          h('div', { class: 'ctl' }, h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: r.setting === 'auto', onchange: e => toggle(e.target.checked) }), h('span')))),
         h('div', { class: 'row wrap' },
           btn(T('Check now'), () => act(() => api('/api/update/check', {})).then(x => x && draw(x)), '', 'refresh', { disabled: run }),
           r.state === 'exists' ? btn(T('Install update'), () => act(() => api('/api/update/install', {})).then(x => x && draw(x)), 'primary', 'download', { disabled: !r.idle }) : null,
@@ -1856,8 +1966,8 @@ function rpCard() {
     const g = e && e.assets || {};
     const preview = h('div', { class: 'rp-card' + (on && e ? '' : ' empty') }, h('div', { class: 'rp-top' }, T('Playing')),
       on && e ? h('div', { class: 'rp-inner' },
-        h('div', { class: 'rp-image' }, g.large_image ? h('img', { class: 'rp-large', src: local(g.large_image), sub: '', title: g.large_text || '' }) : null,
-          g.small_image ? h('img', { class: 'rp-small', src: local(g.small_image), sub: '', title: g.small_text || '' }) : null),
+        h('div', { class: 'rp-image' }, g.large_image ? h('img', { class: 'rp-large', src: local(g.large_image), alt: '', title: g.large_text || '' }) : null,
+          g.small_image ? h('img', { class: 'rp-small', src: local(g.small_image), alt: '', title: g.small_text || '' }) : null),
         h('div', { class: 'rp-text' }, h('b', null, 'OpenOrbit'), h('div', null, e.details),
           h('div', null, e.state, e.party ? ` (${T('{0} of {1}', e.party.size[0], e.party.size[1])})` : ''),
           start ? h('div', { class: 'rp-time' }, duration()) : null)) : h('div', { class: 'small muted' }, on ? T('Nothing is shown on your profile right now.') : T('Rich Presence is off.')),
@@ -1880,6 +1990,7 @@ function rpCard() {
 
 async function renderPanel() {
   const r = await act(() => api('/api/about')); if (!r || S.page !== 'panel') return;
+  S.timers.forEach(clearInterval); S.timers = [];          // redrawn after Create shortcut: the old cards' refreshes stop
   const pathRow = (label, p, ne) => h('div', { class: 'set-row' }, h('div', null, h('div', { class: 'name' }, label), h('div', { class: 'help mono' }, p)),
     h('div', { class: 'ctl' }, ne ? btn(T('Open'), () => act(() => api('/api/open_folder', { what: ne })), 'sm', 'folder') : null));
   const langSeg = h('div', { class: 'seg diller' }, I18N.list.map(({ code: k, name: t }) => h('button', { class: I18N.lang === k ? 'on info' : '', onclick: async () => {
@@ -1967,8 +2078,8 @@ async function drawWizard() {
     WZ.step > 0 ? btn(T('Back'), () => wzGo(WZ.step - 1), '', 'arrowL') : null,
     p.extra || null, nextBtn);
   root.replaceChildren(h('div', { class: 'wz-box' },
-    h('div', { class: 'wz-head' }, h('img', { src: 'images/emblem.webp', sub: '' }),
-      h('div', null, h('div', { class: 'wz-brand' }, 'OPENORBIT'), h('div', { class: 'wz-kicker' }, WZ.step === 0 ? 'Kurulum · Setup' : T('Setup'))), steps),
+    h('div', { class: 'wz-head' }, h('img', { src: 'images/emblem.webp', alt: '' }),
+      h('div', null, h('div', { class: 'wz-brand' }, BUILD_NAME.toUpperCase()), h('div', { class: 'wz-kicker' }, WZ.step === 0 ? 'Kurulum · Setup' : T('Setup'))), steps),
     h('div', { class: 'wz-body' }, h('div', { class: 'wz-main' }, h('h2', null, p.title), p.sub ? h('div', { class: 'wz-sub' }, p.sub) : null, p.content),
       art('drone_' + id, 'wz-art')),
     foot));
@@ -2014,7 +2125,7 @@ const WZ_PAGES = {
   },
   // ---- 2. welcome
   welcome: async () => ({
-    title: T("Welcome to OpenOrbit"),
+    title: T("Welcome to OpenOrbit").replace('OpenOrbit', BUILD_NAME),
     sub: T('Single-player, offline DarkOrbit: the original game client connects to a local server on your computer.'),
     content: h('div', { class: 'stack' },
       h('div', { class: 'wz-list' }, [['folder', T('Choose the game folder'), T('The folder where the original DarkOrbit client is installed; if it is not on your computer, the panel downloads it.')],
@@ -2176,16 +2287,30 @@ function sprite(name, size) {
     background: 'url("/game_images/' + page + '.png") ' + (-x * k) + 'px ' + (-y * k) + 'px / ' + pw * k + 'px ' + ph * k + 'px no-repeat' } })));
   return box;
 }
-// lootId -> sprite name: the last part of the id (lf-4_100x100); ships by company (aegis-eic), drones by level (flax-1)
+// lootId -> sprite name: the last part of the id (lf-4_100x100); ships by company (aegis-eic), drones by level (flax-1). Without a company
+// (World Editor, shop lists) any company's picture (a-elite-eic: the ships that only have company pictures had none)
+// ids that are not client items: the euro jackpot reward of World Editor boxes (shop.JACKPOT_LOOT, euro cents) with the game's jackpot icon
+const VIRTUAL_ITEM = { currency_jackpot: [N('Euro jackpot'), 'jackpot_status_ui_normal'] };
+// items the client has data for but no picture or name (user request 2026-12-05: UGS-HP01 "нету иконки"): the panel's own picture
+// (ui/images/items; PLAY gives the game a copy, the plugin's MissingIcons) and name; the description comes with /api/item_info
+const OWN_ITEMS = { 'equipment_generator_shield_ugs-hp01': { name: 'UGS-HP01', icon: 'images/items/ugs-hp01_100x100.png' } };
 function itemSprite(lid, firma) {
+  if (VIRTUAL_ITEM[lid]) return GI.index?.sprite[VIRTUAL_ITEM[lid][1]] ? VIRTUAL_ITEM[lid][1] : null;
   const k = lid.includes('_') ? lid.slice(lid.indexOf('_') + 1) : lid, last = k.split('_').pop();
-  for (const c of [last, k.replace(/_/g, '-'), k, last + '-' + firma, last + '-1'])
+  const firms = [...new Set([firma, 'eic', 'mmo', 'vru'].filter(Boolean))].map(f => last + '-' + f);
+  for (const c of [last, k.replace(/_/g, '-'), k, ...firms, last + '-1'])
     for (const b of ['_100x100', '_63x63', '_top', '_30x30', '']) if (GI.index?.sprite[c + b]) return c + b;
   return null;
 }
-const itemName = lid => GI.names[lid] || lid.slice(lid.indexOf('_') + 1).replace(/[_-]/g, ' ').toUpperCase();
+// a name the world gave the item (Ghost Attack on NPC Nuke: /api/item_info 'title') comes first
+const itemName = lid => (VIRTUAL_ITEM[lid] && T(VIRTUAL_ITEM[lid][0])) || (typeof IP !== 'undefined' && IP.info?.[lid]?.title) || GI.names[lid]
+  || OWN_ITEMS[lid]?.name || lid.slice(lid.indexOf('_') + 1).replace(/[_-]/g, ' ').toUpperCase();
 const gameIcon = (lid, size, firma, iconEl = 'hangar') => {
-  const sp = lid && itemSprite(lid, firma), el = sp ? sprite(sp, size) : h('span', { class: 'sprite vacant', style: { width: size + 'px', height: size + 'px' } }, icon(iconEl));
+  const sp = lid && itemSprite(lid, firma), own = !sp && lid && OWN_ITEMS[lid]?.icon;
+  const el = sp ? sprite(sp, size)
+    : own ? h('span', { class: 'sprite', style: { width: size + 'px', height: size + 'px' } },
+        h('img', { src: own, alt: '', draggable: 'false', style: { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' } }))
+    : h('span', { class: 'sprite vacant', style: { width: size + 'px', height: size + 'px' } }, icon(iconEl));
   if (lid) el.dataset.loot = lid;                // item tooltip (itemHint)
   return el;
 };
@@ -2195,6 +2320,7 @@ const gameIcon = (lid, size, firma, iconEl = 'hangar') => {
 // ships, upgrade, sale). Instance-specific info (upgrade level, random attributes, allowance) is in the _item of the icon's parent.
 const IP = { text: null, en: null, lang: null, info: null, el: null, time: 0, box: null, loading: null };
 const HINT_LABEL = { damage: N('Damage'), pvp_damage: N('Damage to players'), shield: N('Shield'), absorb: N('Damage absorption'), speed: N('Speed'), hp: N('Hit points'), cargo: N('Cargo'),
+  hp_bonus: N('Ship hit points per generator'), hp_bonus_level: N('Ship hit points per upgrade level'),
   laser_multiplier: N('Laser damage'), hit: N('Hit chance'), full_repair: N('Full repair'), hp_per_minute: N('Repair per minute'), right: N('Charges per refill'), extra_slot: N('Extra slots added'),
   cooldown: N('Cooldown'), cargo_multiplier: N('Cargo'), drone_shield: N('Drone shield'), drone_laser: N('Drone laser damage'), duration: N('Duration'), min_value: N('Minimum bonus'),
   value_range: N('Value range'), reroll: N('Rerolls left'), base_damage: N('Base damage'), element: N('Element'), extra_attribute: N('Extra attributes'),
@@ -2205,7 +2331,8 @@ const IP_ELEMENT = { thermal: N('Thermal'), corrosive: N('Corrosive'), electro: 
 const HINT_UPGRADE = { LASER_DAMAGE_UPGRADE: N('damage'), ROCKETLAUNCHER_DAMAGE_UPGRADE: N('damage'), GENERATOR_SHIELD_UPGRADE: N('shield'), DRONE_SHIELD_UPGRADE: N('drone shield'),
   DRONE_DAMAGE_UPGRADE: N('drone damage'), CANNON_DAMAGE_UPGRADE: N('damage'), CANNON_DEF_UPGRADE: N('defense'), DRIVE_DAMAGE_UPGRADE: N('damage'), DRIVE_DEF_UPGRADE: N('defense') };
 const HINT_SLOT = { lasers: N('Laser'), generators: N('Generator'), extras: N('Extra'), heavy_guns: N('Rocket launcher'), ship_upgrades: N('Module'), QuantumFluidCore: 'QFC',
-  cannons: N('Cannon'), cannon_shields: N('Refractor'), drives: N('Drive'), lenses: N('Lens'), default: N('Equipment slot') };
+  cannons: N('Cannon'), cannon_shields: N('Refractor'), drives: N('Drive'), lenses: N('Lens'), default: N('Equipment slot'),
+  design: N('Design slot'), visual: N('Look slot'), gears: N('Gears'), protocols: N('Protocols'), heat: 'HEAT' };     // drones and the P.E.T. (2026-11-28)
 const HINT_PLACE = { SHIP: N('Ship'), PET: 'P.E.T.', DRONE: N('Drone') };
 async function loadHints() {
   const j = async n => { const r = await fetch('/game_images/' + n); if (!r.ok) throw new Error(r.status); return r.json(); };
@@ -2217,7 +2344,12 @@ async function loadHints() {
   if (!IP.info) { try { IP.info = (await api('/api/item_info')).items; } catch (e) { IP.info = {}; } }
 }
 const hintText = lid => IP.text?.e[lid] || IP.en?.e[lid] || null;
-const attributeName = a => IP.text?.n[a] || IP.en?.n[a] || a.replace(/_/g, ' ');
+// oo_<key>: a formation bonus the client has no name for (panel.FORMATION_LABEL)
+const OO_LABEL = { absorb: N('Shield absorption'), launcher_cooldown: N('Rocket launcher cooldown'), rocket_cooldown: N('Rocket cooldown'), mine_lance: N('Mine damage'),
+  npc_laser: N('Laser damage to aliens'), pvp_laser: N('Laser damage to players'), shield_decay_sec: N('Shield loss per second'),
+  shield_refill_max: N('Shield regeneration limit'), shield_refill_sec: N('Shield regeneration per second') };
+const attributeName = a => a.startsWith('oo_') ? T(OO_LABEL[a.slice(3)] || a.slice(3).replace(/_/g, ' '))
+  : IP.text?.n[a] || IP.en?.n[a] || a.replace(/_/g, ' ');
 const hintPercent = v => (v > 0 ? '+' : '') + (Math.round(v * 1000) / 10).toLocaleString(LOC()) + '%';
 function hintValue(v, b) {
   if (typeof v === 'string') return b === 'e' ? T(IP_ELEMENT[v] || v) : v;
@@ -2231,10 +2363,40 @@ const hintPlaceholder = (s, ph) => s.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>
 function itemHint(lid, es, firma) {
   const txt = hintText(lid), b = IP.info?.[lid] || {}, ph = b.ph;
   const row = (k, v, cls = '') => h('div', { class: 'tip-row ' + cls }, h('span', null, k), h('b', null, v));
+  const packLine = pk => pk.map(([l, n]) => (n > 1 ? fmtN(n) + ' × ' : '') + itemName(l)).join(', ');
+  // a pack with one item (shop deals: LF-5, IgniDrive ...): the item's own hint (description, damage, upgrade) and the pack's contents below
+  if (b.pk?.length === 1 && b.pk[0][0] !== lid && (hintText(b.pk[0][0]) || !txt)) {     // the pack's own text when the item has none (gold pass)
+    const tip = itemHint(b.pk[0][0], es, firma);
+    tip.append(h('div', { class: 'tip-bottom' }, T('In the pack: {0}', packLine(b.pk))));
+    return tip;
+  }
   const body = [];
+  // ammo with the world's damage (b.ammo [standard, world]): the standard number in the game's texts becomes the world's (like the plugin's
+  // AmmoNames in the game: "x4" -> "x9", "Average damage 3000" -> 6000; other numbers stay)
+  // b.subs [[standard, world]] (panel.item_info_world): marked first, then replaced, so a world value is never replaced by a later pair
+  const ammoFix = s => {
+    if (!b.subs?.length || !s) return s;
+    b.subs.forEach(([std, val], k) => {
+      if (std === val || std == null || std === '') return;
+      if (/\p{L}/u.test(String(std))) {          // a phrase (a drone's slot count: "с 2 отсеками", "two slots"): as written, whole words
+        const re = new RegExp('(?<![\\p{L}\\d])' + String(std).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\d])', 'gu');
+        s = s.replace(re, '\u0001' + k + '\u0002');
+        return;
+      }
+      if (!+std) return;
+      const [whole, frac] = String(std).split('.');
+      const groups = []; for (let i = whole.length; i > 0; i -= 3) groups.unshift(whole.slice(Math.max(0, i - 3), i));
+      const re = new RegExp('(?<![\\d.,])' + groups.join('[,.\\u00a0 ]?') + (frac ? '[.,]' + frac : '') + '(?![\\d]|[.,]\\d)', 'g');
+      s = s.replace(re, '\u0001' + k + '\u0002');
+    });
+    return s.replace(/\u0001(\d+)\u0002/g, (m, k) => b.subs[+k][1]);
+  };
   // the tooltip description is a short effect line; if it is the same as the start of the description (formations) only the description
-  if (txt?.[2] && !(txt[3] && txt[3].slice(0, 30) === txt[2].slice(0, 30))) body.push(h('div', { class: 'tip-effect' }, hintPlaceholder(txt[2], ph)));
-  if (txt?.[3]) body.push(h('div', { class: 'tip-description' }, hintPlaceholder(txt[3], ph)));
+  if (b.desc) body.push(h('div', { class: 'tip-description' }, hintPlaceholder(b.desc, ph)));     // the world changed it (formations: panel.formation_texts)
+  else {
+    if (txt?.[2] && !(txt[3] && txt[3].slice(0, 30) === txt[2].slice(0, 30))) body.push(h('div', { class: 'tip-effect' }, ammoFix(hintPlaceholder(txt[2], ph))));
+    if (txt?.[3]) body.push(h('div', { class: 'tip-description' }, ammoFix(hintPlaceholder(txt[3], ph))));
+  }
   const values = (b.stats || []).map(([k, v, f]) => row(T(HINT_LABEL[k] || k), hintValue(v, f)));
   for (const [a, v] of b.m || []) values.push(row(attributeName(a), hintPercent(v), 'bonus'));
   if (values.length) body.push(h('div', { class: 'tip-block' }, values));
@@ -2257,12 +2419,17 @@ function itemHint(lid, es, firma) {
   if (ships?.length) body.push(h('div', { class: 'tip-block' }, h('div', { class: 'tip-title' }, r?.ships || r?.ship ? T('Ships it works on') : b.stats?.some(d => d[0] === 'min_value') ? T('Ships it rolls more often') : T('Ships it works on')),
     h('div', { class: 'tip-ships' }, ships.map(g => h('span', null, gameIcon(g, 22, firma, 'ship'), itemName(g))))));
   if (es?.right != null) body.push(row(T('Charges left'), fmtN(es.right[0]) + ' / ' + fmtN(es.right[1])));
+  // a pack with several items: each item with its icon and a short value line
+  if (b.pk?.length > 1) body.push(h('div', { class: 'tip-block' }, h('div', { class: 'tip-title' }, T('Pack contents')),
+    b.pk.map(([l, n]) => { const s = (IP.info?.[l]?.stats || [])[0];
+      return h('div', { class: 'tip-row' }, h('span', { class: 'row', style: { gap: '6px' } }, gameIcon(l, 22, firma), (n > 1 ? fmtN(n) + ' × ' : '') + itemName(l)),
+        s ? h('b', null, T(HINT_LABEL[s[0]] || s[0]) + ' ' + hintValue(s[1], s[2])) : null); })));
   if (txt?.[4]) body.push(h('div', { class: 'ip-not' }, icon('info'), hintPlaceholder(txt[4], ph)));
   const sub = [b.tk ? T('Fits: {0}', b.tk.map(x => T(HINT_PLACE[x] || x)).join(', ')) : null, b.sell ? T('Sells for {0}', fmtN(b.sell) + ' C.') : null].filter(Boolean);
   if (txt?.[5]) body.push(h('div', { class: 'tip-resource' }, hintPlaceholder(txt[5], ph)));
   return h('div', { class: 'tooltip' },
     h('div', { class: 'tip-head' }, gameIcon(lid, 52, firma, 'box'), h('div', { style: { minWidth: 0 } },
-      h('b', null, itemName(lid) + (es?.upgrade ? ' +' + es.upgrade : '')), txt?.[1] ? h('div', { class: 'tip-kind' }, txt[1]) : null,
+      h('b', null, itemName(lid) + (es?.upgrade ? ' +' + es.upgrade : '')), txt?.[1] || b.kind ? h('div', { class: 'tip-kind' }, txt?.[1] || b.kind) : null,
       es?.level ? h('div', { class: 'tip-kind' }, T('Lv {0}', es.level)) : null)),
     body.length ? body : h('div', { class: 'tip-description dim' }, lid),
     sub.length ? h('div', { class: 'tip-bottom' }, sub.join(' · ')) : null);
@@ -2290,7 +2457,7 @@ document.addEventListener('mouseover', e => {
 });
 document.addEventListener('mousedown', closeHint, true);
 document.addEventListener('scroll', closeHint, true);
-const formatMoney = (cur, n) => fmtN(n) + (cur === 'credits' || cur === 'credits' ? ' C.' : ' U.');
+const formatMoney = (cur, n) => fmtN(n) + (cur === 'credits' ? ' C.' : ' U.');
 // the server's error and info keys (BaseKey names, panel_channel's own keys); raw text (with spaces) as it is
 const GAME_TEXT = { not_enough_credits: N('You do not have enough credits.'), not_enough_uridium: N('You do not have enough uridium.'), shop_item_not_found: N('This item is not on sale right now.'),
   drone_have_max: N('You already have the maximum number of drones.'), info_text_switch_hangar_station_only: N('You can only change ships while at a station.'),
@@ -2300,7 +2467,7 @@ const GAME_TEXT = { not_enough_credits: N('You do not have enough credits.'), no
   pet_gear_requirement: N("The P.E.T.'s level is too low for this item."), special_generic_hint: N('The config already has this extra.') };
 const gameText = k => GAME_TEXT[k] ? T(GAME_TEXT[k]) : k && k.includes(' ') ? k : T('Could not do that ({0}).', k || '?');
 const GAME_PAGES = [['shop', N('Shop'), 'shop_normal', 'cart'], ['hangar', N('Hangar'), 'hangar_normal', 'hangar'], ['skylab', N('Skylab'), 'skylab_normal', 'lab'],
-  ['auction', N('Auction'), 'auction_normal', 'gavel']];
+  ['auction', N('Auction'), 'auction_normal', 'gavel'], ['gates', N('Galaxy Gates'), 'icon_gate', 'star'], ['ddevents', N('Event Center'), null, 'gift']];
 
 // the common top bar of the three pages; extras: page-specific buttons (search, refresh)
 function gameHeader(v, page, ...extras) {
@@ -2313,6 +2480,7 @@ function gameHeader(v, page, ...extras) {
         dot(v.in_station ? 'ok' : 'warn'), v.in_station ? T('In a safe zone') : T('In space')), ...extras));
 }
 function gameError(e, page) {
+  if (S.page !== page) return;                     // the answer came after the user left the page
   $('#content').replaceChildren(h('div', { class: 'card' }, h('div', { class: 'empty' }, h('p', null, e.message), btn(T('Refresh'), () => go(page), '', 'refresh'))));
 }
 
@@ -2324,6 +2492,7 @@ const SHP = { data: null, multiplier: null, search: '', level: {} };
 async function renderShop() {
   await loadGameImages();
   try { SHP.data = await api('/api/game/shop'); } catch (e) { return gameError(e, 'shop'); }
+  if (S.page !== 'shop') return;
   if (!SHP.data.categories.includes(SHP.multiplier)) SHP.multiplier = SHP.data.categories[0];
   const grid = h('div', { class: 'shop-grid' });
   const entries = () => {
@@ -2349,11 +2518,14 @@ function shopCard(it) {
   const many = !leveled && (!!it.amountsSelectable || it.maxAmount > 1);
   const count = many ? h('input', { class: 'input num', type: 'number', min: 1, max: it.maxAmount > 0 ? it.maxAmount : null, value: 1 }) : null;
   // the server's cost text is in English format ("190,000 U."): the price is written in the panel's number format
-  const price = it.price?.length ? fmtN(it.price[lv - 1]) + (it.currency === 'real' ? ' U.' : ' C.') : it.cost;
+  const euro = String(it.cost || '').includes('€');        // a product sold for the bonus-box euro (world shop currency E)
+  const price = euro ? fmtN(it.price?.[0] ?? 0) + ' €' : it.price?.length ? fmtN(it.price[lv - 1]) + (it.currency === 'real' ? ' U.' : ' C.') : it.cost;
   return h('div', { class: 'shop-card' + (unaffordable ? ' unavailable' : '') },
     gameIcon(it.lootId, 84, SHP.data.company, 'cart'),
     h('div', { class: 'shop-name', title: it.lootId }, itemName(it.lootId)),
+    // a level above what the P.E.T. allows is disabled (P.E.T. level 4 / 8 / 20 for gear level 2 / 3 / 3X; pet.level_need): the reason on hover
     leveled ? h('div', { class: 'seg shop-lv' }, it.price.map((p, i) => h('button', { class: i + 1 === lv ? 'on info' : '', disabled: i + 1 > Math.max(1, it.maxAmount),
+      title: i + 1 > Math.max(1, it.maxAmount) ? T('Needs a level {0} P.E.T.', [0, 0, 4, 8, 20][i + 1] || '?') : null,
       onclick: () => { SHP.level[it.lootId] = i + 1; renderShop(); } }, T('Lv {0}', i + 1)))) : null,
     h('div', { class: 'shop-price ' + (it.currency === 'real' ? 'uri' : 'cred') }, price),
     h('div', { class: 'row', style: { gap: '6px', justifyContent: 'center' } }, count,
@@ -2392,6 +2564,7 @@ async function renderHangar() {
   await loadGameImages();
   let v;
   try { v = await api('/api/game/hangar?ship=' + encodeURIComponent(HG.ship || '')); } catch (e) { return gameError(e, 'hangar'); }
+  if (S.page !== 'hangar') return;
   HG.ship = v.ship;
   if (!v.configs[HG.config]) HG.config = v.active_config;
   if (HG.section === 'pet' && !v.pet) HG.section = 'ship';
@@ -2477,8 +2650,10 @@ function hangarInventory(v, lock, iconName, lvlBadge) {
   const elsewhere = e => e.configs && e.configs.length > 0;
   const eligible = v.inventory.filter(e => sell ? e.selling && !elsewhere(e)
     : HG.section !== 'cpu' && e.targets.includes(HG.section) && !(e.configs || []).includes(String(HG.config)));
-  const kinds = [...new Set(eligible.map(e => e.slot))], key = sell ? 'sell' : HG.section;
+  const ammo = sell ? (v.ammo || []) : [];
+  const kinds = [...new Set(eligible.map(e => e.slot))].concat(ammo.length ? ['ammo'] : []), key = sell ? 'sell' : HG.section;
   if (!kinds.includes(HG.slot[key])) HG.slot[key] = kinds[0];
+  if (sell && HG.slot[key] === 'ammo') return hangarAmmo(v, ammo, kinds, key, iconName);
   const group = {};
   for (const e of eligible.filter(e => e.slot === HG.slot[key])) (group[e.lootId] = group[e.lootId] || []).push(e);
   for (const es of Object.values(group)) es.sort((a, b) => elsewhere(b) - elsewhere(a));      // items of the other config first: free copies stay free
@@ -2501,13 +2676,51 @@ function hangarInventory(v, lock, iconName, lvlBadge) {
       h('div', { class: 'row', style: { gap: '10px' } }, h('h2', { style: { margin: 0 } }, T('Inventory')),
         HG.section !== 'cpu' ? h('div', { class: 'seg' }, [['equip', T('Equip')], ['sell', T('Sell')]].map(([k, t]) => h('button', { class: HG.mode === k ? 'on info' : '',
           onclick: () => { HG.mode = k; renderHangar(); } }, t))) : null),
-      h('div', { class: 'seg', style: { flexWrap: 'wrap' } }, kinds.map(y => h('button', { class: y === HG.slot[key] ? 'on info' : '', onclick: () => { HG.slot[key] = y; renderHangar(); } }, slotName(y))))),
+      h('div', { class: 'seg', style: { flexWrap: 'wrap' } }, kinds.map(y => h('button', { class: y === HG.slot[key] ? 'on info' : '', onclick: () => { HG.slot[key] = y; renderHangar(); } },
+        y === 'ammo' ? T('Ammunition') : slotName(y))))),
     h('div', { class: 'hg-grid', style: { marginTop: '12px' } }, boxes.length ? boxes : h('div', { class: 'empty' }, sell ? T('No items to sell.') : T('No items to equip.'))),
+    sell && boxes.length ? h('div', { class: 'row', style: { gap: '6px', marginTop: '10px' } },
+      btn(T('Select all'), () => { for (const es of Object.values(group)) for (const e of es) HG.selected[e.id] = true; renderHangar(); }, 'sm ghost', null,
+        { title: T('Selects every item in this tab.') })) : null,
     sell && selected.length ? h('div', { class: 'hg-sell' }, h('span', null, T('{0} items selected', selected.length), ' · ', h('b', null, Object.entries(total).map(([c, n]) => formatMoney(c, n)).join(' + '))),
       h('div', { class: 'row', style: { gap: '6px' } }, btn(T('Clear selection'), () => { HG.selected = {}; renderHangar(); }, 'sm ghost'),
         btn(T('Sell selected'), async () => await confirmBox(T('Sell {0} items?', selected.length), T('You get {0} for them. This cannot be undone.',
           Object.entries(total).map(([c, n]) => formatMoney(c, n)).join(' + ')), { ok: T('Sell'), danger: true })
           && hangarAction({ operation: 'sell', items: selected.map(e => e.id) }, T('Sold.'), () => { HG.selected = {}; }), 'sm primary'))) : null);
+}
+
+// sale tab of ammo (user request 2026-11-14): each kind with its count and the value of one; sell a number of them or all, or all kinds at once
+function hangarAmmo(v, ammo, kinds, key, iconName) {
+  HG.ammoSell = HG.ammoSell || {};
+  const value = (a, n) => formatMoney(a.selling[0], a.selling[1] * n);
+  const totals = {};
+  for (const a of ammo) totals[a.selling[0]] = (totals[a.selling[0]] || 0) + a.selling[1] * a.count;
+  const totalText = Object.entries(totals).map(([c, n]) => formatMoney(c, n)).join(' + ');
+  const sellAmmo = async (list, text) => {
+    if (await confirmBox(T('Sell ammunition?'), T('You get {0} for them. This cannot be undone.', text), { ok: T('Sell'), danger: true }))
+      hangarAction({ operation: 'sell', items: list.map(([a, n]) => [a.id, n]) }, T('Sold.'), () => { HG.ammoSell = {}; });
+  };
+  const rows = ammo.slice().sort((a, b) => itemName(a.lootId).localeCompare(itemName(b.lootId))).map(a => {
+    const n = Math.min(a.count, Math.max(1, HG.ammoSell[a.lootId] || a.count));
+    return h('div', { class: 'row between wrap hg-ammo', style: { gap: '10px', padding: '6px 0', borderBottom: '1px solid var(--line)' } },
+      h('div', { class: 'row', style: { gap: '10px', minWidth: '240px' } }, iconName(a.lootId, 36),
+        h('div', null, h('b', null, itemName(a.lootId)), h('div', { class: 'lbl' }, T('{0} pcs · {1} each', fmtN(a.count), value(a, 1))))),
+      h('div', { class: 'row', style: { gap: '6px', alignItems: 'center' } },
+        h('input', { class: 'input num', type: 'number', min: 1, max: a.count, value: n, style: { width: '120px' },
+          oninput: e => { HG.ammoSell[a.lootId] = Math.max(1, Math.min(a.count, +e.target.value | 0)); } }),
+        btn(T('Sell'), () => { const k = Math.min(a.count, Math.max(1, HG.ammoSell[a.lootId] || a.count)); sellAmmo([[a, k]], value(a, k)); }, 'sm'),
+        btn(T('Sell all'), () => sellAmmo([[a, a.count]], value(a, a.count)), 'sm ghost')));
+  });
+  return h('div', { class: 'card' },
+    h('div', { class: 'row between wrap', style: { gap: '10px' } },
+      h('div', { class: 'row', style: { gap: '10px' } }, h('h2', { style: { margin: 0 } }, T('Inventory')),
+        h('div', { class: 'seg' }, [['equip', T('Equip')], ['sell', T('Sell')]].map(([k, t]) => h('button', { class: HG.mode === k ? 'on info' : '',
+          onclick: () => { HG.mode = k; renderHangar(); } }, t)))),
+      h('div', { class: 'seg', style: { flexWrap: 'wrap' } }, kinds.map(y => h('button', { class: y === HG.slot[key] ? 'on info' : '', onclick: () => { HG.slot[key] = y; renderHangar(); } },
+        y === 'ammo' ? T('Ammunition') : slotName(y))))),
+    h('div', { style: { marginTop: '12px' } }, rows),
+    h('div', { class: 'hg-sell' }, h('span', null, T('All ammunition'), ' · ', h('b', null, totalText)),
+      btn(T('Sell all ammunition'), () => sellAmmo(ammo.map(a => [a, a.count]), totalText), 'sm primary')));
 }
 
 async function hangarMove(request, b) {
@@ -2582,6 +2795,7 @@ async function renderSkylab() {
   await loadGameImages();
   let v;
   try { v = await api('/api/game/skylab'); } catch (e) { return gameError(e, 'skylab'); }
+  if (S.page !== 'skylab') return;
   const oreIcon = (name, size) => GI.index?.sprite[name + '_100x100'] ? sprite(name + '_100x100', size) : h('span', { class: 'sprite vacant', style: { width: size + 'px', height: size + 'px' } }, icon('lab'));
   const storage = v.storage.map(o => h('div', { class: 'sk-ore' }, oreIcon(o.name.toLowerCase(), 44),
     h('div', { class: 'grow' }, h('div', { class: 'row between' }, h('b', null, oreName(o.name)), h('span', { class: 'mono' }, fmtN(o.amount) + ' / ' + fmtN(o.capacity))),
@@ -2622,6 +2836,14 @@ async function renderSkylab() {
   $('#content').replaceChildren(h('div', { class: 'stack' },
     gameHeader(v, 'skylab', h('span', { class: 'pill' + (v.energy.used > v.energy.solar ? ' err' : '') }, T('Energy'), ' ', h('b', null, fmtN(v.energy.used) + ' / ' + fmtN(v.energy.solar))),
       btn(null, () => renderSkylab(), 'icon', 'refresh', { title: T('Refresh') })),
+    h('div', { class: 'card' }, h('h2', null, T('Auto-build')),
+      h('p', { class: 'desc', style: { marginTop: 0 } }, T('Modules are upgraded by themselves whenever credits and the ore in the Skylab storage are enough: the solar module first when energy runs short, the base module when it holds the others back, then the lowest module. In the game it checks every 10 s; here, each time this page opens.')),
+      h('div', { class: 'row wrap', style: { gap: '14px', alignItems: 'center' } },
+        h('label', { class: 'pil-check' }, h('input', { type: 'checkbox', checked: !!v.auto_build, onchange: e => skylabAuto({ skylab_auto_build: e.target.checked }) }),
+          h('span', null, T('Build and upgrade automatically'))),
+        h('label', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('span', null, T('Keep at least (C.)')),
+          h('input', { class: 'input num', type: 'number', min: 0, step: 10000, value: v.auto_keep || 0, style: { width: '140px' },
+            onchange: e => skylabAuto({ skylab_auto_keep: Math.max(0, +e.target.value | 0) }) })))),
     h('div', { class: 'card' }, h('h2', null, T('Storage')), h('div', { class: 'sk-storage' }, storage)),
     h('div', { class: 'sk-modules' }, modules),
     h('div', { class: 'card' }, h('h2', null, T('Transport to ship')), transport)));
@@ -2638,11 +2860,294 @@ async function skylabAction(module, operation, mod) {
   renderSkylab();
 }
 
+// Skylab auto-build: the save's game settings (settings.skylab_auto_build / skylab_auto_keep; the server reads them within a second)
+async function skylabAuto(values) {
+  const r = await act(() => api('/api/settings', { values }));
+  if (r) { toast(values.skylab_auto_build === false ? T('Auto-build off.') : T('Saved.'), 'ok'); setTimeout(renderSkylab, 1200); }
+}
+
 async function skylabRobot(module, tip) {
   const r = await act(() => api('/api/game/skylab/robot', { module, tip }));
   if (r && !r.done) toast(skText(r.errors[0]), 'err');
   else if (r) toast(T('Robot bought.'), 'ok');
   renderSkylab();
+}
+
+// ================================================================== IN GAME: GALAXY GATES (auto-complete token)
+// A GG token (the client's gold GG coin, GGEU) completes a gate the player has completed by playing it at least once: the gate's rewards at
+// once, 1 token per gate (user request 2026-11-22; panel_channel.py /gates, galaxy_gates.Gates.auto_complete). The token is sold in the shop
+// for the bonus-box euro (the world's shop product); Dispatch uses the same token.
+const GG_ERROR = { no_token: N('You have no GG token.'), not_own: N('Complete this gate yourself first; after that it can be completed automatically.'),
+  not_open: N('Build this gate and press "Prepare jump" first: the token completes the gate on the map.'),
+  inside: N('You are inside this gate: finish it or leave it first.'), gate: N('Unknown gate.') };
+const GG_NAME = { currency_experience: N('Experience'), currency_honour: N('Honor'), currency_credits: N('Credits'), currency_uridium: N('Uridium') };
+const GG_ART = { currency_experience: 'source_experience', currency_honour: 'source_honor', currency_credits: 'source_credits',
+  currency_uridium: 'source_uridium' };
+const ggIcon = (loot, size) => GG_ART[loot] ? art(GG_ART[loot]) : gameIcon(loot, size, null, 'star');
+const ggName = loot => GG_NAME[loot] ? T(GG_NAME[loot]) : itemName(loot);
+const fmtEuro = n => (Number(n) || 0).toLocaleString(LOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+async function renderGates() {
+  await loadGameImages();
+  let v;
+  try { v = await api('/api/game/gates'); } catch (e) { return gameError(e, 'gates'); }
+  if (S.page !== 'gates') return;
+  const p = v.product, short = p && p.price != null && v.jackpot + 1e-9 < p.price;
+  const buy = p && p.price != null
+    ? h('div', { class: 'row', style: { gap: '6px', alignItems: 'center' } },
+        btn(T('Buy for {0}', fmtN(p.price) + ' €'), e => ggBuy(p, e.currentTarget), 'primary', 'cart',
+          { disabled: short, title: short ? T('Not enough euro: euro comes from bonus boxes.') : null }))
+    : h('span', { class: 'small muted' }, T('The GG token is not sold in the shop of this world.'));
+  const top = h('div', { class: 'card gg-top' }, gameIcon(v.token, 72, null, 'star'),
+    h('div', { class: 'grow' }, h('div', { class: 'gg-title' }, T('GG token'), h('span', { class: 'small muted' }, ' · ' + ggName(v.token))),
+      h('div', { class: 'small muted' }, T('GG token: completes a gate standing on the map (built, jump prepared) that you have completed yourself before, with all its rewards. 1 token per gate.'))),
+    h('div', { style: { textAlign: 'center' } }, h('div', { class: 'gg-count' }, 'x' + fmtN(v.tokens)), h('div', { class: 'small muted' }, T('Tokens'))),
+    h('div', { style: { textAlign: 'center' } }, h('div', { class: 'gg-count', style: { color: 'var(--ok)' } }, fmtEuro(v.jackpot)), h('div', { class: 'small muted' }, T('Euro jackpot'))),
+    buy);
+  $('#content').replaceChildren(h('div', { class: 'stack' },
+    gameHeader(v, 'gates', btn(null, () => renderGates(), 'icon', 'refresh', { title: T('Refresh') })), top,
+    (v.builders || []).map(b => ggBuilder(b)),
+    h('div', { class: 'gg-grid' }, v.gates.map(g => ggCard(g, v)))));
+}
+
+// the builder of a gate the client's Galaxy Gates window does not have (Hermes Gate from Dark Dominion, user request 2026-11-27): the
+// generator (energy first, then uridium; parts, duplicates -> multiplier), Prepare jump (its portal next to your base in X-1), lives;
+// galaxy_gates.Gates.builder_state / builder_action through panel_channel /gates/build
+const GG_BUILD_ERROR = { money: N('Not enough uridium.'), level: N('This gate needs pilot level {0}.'), not_built: N('Collect all parts first.'),
+  other: N('Could not do that.'), gate: N('Unknown gate.') };
+const GG_GOT = { part: N('new parts'), duplicate: N('duplicates (multiplier)'), nano_hull: N('Nano hull') };
+
+function ggBuilder(b) {
+  const pct = Math.min(100, Math.round(b.parts * 100 / Math.max(1, b.part_total)));
+  const mult = h('input', { type: 'checkbox' });
+  const spin = n => btn('x' + fmtN(n), e => ggBuild(b, 'spin', n, mult.checked, e.currentTarget), 'sm primary', null,
+    { disabled: b.built && !b.ready || !b.level_ok, title: T('{0} energy: free energy first, then {1} U. each', fmtN(n), fmtN(b.energy_price)) });
+  const R = b.rewards || { fixed: [], lucky: [] };
+  const waves = {};
+  for (const [name, n] of b.wave_list || []) waves[name] = (waves[name] || 0) + n;
+  return h('div', { class: 'card gg-card gg-builder' + (b.ready ? ' ready' : '') },
+    h('img', { class: 'gg-pic', src: 'images/gates/portal_' + b.picture + '.png', alt: '' }),
+    h('div', { class: 'stack', style: { gap: '10px' } },
+      h('div', { class: 'row', style: { gap: '10px', alignItems: 'baseline', flexWrap: 'wrap' } }, h('div', { class: 'gg-title' }, b.name),
+        h('span', { class: 'small muted' }, T('Not in the game\'s Galaxy Gates window: built here, its portal appears next to your base in X-1.'))),
+      !b.level_ok ? h('div', { class: 'small', style: { color: 'var(--err)' } }, T('This gate needs pilot level {0}.', b.min_level)) : null,
+      h('div', { class: 'gg-stats' },
+        h('span', null, T('Parts'), ': ', h('b', null, fmtN(b.parts) + ' / ' + fmtN(b.part_total))),
+        h('span', null, T('Multiplier'), ': ', h('b', null, 'x' + (b.multiplier + 1))),
+        h('span', null, T('Extra energy'), ': ', h('b', null, fmtN(b.energy))),
+        h('span', null, T('Energy price'), ': ', h('b', null, fmtN(b.energy_price) + ' U.'), b.sale ? ' ' + T('(sale)') : ''),
+        h('span', null, T('Uridium'), ': ', h('b', null, fmtN(b.uridium))),
+        h('span', null, T('Completed'), ': ', h('b', null, fmtN(b.done)))),
+      h('div', { class: 'gg-progress', title: pct + '%' }, h('i', { style: { width: pct + '%' } })),
+      b.ready
+        ? h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', flexWrap: 'wrap' } },
+            h('span', null, T('Portal open in X-1'), ' · ', T('Wave {0} / {1}', b.wave + 1, b.waves), ' · ', T('Lives: {0}', b.lives)),
+            btn(T('Buy a life for {0} U.', fmtN(b.life_price)), e => ggBuild(b, 'life', 1, false, e.currentTarget), 'sm ghost', 'plus',
+              { disabled: b.life_price < 0 || b.lives_bought >= b.max_lives_bought }),
+            b.next_parts ? h('span', { class: 'small muted' }, T('Parts for the next gate: {0}', fmtN(b.next_parts))) : null)
+        : b.built
+          ? btn(T('Prepare jump'), e => ggBuild(b, 'prepare', 1, false, e.currentTarget), 'primary', 'check', { disabled: !b.level_ok })
+          : null,
+      h('div', { class: 'row', style: { gap: '6px', alignItems: 'center', flexWrap: 'wrap' } },
+        h('span', { class: 'small muted' }, T('Generator')), (b.spin_amounts || [1, 10, 100]).map(spin),
+        h('label', { class: 'row small', style: { gap: '4px', alignItems: 'center' } }, mult, T('Use multiplier'))),
+      h('div', { class: 'small muted' }, T('Rewards for completing the gate')),
+      h('div', { class: 'gg-rewards' }, R.fixed.map(([l, n]) => h('div', { class: 'gg-reward', title: l }, ggIcon(l, 26),
+        h('div', { class: 'grow' }, h('div', { class: 'small muted ellipsis' }, ggName(l)), h('b', null, fmtN(n)))))),
+      R.lucky.length ? h('div', { class: 'gg-lucky' }, T('Lucky rewards: {0}', R.lucky.map(([l, n, pr]) =>
+        itemName(l) + ' (' + +(pr * 100).toFixed(2) + '%)').join(' · '))) : null,
+      h('div', { class: 'gg-waves small muted' }, T('{0} waves: {1}', b.waves, Object.entries(waves).map(([n, c]) => n + ' x' + fmtN(c)).join(', ')))));
+}
+
+async function ggBuild(b, op, amount, multiplier, el) {
+  el.disabled = true;
+  const r = await act(() => api('/api/game/gates/build', { gate: b.key, op, amount, multiplier }));
+  el.disabled = false;
+  if (!r) return;
+  if (!r.done) return toast(T(GG_BUILD_ERROR[r.error] || GG_BUILD_ERROR.other, r.need), 'err');
+  if (op === 'spin') {
+    const got = Object.entries(r.got || {}).map(([k, n]) => fmtN(n) + ' ' + (GG_GOT[k] ? T(GG_GOT[k]) : itemName(k)));
+    toast(T('{0} spins: {1}', fmtN(amount), got.join(', ') || '—') + (r.state && r.state.built && r.parts_before < r.state.part_total
+      ? ' ' + T('{0} is built: press "Prepare jump".', b.name) : ''), 'ok');
+  } else if (op === 'prepare') toast(T('{0}: the portal is open in X-1 next to your base.', b.name), 'ok');
+  else toast(T('Life bought: {0} lives.', r.state ? r.state.lives : '?'), 'ok');
+  renderGates();
+}
+
+function ggCard(g, v) {
+  // a token completes only the gate standing on the map, once (it used to pay with no gate at all, every click: user report 2026-11-23)
+  const reason = !g.own ? T('Complete this gate yourself first.') : !g.ready ? T(GG_ERROR.not_open) : g.inside ? T(GG_ERROR.inside)
+    : !v.tokens ? T('You have no GG token.') : null;
+  const R = g.rewards, label = g.name.replace(/ Gate$/, '');
+  const lucky = R.lucky.length ? h('div', { class: 'gg-lucky' }, T('Lucky rewards: {0}', R.lucky.map(([l, n, pr]) =>
+    itemName(l) + ' (' + +(pr * 100).toFixed(2) + '%)').join(' · '))) : null;
+  return h('div', { class: 'gg-card' + (reason ? ' locked' : ' ready') },
+    h('div', { class: 'row', style: { gap: '10px', alignItems: 'center' } }, GI.index?.sprite.icon_gate ? sprite('icon_gate', 48) : icon('star'),
+      h('div', { class: 'grow' }, h('div', { class: 'gg-title' }, T('GG [ {0} ] auto-complete', label)),
+        h('div', { class: 'small muted' }, T('Completed: {0}', fmtN(g.done)), ' · ', g.own ? T('completed by you') : T('not completed by you yet')))),
+    h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('span', { class: 'small muted' }, T('Price')), gameIcon(v.token, 28, null, 'star'), h('b', null, 'x1')),
+    h('div', { class: 'small muted' }, T('Rewards for gate auto-complete')),
+    h('div', { class: 'gg-rewards' }, R.fixed.map(([l, n]) => h('div', { class: 'gg-reward', title: l }, ggIcon(l, 26),
+      h('div', { class: 'grow' }, h('div', { class: 'small muted ellipsis' }, ggName(l)), h('b', null, fmtN(n)))))),
+    R.part ? h('div', { class: 'small muted' }, T('+{0} part(s) for your next {1}', R.part, label)) : null,
+    lucky,
+    R.double ? h('div', { class: 'small', style: { color: 'var(--ok)' } }, T('Double Rewards Day: x2')) : null,
+    btn(T('Complete gate'), e => ggComplete(g, e.currentTarget), 'primary', 'check', { disabled: !!reason, title: reason }),
+    reason ? h('div', { class: 'small muted', style: { textAlign: 'center' } }, reason) : null);
+}
+
+async function ggComplete(g, b) {
+  b.disabled = true;
+  const r = await act(() => api('/api/game/gates/complete', { gate: g.key }));
+  b.disabled = false;
+  if (!r) return;
+  if (!r.done) return toast(GG_ERROR[r.error] ? T(GG_ERROR[r.error]) : T('Could not do that ({0}).', r.error || '?'), 'err');
+  const c = r.currency || {}, extra = (r.lucky || []).map(itemName);
+  // the full reward: the completion reward and the wave aliens' (galaxy_gates.wave_rewards; user request 2026-11-23)
+  toast(T('{0} completed: +{1} EP, +{2} honor, +{3} credits, +{4} U.', g.name, fmtN(c.ep), fmtN(c.honor), fmtN(c.credits), fmtN(c.uridium))
+    + (extra.length ? ' ' + T('Lucky: {0}', extra.join(', ')) : ''), 'ok');
+  renderGates();
+}
+
+async function ggBuy(p, b) {
+  b.disabled = true;
+  const r = await act(() => api('/api/game/buy', { lootId: p.lootId, category: p.category, amount: 1, level: 1 }));
+  b.disabled = false;
+  if (!r) return;
+  if (!r.done) return toast(T('Could not buy: not enough euro? Euro comes from bonus boxes.'), 'err');
+  toast(T('Bought: {0}', itemName(p.lootId)), 'ok');
+  renderGates();
+}
+
+// ================================================================== IN GAME: EVENT CENTER (Dark Dominion's H.I.T.A.C. Generator, Spaceball Fanshop)
+// user request 2026-11-23 ("добавь эти ивенты с ДД в опен орбит 1 в 1"): Dark Dominion's /event page drawn its way (DD's dd-* look: the menu card on
+// the left, the content card with the blue edge; panel.css .ddev), the data from dd_events.py (panel_channel /ddevents). Tickets come from the
+// Hitac mothership's ticket boxes, Spaceball Coins from the Spaceball goal boxes; a reward / purchase reaches the game at once.
+const DDE = { tab: 'hitac', ticket: 'BlueTicket', qty: {}, busy: false, msg: '', v: null };
+const ddeImg = n => 'images/ddevents/' + n;
+const ddeName = l => l === 'currency_uridium' ? T('Uridium') : itemName(l);
+const ddeIcon = (l, size) => l === 'currency_uridium' ? art('source_uridium', 'dd-ico') : gameIcon(l, size, null, 'gift');
+
+async function renderDDEvents() {
+  await loadGameImages();
+  let v;
+  try { v = await api('/api/game/ddevents'); } catch (e) { return gameError(e, 'ddevents'); }
+  if (S.page !== 'ddevents') return;
+  DDE.v = v;
+  ddeDraw();
+}
+
+function ddeDraw() {
+  const v = DDE.v;
+  if (!v || S.page !== 'ddevents') return;
+  const menu = h('div', { class: 'dd-menu-card' }, h('div', { class: 'dd-menu-inner' },
+    [['hitac', N('H.I.T.A.C. Generator')], ['fanshop', N('Spaceball Fanshop')]].map(([k, name]) => h('button', { type: 'button',
+      class: 'dd-menu-btn' + (DDE.tab === k ? ' active' : ''), onclick: () => { if (DDE.tab !== k) { DDE.tab = k; DDE.msg = ''; ddeDraw(); } } }, T(name)))));
+  const content = h('div', { class: 'dd-content-card' }, h('div', { class: 'dd-content-inner' }, ...(DDE.tab === 'hitac' ? ddeHitac(v) : ddeShop(v))));
+  $('#content').replaceChildren(h('div', { class: 'stack' },
+    gameHeader(v, 'ddevents', btn(null, () => renderDDEvents(), 'icon', 'refresh', { title: T('Refresh') })),
+    h('div', { class: 'ddev' }, h('div', { class: 'dd-bigcard' }, h('div', { class: 'dd-bighead' }, h('div', { class: 'dd-title' }, T('Events'))),
+      h('div', { class: 'dd-grid' }, menu, content)))));
+}
+
+function ddeHitac(v) {
+  const info = v.ticket_info, sel = info.find(t => t.key === DDE.ticket) || info[0];
+  if (!sel) return [h('div', { class: 'empty muted' }, T('No tickets in this world.'))];
+  DDE.ticket = sel.key;
+  const have = v.tickets[sel.key] || 0, total = sel.rewards.reduce((a, r) => a + r.chance, 0) || 1;
+  const tickets = h('div', { class: 'dd-tickets-row' }, info.map(t => h('div', { class: 'dd-ticket' + (t.key === sel.key ? ' on' : ''), title: t.name,
+    onclick: () => { if (!DDE.busy) { DDE.ticket = t.key; ddeDraw(); } } }, h('img', { src: ddeImg(t.img), alt: t.name }),
+    h('div', { class: 'dd-ticket-count' }, fmtN(v.tickets[t.key] || 0)))));
+  const gen = h('div', { class: 'dd-gen-wrap' }, h('img', { class: 'dd-gen-img', src: ddeImg('Hitac_generator.png'), alt: '' }),
+    h('div', { class: 'dd-anim-layer' }, h('img', { class: 'dd-anim-ticket', id: 'dde-anim-ticket', src: ddeImg(sel.img), alt: '' }),
+      h('div', { class: 'dd-anim-item', id: 'dde-anim-item' })));
+  const spin = n => h('button', { type: 'button', class: 'dd-spin-btn' + (DDE.busy || have < n ? ' disabled' : ''), disabled: DDE.busy || have < n,
+    onclick: () => ddeSpin(sel, n) }, n === 1 ? T('Spin') : T('Spin x{0}', n));
+  const log = h('div', { class: 'dd-log' }, h('div', { class: 'dd-sub' }, T('Logbook (last 10)')),
+    h('div', { class: 'dd-log-list' }, v.log.length ? v.log.map(x => h('div', { class: 'dd-log-item' }, ddeIcon(x.loot, 30),
+      h('div', { class: 'grow' }, h('b', null, fmtN(x.amount) + ' ' + ddeName(x.loot)),
+        h('div', { class: 'dd-log-meta' }, ((info.find(t => t.key === x.ticket) || {}).name || x.ticket) + ' · ' + new Date(x.ts * 1000).toLocaleString(LOC())))))
+      : h('div', { class: 'small muted' }, T('No rewards yet.'))));
+  const rewards = h('div', { class: 'dd-rewards' }, h('div', { class: 'dd-sub' }, T('Rewards & Chances') + ' · ' + sel.name),
+    h('table', { class: 'dd-table' }, h('thead', null, h('tr', null, h('th', null, T('Item')), h('th', null, T('Chance')), h('th', null, T('Amount')))),
+      h('tbody', null, sel.rewards.map(r => h('tr', null,
+        h('td', null, h('span', { class: 'dd-cell' }, ddeIcon(r.loot, 24), ddeName(r.loot), r.loot.startsWith('ship_') ? h('span', { class: 'small muted', title:
+          T('Already owned: {0} uridium instead.', fmtN(v.owned_ship_uridium)) }, ' *') : null)),
+        h('td', null, +(r.chance / total * 100).toFixed(2) + '%'),
+        h('td', null, r.min === r.max ? fmtN(r.min) : fmtN(r.min) + ' – ' + fmtN(r.max)))))));
+  return [h('div', { class: 'dd-hitac-head' }, T('H.I.T.A.C. Generator')),
+    h('div', { class: 'dd-hint' }, T('Select a ticket') + ' · ' + T('Tickets come from the boxes of a destroyed H.I.T.A.C. (Hitac event); each next one gives x{0}.', v.mult)),
+    tickets, gen, h('div', { class: 'dd-spin-row' }, (v.spins || [1, 10]).map(spin)), h('div', { class: 'dd-result' }, DDE.msg || ''),
+    h('div', { class: 'dd-two' }, log, rewards)];
+}
+
+function ddeAnim(id, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;                                  // restart the animation
+  el.classList.add(cls);
+}
+
+async function ddeSpin(t, n) {
+  if (DDE.busy) return;
+  DDE.busy = true; DDE.msg = '';
+  ddeDraw();
+  ddeAnim('dde-anim-ticket', 'dd-fly-in');
+  const wait = new Promise(res => setTimeout(res, 750));        // the ticket's flight (DD event.js playTicketAnim)
+  const r = await act(() => api('/api/game/ddevents/spin', { ticket: t.key, times: n }));
+  await wait;
+  DDE.busy = false;
+  if (!r) return ddeDraw();
+  DDE.v = r;
+  if (!r.ok) { DDE.msg = r.msg; ddeDraw(); return toast(r.msg, 'err'); }
+  const last = r.reward || {};
+  DDE.msg = r.rewards.length === 1 ? T('You received {0} {1}.', fmtN(last.amount), ddeName(last.loot))
+    : T('{0} rewards: {1}', r.rewards.length, r.rewards.map(x => fmtN(x.amount) + ' ' + ddeName(x.loot)).join(', '));
+  ddeDraw();
+  const item = document.getElementById('dde-anim-item');
+  if (item && last.loot) { item.replaceChildren(ddeIcon(last.loot, 63)); ddeAnim('dde-anim-item', 'dd-pop-out'); }
+}
+
+function ddeShop(v) {
+  const top = h('div', { class: 'dd-sb-top' }, h('div', { class: 'dd-sb-balance' }, h('img', { src: ddeImg(v.coin_img), alt: '' }),
+    h('div', null, h('div', { class: 'count' }, fmtN(v.coins)), h('div', { class: 'small muted' }, T('Spaceball Coins')))),
+    h('div', { class: 'dd-sb-msg' }, DDE.msg || T('Spaceball Coins come from the boxes of a Spaceball goal (4-4).')));
+  return [h('div', { class: 'dd-hitac-head' }, T('Spaceball Fanshop')), top, h('div', { class: 'dd-sb-grid' }, v.products.map(p => ddeProduct(v, p)))];
+}
+
+function ddeProduct(v, p) {
+  const once = p.mode === 'once', batch = p.mode === 'batch', per = p.per || 100;
+  let q = DDE.qty[p.key] ?? (batch ? per : 1);
+  const cost = () => once ? p.coins : batch ? Math.floor(q / per) * p.coins : q * p.coins;
+  const valid = () => once || (batch ? q >= per && q % per === 0 : q >= 1);
+  const totalEl = h('div', { class: 'dd-sb-total' }), buy = h('button', { type: 'button', class: 'dd-sb-buy' }, p.owned ? T('Owned') : T('Buy'));
+  const refresh = () => {
+    totalEl.textContent = valid() ? T('Total: {0} Coins', fmtN(cost())) : T('Invalid amount.');
+    buy.disabled = DDE.busy || p.owned || !valid() || cost() > v.coins;
+  };
+  const input = h('input', { type: 'number', min: batch ? per : 1, step: batch ? per : 1, value: once ? 1 : q, disabled: once,
+    oninput: e => { q = Math.max(0, Math.floor(+e.target.value || 0)); DDE.qty[p.key] = q; refresh(); } });
+  buy.onclick = () => ddeBuy(p, once ? 1 : q);
+  refresh();
+  const price = once ? T('Price: {0} Coins', fmtN(p.coins)) : batch ? T('Price: {0} Coin = {1} shots', fmtN(p.coins), fmtN(per))
+    : T('Price: {0} Coin = 1', fmtN(p.coins));
+  return h('div', { class: 'dd-sb-item' + (p.owned ? ' owned' : '') }, ddeIcon(p.loot, 63), h('div', { class: 'dd-sb-name' }, ddeName(p.loot)),
+    h('div', { class: 'dd-sb-price' }, price), totalEl, h('div', { class: 'dd-sb-qty' + (once ? ' is-fixed' : '') }, h('div', { class: 'dd-sb-qlabel' }, T('Amount')), input),
+    buy);
+}
+
+async function ddeBuy(p, qty) {
+  if (DDE.busy) return;
+  DDE.busy = true;
+  const r = await act(() => api('/api/game/ddevents/buy', { item: p.key, qty }));
+  DDE.busy = false;
+  if (!r) return ddeDraw();
+  DDE.v = r;
+  DDE.msg = r.msg || '';
+  ddeDraw();
+  if (r.ok) toast(T('Bought: {0}', fmtN(r.bought.amount) + ' ' + ddeName(r.bought.loot)), 'ok');
+  else toast(r.msg, 'err');
 }
 
 // ================================================================== IN GAME: AUCTION
@@ -2656,7 +3161,6 @@ const AUCTION_STATUS = [['all', N('All')], ['bid', N('My bids')], ['leading', N(
 Object.assign(GAME_TEXT, { auction_bid_minBid_not_reached: N('The bid must be at least 10,000 credits above the highest bid.'), auction_bid_credits_to_little: N('You do not have enough credits.'),
   auction_buy_instant_invalid: N('This lot cannot be bought instantly.'), items_shop_error_ship_contains_ship: N('You already own this ship.'), auction_error_generic: N('The auction action failed.') });
 const MZ = { type: 'all', group: 'all', state: 'all', search: '', end_time: {}, last: null };
-const auctionKey = l => l.type + '|' + l.loot;
 function auctionEventText(o) {
   const name = itemName(o.loot);
   return { outbid: () => T('You were outbid: {0}', name), ending: () => T('{1} min left for {0}.', name, o.min), won: () => T('Won: {0} ({1})', name, formatMoney('credits', o.price)),
@@ -2669,6 +3173,8 @@ async function renderAuction() {
   await loadGameImages();
   let v;
   try { v = await api('/api/game/auction'); } catch (e) { return gameError(e, 'auction'); }
+  if (S.page !== 'auction') return;
+  S.timers.forEach(clearInterval); S.timers = [];          // redrawn after every filter, bid and event: one counter refresh
   const now = Date.now() / 1000;
   for (const [k, n] of Object.entries(v.remaining)) MZ.end_time[k] = now + n;
   if (v.events.length) MZ.last = Math.max(MZ.last || 0, v.events[0].no);
@@ -2733,7 +3239,9 @@ function auctionCard(l, v) {
     h('div', { class: 'row wrap', style: { gap: '6px' } },
       l.instant ? btn(T('Buy now ({0})', formatMoney('uridium', l.price)), async e => await confirmBox(T('Buy {0} now?', itemName(l.loot)), T('{0} uridium will be spent.', fmtN(l.price)), { ok: T('Buy') })
         && auctionInstant(l), 'sm ghost') : null,
-      btn(l.auto ? T('Auto: on') : T('Auto-bid'), () => auctionAutoWindow(l, v), 'sm ' + (l.auto ? 'primary' : 'ghost'))));
+      btn(l.auto ? T('Auto: on') : T('Auto-bid'), () => auctionAutoWindow(l, v), 'sm ' + (l.auto ? 'primary' : 'ghost')),
+      // auto-bid off right on the card (user request 2026-11-14; before, only the window's "Close" button turned it off)
+      l.auto ? btn(T('Off'), () => auctionRule('auto', l, { maximum: 0 }, T('Auto-bid off.')), 'sm ghost', 'x', { title: T('Turn auto-bid off') }) : null));
 }
 
 async function auctionBid(l, price, b) {
@@ -2764,7 +3272,7 @@ async function auctionInstant(l) {
 function auctionAutoWindow(l, v) {
   const inp = h('input', { class: 'input', type: 'number', min: v.min_value, step: v.increase, value: l.auto?.maximum || Math.max(l.next * 2, v.min_value * 5) });
   const m = modal({ title: T('Auto-bid: {0}', itemName(l.loot)), sub: T('Each time you are outbid, the lowest valid bid is placed, up to this amount. It works in the game even with the panel closed.'),
-    body: [field(T('At most (credits)'), inp)], foot: [l.auto ? btn(T('Close'), () => { m.close(); auctionRule('auto', l, { maximum: 0 }, T('Auto-bid off.')); }, 'ghost') : null,
+    body: [field(T('At most (credits)'), inp)], foot: [l.auto ? btn(T('Turn auto-bid off'), () => { m.close(); auctionRule('auto', l, { maximum: 0 }, T('Auto-bid off.')); }, 'ghost') : null,
       btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Save'), () => { m.close(); auctionRule('auto', l, { maximum: +inp.value | 0 }, T('Auto-bid on.')); }, 'primary')] });
 }
 
@@ -2812,7 +3320,7 @@ async function auctionEventTick() {
     const new_ = r.events.filter(o => o.no > (MZ.last || 0)).reverse();
     if (MZ.last !== null) for (const o of new_) {
       toast(T('Auction') + ': ' + auctionEventText(o), auctionEventKind(o.tip), 7000);
-      try { if (window.Notification && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification('OpenOrbit', { body: auctionEventText(o) }); } catch (e) { /* none */ }
+      try { if (window.Notification && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification(BUILD_NAME, { body: auctionEventText(o) }); } catch (e) { /* none */ }
     }
     if (new_.length || MZ.last === null) MZ.last = Math.max(MZ.last || 0, ...r.events.map(o => o.no), 0);
     if (new_.length && S.page === 'auction') renderAuction();
@@ -2820,7 +3328,7 @@ async function auctionEventTick() {
 }
 
 const RENDER = { play: renderPlay, friend: renderFriends, saves: () => renderSaves(), settings: renderSettings, events: () => renderEvents(), client: () => renderClient(),
-  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction };
+  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction, gates: renderGates, ddevents: renderDDEvents };
 
 // ------------------------------------------------------------------ startup
 async function boot() {

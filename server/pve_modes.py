@@ -74,7 +74,9 @@ class PveModes:
         self.world = world
         world.portal_cpu = self.portal_cpu
         world.gate_window = self.window
-        mode = self.maps.get(int(world.map_id))
+        # a custom map (data/custom_maps.json) on a mode's client map id (Trinity Trials 501-506, Astral 466/467) is not that mode's map: no run
+        # and no exit portal to X-1 (user report 2026-11-09: Big Boss had a portal to 2-1 in its middle)
+        mode = None if int(world.map_id) in H.CUSTOM else self.maps.get(int(world.map_id))
         if mode:
             mode.attach(world)
             if mode is self.echoes and int(world.map_id) == EC.D['hall']:

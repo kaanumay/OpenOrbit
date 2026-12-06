@@ -10,7 +10,7 @@ Adaptation (data/extra_events.json "_adaptation"): the ball heads for the portal
 10 seconds, faster the bigger its lead (speed 1-3); the bot pilots on 4-4 shoot it too; one box per prize; the day's winner is the company
 with the most goals (a tie: nobody); the model by season (summer 442, winter 443, football 444).
 """
-import collections, math, random, time
+import collections, datetime, math, random, time
 
 import event_calendar as CAL
 import game_data as DATA
@@ -44,23 +44,26 @@ def roll_day(p, company, now=None):
     today = day(now)
     if st.get('day') == today:
         return False
-    if st.get('day'):
+    yesterday = (datetime.date.fromisoformat(today) - datetime.timedelta(days=1)).isoformat()
+    if st.get('day') == yesterday:                # an older day's lead (last on 4-4 days ago) gives no bonus today
         sc = st['scores']
         top = max(sc.values())
         leaders = [c for c, v in sc.items() if v == top]
         if top > 0 and len(leaders) == 1 and int(leaders[0]) == company:
-            st['bonus_until'] = (now or time.time()) + 24 * 3600
+            st['bonus_until'] = (now or time.time()) + float(D.get('bonus_hours', 24)) * 3600      # World Editor: Spaceball, bonus hours
     st.update(day=today, scores={'1': 0, '2': 0, '3': 0})
     p.dirty = True
     return True
 
 
 def company_mods(p):
-    """The day's winning company bonus (wiki's examples): +10% EP, +5% cargo selling, +2% bonus box content."""
+    """The day's winning company bonus: data company_bonus {bonus: fraction} (standard: the wiki's examples +10% EP, +5% cargo selling, +2%
+    bonus box content; the World Editor's Spaceball tab picks any bonus the game applies, user request 2026-11-24). 'bonus_box' is the game's
+    bonus_box_extra; the others are player_profile.mods keys (ep, honor, credits, ore_price, speed, laser, rocket, hp, shield, repair, cargo)."""
     if time.time() >= p.d.get('spaceball', {}).get('bonus_until', 0):
         return {}
-    b = D.get('company_bonus', {})
-    return {'ep': b.get('ep', 0.1), 'ore_price': b.get('ore_price', 0.05), 'bonus_box_extra': b.get('bonus_box', 0.02)}
+    return {('bonus_box_extra' if k == 'bonus_box' else k): float(v) for k, v in (D.get('company_bonus') or {}).items()
+            if isinstance(v, (int, float)) and not isinstance(v, bool)}
 
 
 def model(now=None):
@@ -107,6 +110,8 @@ class Spaceball:
         self.ball = None
         self.hits.clear()
         self.owner, self.speed = 0, 0
+        if D and int(world.map_id) == D['map'] and not active():
+            world.later(1.0, lambda: self.purge(world))       # a ball the map's saved state brought back after the event
         if not active() or int(world.map_id) != D['map']:
             return []
         roll_day(self.p, self.company())
@@ -114,6 +119,11 @@ class Spaceball:
         x, y = D.get('start') or (world.map_w // 2, world.map_h // 2)
         world.later(1.0, lambda: self.spawn(world, x, y))
         return [self.init_cmd()]
+
+    def purge(self, w):
+        with w.lock:
+            for m in [m for m in w.npcs.values() if m.tip == D['npc']]:
+                w.send(w.remove_npc(m))
 
     def spawn(self, w, x, y):
         if w is not self.world:
@@ -153,6 +163,11 @@ class Spaceball:
         if not n.alive or n.id not in w.npcs:
             self.ball = None
             return []
+        if not active(now):                            # the event ended while on 4-4: the ball goes (no more goals and prize boxes)
+            self.ball = None
+            with w.lock:
+                gone = w.remove_npc(n)
+            return gone + [('SpaceBallUpdateSpeedCommand', dict(factionId=0, speed=0))]
         n.hp, n.shield = n.d['hp'], n.d['shield']         # the ball cannot be destroyed
         msgs = []
         owner, speed = self.lead(now)
@@ -184,6 +199,7 @@ class Spaceball:
     def goal(self, company, gx, gy, gid):
         """A goal: the company's score, the announcement, the cargo boxes at its portal, the ball back to the middle."""
         w, n = self.world, self.ball
+        roll_day(self.p, self.company())                # on 4-4 past midnight: the goal counts for the new day
         st = state(self.p)
         st['scores'][str(company)] = st['scores'].get(str(company), 0) + 1
         self.p.dirty = True
@@ -191,11 +207,13 @@ class Spaceball:
             a = 2 * math.pi * i / len(D['prizes'])
             h = w.drop_box(D['box'], int(gx + math.cos(a) * 250), int(gy + math.sin(a) * 250), None, D['box_life_sec'])
             w.boxes[h]['event'] = {'contents': [[loot, amount]], 'mod': 'all'}
+        import dd_events as DDE                         # + Dark Dominion's goal: 30 boxes with uridium, credits, ammo and Spaceball Coins
+        more = DDE.goal_boxes(w, gx, gy, D['box'])      # (user requests 2026-11-23 Fanshop coins, 2026-11-24 "нужно больше коробок после мяча")
         cx, cy = D.get('start') or (w.map_w // 2, w.map_h // 2)
         n.mover = type(n.mover)(cx, cy)
         self.hits.clear()
         self.owner, self.speed = 0, 0
-        self.log('   Spaceball: %s scored (%d)' % (NAMES[company], st['scores'][str(company)]))
+        self.log('   Spaceball: %s scored (%d), %d boxes' % (NAMES[company], st['scores'][str(company)], len(D['prizes']) + more))
         return [('SpaceBallUpdateScoreCommand', dict(factionId=company, score=int(st['scores'][str(company)]), gateId=int(gid))),
                 ('SpaceBallUpdateSpeedCommand', dict(factionId=0, speed=0)),
                 ('MoveCommand', dict(userId=n.id, x=int(cx), y=int(cy), timeToTarget=0)),

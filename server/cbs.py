@@ -58,7 +58,7 @@ OWN, NEUTRAL, HOSTILE = 1, 2, 3        # StarmapStationInfo.StationStatus
 DESTRUCTION_BATTLESTATION = 1
 E = dict(UNSPECIFIED=0, NO_CLAN=1, STATION_ALREADY_BUILDING=2, ITEM_HITPOINTS_ZERO=3, ITEM_ALREADY_EQUIPPED_IN_ANOTHER_ASTEROID=4,
          CONCURRENT_EQUIP=5, REPLACE_RIGHT_MISSING=6, ITEM_NOT_OWNED=7, OUT_OF_RANGE=8, EQUIP_OF_SAME_PLAYER_RUNNING=9,
-         SATELLITE_ONLY=10, HUB_ONLY=11, ITEM_NOT_IN_STATION=12, MAX_NUMBER_OF_MODULE_TYPE_EXCEEDED=13, DEFLECTOR_ALREADY_ON=14,
+         SATELLITE_ONLY=10, HUB_ONLY=11, ITEM_NOT_IN_STATION=12, MAX_NUMBER_OF_MODULE_TYPE_EXCEEDED=13, DEFLECTOR_NO_RIGHTS=14,
          DEFLECTOR_ALREADY_OFF=15, REPAIR_NO_MODULE=16, REPAIR_NO_MONEY=17, REPAIR_ALREADY_RUNNING=18, ITEM_UPGRADE_RUNNING=19)
 TRADE_BATTLE_STATION = 4
 SHARED_ITEM = ITEM_BASE + 1000000         # ids of the modules in the shared slot (players' order from ITEM_BASE: so they do not collide)
@@ -176,14 +176,15 @@ def hp_sync(m):
     r = k / old
     for f in ('maximum', 'hp', 'shield'):
         if f in m:
-            m[f] = min(SET.I32, int(m[f] * r))
+            m[f] = int(m[f] * r)
     m['cbs'] = k
 
 
 def hp_max(m):
-    """A module's maximum HP (for a rival, the saved maximum): with the panel's CBS HP multiplier, at most 32 bits."""
+    """A module's maximum HP (for a rival, the saved maximum): with the panel's CBS HP multiplier. No 32-bit cap since 2026-11-28 (the
+    hit points of AssetInfoCommand are 64-bit; the 32-bit fields of the module messages go scaled: fit32.py)."""
     hp_sync(m)
-    return m.get('maximum') or min(SET.I32, int(level_value(MODS[m['loot']]['hp'], m['level']) * float(SET.get('cbs_hp'))))
+    return m.get('maximum') or int(level_value(MODS[m['loot']]['hp'], m['level']) * float(SET.get('cbs_hp')))
 
 
 def dmg_value(md, lv):
@@ -530,7 +531,7 @@ class Cbs:
 
     def mx(self, m):
         hp = hp_max(m)
-        return hp, min(SET.I32, int(hp * D['shield_ratio']))
+        return hp, int(hp * D['shield_ratio'])          # no 32-bit cap (2026-11-28; fit32.py scales the module messages)
 
     # ------------------------------------------------------------ komutlar
     def module_cmd(self, iid, aid=-1, slot=-1, now=None):
@@ -802,7 +803,7 @@ class Cbs:
         if not m:
             return None
         mh = hp_max(m)                              # for a rival, with the single-player multiplier (maximum)
-        ms = min(SET.I32, int(mh * D['shield_ratio']))
+        ms = int(mh * D['shield_ratio'])            # no 32-bit cap (2026-11-28; the shield fields go scaled: fit32.py)
         kind = BATTLESTATION if slot <= DEFLECTOR else SATELLITE
         return ('AssetInfoCommand', dict(assetId=asset_id(aid, slot), type=mod('AssetTypeModule', typeValue=kind),
                                          designId=1 if kind == BATTLESTATION else MODS[m['loot']]['design'],
@@ -1081,6 +1082,8 @@ class Cbs:
 
     def unequip(self, aid, iid):
         a = self.ast(aid)
+        if a['state'] == 'building':                   # like equip: a module taken out during the build left a built station without it
+            return self.error('STATION_ALREADY_BUILDING')      # (no Hull: indestructible) and its owner kept the module
         hit = next((s for s, y in a['slots'].items() if int(y['iid']) == iid), None)
         if hit is None:
             return self.error('ITEM_NOT_IN_STATION')
@@ -1220,7 +1223,7 @@ class Cbs:
         if a['state'] != 'built':
             return self.error('UNSPECIFIED')
         if not self.hp('battle_station_deflector'):
-            return self.error('UNSPECIFIED')
+            return self.error('DEFLECTOR_NO_RIGHTS')      # the client's "You don't have the rights to deactivate the Deflector."
         now = time.time()
         # Settle the active countdown before resetting its clock for the requested downtime.
         pending = self.deflector_tick(aid, a, now)
@@ -1694,7 +1697,7 @@ class Cbs:
         changed = []
         for s, y in a['slots'].items():
             mx = hp_max(y)
-            ms = min(SET.I32, int(mx * D['shield_ratio']))
+            ms = int(mx * D['shield_ratio'])
             if y['hp'] <= 0 or (y['hp'] >= mx and y['shield'] >= ms):
                 continue
             y['hp'] = min(mx, y['hp'] + po['hp_sec'] * dt)

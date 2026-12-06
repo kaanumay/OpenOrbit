@@ -14,7 +14,7 @@ import map_links as H
 import settings as SET
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ITEMS = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
+ITEMS = DATA.load('items.json')            # the world's: the bots fire with the same laser ammo multipliers and rocket damage as the player
 NPC = DATA.load('npc.json')
 COMBAT = NPC['combat']
 
@@ -44,12 +44,22 @@ def prices():
         for loot, w in SHP.WORLD_SHOP.items():
             if w.get('on_sale') is False:
                 out.pop(loot, None)
-            elif w.get('price') is not None and loot in out:
-                out[loot] = (w.get('currency') or out[loot][0], w['price'])
+            elif w.get('price') is not None and (loot in out or w.get('category')):
+                # also the products the World Editor added to the shop (LF-4, LF-5, keys, boosters ...; user request 2026-11-12: bots ignored them)
+                out[loot] = (w.get('currency') or (out[loot][0] if loot in out else 'U'), w['price'])
+        # packs with one kind of item (LF-5, OS-L, Basilisk, keys ...): the bot buys the item inside at the pack's price per piece
+        for pack, rows in ITEMS.get('payment_packages', {}).items():
+            if pack in out and isinstance(rows, list) and len(rows) == 1 and rows[0][1] > 0 and rows[0][0] not in out:
+                cur, pr = out[pack]
+                out[rows[0][0]] = (cur, pr / rows[0][1])
+                PACK_OF[rows[0][0]] = pack
         for loot, v in ITEMS['drones'].items():
             out[loot] = ('C' if v['currency'] == 'credits' else 'U', v['prices'][0])
         _price = out
     return _price
+
+
+PACK_OF = {}                 # item -> the pack it is bought in (prices(); the purchase event names the pack)
 
 
 def price(loot, owner=0):
@@ -68,15 +78,16 @@ def ships():
 
 
 def lasers():
-    return {k: v['damage'] for k, v in ITEMS['lasers'].items() if price(k)}
+    return {k: v['damage'] for k, v in ITEMS['lasers'].items() if price(k) and not v.get('pet_only')}
 
 
 def shield_generators():
-    return {k: v for k, v in ITEMS['shield_generators'].items() if price(k)}
+    """For the ship: not the P.E.T.-only generators (SG3N-P01/PX01; a test bot filled its Citadel with them, 2026-11-12)."""
+    return {k: v for k, v in ITEMS['shield_generators'].items() if price(k) and not v.get('pet_only')}
 
 
 def speed_generators():
-    return {k: v['speed'] for k, v in ITEMS['speed_generators'].items() if price(k)}
+    return {k: v['speed'] for k, v in ITEMS['speed_generators'].items() if price(k) and not v.get('pet_only')}
 
 
 def drone_room(drones, loot, n=1):
@@ -96,6 +107,183 @@ def fix_drones(drones):
             n -= 1
     drones.clear()
     drones.update(out)
+
+
+# ------------------------------------------------------------------------------------------------------------ P.E.T.
+# A bot's P.E.T. (user request 2026-11-12): gear['pet'] {'level', 'protocols': [loot], 'gears': [loot]}. It fires the bot's best laser from its
+# laser slots, its HP soaks a little damage, protocols add their level-1 bonus, gears a small share (repair, kamikaze, ...).
+PET = ITEMS['pet']
+PET_LOOT = PET['loot']
+PROTOCOL_EFFECT = {'laser': 'dps', 'hit': 'dps', 'alien': 'dps', 'shield': 'shield', 'hp': 'hp', 'evasion': 'ehp'}
+GEAR_EFFECT = {'equipment_petgear_g-rep1': ('ehp', 0.03), 'equipment_petgear_csr-02': ('ehp', 0.04), 'equipment_petgear_g-kk1': ('dps', 0.03),
+               'equipment_petgear_g-hr1': ('dps', 0.03), 'equipment_petgear_g-fs1': ('ehp', 0.02)}
+
+
+def pet_slots(gear):
+    """The P.E.T.'s slots at its level {'lasers', 'generators', 'gears', 'protocols'} (no P.E.T.: None)."""
+    p = gear.get('pet')
+    if not p:
+        return None
+    lv = PET['levels'][max(0, min(len(PET['levels']), int(p.get('level', 1)))) - 1]
+    return lv['slot']
+
+
+def pet_add(gear, loot):
+    """The gear with this P.E.T. purchase applied, or None if it does not fit (no P.E.T. yet, slots full, already has it)."""
+    p = gear.get('pet')
+    if loot == PET_LOOT:
+        return None if p else dict(gear, pet={'level': 1, 'protocols': [], 'gears': []})
+    if not p:
+        return None
+    s = pet_slots(gear)
+    if (loot.startswith('equipment_aiprotocol_') and loot in PET['protocols'] and len(p['protocols']) < s['protocols']
+            and p['protocols'].count(loot) < 2):                      # at most two of a kind (a test bot bought six hit protocols)
+        return dict(gear, pet=dict(p, protocols=p['protocols'] + [loot]))
+    if loot.startswith('equipment_petgear_') and loot in PET['gears'] and loot not in p['gears'] and len(p['gears']) < s['gears']:
+        return dict(gear, pet=dict(p, gears=p['gears'] + [loot]))
+    return None
+
+
+# ------------------------------------------------------------------------------------------------------------ modules, cannons, drives, lenses
+# (user request 2026-11-12) gear['modules'] [loot]: ship modules (ship_module.M, not the unstable ones): only on the ships in their list, the
+# ship's module slots, one per type (DAMAGE, HP, SHIELD, SPECIAL). gear['cannons'] / ['drives'] / ['lenses'] [loot]: particle items, in the
+# ship's own slots of that kind (most ships have none): cannons one of each type and one shot every 4 s for all (particle.py), drives an area
+# field, lenses defence against players.
+MODULE_EFFECT = {'laser': 'dps', 'npc': 'dps', 'laser_hit_chance': 'dps', 'hp': 'hp', 'shield': 'shield', 'evasion': 'ehp', 'speed': 'speed',
+                 'ep': 'income', 'honor': 'income'}
+UNSTABLE_EFFECT = {'DAMAGE': 'dps', 'HP': 'hp', 'SHIELD': 'shield', 'SPECIAL': 'speed'}     # an unstable module's main attribute by its type
+SPECIAL = ('equipment_shipupgrade_', 'equipment_weapon_cannon_', 'equipment_weapon_drive_', 'equipment_lens_', 'equipment_cannon_shield_')
+SPECIAL_KINDS = ('modules', 'cannons', 'drives', 'lenses', 'breakers')
+
+
+@functools.lru_cache(maxsize=1)
+def _special_data():
+    import ship_module as GM
+    import particle as PC
+    return GM, PC
+
+
+def is_special(loot):
+    """P.E.T. items, modules and particle items: the bot keeps them in gear lists (special_add)."""
+    return loot == PET_LOOT or loot.startswith(('equipment_aiprotocol_', 'equipment_petgear_') + SPECIAL)
+
+
+def special_slots(gear, kind):
+    GM, PC = _special_data()
+    ship = gear['ship']
+    if kind == 'modules':
+        return GM.slots(ship)
+    return PC.slots(ship, {'cannons': 'cannon', 'drives': 'drive', 'lenses': 'lens', 'breakers': 'cannonShield'}[kind])
+
+
+def module_ok(gear, loot):
+    """A normal module only on the ships in its list; an unstable one rolls its ships when bought (counted as valid, see module_effect)."""
+    GM, _ = _special_data()
+    m = GM.M.get(loot) or {}
+    return bool(m) and ('unstable' in m or gear['ship'] in m.get('ships', []))
+
+
+def module_effect(gear, loot):
+    """{effect: share} of a module on the ship it is on. Unstable: the mean of its main attribute's range (mostly the 'caps' range, sometimes
+    the higher one), full on the ships it prefers, half elsewhere (its ships are rolled: often not the bot's)."""
+    GM, _ = _special_data()
+    m = GM.M[loot]
+    if 'unstable' not in m:
+        return {MODULE_EFFECT[k]: v for k, v in m.get('effects', {}).items() if k in MODULE_EFFECT}
+    iv = m['unstable']['interval']
+    caps, low = iv.get('caps') or [0, 0], iv.get('lowercase') or iv.get('caps') or [0, 0]
+    v = (0.8 * sum(caps) / 2 + 0.2 * sum(low) / 2) / 100.0
+    if gear['ship'] not in (m['unstable'].get('preference') or []):
+        v *= 0.5
+    k = UNSTABLE_EFFECT.get(m['type'])
+    return {k: v * (0.5 if k == 'speed' else 1)} if k else {}
+
+
+def special_add(gear, loot):
+    """The gear with this P.E.T. / module / particle purchase, or None if it does not fit."""
+    if loot == PET_LOOT or loot.startswith(('equipment_aiprotocol_', 'equipment_petgear_')):
+        return pet_add(gear, loot)
+    GM, PC = _special_data()
+    if loot.startswith('equipment_shipupgrade_'):
+        kind = 'modules'
+        if not module_ok(gear, loot) or any(GM.M[x]['type'] == GM.M[loot]['type'] for x in gear.get(kind, []) if x in GM.M):
+            return None
+    elif loot.startswith('equipment_weapon_cannon_'):
+        kind = 'cannons'
+        c = PC.CANNONS.get(loot)
+        limit = PC.same_type_limit()                  # cannons of one type per ship (World Editor; the game: 1, 0 = no limit)
+        if not c or (c.get('ship') and c['ship'] != gear['ship']) or (
+                limit and sum(PC.CANNONS.get(x, {}).get('type') == c['type'] for x in gear.get(kind, [])) >= limit):
+            return None
+    elif loot.startswith('equipment_cannon_shield_'):
+        kind = 'breakers'
+        if loot not in PC.SHIELDS:
+            return None
+    elif loot.startswith('equipment_weapon_drive_'):
+        kind = 'drives'
+        if loot not in PC.DRIVES:
+            return None
+    elif loot.startswith('equipment_lens_'):
+        kind = 'lenses'
+        if loot not in PC.LENSES:
+            return None
+    else:
+        return None
+    have = list(gear.get(kind, []))
+    if len(have) >= special_slots(gear, kind):
+        return None
+    return dict(gear, **{kind: have + [loot]})
+
+
+def special_bonus(gear, laser_dps):
+    """{'dps': share, 'hp', 'shield', 'ehp', 'speed', 'flat_dps': damage/s} from the modules (valid on this ship) and particle items in slots."""
+    if not any(gear.get(k) for k in SPECIAL_KINDS):
+        return {}
+    GM, PC = _special_data()
+    out = {}
+    seen = set()
+    for loot in gear.get('modules', [])[:special_slots(gear, 'modules')]:
+        if module_ok(gear, loot) and GM.M[loot]['type'] not in seen:
+            seen.add(GM.M[loot]['type'])
+            for k, v in module_effect(gear, loot).items():
+                out[k] = out.get(k, 0) + v
+    if out.get('income'):                          # EP / honor modules: more income, counted as a little more damage (faster progress)
+        out['dps'] = out.get('dps', 0) + 0.25 * out.pop('income')
+    cannons = [PC.CANNONS[x] for x in gear.get('cannons', [])[:special_slots(gear, 'cannons')] if x in PC.CANNONS]
+    if cannons:                                   # one shot every interval_sec for all cannons: the best one fires
+        out['flat_dps'] = max(c['base'] for c in cannons) * PC.C['hit'] / PC.C['interval_sec']
+    drives = [PC.DRIVES[x] for x in gear.get('drives', [])[:special_slots(gear, 'drives')] if x in PC.DRIVES]
+    if drives:                                    # each drive one field per cooldown, hitting once a second for duration_sec
+        out['flat_dps'] = out.get('flat_dps', 0) + sum(d['damage'] for d in drives) * PC.DR['hit'] * PC.DR['duration_sec'] / PC.DR['cooldown_sec']
+    lenses = [PC.LENSES[x] for x in gear.get('lenses', [])[:special_slots(gear, 'lenses')] if x in PC.LENSES]
+    if lenses:
+        out['ehp'] = out.get('ehp', 0) + sum(l['defense'] for l in lenses) / 30000.0     # against players only: a small share (0.5% per Omega)
+    breakers = [PC.SHIELDS[x] for x in gear.get('breakers', [])[:special_slots(gear, 'breakers')] if x in PC.SHIELDS]
+    if breakers:                                  # defence against particle weapons and their extra attributes (damage to aliens of their element)
+        out['ehp'] = out.get('ehp', 0) + sum(b['defense'] for b in breakers) / 30000.0
+        out['dps'] = out.get('dps', 0) + 0.004 * sum(b.get('extra', 1) for b in breakers)
+    return out
+
+
+def pet_bonus(gear):
+    """{'dps': share, 'shield', 'hp', 'ehp'} from the P.E.T.'s protocols, gears and level; {} without a P.E.T."""
+    p = gear.get('pet')
+    if not p:
+        return {}
+    out = {}
+    lv = PET['levels'][max(0, min(len(PET['levels']), int(p.get('level', 1)))) - 1]
+    out['dps'] = lv.get('damage', 0)
+    out['shield'] = lv.get('shield', 0)
+    for loot in p.get('protocols', []):
+        for k, v in PET['protocols'].get(loot, {}).items():
+            if k in PROTOCOL_EFFECT and isinstance(v, list) and v:
+                out[PROTOCOL_EFFECT[k]] = out.get(PROTOCOL_EFFECT[k], 0) + v[0]
+            elif k != 'price' and isinstance(v, list):
+                out['other'] = out.get('other', 0) + 0.004          # cargo, range, boxes, fuel, HEAT: a little (bought last)
+    for loot in p.get('gears', []):
+        k, v = GEAR_EFFECT.get(loot, ('other', 0.006))
+        out[k] = out.get(k, 0) + v
+    return out
 
 
 def new_gear():
@@ -140,8 +328,24 @@ def values(gear, shield_share=0.6):
     shield = sum(k for k, _ in y['shield'])
     absorb = (sum(k * e for k, e in y['shield']) / shield) if shield else 0.0
     hp = y['ship']['hp'] * (1 + set_bonus.get('hp', 0))               # Hercules set: +20% HP
+    pb = pet_bonus(gear)
+    if pb:                                                    # P.E.T.: its own lasers (the bot's best laser in its slots), HP that soaks some damage
+        best = max(y['laser'], default=0)
+        dps += pet_slots(gear)['lasers'] * best * multiplier * 0.88 * COMBAT['laser_hit_chance'] / LASER_INTERVAL
+        dps *= 1 + pb.get('dps', 0) + pb.get('other', 0)
+        shield *= 1 + pb.get('shield', 0)
+        hp *= 1 + pb.get('hp', 0)
+    sb = special_bonus(gear, dps)
+    if sb:                                                    # ship modules, cannons, drives, lenses
+        dps = dps * (1 + sb.get('dps', 0)) + sb.get('flat_dps', 0)
+        shield *= 1 + sb.get('shield', 0)
+        hp *= 1 + sb.get('hp', 0)
     ehp = hp + shield * 2.5 * min(1.0, absorb + 0.2)         # the shield absorbs most of the damage and refills between targets
-    speed = y['ship']['base_speed'] + sum(y['speed'])
+    if pb:
+        ehp = (ehp + PET.get('hp', 0) * 0.3) * (1 + pb.get('ehp', 0))
+    if sb.get('ehp'):
+        ehp *= 1 + sb['ehp']
+    speed = (y['ship']['base_speed'] + sum(y['speed'])) * (1 + sb.get('speed', 0))
     return dict(dps=dps, hp=hp, shield=shield, absorb=absorb, ehp=ehp, speed=speed, power=power_score(dps, ehp),
                 laser=len(y['laser']), laser_slots=y['laser_slots'], gen=len(y['shield']) + len(y['speed']), gen_slot=y['gen_slot'])
 
@@ -244,7 +448,9 @@ def can_enter(map_id, company, level):
 
 def neighbors(map_id, company):
     """Maps reachable by portal (excluding paid / keyed portals)."""
-    return [g['target'] for g in H.gates(map_id, company) if not g.get('fee') and g['target'] in MAPS
+    # the World Editor's custom maps too (Boss A / B ...: user request 2026-11-15, Auto Mode never flew there); they are dead ends behind their
+    # entry portal, so no route between the ordinary maps passes through them
+    return [g['target'] for g in H.gates(map_id, company) if not g.get('fee') and (g['target'] in MAPS or g['target'] in H.CUSTOM)
             and g.get('only_company') in (None, company)]
 
 

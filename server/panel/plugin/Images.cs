@@ -25,7 +25,8 @@ public class ImageDump : MonoBehaviour
 {
     public ImageDump(IntPtr p) : base(p) { }
 
-    static readonly string[] ATLASES = { "Items", "hanger", "Shop", "UI", "CommonUI", "Misc", "Boosters", "FeatureMenu" };
+    // GalaxyGate: the gate pictures of the Galaxy Gates window (gate_<uid>), the World Editor's picture of a gate with no portal picture (Kuiper)
+    static readonly string[] ATLASES = { "Items", "hanger", "Shop", "UI", "CommonUI", "Misc", "Boosters", "FeatureMenu", "GalaxyGate" };
     static readonly string[] LANGUAGES = { "tr", "en", "de", "es", "fr", "pl", "pt", "ru" };     // the panel's languages (panel/lang.py)
 
     internal static BepInEx.Logging.ManualLogSource Log;
@@ -59,7 +60,7 @@ public class ImageDump : MonoBehaviour
     {
         folder = Path.Combine(Paths.BepInExRootPath, "openorbit", "images");
         var fi = new FileInfo(Path.Combine(Application.streamingAssetsPath, "aa", "BuildTarget", "atlas_assets_all.bundle"));
-        version = fi.Length + "-" + fi.LastWriteTimeUtc.Ticks + "-" + string.Join(",", ATLASES) + "-metin1";   // also when the atlas list or the dump format changes
+        version = fi.Length + "-" + fi.LastWriteTimeUtc.Ticks + "-" + string.Join(",", ATLASES) + "-metin1-ikon1";   // also when the atlas list or the dump format changes
         string d = Path.Combine(folder, "dizin.json");
         if (File.Exists(d) && File.ReadAllText(d).Contains("\"surum\": \"" + version + "\""))
         {
@@ -98,21 +99,28 @@ public class ImageDump : MonoBehaviour
         }
     }
 
+    // item icon names (lf-4_100x100, gg-part-kronos-alpha_30x30 ...): taken from the other atlases too (user report 2026-11-09: gate parts, mines, keys,
+    // passes and resonator resources had no picture in the panel, their icons are not in the ATLASES); only pages holding such icons are written
+    static bool IconName(string n) => n.EndsWith("_100x100") || n.EndsWith("_63x63") || n.EndsWith("_30x30") || n.EndsWith("_top");
+
     static void Atlases(AssetBundle ab, HashSet<string> names)
     {
         var seen = new HashSet<IntPtr>();
+        var all = new List<SpriteAtlas>();
         foreach (var o in ab.LoadAllAssets(Il2CppType.Of<SpriteAtlas>()))
+            all.Add(o.Cast<SpriteAtlas>());
+        all.Sort((a, b) => (Array.IndexOf(ATLASES, a.name) < 0).CompareTo(Array.IndexOf(ATLASES, b.name) < 0));    // the main atlases first
+        foreach (var atlas in all)
         {
-            var atlas = o.Cast<SpriteAtlas>();
-            if (Array.IndexOf(ATLASES, atlas.name) < 0)
-                continue;
+            bool main = Array.IndexOf(ATLASES, atlas.name) >= 0;
             var arr = new Il2CppReferenceArray<Sprite>(atlas.spriteCount);
             atlas.GetSprites(arr);
+            int before = names.Count;
             foreach (var s in arr)
             {
                 var t = s.texture;
                 string name = s.name.Replace("(Clone)", "");
-                if (t != null && names.Add(name))
+                if (t != null && (main || IconName(name)) && names.Add(name))
                 {
                     if (seen.Add(t.Pointer))
                     {
@@ -127,6 +135,8 @@ public class ImageDump : MonoBehaviour
                 }
                 UnityEngine.Object.Destroy(s);
             }
+            if (!main && names.Count > before)
+                Log.LogInfo($"görsel dökümü: {atlas.name} atlasından {names.Count - before} ikon");
         }
     }
 

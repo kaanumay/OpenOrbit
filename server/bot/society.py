@@ -22,6 +22,8 @@ from . import catalog as K
 
 
 class BotProfile(PF.Profile):
+    shared_clan = True                    # never saved: its 'clan' is the main record itself, not a copy (clan._copy)
+
     def __init__(self, bot):
         self.bot = bot
         super().__init__({}, path=os.path.join(PTH.LOGS, 'bot_profili_yok.json'), d=_skeleton(bot))   # the path is never written
@@ -67,12 +69,19 @@ def update(bot):
     pl, g = p.d['pilot'], p.d['ship']
     last = getattr(bot, '_fmt_money', None)
     if last is not None:                  # the game spent or gave from the profile (founding a clan, application fee, clan payment): passes to the bot
-        k['credits'] = max(0, k['credits'] + int(pl.get('credits', 0)) - last[0])
-        k['uridium'] = max(0, k['uridium'] + int(pl.get('uridium', 0)) - last[1])
+        # written only when it moved: this also runs outside the bot lock (community.all_ from the group/contacts threads), and the
+        # unconditional read-and-store dropped an earn() of the bots thread that landed in between
+        dc, du = int(pl.get('credits', 0)) - last[0], int(pl.get('uridium', 0)) - last[1]
+        if dc:
+            k['credits'] = max(0, k['credits'] + dc)
+        if du:
+            k['uridium'] = max(0, k['uridium'] + du)
     k['rank'] = rank(bot)                      # the panel's roster shows it too
-    pl.update(userName=bot.name, factionId=bot.company, level=k['level'], ep=k['ep'], honourPoints=k['honor'], credits=k['credits'],
-              uridium=k['uridium'], dailyRank=k['rank'])
-    bot._fmt_money = (k['credits'], k['uridium'])
+    c, u = k['credits'], k['uridium']          # read once: the copy and the mark must agree (an earn in between was taken back next time)
+    pl.update(userName=bot.name, factionId=bot.company, level=k['level'], ep=k['ep'], honourPoints=k['honor'], credits=c, uridium=u,
+              dailyRank=k['rank'])
+    bot._fmt_money = (c, u)
+    bot._profile_t = time.time()
     ship = k['gear']['ship']
     p.d['ships']['1']['lootId'] = ship
     g.update(typeId=ship, speed=int(d['speed']), hitMax=int(d['hp']), shieldMax=int(d['shield']))
@@ -147,6 +156,9 @@ def incoming(bot, m):
 
 
 _PEOPLE = {'t': 0.0, 'd': {}, 'y': None}
+# the 2 s rebuild updated all 1500 profiles (value, rank) every time under the bot lock (audit 2026-11-22: 26 s of 300 s); an offline
+# bot's state only moves through its profile (clan payment, fee) and that reaches it at the next update, nothing is lost
+OFFLINE_PROFILE_SEC = 60.0
 
 
 def people(y):
@@ -157,7 +169,11 @@ def people(y):
         return _PEOPLE['d']
     out = {}
     for b in y.bots:
-        if b.saved:                                    # a pilot that has not registered yet is not on the server
+        if not b.saved:                                # a pilot that has not registered yet is not on the server
+            continue
+        if not b.online and b.profile is not None and now - b.__dict__.get('_profile_t', 0) < OFFLINE_PROFILE_SEC:
+            out[b.uid] = TP.Person(b.profile, None)    # offline it does not play: refreshed once a minute, not with every rebuild
+        else:
             out[b.uid] = person(b, TP)
     _PEOPLE.update(t=now, d=out, y=y)
     return out
@@ -192,12 +208,51 @@ def _refund(bot):
 
 
 # ------------------------------------------------------------------------------------------------------------ decisions
-def tick(y, now):
-    """From the manager's tick (every 5 s): the online bots' social decisions. Each bot with its own interval (delayed like a human)."""
+def burn_outbid(y, now):
+    """Bot bids outbid during the running period (by the player, another bot): half comes back at once and the bid is dropped, like
+    the player's (auction.Auction.outbid; user request 2026-11-14: the loss happens at once, not when the auction ends). A bot that wants
+    the lot bids again with the full amount."""
+    import auction as MZ
+    index = None
+    for b in y.bots:
+        t = (b.k.get('auction') or {}).get('bids') or {}
+        for key, bid in list(t.items()):
+            if bid.get('end_time', 0) <= now:
+                continue                                 # ended: settle_bot
+            lot = MZ.LOTS.get(tuple(key.split('|', 1)))
+            if not lot:
+                continue
+            if index is None:
+                index = MZ.bid_index()                   # built once, only when some bot has a running bid
+            rows = index.get((key, bid['end_time']), [])
+            o = MZ.best([r[:4] for r in rows if r[4] is not b.profile])
+            mine = int(bid['bid'])
+            if not o or not (o[0] > mine or (o[0] == mine and o[1] < bid.get('time', 0))):
+                continue
+            t.pop(key, None)
+            rows[:] = [r for r in rows if r[4] is not b.profile]      # a dropped bid no longer outbids the bots after it
+            b.earn(credits=MZ.outbid_back(mine))
+            b.event('auction_lost', now, item=lot.get('loot'))
+
+
+def tick(y, now, full=True):
+    """From the manager's tick (every second): the online bots' social decisions, each bot at its own interval (delayed like a human);
+    full (every 5 s): also the pending invitations and the station clean-up."""
+    if full:
+        try:
+            burn_outbid(y, now)
+        except Exception as e:                    # the auction check must not stop the social tick
+            y.log('   bots: auction outbid check error: %r' % (e,))
+    if full:
+        try:
+            from . import clan_stations as CBA
+            CBA.sweep(y, now)                    # stations of clans that no longer exist, even when no bot clan takes its turn
+        except Exception as e:
+            y.log('   bots: station clean-up error: %r' % e)
     for b in y.bots:
         if not b.online or b.dead_until > now:
             continue
-        if b.pending:
+        if b.pending and full:
             try:
                 invites(y, b, now)
             except Exception as e:            # one invitation's error must not stop the other bots' social tick
@@ -339,6 +394,10 @@ def decide_group(y, b, name, uid, now):
         p -= 0.15
     if o is not None and int(o.profile.d['pilot'].get('factionId', 0)) != b.company:
         p -= 0.5
+    elif not (b.target is not None and b.target.name in ('gate', 'mod', 'pvp_match', 'duel')):
+        from . import respect as RS
+        if RS.is_top(name, now):
+            return b.r.random() < RS.floor(name, p, now)       # a general of its company (respect.py)
     return b.r.random() < max(0.03, min(0.95, p))
 
 
@@ -346,12 +405,15 @@ def friendship(y, b, now):
     import contacts as CT
     r = CT.save(b.profile)
     k = None
+    from . import respect as RS
     for name in list(r.get('incoming', [])):
         k = k or person(b)
         rel = b.memory.relation(name, now)
         from . import playstyle as PL
         accept = b.r.random() < (0.2 + 0.5 * b.o('sociability') + rel) * min(1.2, PL.like(b, 'social')) ** 1.5 \
             and not (PL.has(b, 'lone_wolf') and rel < 0.5)                         # a lone wolf says no to strangers
+        if not accept and RS.is_top(name, now):
+            accept = b.r.random() < RS.floor(name, 0.0, now)      # a general's friend request (respect.py)
         CT.handle(k, 'ContactRequest', {'contactRequestType': CT.ACCEPT if accept else CT.REJECT, 'userName': name})
         b.event('friend_accept' if accept else 'friend_refuse', now, name=name)
         if accept:
@@ -416,10 +478,11 @@ def clan_actions(y, b, now):
     if k is None:
         b.k['clan'] = None
         leader_like = b.archetype == 'leader' or b.o('sociability') * b.o('ambition') > 0.5
-        bot_clans = sum(1 for c in KL.CLANS.values() if c['leader'] in y.name_index)
-        limit = max(1, sum(b.saved for b in y.bots) // int(y.setting('bots_per_clan', 12) or 12))
-        if (y.permission('clan_found') and leader_like and b.level >= 5 and bot_clans < limit
-                and b.k['credits'] >= KL.FOUNDING_COST * 1.3 and b.r.random() < 0.3):
+        # the counts only when the rest holds (same order of b.r draws): summing the whole pack for every clanless bot's round was
+        # O(pack^2) under the bot lock (1500 bots: 9.7 M generator steps in 20 min, ~5% of the lock time)
+        if (y.permission('clan_found') and leader_like and b.level >= 5 and b.k['credits'] >= KL.FOUNDING_COST * 1.3
+                and sum(1 for c in KL.CLANS.values() if c['leader'] in y.name_index)
+                < max(1, sum(x.saved for x in y.bots) // int(y.setting('bots_per_clan', 12) or 12)) and b.r.random() < 0.3):
             r = random.Random('%s|klan|%d' % (b.name, len(KL.CLANS)))
             kl = KL.Clan(p, log=y.log)
             for _ in range(6):
@@ -660,6 +723,8 @@ def application_decision(y, b, k, bs, now, final=False):
     uy = list(k['members'].values())
     avg = sum(int(u.get('level', 1)) for u in uy) / max(1, len(uy))
     p = 0.55 + 0.05 * (lv - avg + 3) + 0.6 * b.memory.relation(bs.get('name', ''), now)
+    from . import respect as RS
+    p = RS.floor(bs.get('name', ''), p, now)                 # a general's application (respect.py)
     return b.r.random() < max(0.1, min(0.97, p))
 
 
@@ -682,9 +747,9 @@ def lot_importance(b, lot):
         return 0 if EX.var(b, loot) else 3
     if loot in K.ITEMS['lasers'] or loot in K.ITEMS['shield_generators'] or loot in K.ITEMS['drones'] or lot.get('group') == 'generator':
         return 2
-    if loot.startswith('ammunition_') or lot.get('group') in ('booster', 'special') or b.archetype == 'trader':
-        return 1
-    return 0
+    # every other lot is worth a bid too (aggressive auction, user request 2026-11-13: before, most lots interested only traders and the
+    # bots hardly bid at all); an item it cannot use it sells after winning (settle_bot)
+    return 1
 
 
 def auction(y, b, now):
@@ -694,7 +759,9 @@ def auction(y, b, now):
     import auction as MZ
     settle_bot(b, now)
     from . import playstyle as PL
-    browse = bool(PL.state(b).get('auction')) and b.r.random() <= 0.15      # only in some sessions, many players hardly ever (playstyle.interest)
+    # aggressive auction (user request 2026-11-13: the bots placed almost no bids): a bot interested in this session (playstyle.interest)
+    # looks at the lots on most social rounds, any other bot now and then too
+    browse = b.r.random() <= (0.6 if PL.state(b).get('auction') else 0.12)
     if not browse and not b.k.get('auction', {}).get('bids'):
         return                                         # an outbid bid is still defended on every round (not only when browsing)
     from . import loot as LT
@@ -712,7 +779,7 @@ def auction(y, b, now):
     if defend:
         importance, lot, end, old = max(defend, key=lambda a: a[0])           # outbid: counter (returns to the window like a player)
     else:
-        request = (0.6 if b.archetype == 'trader' else 0.2) * (0.5 + b.o('rivalry')) * (0.6 + 0.8 * b.o('ambition'))
+        request = min(1.0, (0.9 if b.archetype == 'trader' else 0.55) * (0.6 + b.o('rivalry')) * (0.7 + 0.6 * b.o('ambition')))
         if not browse or not candidates or b.r.random() > request:
             return
         weight = [a[0] ** 3 * (1 + (a[1].get('price') or 0) / 50000.0) for a in candidates]      # important and valuable lot first
@@ -726,10 +793,12 @@ def auction(y, b, now):
     value = int((lot.get('price') or 0) * LT.EXCHANGE_RATE) or 1000000
     remaining = max(0.0, (end - now) / MZ.SPAN[lot['type']])
     ambition = b.o('ambition')
-    cap = value * (0.35 + 0.4 * b.o('rivalry') + 0.25 * (1 - remaining)) * (0.7 + 0.3 * (b.archetype == 'trader'))
-    if importance >= 3:
-        cap *= 1 + ambition + 0.25 * (importance - 3)       # CPU and ship: an ambitious bot goes up to twice the buy-now value
-    cap = min(cap, free * (0.5 + (0.45 * ambition if importance >= 3 else 0)))
+    # ceiling: from 1x up to 100x (10,000%) of the lot's value (user request 2026-11-13). How far a bot goes: rivalry, the end of the
+    # period coming closer, ambition, importance; exponential, so a typical bot sits around 5-20x and only the fiercest near 100x.
+    # It can never spend more than it has: up to 90% of its free credits.
+    fierce = min(1.0, 0.45 * b.o('rivalry') + 0.35 * (1 - remaining) + 0.2 * ambition + 0.05 * max(0, importance - 2))
+    cap = value * 100.0 ** fierce * (0.85 + 0.15 * (b.archetype == 'trader'))
+    cap = min(cap, value * 100.0, free * 0.9)
     rival = MZ.best(MZ.bids(lot, end, skip=b.profile))
     current_time = rival[0] if rival else 0
     bid = max(MZ.D.get('min_bid', 10000), int(current_time * b.r.uniform(1.05, 1.25)) + MZ.D.get('increase', 1000))
@@ -737,7 +806,8 @@ def auction(y, b, now):
         bid = max(bid, int(value * b.r.uniform(0.3, 0.55)))   # to win ships for the 10,000 minimum bid at level 3)
     if bid > cap and current_time + MZ.D.get('increase', 1000) <= cap:
         bid = int(cap)                          # down to its last penny: the highest without exceeding the ceiling
-    if bid > cap or not b.pay('C', bid - old):
+    # defending an outbid bid: half of the old one is lost (MZ.outbid_back, user request 2026-11-14), the other half goes towards the new bid
+    if bid > cap or not b.pay('C', bid - (MZ.outbid_back(old) if old else 0)):
         return
     b.k['auction']['bids'][key] = {'bid': bid, 'end_time': end, 'time': int(now)}
     b.event('auction_bid', now, item=loot, bid=bid)
@@ -798,9 +868,17 @@ def reply_mail(y, b, r, now):
     IX.apply(y, b, k)
     b.memory.event(name, 'chat', now)
     b.event('mail_received', now, name=name)
-    subject = 'Re: ' + str(r.get('subject', ''))[:46]
     if y.llm is not None and y.llm.ready and y.llm.mailer(y, b, r, k):
         return                                               # Advanced: the model writes the text (llm._mail)
+    template_reply(y, b, r, k)
+
+
+def template_reply(y, b, r, k):
+    """The mail's reply from the templates (also the model job's backup: a provider error or a stale job left the mail unanswered)."""
+    from . import agent_tools as TL
+    from . import speech as SPC
+    name = r['sender']
+    subject = 'Re: ' + str(r.get('subject', ''))[:46]
     body = mail_template(b, k) or SPC.template(b, 'mail_reply')
     if body and (k is not None or b.r.random() < 0.85):           # if it made a decision it does not stay silent
         TL.call(y, b, 'send_mail', {'name': name, 'subject': subject, 'text': body + ('' if len(body) >= 5 else ' :)')})
@@ -828,7 +906,7 @@ def settle_bot(b, now):
             continue                                     # a bit later so the player's result (Muzayede.settle) sees the bot's bid
         kind, loot = key.split('|', 1)
         lot = MZ.LOTS.get((kind, loot))
-        en = MZ.best(MZ.bids(lot, bid['end_time'])) if lot else None
+        en = MZ.best(MZ.bids(lot, bid['end_time'], fresh=True)) if lot else None
         del t[key]
         if lot and en and en[3] == b.uid and not _outbid_unseen(b, lot, int(bid['bid'])):
             g = b.k['auction'].setdefault('history', [])          # the player's auction history shows it too (Muzayede.history)
@@ -839,5 +917,7 @@ def settle_bot(b, now):
                 b.earn(credits=int(bid['bid']) // 2)       # useless to it: sells (half value)
             b.event('auction_won', now, item=loot)
             b.mood.it(morale=0.15)
+        elif lot:
+            b.earn(credits=MZ.outbid_back(bid['bid']))     # outbid: half back (the other half is lost)
         else:
-            b.earn(credits=int(bid['bid']))
+            b.earn(credits=int(bid['bid']))             # the lot is gone: all back

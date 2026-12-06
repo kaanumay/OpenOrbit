@@ -13,10 +13,10 @@ on the computer, the wizard's game folder step starts downloading it (client_dow
 the client's fixes, is also installed into the client folder (client_patch.py: in the wizard's game folder step, once the client is
 downloaded, from the Client page, or on the first PLAY). Multi-client (multi_client.py): after PLAY, extra clients with the other saves on
 the same server (with at least two saves and the setting on, the server is opened in multi-session mode); while an extra client is open,
-actions that restart the server are rejected, and the servers close when the last client closes. Update (updater.py): a little after
-launch and every UPDATE_SEC the latest version on GitHub is checked; if the panel setting 'update' is auto and no game,
-servers, download or other job is running, it is installed, then the panel restarts (the new process takes the same port, the open window
-refreshes the page). Linux and macOS: the client is opened with Wine or Proton (client_runner.py, the Client page's Wine / Proton card);
+actions that restart the server are rejected, and the servers close when the last client closes. Update (updater.py): only by hand on
+the Panel page, Check now and Install update (user request 2026-11-24 "удали автопроверку обновлений": the panel never contacts GitHub
+by itself and never installs by itself); after an install the panel restarts once no game, servers, download or other job is running
+(the new process takes the same port, the open window refreshes the page). Linux and macOS: the client is opened with Wine or Proton (client_runner.py, the Client page's Wine / Proton card);
 on macOS, Automatic is the Wine + DXMT the panel installs itself (wine_engine.py: downloaded on the first PLAY, while the client
 downloads, or from the Client page; on Apple Silicon the panel also has Rosetta 2 installed). The window is in Chrome, Edge, Chromium or
 Brave; file dialogs are tkinter on Linux (zenity if absent), AppleScript on macOS (Tk works there only on the main thread); the shortcut
@@ -46,7 +46,7 @@ import processes as PR         # noqa: E402
 from saves import Saves, SaveError, COMPANIES  # noqa: E402
 from config import PanelConfig  # noqa: E402
 from protocol_builds import Adapter  # noqa: E402
-from client_download import Downloader, DownloadError  # noqa: E402
+from client_download import Downloader, DownloadError, archive_url, newer as newer_clients  # noqa: E402
 from updater import Updater, UpdateError  # noqa: E402
 from friends import Friend, FriendError  # noqa: E402
 from multi_client import MultiClient, MultiClientError  # noqa: E402
@@ -61,6 +61,59 @@ VERSION = '1.0'
 DISCORD = 'https://discord.com/invite/openorbit'   # community server (Panel page, README); permanent invite
 DONATE_URL = 'https://buymeacoffee.com/kaanumay'       # support link (bottom of the sidebar)
 DONATE_API_URL = 'https://app.buymeacoffee.com/api/creators/slug/kaanumay/coffees?web=1&page=1&per_page=20'   # recent supporters
+
+
+def read_build():
+    """This copy's name and support buttons (server/panel/build.json, 2026-12-06): {'name', 'donate_author', 'crysis': {'show', 'label',
+    'url', 'usdt_trc20'}}. Without the file (or with a broken one) the copy is plain OpenOrbit with the author's card only."""
+    b = {'name': 'OpenOrbit', 'default_world': None, 'donate_author': True,
+         'crysis': {'show': False, 'label': 'COFFEE FOR CRYSIS♥️', 'url': '', 'usdt_trc20': ''}}
+    try:
+        with open(os.path.join(PANEL_DIR, 'build.json'), encoding='utf8') as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return b
+    if isinstance(d, dict):
+        name = str(d.get('name') or '').strip()
+        if name and len(name) <= 60:
+            b['name'] = name
+        dw = str(d.get('default_world') or '').strip()
+        b['default_world'] = dw if re.fullmatch(r'[a-z0-9_]{1,40}', dw) else None
+        b['donate_author'] = bool(d.get('donate_author', b['donate_author']))
+        c = d.get('crysis') if isinstance(d.get('crysis'), dict) else {}
+        url = str(c.get('url') or '').strip()
+        wallet = str(c.get('usdt_trc20') or '').strip()
+        b['crysis'] = {'show': bool(c.get('show')), 'label': str(c.get('label') or b['crysis']['label']).strip()[:40],
+                       'url': url if re.fullmatch(r'https?://[^\s"<>]{3,300}', url) else '',
+                       'usdt_trc20': wallet if re.fullmatch(r'T[1-9A-HJ-NP-Za-km-z]{33}', wallet) else ''}
+    return b
+
+
+BUILD = read_build()
+
+
+def build_public():
+    """What the page needs of build.json (index.html meta panel-build)."""
+    c = BUILD['crysis']
+    return {'name': BUILD['name'], 'donate_author': BUILD['donate_author'],
+            'crysis': {'show': c['show'], 'label': c['label'], 'url': bool(c['url']), 'usdt_trc20': c['usdt_trc20']}}
+
+
+def html_text(s):
+    return str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+
+
+def brand_html(name):
+    """The sidebar's brand: the name in capitals, a long one on two lines broken at the space nearest the middle
+    ("WORLD OF DARK / SPACE AGE")."""
+    n = name.upper()
+    spaces = [i for i, ch in enumerate(n) if ch == ' ']
+    if len(n) <= 12 or not spaces:
+        return html_text(n)
+    i = min(spaces, key=lambda k: abs(k - len(n) / 2))
+    return html_text(n[:i]) + '<br>' + html_text(n[i + 1:])
+
+
 PORT = 8077
 UI_DIR = os.path.join(PANEL_DIR, 'ui')
 TEMPLATES = os.path.join(PTH.SAVE, 'settings_templates.json')
@@ -71,7 +124,6 @@ EXTRA_LOG = re.compile(r'client_[a-z0-9_]{1,40}\.log')          # logs of the mu
 HEARTBEAT_SEC = 180                      # if the browser window cannot be watched: if this many requests do not arrive the window is considered closed (monotonic:
                                     # time spent asleep on macOS and Linux is not counted)
 HANDOVER_SEC = 10                       # if the browser process exits before this, it handed the window over to a running process (watch_window)
-UPDATE_SEC = 6 * 3600            # interval of the new-version check on GitHub (again after an hour if it fails)
 EVENT_DESCRIPTIONS = {
     'upgrade_hour': "Equipment upgrades in the Assembly cost 25% less uridium.",
     'dispatch_day': 'Event day for Dispatch missions.',
@@ -168,7 +220,7 @@ PATCHER = PATCH.Patcher(log)                                           # BepInEx
 TOKEN = secrets.token_hex(16)
 STATE = {'play': {'running': False, 'steps': [], 'error': None, 'finished': None, 'server_only': False},
          'heartbeat': time.monotonic(), 'window_closed': False, 'window_watched': False, 'last_backup': 0.0, 'closing': False,
-         'next_check': time.time() + 8, 'updated': bool({'--updated', '--guncellendi'} & set(sys.argv)), 'srv': None, 'opening': time.time()}
+         'updated': bool({'--updated', '--guncellendi'} & set(sys.argv)), 'srv': None, 'opening': time.time()}
 
 
 def rp_source():
@@ -213,6 +265,58 @@ def world_id(slot, friend=False):
     return SAV.meta(slot).get('world') if slot else None
 
 
+PLUGIN_TEXTS = os.path.join(PANEL_DIR, 'plugin', 'plugin_texts.json')
+
+
+def write_plugin_texts(client):
+    """PLAY: the plugin's own texts in the panel's other languages (server/panel/plugin/plugin_texts.json {English: {lang: text}}) ->
+    <client>/BepInEx/openorbit/plugin_texts.json, copied only when it changed (user request 2026-12-06: everything added to the game in
+    every language)."""
+    if not client or not os.path.isdir(os.path.join(client, 'BepInEx')) or not os.path.isfile(PLUGIN_TEXTS):
+        return False
+    dst = os.path.join(client, 'BepInEx', 'openorbit', 'plugin_texts.json')
+    with open(PLUGIN_TEXTS, 'rb') as fh:
+        data = fh.read()
+    try:
+        with open(dst, 'rb') as fh:
+            if fh.read() == data:
+                return False
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with open(dst + '.tmp', 'wb') as fh:
+        fh.write(data)
+    os.replace(dst + '.tmp', dst)
+    return True
+
+
+def default_world():
+    """The world a save without one gets (build.json default_world; 2026-12-06 "ставь мир dark age как стандартный": Dark Age); None when it
+    is unset, the standard world or gone."""
+    w = BUILD.get('default_world')
+    return w if w and w != WLD.STANDARD and WLD.var(w) else None
+
+
+def give_default_world(sid):
+    """A new or imported save without a world plays the default world."""
+    dw = default_world()
+    if dw and sid and not SAV.meta(sid).get('world'):
+        SAV.set_meta(sid, world=dw)
+
+
+def apply_default_world():
+    """Once per default world (panel.json default_world_done): every save without a world of its own gets it, so the saves made before
+    play it too. A save that picks the standard world on the Play page afterwards keeps that choice."""
+    dw = default_world()
+    if not dw or CFG.get('default_world_done') == dw:
+        return
+    given = [s for s in SAV.slots() if not SAV.meta(s).get('world')]
+    for s in given:
+        SAV.set_meta(s, world=dw)
+    CFG.update({'default_world_done': dw})
+    log('default world %s given to: %s' % (dw, ', '.join(given) or 'no save'))
+
+
 def world_file(slot, friend=False):
     """The server's world file (World Editor; OO_WORLD) or None (standard world, deleted world)."""
     return WLD.file_path(world_id(slot, friend))
@@ -251,6 +355,21 @@ def game_settings():
     return SET.read(settings_file())
 
 
+def wait_multiplier(slot, source):
+    """The save's 'Crafting and waiting times' multiplier for a source (assembly, upgrade ...): parent x sub-setting, as the game server's
+    settings.multiplier('cooldown', source) computes it; the client's windows show the times with it (user request 2026-11-27: the Assembly
+    showed 8:00 and 58:00:00 while the server, at 0, finished in a second)."""
+    v = SET.read(settings_file(slot))
+
+    def f(k):
+        try:
+            return float(v.get(k, SET.DEFAULTS.get(k, 1.0)))
+        except (TypeError, ValueError):
+            return 1.0
+    sub = SET.SUB.get(('cooldown', source))
+    return f('cooldown') * (f(sub) if sub else 1.0)
+
+
 def client_folder():
     return IST.resolve(CFG.get('client_folder'))
 
@@ -265,10 +384,365 @@ def is_pack_running(pid):
                 and MANAGER.bot[0] == os.path.normcase(BT.file_path(pid)))
 
 
+# formation bonuses the client has no attribute name for (save_editor.ATTRIBUTE_NAME has the others): the panel's own label
+FORMATION_LABEL = {'absorb': 'Shield absorption', 'launcher_cooldown': 'Rocket launcher cooldown', 'rocket_cooldown': 'Rocket cooldown',
+                   'mine_lance': 'Mine damage', 'npc_laser': 'Laser damage to aliens', 'pvp_laser': 'Laser damage to players',
+                   'shield_decay_sec': 'Shield loss per second', 'shield_refill_max': 'Shield regeneration limit',
+                   'shield_refill_sec': 'Shield regeneration per second'}
+
+
+def formation_texts(slot):
+    """Formations whose bonuses the save's world changed (user report 2026-11-14: the Drill's text and lines showed the game's values):
+    -> {lootId: ([[attribute, fraction]], description)}. The description keeps the client's first sentence ("Adds the Drill formation to
+    the drone control module.") and lists the world's bonuses, with the client's attribute names (metinler_<lang>.json) or the panel's
+    label. The plugin (AmmoNames: item_texts.json) shows the same text in the game, the panel's tooltip in the Shop and Hangar."""
+    import save_editor as SE
+    did = world_id(slot, False) if slot else None
+    if not did or did == WLD.STANDARD or not WLD.var(did):      # the standard world plays with the game's values
+        return {}
+    cur, std = WLD.world_data(did, 'items.json')['formations'], WLD.raw('items.json')['formations']
+    texts = read_json(game_image('metinler_%s.json' % (CFG.get('lang') or 'en')) or '', None) or read_json(game_image('metinler_en.json') or '', None) or {}
+    out = {}
+    for loot, f in cur.items():
+        if f == std.get(loot):
+            continue
+        m, lines = [], []
+        for k, v in f.items():
+            if k == 'id' or not v:
+                continue
+            attr = SE.ATTRIBUTE_NAME.get(k)
+            m.append([attr or 'oo_' + k, v])
+            label = (texts.get('n') or {}).get(attr) if attr else None
+            lines.append('%s: %+g%%' % (label or _(FORMATION_LABEL.get(k, k.replace('_', ' '))), round(v * 100, 2)))
+        t = (texts.get('e') or {}).get(loot) or []
+        first = re.split(r'<br\s*/?>', (t[3] if len(t) > 3 and t[3] else t[2] if len(t) > 2 and t[2] else '') or '')[0].strip()
+        out[loot] = (m, (first + '<br /><br />' if first else '') + '<br />'.join(lines))
+    return out
+
+
+DESIGN_LABEL = {'hit': 'Hit chance', 'cooldown': 'Ship ability cooldown', 'drone_laser': 'Drone laser damage', 'mine_cooldown': 'Mine cooldown'}
+
+
+def design_texts(slot):
+    """Designs whose bonus the save's world changed (World Editor, Designs section) -> {lootId: ([[attribute, fraction]], description)}: the
+    client's first sentence and the world's bonuses (a drone design: per drone and when every drone carries it; a P.E.T. design: while the
+    P.E.T. is in space). The plugin shows it in the game (item_texts.json), the panel in its tooltip."""
+    import save_editor as SE
+    did = world_id(slot, False) if slot else None
+    changes = WLD.design_changes(did)
+    if not changes:
+        return {}
+    texts = read_json(game_image('metinler_%s.json' % (CFG.get('lang') or 'en')) or '', None) or read_json(game_image('metinler_en.json') or '', None) or {}
+
+    def lines(b):
+        out = []
+        for k, v in b.items():
+            attr = SE.ATTRIBUTE_NAME.get(k)
+            label = (texts.get('n') or {}).get(attr) if attr else None
+            out.append('%s: %+g%%' % (label or _(DESIGN_LABEL.get(k) or FORMATION_LABEL.get(k) or k.replace('_', ' ').capitalize()), round(v * 100, 2)))
+        return out
+    out = {}
+    for loot, c in changes.items():
+        if c['kind'] == 'drone':
+            m = [[SE.ATTRIBUTE_NAME.get(k) or 'oo_' + k, v] for k, v in c['set_bonus'].items()]
+            body = []
+            if c['per_drone']:
+                body += [_('For each drone with this design:')] + lines(c['per_drone'])
+            if c['set_bonus']:
+                body += ([''] if body else []) + [_('If all of the drones are equipped with it:')] + lines(c['set_bonus'])
+        else:
+            m = [[SE.ATTRIBUTE_NAME.get(k) or 'oo_' + k, v] for k, v in c['bonus'].items()]
+            body = ([_('While the P.E.T. is in space:')] if c['kind'] == 'pet' and c['bonus'] else []) + lines(c['bonus'])
+        t = (texts.get('e') or {}).get(loot) or []
+        first = re.split(r'<br\s*/?>', (t[3] if len(t) > 3 and t[3] else t[2] if len(t) > 2 and t[2] else '') or '')[0].strip()
+        if '%' in first:                       # the game's own numbers (Havoc "by 10%") would contradict the world's lines
+            first = ''
+        text = '<br />'.join(body) or _('No bonus.')
+        out[loot] = (m, (first + '<br /><br />' if first else '') + text)
+    return out
+
+
+GG_TOKEN = 'resource_collectable_ggeu'       # galaxy_gates.AUTO_TOKEN
+
+
+def token_text():
+    """The GG auto-complete token's description in the game (user request 2026-11-22): the client's own GGEU text and what the token does now
+    -> (lootId, text or None)."""
+    texts = read_json(game_image('metinler_%s.json' % (CFG.get('lang') or 'en')) or '', None) or read_json(game_image('metinler_en.json') or '', None) or {}
+    t = (texts.get('e') or {}).get(GG_TOKEN) or []
+    own = (t[3] if len(t) > 3 and t[3] else t[2] if len(t) > 2 and t[2] else '') or ''
+    extra = _('GG token: in the panel (In-game > Galaxy Gates) it completes a gate you have already completed yourself, with all its rewards. '
+              '1 token per gate.')
+    return GG_TOKEN, (own + '<br /><br />' if own else '') + extra
+
+
+def tech_texts(slot):
+    """Tech items with their own name in the world's items.json (technology.items.<loot>.name: Ghost Attack on NPC Nuke, user request
+    2026-11-22) -> {lootId: (name, description built from its values)}."""
+    did = world_id(slot, False) if slot else None
+    items = (WLD.world_data(did, 'items.json') if did and did != WLD.STANDARD and WLD.var(did) else WLD.raw('items.json'))['technology']['items']
+    out = {}
+    for loot, t in items.items():
+        if not isinstance(t, dict) or not t.get('name'):
+            continue
+        cd = int(t.get('cooldown_sec') or 0)
+        text = _('For %s s it deals %s damage per second to the hull of every alien within %s around your ship.',
+                 int(t.get('duration_sec') or 0), '{:,}'.format(int(t.get('damage') or 0)).replace(',', ' '), int(t.get('radius') or 0))
+        text += '<br />' + _('Cooldown: %s.', _('%s min', cd // 60) if cd and cd % 60 == 0 else _('%s s', cd))
+        if t.get('euro_price'):
+            text += '<br />' + _('Sold in the shop for %s euro of the bonus-box jackpot.', t['euro_price'])
+        out[loot] = (t['name'], text)
+    return out
+
+
+# Shield generators the 1.1.119 client has data for but no name, text or picture (user request 2026-12-05, UGS-HP01: "нету иконки и нету
+# всего описания"): {lootId: name}. The description follows the save world's values (items.json shield_generators: shield, absorb,
+# hp_bonus; World Editor > Weapons), the picture is the panel's own (ui/images/items, worlds.write_item_icons).
+OWN_GENERATORS = {'equipment_generator_shield_ugs-hp01': 'UGS-HP01'}
+GENERATOR_KIND_FROM = 'equipment_generator_shield_sg3n-b02'      # the client's own "Shield generator" line, in its language
+
+
+def _dots(n):
+    return '{:,}'.format(int(n)).replace(',', '.')
+
+
+def generator_texts(slot):
+    """-> {lootId: (name, description, kind)} of OWN_GENERATORS with the world's values in the panel's language: the plugin shows the name
+    and description in the game (item_texts.json), the panel in its lists and tooltips; kind is the client's own type line of a shield
+    generator ('' if the dump has none)."""
+    did = world_id(slot, False) if slot else None
+    gens = (WLD.world_data(did, 'items.json') if did and did != WLD.STANDARD and WLD.var(did) else WLD.raw('items.json'))['shield_generators']
+    texts = read_json(game_image('metinler_%s.json' % (CFG.get('lang') or 'en')) or '', None) or read_json(game_image('metinler_en.json') or '', None) or {}
+    t = (texts.get('e') or {}).get(GENERATOR_KIND_FROM) or []
+    kind = t[1] if len(t) > 1 and t[1] else ''
+    out = {}
+    for loot, name in OWN_GENERATORS.items():
+        g = gens.get(loot)
+        if not g:
+            continue
+        text = _('Provides %s shield points and absorbs %s%% of the damage.', _dots(g.get('shield', 0)), '%g' % round(g.get('absorb', 0) * 100, 2))
+        if g.get('hp_bonus'):
+            text += ' ' + _('Each fitted generator, on the ship or a drone, adds %s%% to the ship\'s maximum hit points.', '%g' % round(g['hp_bonus'] * 100, 2))
+        if g.get('hp_bonus_level'):          # its upgrade levels (user request 2026-12-05: +1.0% shield and +0.1% hit points per level)
+            text += ' ' + _('Each upgrade level of the generator adds %s%% more.', '%g' % round(g['hp_bonus_level'] * 100, 2))
+        out[loot] = (name, text, kind)
+    return out
+
+
+# Items the 1.1.119 client knows but has no name or description for (user report 2026-11-27 "нету картинки и описаний": the shop showed a
+# blank title and text; the Extra Gold Pass also lacks a picture, MissingIcons.cs gives it the Gold Pass's): {lootId: (name, description)}
+MISSING_ITEM_TEXTS = {
+    'resource_ext-gold-pass': ('Extra Gold Pass', 'Opens the Extra Gold reward track of the running Season Pass season once it has the Gold Pass. '
+                                                  'More passes wait in storage for the next seasons.'),
+    'resource_monthly-deluxe': ('Monthly Deluxe', 'Daily Deluxe login rewards for 28 days from the day it is bought. One bought while another '
+                                                  'runs starts the day that one ends.'),
+}
+
+
+def missing_item_texts():
+    """The names and descriptions of MISSING_ITEM_TEXTS in the panel's language, for those the client's own name dump still lacks."""
+    names = read_json(game_image('adlar_%s.json' % (CFG.get('lang') or 'en')) or '', None) or {}
+    return {loot: (_(name), _(text)) for loot, (name, text) in MISSING_ITEM_TEXTS.items() if not names.get(loot)}
+
+
+# the item descriptions with the world's slots (user request 2026-11-28; worlds.item_descriptions): labels of the description line
+DESC_SHIP_SLOTS = (('lasers', 'Lasers'), ('generators', 'Generators'), ('extras', 'Extra slots'), ('ship_upgrades', 'Ship modules'),
+                   ('cannons', 'Cannons'), ('cannon_shields', 'Refractors'), ('drives', 'Drives'), ('lenses', 'Lenses'))
+DESC_DRONE_SLOTS = (('default', 'Item slots'), ('design', 'Design slots'), ('visual', 'Look slots'))
+DESC_PET_SLOTS = (('lasers', 'Lasers'), ('generators', 'Generators'), ('gears', 'Gears'), ('protocols', 'Protocols'), ('heat', 'HEAT'))
+DESC_STATS = ('lasers', 'generators', 'extras', 'ship_upgrades', 'hp', 'speed', 'cargo')      # the shop's ship panel (plugin ItemDescriptions)
+ITEM_DESC_FILE = os.path.join('BepInEx', 'openorbit', 'item_descriptions.json')
+
+
+def item_description_lines(d):
+    """{lootId: the description line with the world's slots} for the ships, drones and the P.E.T. the world changed (the panel's language;
+    the plugin adds it below the item's description in the game)."""
+    def line(head, labels, values):
+        return _(head, ' · '.join('%s %s' % (_(label), '{:,}'.format(values[k]).replace(',', '.')) for k, label in labels if k in values))
+    out = {}
+    for loot in d['changed']:
+        if loot in d['ships']:
+            out[loot] = line('Slots in this world: %s', DESC_SHIP_SLOTS, d['ships'][loot])
+        elif loot in d['drones']:
+            out[loot] = line('Drone slots in this world: %s', DESC_DRONE_SLOTS, d['drones'][loot])
+        elif loot == 'pet_pet10':
+            out[loot] = line('Most P.E.T. slots in this world: %s', DESC_PET_SLOTS, d['pet'])
+    return out
+
+
+def write_item_descriptions(folder, slot, friend=False):
+    """PLAY: BepInEx/openorbit/item_descriptions.json {'stats': {ship lootId: {lasers, generators, extras, ship_upgrades, hp, speed, cargo}}
+    (every ship: the shop's ship panel shows the client's own numbers otherwise), 'lines': {lootId: description line}} for the plugin."""
+    if not folder or not os.path.isdir(os.path.join(folder, 'BepInEx')):
+        return 0
+    d = WLD.item_descriptions(world_id(slot, friend))
+    m = {'stats': {loot: {k: v[k] for k in DESC_STATS if k in v} for loot, v in d['ships'].items()}, 'lines': item_description_lines(d)}
+    p = os.path.join(folder, ITEM_DESC_FILE)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + '.tmp', 'w', encoding='utf8') as fh:
+        json.dump(m, fh, ensure_ascii=False, separators=(',', ':'))
+    os.replace(p + '.tmp', p)
+    return len(m['lines'])
+
+
+def write_item_texts(folder, slot):
+    """PLAY: the changed formations' texts for the plugin (BepInEx/openorbit/item_texts.json {lootId: description})."""
+    if not folder or not os.path.isdir(os.path.join(folder, 'BepInEx')):
+        return 0
+    m = {loot: text for loot, (_m, text) in formation_texts(slot).items()}
+    for loot, (name, text) in missing_item_texts().items():     # items the client has no name / description for
+        m['name:' + loot], m[loot] = name, text
+    m.update({loot: text for loot, (_m, text) in design_texts(slot).items()})      # designs with the world's bonus
+    loot, text = token_text()
+    if text:
+        m[loot] = text                                  # GGEU: also the Galaxy Gate auto-complete token
+    for loot, (name, text) in tech_texts(slot).items():        # a tech item the world renamed (NPC Nuke -> Ghost Attack)
+        m['name:' + loot], m[loot] = name, text
+    for loot, (name, text, kind) in generator_texts(slot).items():      # UGS-HP01: name and description with the world's values
+        m['name:' + loot], m[loot] = name, text
+        if kind:
+            m['short:' + loot] = kind       # the shop's line under the name, the client's own "Shield generator" (AmmoNames _short)
+    # the Upgrade tab's hit points line (plugin UpgradeHpBuff.cs, buff type HITPOINTS): its tooltip, a client text it has none of
+    m['key:crafting_hitpoints_buff_tooltip'] = _('Ship hit points bonus')
+    p = os.path.join(folder, 'BepInEx', 'openorbit', 'item_texts.json')
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + '.tmp', 'w', encoding='utf8') as fh:
+        json.dump(m, fh, ensure_ascii=False, indent=1)
+    os.replace(p + '.tmp', p)
+    return len(m)
+
+
+def item_info_world():
+    """The item tooltip's values with the active save world's ammo damage (user report 2026-11-14: the shop showed RB-214 x4 while the
+    world gives x9): laser ammo multiplier and rocket / rocket launcher damage from worlds.ammo_names; 'ammo': [standard, world] for the
+    texts (the panel replaces the standard number in the description, like the plugin's AmmoNames in the game)."""
+    info = SAV.item_info()
+    try:
+        slot = SAV.active()
+        names = WLD.ammo_names(world_id(slot, False)) if slot else {}
+    except Exception as e:
+        log('item tooltip: the world ammo values could not be read: %r' % e)
+        return info
+    out = dict(info)
+    try:
+        forms = formation_texts(slot)
+    except Exception as e:
+        log('item tooltip: the world formation values could not be read: %r' % e)
+        forms = {}
+    try:
+        forms.update(design_texts(slot))
+    except Exception as e:
+        log('item tooltip: the world design bonuses could not be read: %r' % e)
+    for loot, (m, text) in forms.items():
+        row = dict(out.get(loot) or {})
+        row['m'], row['desc'] = m, text
+        out[loot] = row
+    try:
+        techs = tech_texts(slot)
+    except Exception as e:
+        log('item tooltip: the world tech texts could not be read: %r' % e)
+        techs = {}
+    for loot, (name, text) in techs.items():          # renamed tech items: the panel's tooltip shows the world's text
+        row = dict(out.get(loot) or {})
+        row['desc'], row['title'] = text, name
+        out[loot] = row
+    try:
+        gens = generator_texts(slot)
+    except Exception as e:
+        log('item tooltip: the generator texts could not be built: %r' % e)
+        gens = {}
+    for loot, (name, text, kind) in gens.items():     # UGS-HP01 (the client has no text for it): name, type line, description
+        row = dict(out.get(loot) or {})
+        row['desc'], row['title'] = text, name
+        if kind:
+            row['kind'] = kind
+        out[loot] = row
+    try:
+        loot, text = token_text()                         # GGEU: also the Galaxy Gate auto-complete token
+        out[loot] = dict(out.get(loot) or {}, desc=text)
+    except Exception as e:
+        log('item tooltip: the GG token text could not be built: %r' % e)
+    for loot, a in names.items():
+        row = dict(out.get(loot) or {})
+        key, fmt = ('laser_multiplier', 'x') if loot.startswith('ammunition_laser_') else ('damage', 'n')
+        val = float(a['value'])
+        stats = [s for s in (row.get('stats') or []) if s[0] != key]
+        row['stats'] = [[key, val, fmt]] + stats
+        out[loot] = row
+    # every other changed value (worlds.item_changes): the tooltip's value lines and 'subs' [[standard, world]] for its texts
+    try:
+        changes = WLD.item_changes(world_id(slot, False)) if slot else {}
+    except Exception as e:
+        log('item tooltip: the world item values could not be read: %r' % e)
+        changes = {}
+    for loot, c in changes.items():
+        row = dict(out.get(loot) or {})
+        stats = [list(s) for s in (row.get('stats') or [])]
+        for key, v in c['stats'].items():
+            tag = ITEM_STAT_TAG.get(key, key)
+            for s in stats:
+                if s[0] == tag and not isinstance(v, (list, dict)):
+                    s[1] = v
+        row['stats'] = stats
+        row['subs'] = c['subs']
+        out[loot] = row
+    # the world's slots, HP, speed and cargo of every ship, the drones' and the P.E.T.'s slots (user request 2026-11-28: the tooltip showed the
+    # client's standard counts), and the drone descriptions' slot count ("с 2 отсеками" -> "с 4 отсеками")
+    try:
+        d = WLD.item_descriptions(world_id(slot, False)) if slot else None
+        subs = WLD.drone_slot_subs(world_id(slot, False)) if slot else {}
+    except Exception as e:
+        log('item tooltip: the world slots could not be read: %r' % e)
+        d, subs = None, {}
+    if d:
+        for loot, v in d['ships'].items():
+            row = dict(out.get(loot) or {})
+            row['slot_info'] = {k: n for k, n in v.items() if k not in ('hp', 'speed', 'cargo') and n}
+            stats = [list(s) for s in (row.get('stats') or [])]
+            for s in stats:
+                if s[0] in ('hp', 'speed', 'cargo') and s[0] in v:
+                    s[1] = v[s[0]]
+            row['stats'] = stats
+            out[loot] = row
+        for loot, v in d['drones'].items():
+            row = dict(out.get(loot) or {})
+            row['slot_info'] = {k: n for k, n in v.items() if n and (k == 'default' or n > 1)}
+            if subs.get(loot):
+                row['subs'] = list(row.get('subs') or []) + subs[loot]
+            out[loot] = row
+        out['pet_pet10'] = dict(out.get('pet_pet10') or {}, slot_info={k: n for k, n in d['pet'].items() if n})
+    return out
+
+
+# items.json key -> the tooltip's value line (save_editor.info stats)
+ITEM_STAT_TAG = {'multiplier': 'laser_multiplier', 'cooldown_sec': 'cooldown', 'full_repair_sec': 'full_repair'}
+
+
+def ensure_game_server(wait_sec=60):
+    """The panel's Shop, Hangar, Skylab and Auction without entering the game (user request 2026-11-14): if the game server is not running it is
+    started on its own (PLAY without the client: start_launch(server_only)) and its channel awaited; without a client the server answers
+    from its offline session (game.offline_session). -> the channel's {port, key}."""
+    path = os.path.join(PTH.LOGS, 'panel_channel.json')
+    k = read_json(path, None)
+    if k and MANAGER.running():
+        return k
+    started, ours = time.time(), not STATE['play']['running']
+    if ours:
+        start_launch(server_only=True)
+    while time.time() - started < wait_sec:
+        time.sleep(0.5)
+        o = STATE['play']
+        if ours and o.get('error') and not o['running']:
+            raise Error(o['error'])
+        k = read_json(path, None)
+        # the channel file of the server just started (an old one from the previous run is not taken while ours starts)
+        if k and MANAGER.running() and (not ours or os.path.getmtime(path) >= started - 1):
+            return k
+    raise Error(_('The game server did not start in time.'))
+
+
 def game_channel(route, body=None):
-    k = read_json(os.path.join(PTH.LOGS, 'panel_channel.json'), None)
-    if not k or not MANAGER.running():
-        raise Error(_('The game is not running.'))
+    k = ensure_game_server()
     req = Request('http://127.0.0.1:%d%s' % (k['port'], route), data=None if body is None else json.dumps(body).encode('utf8'),
                   headers={'X-Anahtar': k['key'], 'Content-Type': 'application/json'})
     try:
@@ -276,7 +750,7 @@ def game_channel(route, body=None):
             return json.load(r)
     except HTTPError as e:
         if e.code == 409:
-            raise Error(_('Opens once you have logged in to the game.'))
+            raise Error(_('The game server is not ready yet: try again in a moment.'))
         raise Error(_('The game server refused the request (%s).', e.code))
     except OSError:
         raise Error(_('Could not connect to the game server.'))
@@ -327,6 +801,7 @@ def _dl_pct(st):
 
 _dialog_lock = threading.Lock()
 _settings_lock = threading.RLock()            # settings.json / templates read-modify-write sequences (ThreadingHTTPServer)
+_launch_lock = threading.Lock()               # start_launch's check and claim of STATE['play']
 
 
 def dialog(kind, **kw):
@@ -452,6 +927,11 @@ def event_list():
     return out
 
 
+def day_limits(key):
+    """The [smallest, largest] value of a pass length setting (days) that can be typed."""
+    return [SET.BY_KEY[key]['min'], SET.BY_KEY[key]['cap']]
+
+
 def pass_status(evs):
     """The Events page's pass cards from the active save's profile (season.py, battle_pass.py): the running season and Battle Pass with the
     seconds left; the Battle Pass also names the event with a pass that would start it now, or the next one by calendar."""
@@ -462,7 +942,13 @@ def pass_status(evs):
     season = (read_json(SAV.profile(slot), {}) if slot else {}).get('season') or {}
     s_end = season.get('start', 0) + days('season_duration') * 86400
     out = {'season': {'name': EG.season(season['period'])['name'], 'left_sec': int(s_end - now)} if season.get('period') and s_end > now else None,
-           'season_days': days('season_duration'), 'pass_days': days('battle_pass_duration'), 'pass': None}
+           'season_days': days('season_duration'), 'pass_days': days('battle_pass_duration'), 'pass': None,
+           # the cards edit the days in place (panel.js passDays; user request 2026-11-24): the settings' bounds
+           'season_limits': day_limits('season_duration'), 'pass_limits': day_limits('battle_pass_duration')}
+    # Voyagers' and Trinity passes: their length (0 = the calendar month) and the time to their next reset (mode_passes.py)
+    import mode_passes as MP
+    md = days('mode_pass_duration')
+    out.update(mode_days=md, mode_left_sec=int(MP.next_reset(md, now) - now), mode_limits=day_limits('mode_pass_duration'))
     names = {e['key']: e for e in evs}
     run = running_pass(vals, vals.get('events') or {}, now)
     if run and run[0] in names:
@@ -491,7 +977,9 @@ def seasons_api(switch=None):
     r = None
     if MANAGER.running() and MANAGER.slot == slot:
         try:
-            r = game_channel('/season')
+            # the panel's length: the game reads the settings file at most once a second, so right after the length is changed in the
+            # season window (user request 2026-11-24) the game's own value could still be the old one
+            r = game_channel('/season?days=' + days)
         except Error:                                 # not logged in yet: the save file
             pass
     r = r or SAV.run_tool('seasons', SAV.profile(slot), days)
@@ -510,7 +998,8 @@ def seasons_api(switch=None):
     out = season_banners()
     for x in r['seasons']:
         x['banner'] = out['banners'].get(x['id'])
-    return {'seasons': r['seasons'], 'max_level': r['max_level'], 'busy': busy, 'how': r.get('how'), 'banners_loading': out['loading']}
+    return {'seasons': r['seasons'], 'max_level': r['max_level'], 'busy': busy, 'how': r.get('how'), 'banners_loading': out['loading'],
+            'days': int(days), 'days_limits': day_limits('season_duration')}       # the window edits the length (panel.js passDays)
 
 
 def season_banner(name):
@@ -525,7 +1014,7 @@ def season_banner(name):
 # fetches the missing ones itself from the official CDN, in the background (user request 2026-11-03). A failed one is not retried while the
 # panel runs (no internet, not on the CDN).
 CDN_OFFICIAL = 'https://darkorbit-22.bpsecure.com/'
-BANNERS = {'names': {}, 'missing': set(), 'thread': None}
+BANNERS = {'names': {}, 'missing': set(), 'thread': None, 'lock': threading.Lock()}
 
 
 def fetch_banners(names):
@@ -553,10 +1042,11 @@ def season_banners():
     names = BANNERS['names']
     have = {sid: '/season_banner/%s.jpg' % n for sid, n in names.items() if season_banner(n + '.jpg')}
     todo = [n for sid, n in names.items() if sid not in have and n not in BANNERS['missing']]
-    running = bool(BANNERS['thread'] and BANNERS['thread'].is_alive())
-    if todo and not running:
-        fetch_banners(todo)
-        running = True
+    with BANNERS['lock']:                             # two requests at once: one thread (two wrote the same .part, one died on os.replace)
+        running = bool(BANNERS['thread'] and BANNERS['thread'].is_alive())
+        if todo and not running:
+            fetch_banners(todo)
+            running = True
     return {'banners': have, 'loading': running}
 
 
@@ -613,7 +1103,8 @@ def set_events(body):
 
 
 def _set_events(body):
-    vals = game_settings()
+    f = settings_file()                               # once: the active save may change between the read and the write
+    vals = SET.read(f)
     ev = dict(vals.get('events') or {})
     import event_calendar as CAL
     if 'all' in body:
@@ -637,7 +1128,7 @@ def _set_events(body):
                 if ev.get(j) == 'on':
                     ev.pop(j)
     vals['events'] = ev
-    SET.write(settings_file(), vals)
+    SET.write(f, vals)
     return event_list()
 
 
@@ -725,10 +1216,9 @@ def warnings(folder=False):
     u = UPD.state()
     if u['state'] in ('downloading', 'installing'):
         out.append({'type': 'warning', 'text': _('The panel is updating; it restarts by itself when done.'), 'page': 'panel'})
-    elif u['state'] == 'exists' and CFG.get('update') != 'off':
-        auto = CFG.get('update') == 'auto' and CFG.get('setup_done')
-        out.append({'type': 'warning', 'text': _('New version available (%s): it installs by itself when the game and servers are closed.', u['last']['version'][:7])
-                    if auto else _('New version available (%s): you can install it on the Panel page.', u['last']['version'][:7]), 'page': 'panel'})
+    elif u['state'] == 'exists' and CFG.get('update') != 'off':          # found by Check now (nothing installs by itself)
+        out.append({'type': 'warning', 'text': _('New version available (%s): you can install it on the Panel page.', u['last']['version'][:7]),
+                    'page': 'panel'})
     elif u['state'] == 'installed':
         out.append({'type': 'warning', 'text': _('Update installed: the panel restarts when the game and servers are closed.'), 'page': 'panel'})
     alive = MANAGER.servers_alive()
@@ -917,6 +1407,65 @@ def launch(server_only=False, friend=False):
                 WLD.write_texts(folder, world_id(slot, friend))
             except OSError as e:
                 log('quest texts could not be written: %s' % e)
+            try:                                      # the plugin's own texts in the panel's other languages (Lang.cs, 2026-12-06)
+                write_plugin_texts(folder)
+            except OSError as e:
+                log('plugin texts could not be written: %s' % e)
+            try:                                      # the custom maps' names and backgrounds (the plugin's MapLooks patch)
+                WLD.write_map_looks(folder, world_id(slot, friend))
+            except (OSError, ValueError) as e:
+                log('custom map looks could not be written: %s' % e)
+            try:                                      # the Hermes Gate's door picture (the plugin's 12th Galaxy Gates button, GateTwelve)
+                WLD.write_gate_pictures(folder)
+            except (OSError, ValueError) as e:
+                log('gate pictures could not be written: %s' % e)
+            try:                                      # item upgrades to 30 levels (the plugin's LegacyUpgrade patch), times as the server waits
+                WLD.write_upgrade_levels(folder, world_id(slot, friend), wait=wait_multiplier(slot, 'upgrade'))
+            except (OSError, ValueError) as e:
+                log('upgrade levels could not be written: %s' % e)
+            try:                                      # Dark Dominion's reactor pictures (the plugin's ReactorVisual / ReactorWindow)
+                WLD.write_reactor_pictures(folder)
+            except OSError as e:
+                log('reactor pictures could not be written: %s' % e)
+            try:                                      # item pictures the client lacks (UGS-HP01; the plugin's MissingIcons)
+                WLD.write_item_icons(folder)
+            except OSError as e:
+                log('item pictures could not be written: %s' % e)
+            try:                                      # Dark Dominion's event pictures (the plugin's EventWindow: tickets, coin, generator)
+                WLD.write_ddevent_pictures(folder)
+            except OSError as e:
+                log('event pictures could not be written: %s' % e)
+            try:                                      # the world's ship / drone slot counts (the plugin's ItemSlots patch)
+                WLD.write_item_slots(folder, world_id(slot, friend))
+            except (OSError, ValueError) as e:
+                log('item slots could not be written: %s' % e)
+            try:                                      # ammo names with the world's damage (the plugin's AmmoNames patch)
+                WLD.write_ammo_names(folder, world_id(slot, friend))
+            except (OSError, ValueError, KeyError) as e:
+                log('ammo names could not be written: %s' % e)
+            try:                                      # the world's Assembly recipes (the plugin's AssemblyRecipes patch), times as the server waits
+                WLD.write_recipe_overrides(folder, world_id(slot, friend), wait=wait_multiplier(slot, 'assembly'))
+            except (OSError, ValueError, KeyError) as e:
+                log('assembly recipes could not be written: %s' % e)
+            try:                                      # the changed formations' texts (the plugin's AmmoNames patch, item_texts.json)
+                write_item_texts(folder, slot)
+            except (OSError, ValueError, KeyError) as e:
+                log('item texts could not be written: %s' % e)
+            try:                                      # the ship / drone / P.E.T. descriptions with the world's slots (the plugin's ItemDescriptions)
+                write_item_descriptions(folder, slot, friend)
+            except (OSError, ValueError, KeyError) as e:
+                log('item descriptions could not be written: %s' % e)
+            try:                                      # the save's settings file: the plugin's Z / X keys switch the bonus box vacuum in it
+                d = os.path.join(folder, 'BepInEx', 'openorbit')
+                os.makedirs(d, exist_ok=True)
+                with open(os.path.join(d, 'settings_path.txt'), 'w', encoding='utf8') as fh:
+                    fh.write(os.path.abspath(settings_file(slot)))
+                # the game server's local channel (panel_channel.json: port and key, rewritten on every server start): the plugin's
+                # Galaxy Gates window asks it for the GG tokens and completes a gate with one (GateTokens.cs)
+                with open(os.path.join(d, 'channel_path.txt'), 'w', encoding='utf8') as fh:
+                    fh.write(os.path.abspath(os.path.join(PTH.LOGS, 'panel_channel.json')))
+            except OSError as e:
+                log('settings path could not be written: %s' % e)
             write_legacy_upgrade(folder, slot)
             MANAGER.start_client(folder, cmd, env)
             if MANAGER.multi or MANAGER.friend:              # there can be several clients: windows are told apart by the pilot's name
@@ -947,9 +1496,10 @@ def start_launch(server_only=False, friend=False):
     o = STATE['play']
     if migration_error():
         raise Error(migration_error())
-    if o['running']:
-        raise Error(_('Launch in progress.'))
-    o.update(running=True, steps=[], error=None, finished=None, server_only=bool(server_only))
+    with _launch_lock:                                  # two requests at once (ThreadingHTTPServer) must not both pass the check
+        if o['running']:
+            raise Error(_('Launch in progress.'))
+        o.update(running=True, steps=[], error=None, finished=None, server_only=bool(server_only))
     threading.Thread(target=launch, args=(server_only, friend), daemon=True).start()
     return o
 
@@ -994,28 +1544,17 @@ MANAGER.on_client_exit = on_client_exit
 def idle(strict=False):
     """Can an update be installed: game, servers, launch, client download, protocol tool stopped (strict: no DarkOrbit client the panel
     did not open either; tasklist works)."""
-    busy = (MANAGER.running() or MANAGER.client_alive() or STATE['play']['running'] or DL.running() or ADAPTER.state()['running']
+    busy = (MANAGER.running() or any(MANAGER.servers_alive().values()) or MANAGER.client_alive()      # a lone web server counts too or STATE['play']['running'] or DL.running() or ADAPTER.state()['running']
             or FRD.active() or MULTI.live() or ENG.running() or PATCHER.running() or LLM.running())
     return not busy and not (strict and IST.running_clients())
 
 
 def update_tick(now):
-    """GitHub check (every GUNCELLEME_SN), automatic install and restart after installation (when idle)."""
-    mode = CFG.get('update')
+    """After an update installed by hand (Panel page): restart once idle. No automatic GitHub check and no automatic install (user request
+    2026-11-24 "удали автопроверку обновлений"): GitHub is asked only when Check now is pressed."""
     st = UPD.state()
-    if st['running']:
-        return
-    if st['state'] == 'installed':
-        if idle(strict=True):
-            restart()
-        return
-    if mode == 'off':
-        return
-    if now >= STATE['next_check']:
-        st = UPD.check()
-        STATE['next_check'] = now + (3600 if st['state'] == 'error' else UPDATE_SEC)
-    if st['state'] == 'exists' and mode == 'auto' and CFG.get('setup_done') and idle(strict=True):
-        UPD.install_async()
+    if not st['running'] and st['state'] == 'installed' and idle(strict=True):
+        restart()
 
 
 def restart():
@@ -1073,6 +1612,7 @@ def shutdown():
     try:
         DL.cancel()                                   # download: extracted files stay, then it resumes from where it left off
         ENG.cancel()
+        PATCH.stop_warm_up()                          # BepInEx's hidden warm-up client (window closed during PLAY)
         if not MANAGER.client_alive() and not MULTI.live():
             FRD.shutdown()                             # if on the friend's server, leave (final state to the save)
             MANAGER.stop_servers()
@@ -1101,6 +1641,60 @@ def browser():
     return next((c for c in cands if c and os.path.isfile(c)), None)
 
 
+def window_bounds(w=1360, h=880):
+    """--window-size (and, when the default does not fit, --window-position) for the panel window: never larger than the screen's work
+    area (the screen less the taskbar; on a 1536x864 screen the 880-high window went under the taskbar, 2026-11-13), centered in it."""
+    if os.name == 'nt':
+        try:
+            import ctypes
+            from ctypes import wintypes
+            r = wintypes.RECT()
+            if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0):      # SPI_GETWORKAREA
+                aw, ah = r.right - r.left, r.bottom - r.top
+                if aw > 200 and ah > 200 and (w > aw or h > ah):
+                    w, h = min(w, aw), min(h, ah)
+                    return ['--window-size=%d,%d' % (w, h), '--window-position=%d,%d' % (r.left + (aw - w) // 2, r.top + (ah - h) // 2)]
+        except Exception:
+            pass
+    return ['--window-size=%d,%d' % (w, h)]
+
+
+def fit_saved_window():
+    """The browser keeps the panel window's last bounds in the profile (browser.app_window_placement) and they win over --window-size: a
+    saved window taller or wider than the work area it was saved with (its bottom under the taskbar) is moved and shrunk into it."""
+    p = os.path.join(BROWSER_PROFILE, 'Default', 'Preferences')
+    try:
+        with open(p, encoding='utf8') as fh:
+            prefs = json.load(fh)
+    except (OSError, ValueError):
+        return
+    changed = False
+
+    def walk(o):
+        nonlocal changed
+        if not isinstance(o, dict):
+            return
+        if all(k in o for k in ('left', 'top', 'right', 'bottom', 'work_area_left', 'work_area_top', 'work_area_right', 'work_area_bottom')):
+            wl, wt, wr, wb = o['work_area_left'], o['work_area_top'], o['work_area_right'], o['work_area_bottom']
+            if wr - wl > 200 and wb - wt > 200 and (o['right'] > wr or o['bottom'] > wb or o['left'] < wl or o['top'] < wt):
+                w, h = min(o['right'] - o['left'], wr - wl), min(o['bottom'] - o['top'], wb - wt)
+                left, top = max(wl, min(o['left'], wr - w)), max(wt, min(o['top'], wb - h))
+                o.update(left=left, top=top, right=left + w, bottom=top + h)
+                changed = True
+            return
+        for v in o.values():
+            walk(v)
+    walk((prefs.get('browser') or {}).get('app_window_placement'))
+    walk((prefs.get('browser') or {}).get('window_placement'))
+    if changed:
+        try:
+            with open(p, 'w', encoding='utf8') as fh:
+                json.dump(prefs, fh, ensure_ascii=False, separators=(',', ':'))
+            log('panel window fitted into the screen')
+        except OSError:
+            pass
+
+
 def open_window(url):
     """App window (Edge/Chrome --app, the panel's own browser profile) -> a process that can be watched or None."""
     b = browser()
@@ -1115,9 +1709,12 @@ def open_window(url):
         except OSError:
             pass                                        # old window open: opens with the new profile
     os.makedirs(BROWSER_PROFILE, exist_ok=True)
-    return subprocess.Popen([b, '--app=%s' % url, '--user-data-dir=%s' % BROWSER_PROFILE, '--window-size=1360,880',
+    fit_saved_window()
+    return subprocess.Popen([b, '--app=%s' % url, '--user-data-dir=%s' % BROWSER_PROFILE] + window_bounds() + [
                              '--no-first-run', '--no-default-browser-check', '--disable-features=Translate,msEdgeSidebarV2',
-                             '--disable-background-mode', '--disable-sync', '--lang=%s' % D.LANGUAGES[D.current()][1]])
+                             '--disable-background-mode', '--disable-sync'] +
+                            # no language chosen yet: the system's, so the wizard's guess (navigator.languages) is the user's, not tr-TR
+                            (['--lang=%s' % D.LANGUAGES[CFG.get('lang')][1]] if CFG.get('lang') in D.LANGUAGES else []))
 
 
 def watch_window(proc):
@@ -1147,7 +1744,11 @@ def watch_window(proc):
     STATE['window_closed'] = True
 
 
-SHORTCUT, OLD_SHORTCUT = 'OpenOrbit.lnk', 'DarkOrbit.lnk'   # old: one placed before 2026-10-24 (opens the removed "DarkOrbit Panel.pyw")
+SHORTCUT = re.sub(r'[\\/:*?"<>|]+', ' ', BUILD['name']).strip() + '.lnk'     # the copy's name (build.json)
+OLD_SHORTCUT = 'DarkOrbit.lnk'          # one placed before 2026-10-24 (opens the removed "DarkOrbit Panel.pyw")
+# the panel's own shortcut under its other names (OpenOrbit until 2026-11-13, then World of Dark Space Age; build.json chooses since
+# 2026-12-06): removed on create, but only one that opens this copy's panel (another copy of the panel on the desktop keeps its own)
+RENAMED_SHORTCUTS = ('OpenOrbit.lnk', 'World of Dark Space Age.lnk')
 
 
 def desktop_dir():
@@ -1232,7 +1833,7 @@ def refresh_shortcut(create=None):
     if sys.platform == 'darwin':                      # OpenOrbit.app copies the icon into itself
         return False
     if os.name == 'nt':
-        p, old = os.path.join(desktop_dir(), SHORTCUT), os.path.join('ui', 'simge.ico').encode('utf-16-le')
+        p, old = os.path.join(desktop_dir(), SHORTCUT), os.path.join('arayuz', 'simge.ico').encode('utf-16-le')
     else:
         p, old = os.path.join(desktop_dir(), 'openorbit.desktop'), b'arayuz/simge.png'
     if not os.path.isfile(p):
@@ -1284,7 +1885,7 @@ def create_shortcut():
           "$s.Arguments=('\"'+$env:OO_SCRIPT+'\"'); $s.WorkingDirectory=$env:OO_ROOT; $s.IconLocation=($env:OO_ICON+',0'); "
           "$s.Description=$env:OO_DESCRIPTION; $s.Save()")
     env = dict(os.environ, OO_SHORTCUT=lnk, OO_TARGET=target, OO_SCRIPT=script, OO_ROOT=ROOT, OO_ICON=icon,
-               OO_DESCRIPTION=_('OpenOrbit local server panel'))
+               OO_DESCRIPTION=BUILD['name'])
     r = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', ps], capture_output=True, text=True, env=env,
                        timeout=30, creationflags=PR.NO_WINDOW, encoding='utf8', errors='replace')
     if r.returncode or not os.path.isfile(lnk):
@@ -1293,6 +1894,19 @@ def create_shortcut():
     if old:
         os.remove(old)
         log('old shortcut removed: %s' % old)
+    mine = script.encode('utf-16-le')                 # a .lnk keeps its paths in UTF-16
+    for name in RENAMED_SHORTCUTS:
+        renamed = os.path.join(desktop_dir(), name)
+        if os.path.normcase(renamed) == os.path.normcase(lnk):
+            continue
+        try:
+            with open(renamed, 'rb') as fh:
+                if mine not in fh.read():
+                    continue
+            os.remove(renamed)
+            log('shortcut under the old name removed: %s' % renamed)
+        except OSError:
+            pass
     return lnk
 
 
@@ -1326,6 +1940,8 @@ def _schema_row(s):
         out['option_description'] = [_(x) for x in s['option_description']]
     if s.get('unit'):
         out['unit'] = _(s['unit'])
+    if s.get('base'):
+        out['base'] = [[u, _(name)] for u, name in s['base']]
     return out
 
 
@@ -1371,7 +1987,31 @@ def api_client():
     return {'selected': sel, 'used': used, 'control': IST.check(used), 'candidates': IST.candidates(),
             'resolutions': IST.RESOLUTIONS, 'screen': screen_size(), 'settings': CFG.all(),
             'command': launch_command(), 'runner': RUN.summary(CFG), 'supported': IST.supported(),
-            'protokol': ADAPTER.state(), 'download': DL.state(), 'patch': PATCHER.state(used)}
+            'protokol': ADAPTER.state(), 'download': DL.state(), 'patch': PATCHER.state(used), 'check': client_check_state()}
+
+
+def client_check_state():
+    """The last check for a new client (/api/client/check), each version marked if a folder of it is already on the computer."""
+    chk = STATE.get('client_check')
+    if not chk:
+        return None
+    have = {c['version'] for c in IST.candidates() if c.get('version')}
+    return dict(chk, versions=[dict(v, on_disk=v['version'] in have) for v in chk['versions']])
+
+
+def check_new_client():
+    """New client versions on the official download server (client_download.newer; user request 2026-11-23): newer than both the client in
+    use and the server's protocol version."""
+    c = IST.check(client_folder())
+    base = max([v for v in (c.get('version'), IST.supported()) if v], key=IST.vkey)
+    try:
+        found = newer_clients(base)
+    except DownloadError as e:
+        raise Error(str(e))
+    STATE['client_check'] = {'time': time.strftime('%Y-%m-%d %H:%M'), 'installed': c.get('version'), 'supported': IST.supported(),
+                             'base': base, 'versions': found}
+    log('client check: in use %s, newest %s' % (c.get('version'), found[-1]['version'] if found else base))
+    return client_check_state()
 
 
 def extra_logs():
@@ -1387,16 +2027,6 @@ def slot_arg(q):
     if not sid or not SAV.exists(sid):
         raise Error(_('Save not found.'))
     return sid
-
-
-def profile_values(sid):
-    d = read_json(SAV.profile(sid), {})
-    pl, g = d.get('pilot') or {}, d.get('ship') or {}
-    return {'pilot': pl.get('userName', ''), 'credits': pl.get('credits', 0), 'uridium': pl.get('uridium', 0),
-            'honor': pl.get('honourPoints', 0), 'ep': pl.get('ep', 0), 'level': pl.get('level', 1),
-            'hp': g.get('hitPoints', 0), 'max_hp': g.get('hitMax', 0), 'shield': g.get('shield', 0),
-            'shield_max': g.get('shieldMax', 0), 'company': COMPANIES.get(pl.get('factionId'), '?'),
-            'in_use': SAV.in_use(sid)}
 
 
 def worlds_status():
@@ -1434,20 +2064,37 @@ def world_get(path, q):
         if section == 'quests':
             return {'quests': WLD.quests(did)}
         if section == 'shop':
-            return {'categories': WLD.shop(did), 'visual': bool(game_image('dizin.json'))}
+            return {'categories': WLD.shop(did), 'visual': bool(game_image('dizin.json')), 'sellable': WLD.sellable_items()}
         if section == 'auction':
             return WLD.auction(did)
         if section == 'boxes':
             return WLD.boxes(did)
         if section == 'gates':
-            return {'gates': WLD.gates(did)}
+            return {'gates': WLD.gates(did), 'items': WLD.deliverable_items()}
         if section == 'economy':
             return WLD.economy(did)
+        if section == 'weapons':
+            return WLD.weapons(did)
+        if section == 'ships':
+            return WLD.ships(did)
+        if section == 'cooldowns':
+            return WLD.cooldowns(did)
+        if section == 'assembly':
+            return WLD.assembly(did)
+        if section == 'designs':
+            return WLD.designs(did)
         if section == 'events':
-            return {'events': WLD.events(did), 'classes': WLD.MAP_CLASSES}
+            return {'events': WLD.events(did), 'classes': WLD.MAP_CLASSES, 'dd': WLD.dd_events(did), 'items': WLD.dd_items(),
+                    'spaceball': WLD.spaceball(did)}
+        if section == 'reactors':                     # Dark Dominion's reactors (reactors.json)
+            return WLD.reactors(did)
+        if section == 'upgrades':                     # item upgrades to 30 levels (upgrade_levels.json)
+            return WLD.upgrades(did)
         raise Error(_('Unknown section.'))
     if path == '/api/world/map':
         return WLD.game_map(world_arg(q), q.get('id'))
+    if path == '/api/world/map_slots':               # the free client map ids a new map can use
+        return {'slots': WLD.custom_slots(world_arg(q))}
     if path == '/api/world/quest':
         return WLD.quest(world_arg(q), q.get('id'))
     if path == '/api/world/items':
@@ -1512,6 +2159,14 @@ def world_post(path, b):
         did = world_arg(b)
         WLD.patch(did, b.get('file'), b.get('route'), b.get('value'))
         return world_get('/api/world', {'world': did})
+    if path == '/api/world/new_map':                 # the editor's "New map": a free client map id -> a custom map at the end of the chain
+        did = world_arg(b)
+        mid = WLD.create_map(did, b.get('name'), b.get('slot'), b.get('level'), b.get('copy_from'), b.get('host'))
+        return dict(world_get('/api/world', {'world': did}), new_map=mid)
+    if path == '/api/world/delete_map':              # a map made in this world
+        did = world_arg(b)
+        WLD.delete_map(did, b.get('id'))
+        return world_get('/api/world', {'world': did})
     if path == '/api/world/undo':
         did = world_arg(b)
         WLD.revert(did, b.get('file'), b.get('route'), b.get('section'))
@@ -1562,6 +2217,12 @@ def bot_get(path, q):
     if path == '/api/bot':
         pid = q.get('id')
         d = BT.detail(pid)
+        try:                                        # the clan window: the player's own clan and the stations come from the active save
+            slot = SAV.active()
+            prof = read_json(SAV.profile(slot), None) if slot else None
+            d['clans'] = BT.clans(pid, prof)
+        except Exception as e:                       # the clan window falls back to the bot clans without the save
+            log('clans: the save could not be read: %r' % e)
         p = BT.file_path(pid)
         is_open = bool(MANAGER.running() and getattr(MANAGER, 'bot', None) and p and MANAGER.bot[0] == os.path.normcase(p))
         return dict(d, server_in_pack=is_open, restart_needed=is_open and PR.bot_signature(p) != MANAGER.bot)
@@ -1590,7 +2251,10 @@ def bot_post(path, b):
                 raise Error(BT.edit_error(ED.EditError(r['error'], r.get('area', ''))))
             from bot import edit as ED
             if any(a in ED.ROSTER_FIELDS for a in value):
+                current = PR.bot_signature(BT.file_path(pid)) == MANAGER.bot      # no other pack change is waiting for a restart
                 BT.bot_personality(pid, no, value)
+                if current:                                 # already live in the game: the pack file's new state needs no restart
+                    MANAGER.bot = PR.bot_signature(BT.file_path(pid))
             return dict(r, catalog=BT.edit_catalog(), live=True)
         return dict(BT.edit_bot(pid, no, value), catalog=BT.edit_catalog(), live=False)
     if path == '/api/bot/llm/provider':          # provider choice: built-in model, OpenAI, Claude ... (bot/llm_provider.py)
@@ -1642,10 +2306,13 @@ def bot_post(path, b):
                  players=player_names(), name_lang_=b.get('name_lang'), special=b.get('special') or '', name_source=b.get('name_source'))
         return bot_get('/api/bot', {'id': pid})
     if path == '/api/bot/name':
+        current = is_pack_running(pid) and PR.bot_signature(BT.file_path(pid)) == MANAGER.bot    # no other change waiting for a restart
         BT.bot_name(pid, int(b.get('no') or 0), b.get('name'), players=player_names())
         if is_pack_running(pid):
             try:
                 game_channel('/bot/name_log', {})           # in the game at once: bot, clans, directories
+                if current:                                 # live: the pack file's new name needs no restart
+                    MANAGER.bot = PR.bot_signature(BT.file_path(pid))
             except Error:
                 pass                                       # not entered the game: applied at the next launch
         return bot_get('/api/bot', {'id': pid})
@@ -1688,8 +2355,8 @@ def h_get(path, q):
         return bot_get(path, q)
     if path.startswith('/api/world'):               # World Editor (worlds.py)
         return world_get(path, q)
-    if path == '/api/supporters':                 # the sliding supporters strip in the sidebar
-        return {'names': supporters()}
+    if path == '/api/supporters':                 # the sliding supporters strip in the sidebar (only with the author's card: build.json)
+        return {'names': supporters() if BUILD['donate_author'] else []}
     if path == '/api/status':
         return status()
     if path == '/api/settings':
@@ -1702,14 +2369,12 @@ def h_get(path, q):
         return season_banners()
     if path == '/api/saves':
         return {'entries': SAV.list(), 'active': SAV.active(), 'trash': SAV.deleted(), 'companies': COMPANIES}
-    if path == '/api/save_profile':
-        return profile_values(slot_arg(q))
     if path == '/api/editor':                       # character editor: the save's draft (save_editor.py)
         return SAV.editor_open(slot_arg(q))
     if path == '/api/editor/catalog':               # the character editor's item catalog
         return SAV.editor_catalog()
     if path == '/api/item_info':                   # values of the item tooltip (Hangar, Shop, character editor)
-        return {'items': SAV.item_info()}
+        return {'items': item_info_world()}
     if path == '/api/backups':
         sid = slot_arg(q)
         return {'entries': SAV.backups(sid), 'record': SAV.summary(sid), 'settings': CFG.all()}
@@ -1730,7 +2395,10 @@ def h_get(path, q):
         if name not in LOGS and not EXTRA_LOG.fullmatch(name):
             raise Error(_('Unknown log.'))
         p = os.path.join(PTH.LOGS, name)
-        n = min(5000, max(50, int(q.get('row', 400))))
+        try:
+            n = min(5000, max(50, int(q.get('row', 400))))
+        except ValueError:
+            raise Error(_('Invalid value: %s', 'row'))
         return {'name': name, 'exists': os.path.isfile(p), 'size': os.path.getsize(p) if os.path.isfile(p) else 0,
                 'lines': PR.tail(p, n), 'entries': [{'name': g, 'size': os.path.getsize(os.path.join(PTH.LOGS, g))
                                                        if os.path.isfile(os.path.join(PTH.LOGS, g)) else None}
@@ -1745,8 +2413,6 @@ def h_get(path, q):
         return dict(UPD.state(), setting=CFG.get('update'), idle=idle())
     if path == '/api/protocol':                     # state of the protocol adaptation (protocol_builds.py)
         return dict(ADAPTER.state(), enabled=IST.supported())
-    if path == '/api/item_list':                 # the save editor's "give item" list
-        return {'items': SAV.loot_list()}
     if path == '/api/game/shop':                  # in-game menus: the shop's list and wallet (panel_channel.py)
         return dict(game_channel('/shop'), visual=bool(game_image('dizin.json')))
     if path == '/api/game/hangar':                  # in-game menus: ships, configs, slots and inventory (?ship=)
@@ -1757,6 +2423,10 @@ def h_get(path, q):
         return game_channel('/auction/events?last=%d' % int(q.get('last') or 0))
     if path == '/api/game/skylab':                  # in-game menus: Skylab modules, storage, energy, transfer
         return dict(game_channel('/skylab'), visual=bool(game_image('dizin.json')))
+    if path == '/api/game/gates':                   # in-game menus: Galaxy Gates auto-complete (tokens, gates, rewards)
+        return dict(game_channel('/gates'), visual=bool(game_image('dizin.json')))
+    if path == '/api/game/ddevents':                # in-game menus: Event Center (Dark Dominion's H.I.T.A.C. Generator, Spaceball Fanshop)
+        return dict(game_channel('/ddevents'), visual=bool(game_image('dizin.json')))
     if path == '/api/live':                        # live status (the game server's live_status.json; live_status.py)
         p = os.path.join(PTH.LOGS, 'live_status.json')
         d = read_json(p, None)
@@ -1789,7 +2459,11 @@ def h_post(path, b):
     if path.startswith('/api/bot/'):                # Bots (bots.py)
         return bot_post(path, b)
     if path.startswith('/api/world') or path == '/api/saves/world':      # World Editor (worlds.py)
-        return world_post(path, b)
+        try:
+            return world_post(path, b)
+        except (TypeError, KeyError, AttributeError, IndexError) as e:     # a value of the wrong shape (hand-made request): 400, not 500
+            log('world request refused %s: %s' % (path, traceback.format_exc()))
+            raise Error(_('Invalid value: %s', e))
     if path == '/api/game/buy':                      # in-game menus: buying from the shop (by the same route as the client's request)
         return game_channel('/shop/buy', {k: b.get(k) for k in ('lootId', 'category', 'amount', 'level')})
     if path == '/api/game/shop/subscribe':            # in-game menus: booster subscription
@@ -1809,6 +2483,15 @@ def h_post(path, b):
         return game_channel('/auction/' + path.rsplit('/', 1)[1], {k: b.get(k) for k in ('type', 'loot', 'price', 'lots', 'maximum', 'when_outbid', 'min')})
     if path == '/api/game/skylab/robot':            # in-game menus: robot to the collector
         return game_channel('/skylab/robot', {'module': b.get('module'), 'tip': b.get('tip')})
+    if path == '/api/game/gates/complete':          # in-game menus: complete a gate with an auto-complete token
+        return game_channel('/gates/complete', {'gate': b.get('gate')})
+    if path == '/api/game/gates/build':             # in-game menus: the builder of a gate the client's window lacks (Hermes)
+        return game_channel('/gates/build', {'gate': b.get('gate'), 'op': b.get('op'), 'amount': b.get('amount'),
+                                             'multiplier': bool(b.get('multiplier'))})
+    if path == '/api/game/ddevents/spin':           # in-game menus: Event Center, H.I.T.A.C. Generator (dd_events.py)
+        return game_channel('/ddevents/spin', {'ticket': b.get('ticket'), 'times': b.get('times')})
+    if path == '/api/game/ddevents/buy':            # in-game menus: Event Center, Spaceball Fanshop
+        return game_channel('/ddevents/buy', {'item': b.get('item'), 'qty': b.get('qty')})
     # ---- game and servers
     if path == '/api/play':
         return start_launch(b.get('server_only'))
@@ -1833,6 +2516,8 @@ def h_post(path, b):
     if path == '/api/friend/leave':
         FRD.detach()
         return FRD.state()
+    if path in ('/api/server/stop', '/api/server/restart') and STATE['play']['running']:
+        raise Error(_('Launch in progress.'))      # the launch thread is starting the servers and the client (World Editor / Bots restart too)
     if path == '/api/server/stop':
         if MANAGER.client_alive():
             raise Error(_("The server can't be stopped while the game is running: close the game first."))
@@ -1887,28 +2572,31 @@ def h_post(path, b):
     # ---- game settings
     if path == '/api/settings':
         with _settings_lock:
-            vals = game_settings()
+            f = settings_file()                       # once: the active save may change between the read and the write
+            vals = SET.read(f)
             for k, v in (b.get('values') or {}).items():
                 if k in SET.BY_KEY:
                     vals[k] = v
-            SET.write(settings_file(), vals)
+            SET.write(f, vals)
         write_legacy_upgrade()
         return api_settings()
     if path == '/api/settings/copy':             # another save's settings (event choices included) to the active save
         slot = SAV.active()
         if not slot:
             raise Error(_('No save.'))
-        SAV.copy_settings(str(b.get('source') or ''), slot)
+        with _settings_lock:                          # not between another request's read and write of this file
+            SAV.copy_settings(str(b.get('source') or ''), slot)
         log('settings copied: %s -> %s' % (b.get('source'), slot))
         write_legacy_upgrade()
         return api_settings()
     if path == '/api/settings/reset':
         with _settings_lock:
-            vals = game_settings()
+            f = settings_file()
+            vals = SET.read(f)
             keys = b.get('keys') or list(SET.BY_KEY)
             for k in keys:
                 vals.pop(k, None)
-            SET.write(settings_file(), vals)
+            SET.write(f, vals)
         write_legacy_upgrade()
         return api_settings()
     if path == '/api/settings/presets':
@@ -1918,9 +2606,10 @@ def h_post(path, b):
         if preset is None:
             raise Error(_('Preset not found.'))
         with _settings_lock:
-            vals = {k: v for k, v in game_settings().items() if k not in SET.BY_KEY}     # event choices stay
+            f = settings_file()
+            vals = {k: v for k, v in SET.read(f).items() if k not in SET.BY_KEY}     # event choices stay
             vals.update(preset)
-            SET.write(settings_file(), vals)
+            SET.write(f, vals)
         write_legacy_upgrade()
         return api_settings()
     if path == '/api/settings/save_template':
@@ -1948,6 +2637,7 @@ def h_post(path, b):
         sid = SAV.create(b.get('name'), b.get('pilot'), b.get('company'), b.get('credits'), b.get('uridium'), b.get('level'), b.get('honor'),
                          b.get('laser'), b.get('rocket'), bool(b.get('progressive')), b.get('settings_source') or SAV.active(),
                          campaign=bool(b.get('campaign')))
+        give_default_world(sid)
         if b.get('set_active', True):
             SAV.set_active(sid)
         log('new save: %s' % sid)
@@ -1979,9 +2669,9 @@ def h_post(path, b):
         src = dialog('ac', title=_('Import save'), filetypes=[(_('DarkOrbit save'), '*.zip *.json'), (_('All files'), '*.*')])
         if not src:
             return {'cancelled': True}
-        return {'id': SAV.import_file(src)}
-    if path == '/api/saves/edit':
-        return {'changed': SAV.edit(slot_arg(b), b.get('values') or {})}
+        sid = SAV.import_file(src)
+        give_default_world(sid)
+        return {'id': sid}
     # ---- character editor (draft: Save writes to the profile, Cancel discards)
     if path == '/api/editor/apply':
         return SAV.editor_apply(slot_arg(b), b.get('ops'))
@@ -2037,9 +2727,8 @@ def h_post(path, b):
     if path == '/api/client/auto':
         CFG.update({'client_folder': None})
         return api_client()
-    if path == '/api/update/check':
+    if path == '/api/update/check':                  # the only way GitHub is asked (no automatic check)
         UPD.check()
-        STATE['next_check'] = time.time() + UPDATE_SEC
         return h_get('/api/update', {})
     if path == '/api/update/install':
         if not idle(strict=True):
@@ -2052,7 +2741,17 @@ def h_post(path, b):
     if path == '/api/client/download':                # download the game and open it in the project root (takes a while, resumes from where it left off)
         if RUN.find(CFG)['type'] == 'engine':          # macOS: the Wine that will open the game is downloaded too
             ENG.start()
-        return DL.start(CFG.get('fast_download'))
+        # an unfinished download resumes with its own archive; otherwise the version of the server's protocol
+        return DL.start(CFG.get('fast_download'), url=None if DL.partial_url() else archive_url(IST.supported()))
+    if path == '/api/client/check':                   # newer client versions on the official download server
+        return {'check': check_new_client(), 'download': DL.state()}
+    if path == '/api/client/download_version':        # a version the check found: into its own folder next to the client in use
+        v = str(b.get('version') or '')
+        if v not in {x['version'] for x in (STATE.get('client_check') or {}).get('versions', [])}:
+            raise Error(_('Check for a new client first.'))
+        if DL.running():
+            raise Error(_('A download is already running.'))
+        return DL.start(CFG.get('fast_download'), url=archive_url(v))
     if path == '/api/client/update':             # old client: download the new version, delete the old one; BepInEx is reinstalled into the new folder
         if MANAGER.client_alive() or IST.running_clients():
             raise Error(_('Close the game first'))
@@ -2066,7 +2765,7 @@ def h_post(path, b):
             PATCHER.start(new_)
             return DL.state()
         STATE['old_client'] = old
-        return DL.start(CFG.get('fast_download'))
+        return DL.start(CFG.get('fast_download'), url=archive_url(IST.supported()))
     if path == '/api/engine/install':
         return ENG.start()
     if path == '/api/patch/install':
@@ -2125,13 +2824,20 @@ def h_post(path, b):
         import webbrowser
         webbrowser.open(DISCORD)
         return {}
-    if path == '/api/donate':                        # the support page in the default browser (Buy Me a Coffee)
+    if path == '/api/donate':                        # the support page in the default browser (Buy Me a Coffee; 'crysis': the second card's link)
         import webbrowser
+        if b.get('who') == 'crysis':
+            if not BUILD['crysis']['url']:
+                raise Error(_('The support link is not set yet.'))
+            webbrowser.open(BUILD['crysis']['url'])
+            return {}
         webbrowser.open(DONATE_URL)
         return {}
     if path == '/api/shortcut':
         return {'route': create_shortcut()}
     if path == '/api/close':
+        if STATE['play']['running'] and not b.get('force'):
+            raise Error(_('Launch in progress.'))      # exiting now would leave BepInEx's hidden warm-up client (client_patch.warm_up) running
         if (MANAGER.client_alive() or MULTI.live()) and not b.get('force'):
             raise Error(_('The game is running: close the game first.'))
         MANAGER.stop_client()
@@ -2209,11 +2915,20 @@ class Handler(BaseHTTPRequestHandler):
         data = open(p, 'rb').read()
         if name == 'index.html':
             data = data.replace(b'{{BELIRTEC}}', TOKEN.encode())
+            # this copy's name and support cards (build.json): the page's own text is the default, so an older panel still running
+            # serves a page that looks as before
+            for key, value in (('<title>World of Dark Space Age</title>', '<title>%s</title>' % html_text(BUILD['name'])),
+                               ('<div class="brand-name">WORLD OF DARK<br>SPACE AGE</div>',
+                                '<div class="brand-name">%s</div>' % brand_html(BUILD['name'])),
+                               ('<meta name="panel-build" content="">',
+                                '<meta name="panel-build" content="%s">' % html_text(json.dumps(build_public(), ensure_ascii=False)))):
+                data = data.replace(key.encode('utf8'), value.encode('utf8'))
         self._send(200, data, TYPES.get(os.path.splitext(p)[1], 'application/octet-stream'),
                    {'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"})
 
     def do_POST(self):
-        if not self._host_ok():
+        origin = self.headers.get('Origin')         # a browser sends it on every POST: another site's page may not use the token-free routes either
+        if not self._host_ok() or (origin and origin != 'http://' + self.headers.get('Host')):
             return self._send(403, {'error': 'host'})
         u = urlparse(self.path)
         n = int(self.headers.get('Content-Length') or 0)
@@ -2239,6 +2954,9 @@ class Server(ThreadingHTTPServer):
     # from the open window's requests hold the port for half a minute: after an update the new panel could not get the port and opened on
     # another port (the window cannot find it)
     allow_reuse_address = os.name != 'nt'
+    # the page opens ~40 connections in one burst (HTTP/1.0: one per file) while the window keeps polling; with socketserver's backlog of 5
+    # Windows refuses the overflow (ERR_CONNECTION_REFUSED) and one script of the page never loads: its pages stay empty until a refresh
+    request_queue_size = 128
 
 
 def main():
@@ -2281,6 +2999,10 @@ def main():
     threading.Thread(target=refresh_shortcut, daemon=True).start()
     if not CFG.get('active_save') and SAV.slots():
         CFG.update({'active_save': SAV.slots()[0]})
+    try:
+        apply_default_world()
+    except Exception as e:                            # the panel works without it
+        log('default world not given: %s' % e)
     threading.Thread(target=ticker, daemon=True).start()
     RP.launch()
     if not {'--no-window', '--pencere-yok'} & set(sys.argv):     # old names: the updater from before 2026-11-01 restarts with these
@@ -2301,7 +3023,7 @@ if __name__ == '__main__':
         try:
             import ctypes
             ctypes.windll.user32.MessageBoxW(0, _('The panel could not start. Details: server\\logs\\panel.log\n\n%s',
-                                                  traceback.format_exc()[-900:]), 'OpenOrbit Panel', 0x10)
+                                                  traceback.format_exc()[-900:]), BUILD['name'], 0x10)
         except Exception:
             pass
         raise

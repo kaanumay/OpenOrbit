@@ -26,6 +26,8 @@ def month(now=None):
 def _entry(d, key):
     """The month's record in d (a profile's or a bot's): a new month keeps the old one as 'prev' (the payout reads it)."""
     e = d.get('month')
+    if e and e.get('key', '') > key:            # a clock set back: the newest month goes on (going back overwrote it with an empty one)
+        return e
     if not e or e.get('key') != key:
         d['prev'] = e if e else d.get('prev')
         e = d['month'] = {'key': key, 'best': 0, 'runs': []}
@@ -111,7 +113,7 @@ class MonthlyRankings:
             if not d:
                 continue
             e = d.get('month') if (d.get('month') or {}).get('key') != cur else d.get('prev')
-            if not e or e.get('paid') or e.get('key') == cur or not e.get('best'):
+            if not e or e.get('paid') or e.get('key') >= cur or not e.get('best'):      # >=: a clock set back does not pay a running month
                 continue
             key = e['key']
             r = rows(self.p, mode, key)

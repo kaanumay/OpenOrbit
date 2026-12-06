@@ -17,7 +17,8 @@ from legacy_protocol import legacy, stm
 import settings as SET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-T = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))['technology']
+import game_data as DATA
+T = DATA.load('items.json')['technology']      # the world's (World Editor cooldowns: tech item cooldown and duration)
 ITEMS = T['items']
 READY, ACTIVE, COOLING = 0, 1, 2
 ATTACK_ROCKET, ATTACK_ECI = 0, 5            # the client's AttackType
@@ -160,14 +161,17 @@ class Technology:
         return ITEMS['tech_versus-laser-overdrive']['base_laser'] if self.active('tech_versus-laser-overdrive', now) else 0
 
     def leech(self, ammo, dmg):
-        """Energy Leech: 10% of the damage dealt with ordinary laser ammo goes to HP."""
-        if dmg <= 0 or ammo not in T['ammo_types'] or not self.active('tech_energy-leech'):
-            return
+        """Energy Leech: 10% of the laser damage goes to HP, with every laser ammo but the data's no_leech (SAB-50: shield damage only;
+        user 2026-11-28). It used to take a list of allowed ammo, which left out A-BL and others. -> True if HP grew: the caller
+        (World.hero_laser) sends the HP and the green "+amount" number (player report 2026-12-03: the HP rose with no number)."""
+        if (dmg <= 0 or not str(ammo).startswith('ammunition_laser_') or ammo in T.get('no_leech', ('ammunition_laser_sab-50',))
+                or not self.active('tech_energy-leech')):
+            return False
         g = self.p.d['ship']
         if g.get('hitPoints', 0) >= g.get('hitMax', 0):
-            return
+            return False
         self.p.set_hull(hp=g.get('hitPoints', 0) + dmg * ITEMS['tech_energy-leech']['laser_hp'])
-        self.send([self.w.hp_msg()])
+        return True
 
     # ------------------------------------------------------------ activation
     def activate(self, item, now=None):
@@ -240,7 +244,7 @@ class Technology:
 
     # ------------------------------------------------------------ loop
     def tick(self, now):
-        w, p = self.w, self.p
+        p = self.p
         if not self.started:
             self.started = True                    # visuals that persist across a map change again
             self.send(sum((self.visual(i, True) for i in self.ending), []))
@@ -313,8 +317,8 @@ class Technology:
                     if n.alive and math.hypot(n.mover.pos(now)[0] - hx, n.mover.pos(now)[1] - hy) <= c['radius']]
             self.send([legacy('0|n|NNK|%d' % w.hid)])
             w.last_combat = now
-            for uid in hits:
-                w.hit_npc(uid, c['damage'], ATTACK_ROCKET)
+            for uid in hits:                       # Ghost Attack (hull_only): straight to the hull, the shield does not take it
+                w.hit_npc(uid, c['damage'], ATTACK_ROCKET, hull_only=bool(c.get('hull_only')))
         if nk['remaining'] <= 0:
             self.nuke = None
 

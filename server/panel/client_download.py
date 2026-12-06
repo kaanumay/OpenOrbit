@@ -9,7 +9,13 @@ takes the name in the archive (DarkOrbit_Version1.1.117): a half download does n
 
 The server gives about 5 MB/s per connection: consecutive files in the archive are split into chunks of CHUNK_SIZE bytes, and CONNECTIONS connections each read and extract one chunk
 with a single request. The number of requests is kept low: short, frequent range requests run into the CDN's protection (2026-10-28, with 8 MB
-pieces the IP was blocked within a minute: HTTP 403 "denied by custom_acl"); when blocked it is not retried, the user is told.
+pieces the IP was blocked within a minute: HTTP 403 "denied by custom_acl"); when blocked it is not retried at once: the download waits
+(BLOCK_WAIT, longer each time) and goes on by itself over one connection, BLOCK_RETRIES times, then the user is told.
+
+New versions (user request 2026-11-23, "a button that checks for a new client"): every release is an archive of the same name on the same
+server (ARCHIVE: 1.1.117 2026-11-04, 1.1.118 2026-11-11, 1.1.119 2026-11-18); newer() asks for the next numbers with HEAD requests. A
+version is downloaded into its own folder (DarkOrbit_Version<x.y.z>) next to the one in use; the unfinished download's folder remembers
+its archive (SOURCE), so another version never resumes on top of its files.
 """
 import http.client, json, os, shutil, threading, time, zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -18,8 +24,11 @@ from urllib.request import Request, urlopen
 
 from lang import t as _
 
-URL = 'https://alicdn-oss-prod.darkorbit.com/release/archive/DarkOrbit_Version1.1.117.zip'
+ARCHIVE = 'https://alicdn-oss-prod.darkorbit.com/release/archive/DarkOrbit_Version%s.zip'
+URL = ARCHIVE % '1.1.117'
 TEMP = 'client_downloading'       # in the project root; in .gitignore (old name istemci_indiriliyor: a half download starts from scratch)
+SOURCE = '.openorbit_source'      # in TEMP: the archive the unfinished files come from (removed before the folder gets its name)
+NEWER_LIMIT = 30                  # at most this many releases in a row are asked for
 CHUNK = 1 << 20
 CHUNK_SIZE = 64 << 20                     # consecutive files a connection reads with a single request (a large file alone)
 CONNECTIONS = 3                        # connections open at once (about 5 MB/s per connection); 6 connections ran into the CDN block
@@ -43,11 +52,22 @@ class Cancelled(Exception):
     pass
 
 
+class Blocked(DownloadError):
+    """The CDN's access block (403/429)."""
+
+
+# after a block the download waits (longer each time, at most BLOCK_WAIT_MAX) and goes on by itself over one connection (2026-11-23:
+# at 72 MB/s over 3 connections the CDN blocked 1.1.119's download after 15 s, for about 45 minutes; retrying at once prolongs it)
+BLOCK_WAIT = 240
+BLOCK_WAIT_MAX = 1200
+BLOCK_RETRIES = 7
+
+
 def block(e):
-    """The CDN's access block (403/429): retrying prolongs the block."""
+    """The CDN's access block (403/429): retrying at once prolongs the block."""
     if isinstance(e, HTTPError) and e.code in (403, 429):
-        return DownloadError(_('The download server temporarily blocked access (HTTP %d). Resume in a few minutes: downloaded files '
-                               'are kept.', e.code))
+        return Blocked(_('The download server temporarily blocked access (HTTP %d). Resume in a few minutes: downloaded files '
+                         'are kept.', e.code))
     return None
 
 
@@ -146,6 +166,50 @@ class HttpFile:
         return b''.join(out)
 
 
+def archive_url(version):
+    return ARCHIVE % version
+
+
+def vkey(v):
+    return tuple(int(x) for x in str(v or '0.0.0').split('.'))
+
+
+def probe(version, opener=urlopen):
+    """Is this version's archive on the official server? HEAD -> {'version', 'size', 'date'} or None (404). DownloadError if the server
+    cannot be reached or blocks."""
+    try:
+        r = opener(Request(archive_url(version), method='HEAD', headers={'User-Agent': 'OpenOrbit'}), timeout=TIMEOUT)
+    except HTTPError as e:
+        if e.code == 404:
+            return None
+        raise block(e) or DownloadError(_('The download server answered with an error (HTTP %d).', e.code))
+    except (OSError, http.client.HTTPException) as e:
+        raise DownloadError(_('Could not connect to the download server (check your internet connection): %s', e))
+    try:
+        return {'version': version, 'size': int(r.headers.get('Content-Length') or 0), 'date': r.headers.get('Last-Modified') or ''}
+    finally:
+        r.close()
+
+
+def newer(current, opener=urlopen):
+    """The client versions on the official server newer than current, oldest first: the next patch numbers, then a new minor or major
+    line (x.y+1.0, x+1.0.0 and the patches after it) -> [{'version', 'size', 'date'}]."""
+    out = []
+
+    def run(a, b, c):
+        for _k in range(NEWER_LIMIT):
+            info = probe('%d.%d.%d' % (a, b, c), opener)
+            if info is None:
+                return
+            out.append(info)
+            c += 1
+    a, b, c = vkey(current)
+    run(a, b, c + 1)
+    run(a, b + 1, 0)
+    run(a + 1, 0, 0)
+    return out
+
+
 def top_folder(names):
     """The name of the single top folder if all entries are in one, otherwise ''."""
     tops = {n.split('/', 1)[0] for n in names}
@@ -169,11 +233,13 @@ class Downloader:
         self.d = self._blank('vacant')
         self.samples = []
         self.connection = CONNECTIONS
+        self.cancelled = False                     # the user stopped it (not one connection stopping the others)
 
     @staticmethod
     def _blank(state):
         return {'state': state, 'running': False, 'claimed': 0, 'total': 0, 'unpacked_size': 0, 'file': '', 'done_files': 0,
-                'file_count': 0, 'speed': 0, 'time_left_sec': None, 'error': None, 'target': None, 'start': None, 'end_time': None}
+                'file_count': 0, 'speed': 0, 'time_left_sec': None, 'error': None, 'target': None, 'start': None, 'end_time': None,
+                'resume_at': None}
 
     def state(self):
         with self.lock:
@@ -188,19 +254,42 @@ class Downloader:
         with self.lock:
             return self.d['running']
 
-    def start(self, fast=True):
+    def partial_url(self):
+        """The archive of the unfinished files in TEMP (SOURCE; a folder from before SOURCE: the default URL), None without them."""
+        if not os.path.isdir(self.stage):
+            return None
+        try:
+            with open(os.path.join(self.stage, SOURCE), encoding='utf8') as fh:
+                return fh.read().strip() or URL
+        except OSError:
+            return URL
+
+    def start(self, fast=True, url=None):
+        """url: the archive (None: the unfinished one's, else the current one). Unfinished files of another archive are deleted first:
+        files of the same name and size from another version would count as done."""
         with self.lock:
             busy = self.d['running']
-            if not busy:
-                self.connection = CONNECTIONS if fast else 1
-                self.stop.clear()
-                self.d = dict(self._blank('preparing'), running=True, start=time.time())
-                self.samples = []
-        if not busy:
-            threading.Thread(target=self._run, daemon=True).start()
+        if busy:
+            return self.state()
+        want = url or self.partial_url() or self.url
+        old = self.partial_url()
+        if old and old != want:
+            shutil.rmtree(self.stage, ignore_errors=True)
+            self.log('unfinished client download of another version deleted: %s' % old)
+        with self.lock:
+            if self.d['running']:
+                return self.state()
+            self.url = want
+            self.connection = CONNECTIONS if fast else 1
+            self.cancelled = False
+            self.stop.clear()
+            self.d = dict(self._blank('preparing'), running=True, start=time.time())
+            self.samples = []
+        threading.Thread(target=self._run, daemon=True).start()
         return self.state()
 
     def cancel(self):
+        self.cancelled = True
         self.stop.set()
         return self.state()
 
@@ -256,10 +345,10 @@ class Downloader:
                 out.write(b)
         os.replace(part, p)
 
-    def _run(self):
-        f = None
+    def _attempt(self):
+        """One go at the archive: the files already done are skipped (a go after a block too)."""
+        f = HttpFile(self.url, self.stop, self._count, self.opener)
         try:
-            f = HttpFile(self.url, self.stop, self._count, self.opener)
             z = zipfile.ZipFile(f)
             infos = sorted(z.infolist(), key=lambda i: i.header_offset)
             top = top_folder([i.filename for i in infos])
@@ -269,6 +358,9 @@ class Downloader:
                 if rel.strip('/'):
                     files.append((i, safe_path(self.stage, rel)))
             items = [(i, p) for i, p in files if not i.is_dir()]
+            os.makedirs(self.stage, exist_ok=True)
+            with open(os.path.join(self.stage, SOURCE), 'w', encoding='utf8') as fh:       # which archive these files belong to
+                fh.write(self.url)
             done = {p for i, p in items if os.path.isfile(p) and os.path.getsize(p) == i.file_size}
             need = sum(i.file_size for i, p in items if p not in done)
             free = shutil.disk_usage(self.root).free
@@ -314,6 +406,10 @@ class Downloader:
             if errors:
                 raise next((e for e in errors if not isinstance(e, Cancelled)), errors[0])
             self._set(state='verifying', file='')
+            try:
+                os.remove(os.path.join(self.stage, SOURCE))
+            except OSError:
+                pass
             c = self.check(self.stage)
             if not c['valid']:
                 raise DownloadError(_('The downloaded folder is not a DarkOrbit client: %s', ' '.join(c['issues'])))
@@ -330,6 +426,28 @@ class Downloader:
             self.log('client downloaded: %s' % target)
             if self.on_done:
                 self.on_done(target)
+        finally:
+            f.close()
+
+    def _run(self):
+        blocked = 0
+        try:
+            while True:
+                try:
+                    self._attempt()
+                    break
+                except Blocked as e:                 # the CDN's block: wait, then on over one connection (the user can still stop it)
+                    if self.cancelled or blocked >= BLOCK_RETRIES:
+                        raise
+                    blocked += 1
+                    wait = min(BLOCK_WAIT * blocked, BLOCK_WAIT_MAX)
+                    self.connection = 1
+                    self.log('client download: %s; going on over one connection in %d s' % (e, wait))
+                    self._set(state='waiting', error=str(e), resume_at=time.time() + wait, speed=0, time_left_sec=None)
+                    self.stop.clear()
+                    if self.stop.wait(wait):
+                        raise Cancelled()
+                    self._set(state='downloading', error=None, resume_at=None)
         except Cancelled:
             self._set(state='stopped')
             self.log('client download stopped')
@@ -346,8 +464,6 @@ class Downloader:
             self._set(state='error', error=repr(e))
             self.log('client download: unexpected error: %r' % e)
         finally:
-            if f is not None:
-                f.close()
             with self.lock:
                 self.d['running'], self.d['end_time'] = False, time.time()
                 self.d['speed'] = 0

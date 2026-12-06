@@ -27,7 +27,7 @@ Hangar: HangarShipsCommand.petView (rootId filled = a P.E.T. exists), HangarShip
 In the shop G-HP1 (pet_upgrade-g-hp1): +10,000 HP up to the P.E.T.'s level.
 Values in data/items.json "pet" (wiki, recording and adaptations; the source note is there).
 """
-import json, math, os, random, time
+import math, os, random, time
 import game_data as DATA
 import ranks as RT
 import settings as SET
@@ -36,7 +36,7 @@ import map_links as H
 import upgrades as UPG
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ITEMS = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
+ITEMS = DATA.load('items.json')            # the world's (World Editor weapons: laser ammo multipliers)
 COMBAT = DATA.load('npc.json')['combat']
 PET = ITEMS['pet']
 GEARS = PET['gears']
@@ -50,6 +50,7 @@ VM_HEAT_RELEASE = 107                    # VisualModifierCommand.modifier (the c
 VM_HP_LINK = 86
 HULL = PET['hp_upgrade']['loot']
 DESIGNS = PET['designs']
+DESIGN_BONUS = PET.get('design_bonus') or {}     # World Editor: a design's bonus to the ship while the P.E.T. is in space
 
 # the client's PetGearType enum
 PASSIVE, GUARD, AUTO_LOOT, AUTO_RESOURCE, ENEMY_LOCATOR, RESOURCE_LOCATOR = 1, 2, 4, 5, 6, 7
@@ -74,6 +75,7 @@ COOLDOWN_BUFF.update({KAMIKAZE: 5, COMBO_REPAIR: 6, FRIENDLY_SACRIFICE: 7, HP_LI
 MEGA_MINE_TYPE = 19                      # AddMineCommand.typeId -> lib_assets mine_19 "megaMine" (live 2026-11-05: drawn; AssetCreateCommand
                                          # PET_MEGA_MINE 70 only made an invisible building, like the recorded Curcubitor mine type 20)
 SACRIFICE_EFFECT = 6                     # PlayVisualEffectCommand.VisualEffectType.PET_FRIENDLY_SACRIFICE_EXPLOSION
+HEAL_BEAM = 101                          # AbilityEffectActivationCommand.selectedAbilityId: the client's HealBeamEffect (C-SR2 beam)
 MINE_UID = [158600000]
 BEACON_ASSET = {HP_BEACON: 71, COMBAT_BEACON: 72}   # AssetTypeModule PET_HP_BEACON / PET_COMBAT_BEACON -> "pet_beacon" (green / red tower; live 2026-11-05)                  # ids of Mega Mine objects on the map (CBS assets 157000000, P.E.T.s 160000000)
 START_MAPS = ('1-1', '2-1', '3-1')       # G-KK1 is not selectable (client msg_pet_kamikaze-gear_not_on_start_maps)
@@ -247,6 +249,20 @@ class Pet:
     def row(self, lv=None):
         return PET['levels'][self.d['level'] if lv is None else lv]
 
+    def trim_slots(self):
+        """P.E.T. items fitted beyond the maximum slots (the World Editor lowered pet.max_slots) go to the inventory, in every config of every
+        ship (under the profile's lock) -> the ids of those that came off. The in-game hangar draws only the maximum's cells: more fitted
+        items than cells broke it (user request 2026-11-14, like the ship's slots: shop.trim_slots)."""
+        trimmed = []
+        for s in self.p.d['ships'].values():
+            for cfg in (s.get('pet_config') or {}).values():
+                for slot, lst in cfg.items():
+                    cap = 1 if slot == 'visual' else PET['max_slots'].get(slot)
+                    if cap is not None and isinstance(lst, list) and len(lst) > cap:
+                        trimmed += lst[cap:]
+                        del lst[cap:]
+        return trimmed
+
     def config(self, cid=None, sid=None):
         """The P.E.T.'s slots in one config of a ship (default: the active one): the P.E.T. is single, its equipment is in the ship's (hangar's) record."""
         c = self.p.pet_config(cid, sid)
@@ -362,17 +378,21 @@ class Pet:
     def open_slots(self, slot):
         if slot == 'visual':
             return 1                         # client: HangarAuxiliary.ReturnPetMaxSlotCount "visual" is fixed
+        worn = max((len(c.get(slot, [])) for s in self.p.d['ships'].values() for c in s.get('pet_config', {}).values()), default=0)
         if slot == 'generators':             # the generator slot does not come with the level: starting 2 + purchased (real recording: 2 at level 7)
-            worn = (len(c.get(slot, [])) for s in self.p.d['ships'].values() for c in s.get('pet_config', {}).values())
-            return max(self.d['slot'].get(slot, 0), max(worn, default=0))       # what was fitted in an old profile is always open
-        return max(self.d['slot'].get(slot, 0), self.row()['slot'].get(slot, 0))
+            n = self.d['slot'].get(slot, 0)
+        else:
+            n = max(self.d['slot'].get(slot, 0), self.row()['slot'].get(slot, 0))
+        # at most max_slots (World Editor ships: a lower maximum); what is fitted is always open (an old profile, a maximum lowered later)
+        return max(min(n, PET['max_slots'].get(slot, n)), worn)
 
     def slot_price(self, slot):
-        """The next slot's uridium price; 0 if the maximum slots are reached. The first of the HEAT slots is paid too (wiki 20,000)."""
+        """The next slot's uridium price; 0 if the maximum slots are reached. The first of the HEAT slots is paid too (wiki 20,000).
+        Beyond the price list (World Editor: a higher maximum) the last price."""
         n = self.open_slots(slot)
         prices = PET['slot_prices'].get(slot, [])
         # panel: service fees (at least 1: 0 means "maximum slots")
-        return max(1, SET.price('service_price', prices[n], 'pet')) if n < min(PET['max_slots'].get(slot, 0), len(prices)) else 0
+        return max(1, SET.price('service_price', prices[min(n, len(prices) - 1)], 'pet')) if prices and n < PET['max_slots'].get(slot, 0) else 0
 
     def gear_list(self):
         """The window's gear list: (type, level, usable). Passive and guard always; the others if fitted."""
@@ -448,6 +468,8 @@ class Pet:
         if not (self.owned and self.active):
             return {}
         out = {k: v for k, v in self.heat_bonuses().items() if k != 'hp'}
+        for k, v in DESIGN_BONUS.get(self.design() or '', {}).items():      # the worn design's bonus (World Editor)
+            out[k] = out.get(k, 0) + v
         beacon = self.beacon
         if self.in_beacon and beacon:
             for k, v in self.gear(beacon[0]).get('bonus', {}).items():
@@ -766,6 +788,8 @@ class Pet:
 
     def gear_request(self, f):
         t = (f.get('gearTypeToActivate') or {}).get('typeValue')
+        if not self.owned:
+            return
         lock = self.w.lock if self.w else _NoLock()
         with lock:
             self.launch_into(t, f.get('optParam') or 0)
@@ -1132,8 +1156,10 @@ class Pet:
         self.send([('PlayVisualEffectCommand', dict(targetIds=[tid], activatorId=self.pid, visualEffect=SACRIFICE_EFFECT))])
         if target:
             o, s = target
-            o.p.set_hull(shield=s.get('shield', 0) + give)
-            o.send([('AttributeShieldUpdateCommand', {'shieldNow': int(s['shield']), 'shieldMax': s.get('shieldMax', 0)})])
+            sh0 = s.get('shield', 0)
+            o.p.set_hull(shield=sh0 + give)
+            o.send([('AttributeShieldUpdateCommand', {'shieldNow': int(s['shield']), 'shieldMax': s.get('shieldMax', 0)})]
+                   + o.heal_msgs(sh0=sh0))            # the blue "+amount" on the group member's ship (user request 2026-12-04)
         else:
             bot.shield = min(bot.d['shield'], bot.shield + give)
         self.ready[FRIENDLY_SACRIFICE] = now + g.get('cooldown_sec', 90)
@@ -1222,6 +1248,9 @@ class Pet:
         if was:
             self.stop_heat(time.time())          # it does not cool during the transition (the delay lasts until it relaunches)
             self.release_end = 0.0
+        if self.mine and self.w is not None and self.w.shared is not None:     # the other players on the old map stop seeing it
+            self.w.shared.mirror(self.w, [('RemoveMineCommand', {'hash': 'pmm%d' % self.mine['uid']})])
+        self.mine = None                         # the Mega Mine ends with the old map (it used to go off at its spot on the new one)
         self.w, self.active, self.task, self.shooting = world, False, None, None
         self.charge_end = 0.0
         self.relaunch = self.relaunch or was
@@ -1361,14 +1390,17 @@ class Pet:
                 with self.p.lock:
                     d['fuel'] -= cost
                     self.p.dirty = True
+                # repair beam from the P.E.T. to the ship, once per window: HealBeamCommand's client handler is empty (RVA 0x287BE0); ability
+                # 101 draws a 4 s HealBeamEffect3D from activatorId to targetIds[0] (AbilityEffectActivationAssemblyHelper). Adaptation: what
+                # the real server sends here is unknown
+                msgs.append(('AbilityEffectActivationCommand', dict(selectedAbilityId=HEAL_BEAM, activatorId=self.pid, isPersistent=False,
+                                                                    targetIds=[w.hid])))
             if hurt and now < self.csr_end:
                 hp0 = ship['hitPoints']
                 self.p.set_hull(hp=hp0 + cg.get('hp_sec', 0))
                 msgs.append(('HitpointInfoCommand', dict(hitpoints=int(ship['hitPoints']), hitpointsMax=ship.get('hitMax', 0),
                                                          nanoHull=ship.get('nanoHull', 0), nanoHullMax=ship.get('maxNanoHull', 0))))
                 msgs += w.heal_msgs(hp0)                                  # the "+HP" number (Ö1)
-                px, py = self.pos(now)                                    # repair beam (client Heal_Beam: source P.E.T., target ship)
-                msgs.append(('HealBeamCommand', dict(sourceId=str(self.pid), sourcePositionX=int(px), sourcePositionY=int(py), targetId=w.hid)))
         if g in (ENEMY_LOCATOR, RESOURCE_LOCATOR):
             # No target (none chosen, none on the map or none in range): the client expects (-1, -1) and dims the arrow
             # (LocatorGearEffect3D.UpdateGearInfo: alpha 0.2, no rotation). Sending nothing left the arrow at its default
@@ -1499,7 +1531,7 @@ class Pet:
             a = math.atan2(py - ny, px - nx)          # to a point on the P.E.T.'s side of the target
             self.move(nx + math.cos(a) * PET['near_distance'] * 0.8, ny + math.sin(a) * PET['near_distance'] * 0.8, self.speed() * 1.2, now)
             self.next_follow = now + 0.5
-        if dist > COMBAT['laser_range']:
+        if dist > COMBAT['laser_range'] * SET.multiplier('weapon_range', 'pet'):        # panel: weapon range, P.E.T.
             if self.shooting:
                 self.stop_shooting()
             return True

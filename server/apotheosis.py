@@ -15,6 +15,10 @@ participation reward (row of the boss level), defeat reward (one item from the t
 APOTHEOSIS), last hit (title, 1 key), boss level +1 (max 12). If it escapes, only the participation reward (if the damage exceeded 1% of
 the boss's HP). The week resets on Monday (level 1); the rewards of the previous week's virtual ranking (from the defeat count) are
 given at that moment.
+The server's other pilots collect too (user report 2026-11-23: the portal never opened, "Портал «Апофеоза кристаллонов» открыть не
+удалось"): the bots online on X-2..X-8 add points over time (community: target / bot_minutes per bot and minute, counted from the window's
+start, so a late login sees the window's progress), and a collection alien that a bot on the player's map destroys counts and comes back
+(before, a bot's kill gave no points and the alien never respawned: the bots emptied the map). Without a bot pack only the player collects.
 Window (menu item 'apotheosis', UIDarkMatterWar in the client): on opening, ApotheosisProgressRequest -> ApotheosisProgressCommand
 {phase 0 WAITING / 1 COLLECTING / 2 BOSS, currentPoints / totalPoints, remainingSeconds, hpPercent, bossLevel, participation / defeat /
 last-hit rewards (LootProbabilityModule), weekly ranking}. The key counter in the HUD is "0|A|BKAPO|n".
@@ -44,6 +48,11 @@ ICE, RIFT, GUIDE = 158, 159, 160
 WAITING, COLLECTING, FIGHT = 0, 1, 2       # ApotheosisProgressCommand.phase (the client's Phase enum)
 SLICE = 2 * 3600                           # session_always_open: window slice
 KEY = 'resource_booty-key-apotheosis'
+# the bots' share of the server-wide goal: one bot on an X-2..X-8 map brings target / bot_minutes points a minute (3000: 40 bots there
+# reach the goal in 75 min without the player, 80 in 38 min); a bot kill of a collection alien on the player's map is counted after
+# BOT_KILL_SEC (the player's own kill reaches on_kill 0.3 s after the alien leaves the map: it stays the player's)
+COMMUNITY = dict({'bot_minutes': 3000, 'count_sec': 10}, **D.get('community', {}))
+BOT_KILL_SEC = 2.0
 
 
 def _register():
@@ -115,6 +124,28 @@ def rank_row(rank):
     return next((x for x in D.get('ranking', []) if rank and x['from_'] <= rank <= x['e']), None)
 
 
+_BOTS = {'t': 0.0, 'n': 0}
+
+
+def collecting_bots(now=None):
+    """How many bots of the pack are online and alive on an X-2..X-8 map (the collection maps); 0 without a bot pack. Cached for count_sec."""
+    now = time.time() if now is None else now
+    if now - _BOTS['t'] < COMMUNITY['count_sec']:
+        return _BOTS['n']
+    n = 0
+    try:
+        from bot import manager as MGR
+        y = MGR.ACTIVE
+        rows = D.get('collecting', {})
+        for b in (y.bots if y is not None and y.bots else ()):
+            if b.online and b.dead_until <= now and H.map_class(b.game_map) in rows:
+                n += 1
+    except Exception:
+        n = 0
+    _BOTS.update(t=now, n=n)
+    return n
+
+
 class Apotheosis:
     REQUESTS = ('ApotheosisProgressRequest',)
 
@@ -125,7 +156,8 @@ class Apotheosis:
         self.change_map = None
         self.titles = None
         self.saved = None                       # boss state after leaving the map (it persists when the portal is re-entered while open)
-        self.spawned = set()                    # this map's collection aliens
+        self.spawned = {}                       # this map's collection aliens: npc id -> (type, points)
+        self.missing = {}                       # npc id -> when it was first seen gone (a bot's kill: sweep)
 
     @property
     def st(self):
@@ -149,7 +181,8 @@ class Apotheosis:
         open_, a, b, nxt = window(now)
         if open_ and st.get('windowed') != a and st.get('state') != 'boss':      # a boss fight in progress is not reset by a new window
             with self.p.lock:
-                st.update(windowed=a, points=0, state='collecting')
+                # the community's share is counted from the window's start (community_t): a pilot who logs in late sees its progress
+                st.update(windowed=a, points=0, state='collecting', community_t=a, community_frac=0.0)
                 self.p.dirty = True
             self.saved = None
             msgs.append(legacy('0|A|STM|kristallon_apotheosis_start_event'))
@@ -257,7 +290,7 @@ class Apotheosis:
                 x, y = world.random_spot()
                 npc = world.spawn_npc_at('apo_' + t, x, y, prep=lambda c: PS.scale_npc(c, hp=g, dmg=g, reward=g))
                 npc.gate, npc.apo = True, (t, p)
-                self.spawned.add(npc.id)
+                self.spawned[npc.id] = (t, p)
 
     def clear_collect(self):
         w = self.world
@@ -268,6 +301,58 @@ class Apotheosis:
             if n and n.alive:
                 w.send(w.remove_npc(n))
         self.spawned.clear()
+        self.missing.clear()
+
+    def renew(self, w, tip, pts):
+        """A destroyed collection alien comes back renew_sec later while the collection runs on this map."""
+        w.later(D.get('renew_sec', 15), lambda: self.world is w and self.st.get('state') == 'collecting'
+                and self.spawn_collect(w, tip, pts))
+
+    def sweep(self, now):
+        """Collection aliens that left the map without reaching on_kill (a bot on the map destroyed them; the reward went to the bot):
+        counted for the server-wide goal (BOT_KILL_SEC after they are gone) and renewed. -> messages"""
+        w = self.world
+        if w is None or not self.spawned or w.gate is not None:
+            return []
+        msgs = []
+        for i, (tip, pts) in list(self.spawned.items()):
+            n = w.npcs.get(i)
+            if n is not None and n.alive:
+                self.missing.pop(i, None)
+                continue
+            first = self.missing.setdefault(i, now)
+            if now - first < BOT_KILL_SEC:
+                continue
+            self.spawned.pop(i, None)
+            self.missing.pop(i, None)
+            if self.st.get('state') == 'collecting':
+                msgs += self.add_points(pts)
+                if self.st.get('state') == 'collecting':
+                    self.renew(w, tip, pts)
+        if self.st.get('state') != 'collecting' and self.spawned:
+            self.clear_collect()
+        return msgs
+
+    def community(self, now):
+        """The bots' share of the goal since the last count (from the window's start after a new window or a login) -> messages."""
+        st = self.st
+        if st.get('state') != 'collecting':
+            return []
+        open_, a, b, _ = window(now)
+        if not open_:
+            return []
+        t0 = max(float(st.get('community_t') or a), a)
+        if now <= t0:
+            return []
+        n = collecting_bots(now)
+        gained = st.get('community_frac', 0.0) + n * D['target_points'] * (now - t0) / (60.0 * COMMUNITY['bot_minutes'])
+        whole = int(gained)
+        with self.p.lock:
+            st['community_t'] = now
+            st['community_frac'] = gained - whole
+            if whole > 0:
+                self.p.dirty = True                      # saved with the points (not every second)
+        return self.add_points(whole) if whole > 0 else []
 
     # ------------------------------------------------------------ portals
     def portals(self, map_id, station):
@@ -295,7 +380,8 @@ class Apotheosis:
             self.saved = self.run.snapshot()
         self.world = world
         self.run = None
-        self.spawned = set()
+        self.spawned = {}
+        self.missing = {}
         msgs = self.ensure()
         if int(world.map_id) == MAP:
             if not active() or self.st.get('state') != 'boss':
@@ -315,14 +401,14 @@ class Apotheosis:
             return self.run.on_kill(npc, x, y)
         if npc.id not in self.spawned:
             return []
-        self.spawned.discard(npc.id)
+        self.spawned.pop(npc.id, None)
+        self.missing.pop(npc.id, None)
         tip, pts = npc.apo
         msgs = [GALAXY.screen('Kristallon Apotheosis: +%d (%d/%d)' % (pts, min(self.st.get('points', 0) + pts, D['target_points']),
                                                                  D['target_points']))] if self.st.get('state') == 'collecting' else []
         msgs += self.add_points(pts)
         if self.st.get('state') == 'collecting':
-            w.later(D.get('renew_sec', 15), lambda: self.world is w and self.st.get('state') == 'collecting'
-                    and self.spawn_collect(w, tip, pts))
+            self.renew(w, tip, pts)
         else:
             self.clear_collect()
         return msgs
@@ -332,6 +418,8 @@ class Apotheosis:
             return []
         before = self.st.get('state')
         msgs = self.ensure(now)
+        msgs += self.community(now)                     # the server's other pilots (bots on X-2..X-8)
+        msgs += self.sweep(now)                         # collection aliens a bot destroyed on this map
         w = self.world
         if w and before != self.st.get('state') and w.gate is None:
             if self.st.get('state') == 'collecting' and self.collect_rows(w):
