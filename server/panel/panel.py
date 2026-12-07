@@ -65,7 +65,7 @@ PORT = 8077
 UI_DIR = os.path.join(PANEL_DIR, 'ui')
 TEMPLATES = os.path.join(PTH.SAVE, 'settings_templates.json')
 BROWSER_PROFILE = os.path.join(os.environ.get('LOCALAPPDATA') or PTH.SAVE, 'DarkOrbitPanel', 'browser')
-LOGS = ('gs.log', 'http.log', 'client.log', 'game_console.log', 'web_console.log', 'panel.log', 'errors.log', 'unknown.log') + (
+LOGS = ('gs.log', 'http.log', 'client.log', 'memory.log', 'game_console.log', 'web_console.log', 'panel.log', 'errors.log', 'unknown.log') + (
     () if os.name == 'nt' else ('wine.log',))      # Linux and macOS: output of Wine / Proton (processes.open_client)
 EXTRA_LOG = re.compile(r'client_[a-z0-9_]{1,40}\.log')          # logs of the multi-client's extra clients (multi_client.py)
 HEARTBEAT_SEC = 180                      # if the browser window cannot be watched: if this many requests do not arrive the window is considered closed (monotonic:
@@ -261,6 +261,13 @@ def client_folder():
     if time.monotonic() - _AUTO['at'] > POLL_CACHE_SEC:
         _AUTO.update(at=time.monotonic(), folder=IST.resolve(None))
     return _AUTO['folder']
+
+
+def log_path(name):
+    """Where a log of the Logs page is: save/logs, except memory.log, which the client's plugin writes in its own folder (plugin/MemoryGuard.cs)."""
+    if name == 'memory.log':
+        return os.path.join(client_folder() or ROOT, 'BepInEx', 'openorbit', 'memory.log')
+    return os.path.join(PTH.LOGS, name)
 
 
 # ------------------------------------------------------------------ in-game menus (Shop)
@@ -1951,14 +1958,14 @@ def h_get(path, q):
         name = q.get('name', 'gs.log')
         if name not in LOGS and not EXTRA_LOG.fullmatch(name):
             raise Error(_('Unknown log.'))
-        p = os.path.join(PTH.LOGS, name)
+        p = log_path(name)
         try:
             n = min(5000, max(50, int(q.get('row', 400))))
         except ValueError:
             raise Error(_('Invalid value: %s', 'row'))
         return {'name': name, 'exists': os.path.isfile(p), 'size': os.path.getsize(p) if os.path.isfile(p) else 0,
-                'lines': PR.tail(p, n), 'entries': [{'name': g, 'size': os.path.getsize(os.path.join(PTH.LOGS, g))
-                                                       if os.path.isfile(os.path.join(PTH.LOGS, g)) else None}
+                'lines': PR.tail(p, n), 'entries': [{'name': g, 'size': os.path.getsize(log_path(g))
+                                                       if os.path.isfile(log_path(g)) else None}
                                                       for g in LOGS + extra_logs()]}
     if path == '/api/client/download_status':              # state of the client download (client_download.py)
         return DL.state()
@@ -2382,7 +2389,7 @@ def h_post(path, b):
         if name not in LOGS and not EXTRA_LOG.fullmatch(str(name or '')):
             raise Error(_('Unknown log.'))
         try:
-            open(os.path.join(PTH.LOGS, name), 'w').close()
+            open(log_path(name), 'w').close()
         except OSError:
             raise Error(_('The log is open in a server right now; stop the server and try again.'))
         return {}
