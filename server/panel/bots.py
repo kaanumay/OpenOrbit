@@ -60,6 +60,8 @@ SETTINGS = {
     'llm_agent': ('bool', None, None, True),            # tool loop on a strong provider (bot/agent.py)
     'llm_agent_steps': ('full', 1, 10, 3),
     'llm_hourly': ('full', 0, 20000, 200),             # hourly limit for all language model requests (0: unlimited)
+    'llm_reserve': ('full', 0, 90, 25),               # % of llm_hourly kept for talking with real players (background work stops earlier)
+    'group_orders': ('bool', None, None, True),       # bots in your group follow you and obey group chat orders (bot/group_orders.py)
 }
 PERMISSIONS = ('shop', 'quest', 'pvp', 'attack_player', 'chat', 'clan', 'clan_found', 'friend', 'group', 'auction', 'assist', 'box_stealing', 'cargo', 'rocket', 'custom_ammunition', 'extras', 'mine', 'lab', 'skylab', 'technology', 'booty', 'assembly', 'gate', 'event', 'modes', 'clan_diplomacy', 'clan_order', 'gate_filler', 'clan_cbs', 'abilities')
 SIMPLE_CLASSES = ('X-1', 'X-2', 'X-3', 'X-4', '4-X', 'X-5', 'X-6', 'X-7', 'X-8', '4-5', '5-X', 'BL')

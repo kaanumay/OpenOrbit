@@ -1015,6 +1015,8 @@ function btLlmCard(d) {
       btRow(T('Bots thinking at the same time'), T("The model's parallel slots: requests are processed in batches. Higher means more bots talk at once, but the computer is strained more."),
         btNumber(a.llm_batch, v => btSetting('llm_batch', v), { min: 1, max: 16 })),
       btRow(T('Chat with model'), T('If off, bots talk as in Normal mode; the model is only used for decisions.'), btKey(a.llm_chat, v => btSetting('llm_chat', v))),
+      btRow(T('Group orders'), T('Bots in your group stay with you and do the job you give them in group chat ("follow me", "we\'re farming boss kristallon on 1-7", "stop") until you say something else. The model reads the order; without it simple rules do.'),
+        btKey(a.group_orders ?? true, v => btSetting('group_orders', v))),
       btRow(T('Review decisions (minutes)'), T('Each bot consults the model about its situation this often, in minutes (0: never). Shorter is livelier but heavier.'),
         btNumber(a.llm_decision_min, v => btSetting('llm_decision_min', v), { min: 0, max: 120 })),
       // the tool loop only for providers other than the built-in model (bot/agent.py)
@@ -1023,7 +1025,9 @@ function btLlmCard(d) {
       btRow(T('Max steps per thought'), T('How many times at most the model is asked in one thought (several tools each time). Most thoughts finish in 1-2 requests; a higher value means more requests.'),
         btNumber(a.llm_agent_steps, v => btSetting('llm_agent_steps', v), { min: 1, max: 10 })),
       btRow(T('Hourly request limit'), T('At most this many requests per hour go to a provider other than the built-in model (chat, memories and decisions included; 0: no limit). At the limit bots chat as in Normal mode and play by rules; this caps spending.'),
-        btNumber(a.llm_hourly, v => btSetting('llm_hourly', v), { min: 0, max: 20000 }))));
+        btNumber(a.llm_hourly, v => btSetting('llm_hourly', v), { min: 0, max: 20000 })),
+      btRow(T('Kept for real players (%)'), T('This share of the hourly limit is only for answering you and other real players (whispers, chat replies, group orders). Bot-to-bot chat, decisions and memories stop at the rest, so they can never use up the requests a reply to you needs.'),
+        btNumber(a.llm_reserve ?? 25, v => btSetting('llm_reserve', v), { min: 0, max: 90 }))));
 }
 
 function btLlmWatch(box, right) {
@@ -1047,7 +1051,7 @@ function btLlmWatch(box, right) {
 const BT_PROVIDER_NAME = { local: N('Built-in local model (Qwen3 4B)'), special: N('Custom (OpenAI-compatible)') };
 function btLlmProvider(provider, new_) {
   const p = provider.entries.find(x => x.uid === provider.selected);
-  const f = { address: p.address, model: p.model, key: '' };
+  const f = { address: p.address, model: p.model, key: '', player_model: p.player_model || '' };
   const send = (body, msg) => act(() => api('/api/bot/llm/provider', body), msg).then(x => { if (x) new_(x); });
   const sec = h('select', { class: 'input', onchange: e => send({ uid: e.target.value }, T('Saved.')) },
     provider.entries.map(x => h('option', { value: x.uid, selected: x.uid === provider.selected }, BT_PROVIDER_NAME[x.uid] ? T(BT_PROVIDER_NAME[x.uid]) : x.name)));
@@ -1070,9 +1074,11 @@ function btLlmProvider(provider, new_) {
         placeholder: p.has_key ? T('Saved ({0}); type to change', p.key) : p.key_required ? T('Paste your API key') : T('Leave empty if not needed') })),
     btRow(T('Model'), T('A fast, cheap chat model is enough; reasoning models answer slowly.'),
       h('div', { class: 'row', style: { gap: '6px' } }, modelBox, btn(T('Fetch models'), load, 'ghost sm', 'download'))),
+    btRow(T('Model for talking with players (optional)'), T('Used only when bots answer you or other real players (whispers, chat replies, group orders); everything else uses the model above. Same address and key. Leave empty to use one model.'),
+      h('input', { class: 'input', value: f.player_model, placeholder: T('e.g. anthropic/claude-haiku-5.5'), oninput: e => { f.player_model = e.target.value.trim(); } })),
     h('div', { class: 'row', style: { gap: '8px', justifyContent: 'flex-end' } },
       p.has_key ? btn(T('Remove key'), () => send({ uid: provider.selected, key: '-' }, T('Deleted.')), 'ghost sm', 'trash') : null,
-      btn(T('Save'), () => send({ uid: provider.selected, address: f.address, model: f.model, key: f.key }, T('Saved.')), 'primary sm', 'check')),
+      btn(T('Save'), () => send({ uid: provider.selected, address: f.address, model: f.model, key: f.key, player_model: f.player_model }, T('Saved.')), 'primary sm', 'check')),
     h('div', { class: 'alert info' }, icon('info'), h('div', null, T('With this provider bots speak their own chat language (chosen on the Roster tab). With paid providers the requests are billed to your account: the "Bots thinking at the same time" and "Review decisions" settings set how many requests are made.'))));
   return h('div', { class: 'stack', style: { gap: '4px' } }, rows);
 }

@@ -18,6 +18,7 @@ from . import abstract_sim as S
 from . import catalog as K
 from . import personality as PS
 from . import playstyle as PL
+from . import group_orders as GO
 
 GOALS = {}            # name -> Goal instance
 
@@ -241,6 +242,22 @@ def decision(bot, y, now=None):
     duration = now - bot.goal_start
     run = current is not None and current.name in ('gate', 'mod', 'pvp_match') and not bot.plan.get('finished')   # the intent must not split the run: there is no way from there
     commit = bot.plan.get('min', getattr(current, 'min_sec', 0)) if current is not None else 0
+    order = None if run else GO.active(bot, y)
+    if order is not None:
+        # in a group with a human: the group order (or the implicit "follow me") holds; no boredom, no other goal (group_orders.py)
+        h = GOALS.get('group')
+        if h is not None and allowed(h, y) and h.eligible(bot, b):
+            if current is not h or bot.plan.get('order_t') != order.get('t', 0):
+                if current is not None and current is not h:
+                    mood.it(boredom=-0.35)
+                bot.target, bot.goal_start, bot.plan = h, now, {}
+                bot.k['target'] = h.name
+                bot.k['intent'] = None
+                h.start(bot, b)
+                bot.plan['min'] = h.min_sec
+            elif not bot.en_route and h._target_map(bot, y) not in (None, bot.game_map):
+                h._head_to(bot, y, now)                 # the player moved on (or the order's map changed): follow
+            return h
     if current is not None and not current.finished(bot, b) and (run or duration < commit and not intent):
         urgent = [h for h in GOALS.values() if h.urgent and h is not current and allowed(h, y) and h.eligible(bot, b)]
         if not urgent:
