@@ -361,7 +361,8 @@ class Session:
         self.map_pending = False     # ShipInitializationCommand was sent; when the map loads (ReadyRequest) the ready bundle + world
         self.ready_n = 0             # number of ReadyRequests answered (1: first login; the later ones are map loads)
         self.world = None
-        self.secrets = set()         # the session key in LoginRequest: the old text protocol carries it too ("S|CFG|2|<user>|<key>")
+        self.logout_timer = None     # (bind sets it again) a connection closed before its login also cancels it in run
+        self.secrets = set()        # the session key in LoginRequest: the old text protocol carries it too ("S|CFG|2|<user>|<key>")
         self.profile = None
         self.guest = None          # the guest's record on the friend server (multiplayer.Guest); None for the server's own player
         self.local = None            # the extra player of the multi-client (multiplayer.LocalPlayer)
@@ -1033,14 +1034,13 @@ class Session:
         if name == 'VersionRequest':
             self.send([('VersionCommand', {'version': f['version'], 'equal': True})])
         elif name == 'LoginRequest':
+            if self.profile is None and not CO.is_open():      # single player: a second client of the pilot takes over the first one
+                for old in [s for s in list(SESSIONS) if s is not self and s.profile is PROFILE]:
+                    old.hand_over()                            # (two worlds used to change one profile; the friend server does it in bind_login)
+                self.bind(PROFILE)                             # at its login, not when the TCP connection opens (handle)
             if self.profile is None and not self.bind_login(f):
                 self.close()
                 return
-            if self.profile is PROFILE and not CO.is_open():   # single player: a second client of the pilot takes over the first one
-                for old in [s for s in list(SESSIONS) if s is not self and s.profile is PROFILE]:
-                    old.hand_over()                            # (two worlds used to change one profile; the friend server does it in bind_login)
-                # at its login, not when the TCP connection opens: a local program probing port 8081 (Razer Synapse's RazerAppEngine, player's log
-                # 2026-11-30) cut the playing client with "Connection lost" while it never sent a byte
             self.revive_on_login()
             RT.daily_rank(self.profile)                     # daily rank (ShipInitializationCommand.dailyRank)
             self.send(self.with_quests(login_batch('entry', profile=self.profile)), 'login bundle')
@@ -1399,7 +1399,7 @@ class Session:
                             raise
                         except Exception:
                             log('   request error (%s):\n%s' % (name, traceback.format_exc()))
-                    if time.time() - last_save > 10:
+                    if time.time() - last_save > 10 and self.profile is not None:
                         last_save = time.time()
                         self.play_time()
                         save_profile(self.profile)
@@ -1484,8 +1484,8 @@ class Session:
 def handle(c, addr):
     """New connection. On the friend server (--multiplayer) the first bytes are looked at first: if HTTP, the guest's account submission
     (multiplayer.http), otherwise the game client (its player becomes known at login; with a send queue)."""
-    if not CO.is_open():
-        Session(c, addr).run()
+    if not CO.is_open():         # the player at its LoginRequest: a local program probing port 8081 (Razer Synapse's RazerAppEngine, player's
+        Session(c, addr, wait=True).run()       # log 2026-11-30) took the profile's hooks and cut the playing client with "Connection lost"
         return
     try:
         c.settimeout(20)
