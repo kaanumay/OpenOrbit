@@ -48,6 +48,12 @@ public class Plugin : BasePlugin
             GmConsole.Apply(h);
             AddComponent<GmWatcher>();
         });
+        Apply("memory watch", () =>
+        {
+            MemoryGuard.Log = Log;
+            MemoryGuard.Setup(Config);
+            AddComponent<MemoryGuard>();
+        });
         Apply("görsel dökümü", () =>
         {
             ImageDump.Log = Log;
