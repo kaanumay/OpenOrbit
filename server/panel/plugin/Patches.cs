@@ -53,6 +53,18 @@ public class Plugin : BasePlugin
             GmConsole.Apply(h);
             AddComponent<GmWatcher>();
         });
+        Apply("engine sound", () =>
+        {
+            EngineSound.Log = Log;
+            EngineSound.Apply(h, Config);
+            AddComponent<EngineLoop>();
+        });
+        Apply("memory watch", () =>
+        {
+            MemoryGuard.Log = Log;
+            MemoryGuard.Setup(Config);
+            AddComponent<MemoryGuard>();
+        });
         Apply("görsel dökümü", () =>
         {
             ImageDump.Log = Log;
