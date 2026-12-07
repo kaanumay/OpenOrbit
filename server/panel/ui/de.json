@@ -3517,5 +3517,12 @@
 "Add a result": "Ergebnis hinzufügen",
 "Add at least one ingredient and one result.": "Füge mindestens eine Zutat und ein Ergebnis hinzu.",
 "Delete recipe": "Rezept löschen",
-"A recipe needs 1 to {0} ingredients and 1 or 2 results from the lists.": "Ein Rezept braucht 1 bis {0} Zutaten und 1 oder 2 Ergebnisse aus den Listen."
+"A recipe needs 1 to {0} ingredients and 1 or 2 results from the lists.": "Ein Rezept braucht 1 bis {0} Zutaten und 1 oder 2 Ergebnisse aus den Listen.",
+"Group orders": "Gruppenbefehle",
+"Bots in your group stay with you and do the job you give them in group chat (\"follow me\", \"we're farming boss kristallon on 1-7\", \"stop\") until you say something else. The model reads the order; without it simple rules do.": "Bots in deiner Gruppe bleiben bei dir und erledigen die Aufgabe, die du ihnen im Gruppenchat gibst („follow me“, „we're farming boss kristallon on 1-7“, „stop“), bis du etwas anderes sagst. Das Modell liest den Befehl; ohne Modell tun es einfache Regeln.",
+"Model for talking with players (optional)": "Modell für Gespräche mit Spielern (optional)",
+"Used only when bots answer you or other real players (whispers, chat replies, group orders); everything else uses the model above. Same address and key. Leave empty to use one model.": "Wird nur genutzt, wenn Bots dir oder anderen echten Spielern antworten (Flüstern, Chatantworten, Gruppenbefehle); alles andere nutzt das Modell oben. Gleiche Adresse und gleicher Schlüssel. Leer lassen, um nur ein Modell zu nutzen.",
+"e.g. anthropic/claude-haiku-5.5": "z. B. anthropic/claude-haiku-5.5",
+"Kept for real players (%)": "Für echte Spieler reserviert (%)",
+"This share of the hourly limit is only for answering you and other real players (whispers, chat replies, group orders). Bot-to-bot chat, decisions and memories stop at the rest, so they can never use up the requests a reply to you needs.": "Dieser Anteil des Stundenlimits dient nur dazu, dir und anderen echten Spielern zu antworten (Flüstern, Chatantworten, Gruppenbefehle). Chat zwischen Bots, Entscheidungen und Erinnerungen stoppen beim Rest, sodass sie die Anfragen für eine Antwort an dich nie aufbrauchen können."
 }

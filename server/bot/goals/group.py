@@ -37,7 +37,7 @@ class Group(Goal):
     min_sec = 300
 
     def eligible(self, bot, b):
-        return leader(bot) is not None
+        return leader(bot) is not None and bot.__dict__.get('order_break', 0) <= bot.hour()   # not during a break (group_orders.on_break)
 
     def points(self, bot, b):
         return 0.5 + 0.4 * bot.o('sociability') + 0.3 * bot.o('loyalty')
@@ -67,7 +67,7 @@ class Group(Goal):
             return
         m = self._target_map(bot, y)
         bot.plan.update(leader=k.uid, map=m)
-        if m and m != bot.game_map and m in K.MAPS and K.can_enter(m, bot.company, bot.level):
+        if m and m in K.MAPS and K.can_enter(m, bot.company, bot.level):     # already there: S.go clears a stale route
             S.go(bot, m, y, now)
 
     def abstract(self, bot, dt, y):

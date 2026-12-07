@@ -475,12 +475,12 @@ def player_context(y, b, name):
         m = int(k.profile.d['position'].get('mapId', 0))
         out = []
         if m in H.NAMES:
-            out.append('He is on %s%s.' % (H.name(m), ', the same map as you' if m == b.game_map else ''))
+            out.append('They are on %s%s.' % (H.name(m), ', the same map as you' if m == b.game_map else ''))
         if w is not None and time.time() - getattr(w, 'last_hurt', 0) < 60:
-            out.append('He is in a fight right now (taking damage).')
+            out.append('They are in a fight right now (taking damage).')
         g = GR.group_of(b.uid)
         if g is not None and k.uid in g.members:
-            out.append('You are in his group.')
+            out.append('You are in their group.')
         return (' ' + ' '.join(out)) if out else ''
     except Exception:
         return ''
@@ -791,9 +791,9 @@ class Brain:
             waiting = self.__dict__.setdefault('waiting_whispers', {}).get(key)
             if waiting is not None and not waiting.get('started') and now - waiting['t'] < 25:
                 waiting['msg'] += '\n' + msg
-                waiting['last'] = now
+                waiting['last'], waiting['wall_last'] = now, time.time()
                 return True
-            job = {'t': now, 'last': now, 'fn': self._whisper, 'bot': b, 'msg': msg, 'who': who}
+            job = {'t': now, 'last': now, 'wall': time.time(), 'fn': self._whisper, 'bot': b, 'msg': msg, 'who': who}
             job['backup'] = lambda: y.template_whisper(b, job['msg'], who, y.now)
             if not self.add(WHISPER, job):
                 return False
@@ -878,8 +878,9 @@ class Brain:
         name = who.get('userId', '')
         while True:                                       # a burst still arriving: wait for the player to finish typing (max ~6 s)
             with y.lock:
-                quiet = time.time() - job.get('last', job['t'])
-                if quiet >= 2.5 or time.time() - job['t'] > 6:
+                wall = time.time()                   # (the wall clock: the manager's clock (job 't') can run ahead in a simulation)
+                quiet = wall - job.get('wall_last', job['wall'])
+                if quiet >= 2.5 or wall - job['wall'] > 6:
                     job['started'] = True                  # (under the lock: chat() can no longer add a line to this job)
                     msg = job['msg']
                     break

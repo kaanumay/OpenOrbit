@@ -68,6 +68,7 @@
   "used_in": ["no {map}", "{map}", "farmando no {map}"],
   "coming": ["to indo", "a caminho", "indo pro {map}"],
   "cant_come": ["nao consigo ir ai", "nao entro nesse mapa", "agora nao da"],
+  "order_break": ["morrendo demais, vou reparar e ja volto", "brb arrumando a nave", "forte demais pra mim agora, volto ja", "preciso de uma pausa, brb"],
   "friend_done": ["adicionado", "te mandei pedido", "claro, add"],
   "greeting": ["salve galera", "eae", "oi pessoal", "fala galera", "boa noite a todos", "opa"],
   "level": ["finalmente level {level}", "acabei de upar pro {level}", "level {level} :D", "lvl {level} finalmente"],

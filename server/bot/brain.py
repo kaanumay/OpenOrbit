@@ -243,6 +243,7 @@ def decision(bot, y, now=None):
     run = current is not None and current.name in ('gate', 'mod', 'pvp_match') and not bot.plan.get('finished')   # the intent must not split the run: there is no way from there
     commit = bot.plan.get('min', getattr(current, 'min_sec', 0)) if current is not None else 0
     order = None if run else GO.active(bot, y)
+    GO.say_break(bot, y, now)                       # a break from the order has just started (group_orders.on_break)
     if order is not None:
         # in a group with a human: the group order (or the implicit "follow me") holds; no boredom, no other goal (group_orders.py)
         h = GOALS.get('group')

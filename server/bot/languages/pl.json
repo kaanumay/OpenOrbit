@@ -68,6 +68,7 @@
   "used_in": ["na {map}", "{map}", "farmie na {map}"],
   "coming": ["lece", "juz ide", "lece na {map}"],
   "cant_come": ["nie moge tam wleciec", "nie wejde na ta mape", "teraz nie moge"],
+  "order_break": ["za czesto gine, naprawie i wracam", "brb naprawiam statek", "za mocne dla mnie teraz, zaraz wracam", "potrzebuje przerwy, brb"],
   "friend_done": ["dodany", "wyslalem ci zaproszenie", "jasne, dodany"],
   "greeting": ["siema wszystkim", "elo", "czesc", "hej ludzie", "siemka", "dobry wieczor wszystkim"],
   "level": ["w koncu lvl {level}", "wlasnie wbilem {level}", "level {level} :D", "ding {level}"],

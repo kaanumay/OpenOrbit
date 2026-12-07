@@ -403,6 +403,12 @@
    "cant enter that map",
    "cant come rn"
   ],
+  "order_break": [
+   "dying too much, gonna repair and come back",
+   "brb fixing my ship",
+   "too strong for me rn, back in a few",
+   "need a break, brb"
+  ],
   "friend_done": [
    "added",
    "sent you a request",

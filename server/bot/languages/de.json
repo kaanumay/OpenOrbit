@@ -68,6 +68,7 @@
   "used_in": ["auf {map}", "{map}", "farm auf {map}"],
   "coming": ["komme", "bin unterwegs", "auf dem weg nach {map}"],
   "cant_come": ["da kann ich nicht hin", "komm auf die map nicht drauf", "kann grad nicht"],
+  "order_break": ["sterbe zu oft, reparier kurz und komm wieder", "brb schiff reparieren", "zu stark fuer mich grad, bin gleich zurueck", "kurze pause, brb"],
   "friend_done": ["geaddet", "hab dir ne anfrage geschickt", "klar, geaddet"],
   "greeting": ["hallo zusammen", "moin", "servus", "hi leute", "nabend", "tach", "guten abend alle"],
   "level": ["endlich lvl {level}", "grad level {level} geworden", "level {level} :D", "ding {level}"],

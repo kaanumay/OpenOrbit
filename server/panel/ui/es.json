@@ -3517,5 +3517,12 @@
 "Add a result": "Añadir un resultado",
 "Add at least one ingredient and one result.": "Añade al menos un ingrediente y un resultado.",
 "Delete recipe": "Eliminar receta",
-"A recipe needs 1 to {0} ingredients and 1 or 2 results from the lists.": "Una receta necesita de 1 a {0} ingredientes y 1 o 2 resultados de las listas."
+"A recipe needs 1 to {0} ingredients and 1 or 2 results from the lists.": "Una receta necesita de 1 a {0} ingredientes y 1 o 2 resultados de las listas.",
+"Group orders": "Órdenes de grupo",
+"Bots in your group stay with you and do the job you give them in group chat (\"follow me\", \"we're farming boss kristallon on 1-7\", \"stop\") until you say something else. The model reads the order; without it simple rules do.": "Los bots de tu grupo se quedan contigo y hacen el trabajo que les das en el chat de grupo («follow me», «we're farming boss kristallon on 1-7», «stop») hasta que digas otra cosa. El modelo lee la orden; sin él, lo hacen unas reglas simples.",
+"Model for talking with players (optional)": "Modelo para hablar con jugadores (opcional)",
+"Used only when bots answer you or other real players (whispers, chat replies, group orders); everything else uses the model above. Same address and key. Leave empty to use one model.": "Se usa solo cuando los bots te responden a ti o a otros jugadores reales (susurros, respuestas en el chat, órdenes de grupo); todo lo demás usa el modelo de arriba. Misma dirección y clave. Déjalo vacío para usar un solo modelo.",
+"e.g. anthropic/claude-haiku-5.5": "p. ej. anthropic/claude-haiku-5.5",
+"Kept for real players (%)": "Reservado para jugadores reales (%)",
+"This share of the hourly limit is only for answering you and other real players (whispers, chat replies, group orders). Bot-to-bot chat, decisions and memories stop at the rest, so they can never use up the requests a reply to you needs.": "Esta parte del límite por hora solo sirve para responderte a ti y a otros jugadores reales (susurros, respuestas en el chat, órdenes de grupo). El chat entre bots, las decisiones y los recuerdos se detienen en el resto, así que nunca pueden agotar las peticiones que necesita una respuesta para ti."
 }

@@ -129,7 +129,7 @@ def enabled(y):
 
 
 def active(bot, y=None):
-    """The order this bot obeys now, or None (not in a group with a human, released with "free", or the setting is off)."""
+    """The order this bot obeys now, or None (not in a group with a human, released with "free", on a break, or the setting is off)."""
     if y is not None and not enabled(y):              # (y None: a caller inside the world loop, after brain.decision already checked)
         return None
     g = _group(bot)
@@ -138,7 +138,39 @@ def active(bot, y=None):
     o = ORDERS.get(g.id)
     if o is not None and o.get('type') == 'free':
         return None
+    if on_break(bot):
+        return None
     return o or IMPLICIT
+
+
+BREAK_DEATHS, BREAK_SPAN, BREAK_SEC = 3, 600, 300
+
+
+def on_break(bot):
+    """A bot that dies again and again under the order takes a break, as a player would (repairs, rests, comes back later): BREAK_DEATHS
+    deaths within BREAK_SPAN seconds -> BREAK_SEC seconds on its own, said once in group chat (say_break). Without it the order held a weak
+    bot next to the player and it died over and over (47 times in 18 minutes in test_bots.Society). -> whether it is on a break now."""
+    now, d = bot.hour(), bot.__dict__
+    if now < d.get('order_break', 0):
+        return True
+    since = max(now - BREAK_SPAN, d.get('order_break', 0))          # deaths before or during the last break do not count again
+    if sum(1 for e in bot.events if e['type'] == 'death' and e['t'] > since) < BREAK_DEATHS:
+        return False
+    d['order_break'] = now + BREAK_SEC
+    d['order_break_say'] = True
+    return True
+
+
+def say_break(bot, y, now):
+    """brain.decision: the break has just started: the bot tells the group and leaves the group goal for the break."""
+    if not bot.__dict__.pop('order_break_say', False):
+        return
+    if bot.target is not None and bot.target.name == 'group':
+        bot.plan['finished'] = True
+    text = SPC.template(bot, 'order_break')
+    if text and y.permission('chat'):
+        y.speak(bot, 'group', text, now=now, priority=True)
+    y.log('   bots: %s takes a break from the group order (%d deaths in %d min)' % (bot.name, BREAK_DEATHS, BREAK_SPAN // 60))
 
 
 def person(uid):
@@ -187,8 +219,8 @@ def describe(bot):
     if o['type'] == 'farm':
         what = ' '.join(x for x in ('farming', ', '.join(o.get('labels') or []) or 'aliens',
                                     ('on %s' % H.name(o['map'])) if o.get('map') else '') if x)
-        return ' Group task: %s with %s (his order, until he says otherwise).' % (what, who)
-    return ' Group task: sticking with %s and fighting next to him%s.' % (who, '' if o.get('implicit') else ' (his order)')
+        return ' Group task: %s with %s (their order, until they say otherwise).' % (what, who)
+    return ' Group task: sticking with %s and fighting next to them%s.' % (who, '' if o.get('implicit') else ' (their order)')
 
 
 def prune():
@@ -238,7 +270,7 @@ def _order_text(o):
         return 'none (the pilots play on their own)'
     if o['type'] == 'farm':
         return 'farm %s%s' % (', '.join(o.get('labels') or []) or 'any alien', (' on %s' % H.name(o['map'])) if o.get('map') else '')
-    return 'follow him' + (' (default: nothing was said yet)' if o.get('implicit') else '')
+    return 'follow them' + (' (default: nothing was said yet)' if o.get('implicit') else '')
 
 
 def prompt(y, g, bots, name, msg, route):
@@ -247,18 +279,18 @@ def prompt(y, g, bots, name, msg, route):
     lm = int(k.profile.d['position'].get('mapId', 0)) if k is not None and k.profile is not None else None
     here = sorted({' '.join(clean(K.NPC['types'][t].get('name')).split()).title() for t in map_types(lm) if t in K.NPC['types']}) if lm else []
     current = ORDERS.get(g.id) or (IMPLICIT if _humans(g) else None)
-    return ('%s is the human player leading a group in the game. His group mates (the pilots below) obey his instructions in group chat.\n'
+    return ('%s is the human player leading a group in the game. Their group mates (the pilots below) obey their instructions in group chat.\n'
             'Pilots in the group:\n%s\n\n'
             '%s is on map %s. Aliens there: %s.\n'
             'Current group task: %s.\n\n'
             'Recent group chat (context only):\n%s\n\n'
             'NEWEST message from %s: "%s"\n\n'
             'Decide whether this message gives the group a task, and which:\n'
-            '- follow: stay with him / come to him / fight next to him ("follow me", "on me", "come", "stick with me").\n'
-            '- farm: a farming job, with the aliens and/or the map if he says them ("we\'re farming boss kristallon on 1-7", '
-            '"lets kill kristallins", "go 1-7"). If he only changes part of the current task (only the map, only the alien), '
+            '- follow: stay with them / come to them / fight next to them ("follow me", "on me", "come", "stick with me").\n'
+            '- farm: a farming job, with the aliens and/or the map if they say them ("we\'re farming boss kristallon on 1-7", '
+            '"lets kill kristallins", "go 1-7"). If they only change part of the current task (only the map, only the alien), '
             'repeat the parts that stay the same.\n'
-            '- free: he releases the group ("stop", "do your own thing", "dismissed", "you can go").\n'
+            '- free: they release the group ("stop", "do your own thing", "dismissed", "you can go").\n'
             '- none: anything else: small talk, jokes, greetings, questions, complaints, praise.\n'
             'map: the map name like 1-7 or 4-4, or "" when none is meant. aliens: alien names as written in the game '
             '(e.g. "Boss Kristallon"), [] when none.\n'
