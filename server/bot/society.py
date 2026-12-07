@@ -98,15 +98,16 @@ def update(bot):
 
 def rank_history(bot, now=None):
     """The bot's daily record for the Hall of Fame's weekly, climbers and monthly lists (ranks._since reads profile 'rank' 'history', like the
-    player's ranks.daily_rank): the first values seen each day, the last 40 days, kept in the bot's save. Without it those lists took the bot's whole
-    EP and honor as its gain (player report 2026-11-30)."""
+    player's ranks.daily_rank): the first values seen each day, kept in the bot's save. Without it those lists took the bot's whole EP and honor as
+    its gain (player report 2026-11-30). Only EP and honor (the lists' Top user value is EP/1000 + honor/100, not rank points) and 31 days (the
+    monthly list looks 30 days back): 500 bots' save grew 60% with 40 days of three values. A new dict replaces the old one rather than changing
+    it, as this runs outside the bot lock while the save dumps bot.k under it."""
     import ranks as RT
-    h = bot.k.setdefault('rank_history', {})
+    h = bot.k.get('rank_history') or {}
     day = RT.today(now)
     if day not in h:
-        h[day] = dict(points=int(points(bot)), ep=int(bot.k['ep']), honor=int(bot.k['honor']))
-        for old in sorted(h)[:-40]:
-            del h[old]
+        h = dict(sorted(h.items())[-30:], **{day: dict(ep=int(bot.k['ep']), honor=int(bot.k['honor']))})
+        bot.k['rank_history'] = h
     return h
 
 

@@ -41,6 +41,7 @@ class Bot:
         k.setdefault('clan', None)
         k.setdefault('friends', [])
         k.setdefault('stats', {})
+        k.setdefault('rank_history', {})        # here, not in society.rank_history: a new key there would change k's size during the save's dump
         if 'npc_points' not in k['stats']:       # old record: kills have no type; per alien the average of ordinary aliens (3.7),
             k['stats']['npc_points'] = round(k['stats'].get('npc', 0) * 3.7)       # per player ship the score of its own ship
             k['stats']['player_points'] = k['stats'].get('player', 0) * T.ship_rank_points(k['gear']['ship'])
