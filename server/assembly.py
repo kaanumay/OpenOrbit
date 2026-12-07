@@ -210,7 +210,13 @@ class Assembly:
             return {}
         r = T[key]
         f = r['scale'] ** self.used_today(key) if r['scale'] != 1 else 1
-        return {loot: int(math.ceil(n * f * amount)) for loot, n in r['parts'].items()}
+        need = {loot: int(math.ceil(n * f * amount)) for loot, n in r['parts'].items()}
+        # the client shows uridium less UserInventoryModule.activePremiumDiscount (Premium 5% + Shop Discount, shop.discount; DiscountComponentSystem,
+        # rounded down): charge what it shows (live 2026-12-07: a 100 U recipe showed 95 and took 100), as upgrades.py does
+        pct = int(round(self.m.discount() * 100)) if self.m else 0
+        if pct and need.get('currency_uridium'):
+            need['currency_uridium'] = need['currency_uridium'] * max(0, 100 - pct) // 100
+        return need
 
     def status(self, key, now=None):
         now = now or time.time()
