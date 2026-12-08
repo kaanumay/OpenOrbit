@@ -762,7 +762,7 @@
 "Display {0}": "Ekran {0}",
 "Distance": "Mesafe",
 "Distance at which aggressive aliens notice you and start chasing (game value 1,000 units).": "Saldırgan uzaylıların seni fark edip kovalamaya başladığı uzaklık (oyunun değeri 1.000 birim).",
-"Distance from which aliens can fire lasers, rockets and bombs at you (game value 450 for most, 550 for Kristallons, 1,000 for stationary ones; world boss attacks included).": "Uzaylıların sana lazer, roket ve bomba atabildiği uzaklık (oyunun değeri çoğunda 450, Kristallon türlerinde 550, hareketsizlerde 1.000 birim; dünya patronlarının saldırıları dahil).",
+"Distance from which aliens can fire lasers, rockets and bombs at you (game value: each alien's own, 450 to 670 units; 1,000 for stationary ones; world boss attacks included).": "Uzaylıların sana lazer, roket ve bomba atabildiği uzaklık (oyunun değeri: her uzaylının kendi değeri, 450 ile 670 birim arası; hareketsizlerde 1.000 birim; dünya patronlarının saldırıları dahil).",
 "Distance to the target against your laser range; the green band is where the ship keeps it.": "Hedefe uzaklık ve lazer menzilin; yeşil bant geminin hedefi tuttuğu aralık.",
 "Distance {0}": "Uzaklık {0}",
 "Does not spawn on maps": "Haritalarda doğmaz",

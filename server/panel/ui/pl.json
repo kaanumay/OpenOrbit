@@ -762,7 +762,7 @@
 "Display {0}": "Ekran {0}",
 "Distance": "Odległość",
 "Distance at which aggressive aliens notice you and start chasing (game value 1,000 units).": "Odległość, z której agresywni obcy cię zauważają i zaczynają ścigać (wartość w grze 1000 jednostek).",
-"Distance from which aliens can fire lasers, rockets and bombs at you (game value 450 for most, 550 for Kristallons, 1,000 for stationary ones; world boss attacks included).": "Odległość, z której obcy mogą strzelać do ciebie laserami, rakietami i bombami (wartość w grze 450 dla większości, 550 dla Kristallonów, 1000 dla nieruchomych; wliczając ataki bossów świata).",
+"Distance from which aliens can fire lasers, rockets and bombs at you (game value: each alien's own, 450 to 670 units; 1,000 for stationary ones; world boss attacks included).": "Odległość, z której obcy mogą strzelać do ciebie laserami, rakietami i bombami (wartość w grze: własna dla każdego obcego, od 450 do 670 jednostek; 1000 dla nieruchomych; wliczając ataki bossów świata).",
 "Distance to the target against your laser range; the green band is where the ship keeps it.": "Odległość do celu względem zasięgu lasera; zielony pas to odległość, którą trzyma statek.",
 "Distance {0}": "Odległość {0}",
 "Does not spawn on maps": "Nie pojawia się na mapach",

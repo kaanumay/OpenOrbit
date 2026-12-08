@@ -762,7 +762,7 @@
 "Display {0}": "Экран {0}",
 "Distance": "Расстояние",
 "Distance at which aggressive aliens notice you and start chasing (game value 1,000 units).": "Расстояние, на котором агрессивные пришельцы замечают вас и начинают преследовать (в игре 1000 единиц).",
-"Distance from which aliens can fire lasers, rockets and bombs at you (game value 450 for most, 550 for Kristallons, 1,000 for stationary ones; world boss attacks included).": "Расстояние, с которого пришельцы могут стрелять по вам лазерами, ракетами и бомбами (в игре 450 для большинства, 550 для кристаллонов, 1000 для неподвижных; включая атаки мировых боссов).",
+"Distance from which aliens can fire lasers, rockets and bombs at you (game value: each alien's own, 450 to 670 units; 1,000 for stationary ones; world boss attacks included).": "Расстояние, с которого пришельцы могут стрелять по вам лазерами, ракетами и бомбами (в игре у каждого пришельца своё, от 450 до 670 единиц; 1000 для неподвижных; атаки мировых боссов включены).",
 "Distance to the target against your laser range; the green band is where the ship keeps it.": "Расстояние до цели относительно дальности лазера; в зелёной полосе корабль держит цель.",
 "Distance {0}": "Расстояние {0}",
 "Does not spawn on maps": "Не появляется на картах",

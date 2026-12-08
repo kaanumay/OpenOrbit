@@ -762,7 +762,7 @@
 "Display {0}": "Pantalla {0}",
 "Distance": "Distancia",
 "Distance at which aggressive aliens notice you and start chasing (game value 1,000 units).": "Distancia a la que los alienígenas agresivos te ven y empiezan a perseguirte (valor del juego 1.000 unidades).",
-"Distance from which aliens can fire lasers, rockets and bombs at you (game value 450 for most, 550 for Kristallons, 1,000 for stationary ones; world boss attacks included).": "Distancia desde la que los alienígenas te pueden disparar láseres, cohetes y bombas (valor del juego 450 para la mayoría, 550 para Kristallons, 1.000 para los fijos; ataques de jefes de mundo incluidos).",
+"Distance from which aliens can fire lasers, rockets and bombs at you (game value: each alien's own, 450 to 670 units; 1,000 for stationary ones; world boss attacks included).": "Distancia desde la que los alienígenas te pueden disparar láseres, cohetes y bombas (valor del juego: el propio de cada alienígena, de 450 a 670 unidades; 1.000 para los fijos; ataques de jefes de mundo incluidos).",
 "Distance to the target against your laser range; the green band is where the ship keeps it.": "Distancia al objetivo frente a tu alcance láser; la franja verde es donde la nave lo mantiene.",
 "Distance {0}": "Distancia {0}",
 "Does not spawn on maps": "No aparece en los mapas",
