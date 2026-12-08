@@ -2402,6 +2402,10 @@ def h_post(path, b):
             p = SAV.dir(sid) if what == 'record' else SAV.backup_dir(sid)
             os.makedirs(p, exist_ok=True)
             open_folder(p)
+        elif what == 'logs' and b.get('name') in LOGS:              # the shown log's own folder (memory.log is in the client's)
+            p = os.path.dirname(log_path(b['name']))
+            os.makedirs(p, exist_ok=True)
+            open_folder(p)
         elif what in paths:
             os.makedirs(paths[what], exist_ok=True) if what in ('saves', 'logs') else None
             open_folder(paths[what])

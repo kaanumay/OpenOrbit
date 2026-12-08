@@ -2,6 +2,8 @@
 // hours of auto mode). The crash is inside the closed engine and cannot be fixed here, so this only (1) records the client's memory once a minute to
 // BepInEx/openorbit/memory.log, so a leak can be seen and tied to events, and (2) lets Unity free unused assets now and then
 // (Resources.UnloadUnusedAssets + the IL2CPP garbage collector): every CleanupMinutes, and sooner when the process passes PressureMB.
+// PressureMB and WarnMB are compared with the virtual size (the used address space): that is what ran out in #45 (~3996 MB virtual), and the
+// private bytes stay well below it.
 // Every cleanup logs the memory before and after, so the log also shows whether it helps. Settings: BepInEx/config/openorbit.patch.cfg [Memory].
 using System;
 using System.Diagnostics;
@@ -22,8 +24,8 @@ public class MemoryGuard : MonoBehaviour
     internal static ConfigEntry<int> LogSeconds, CleanupMinutes, PressureMB, WarnMB;
 
     static string file;
-    static float nextLog, lastCleanup, lastWarn;
-    static bool started;
+    static float nextLog, lastCleanup, lastWarn = -1000f;      // lastWarn: the first warning is not held back for 5 minutes
+    static bool started, stopped;      // stopped: after an error, for this session only (the config file is left as it is)
     static long peak;
 
     internal static void Setup(ConfigFile c)
@@ -32,13 +34,13 @@ public class MemoryGuard : MonoBehaviour
         LogSeconds = c.Bind("Memory", "LogSeconds", 60, "Seconds between memory log lines.");
         Cleanup = c.Bind("Memory", "Cleanup", true, "Let Unity free unused assets and run the garbage collector now and then.");
         CleanupMinutes = c.Bind("Memory", "CleanupMinutes", 30, "Minutes between cleanups.");
-        PressureMB = c.Bind("Memory", "PressureMB", 2800, "Clean up sooner (at most every 5 minutes) when the process uses more than this many MB.");
-        WarnMB = c.Bind("Memory", "WarnMB", 3400, "Log a warning when the process uses more than this many MB (the 32-bit client has about 4096 MB of address space).");
+        PressureMB = c.Bind("Memory", "PressureMB", 2800, "Clean up sooner (at most every 5 minutes) when the process's address space (virtual size) passes this many MB.");
+        WarnMB = c.Bind("Memory", "WarnMB", 3400, "Log a warning when the process's address space (virtual size) passes this many MB (the 32-bit client has about 4096 MB).");
     }
 
     void Update()
     {
-        if (!Enabled.Value)
+        if (!Enabled.Value || stopped)
             return;
         float now = Time.realtimeSinceStartup;
         try
@@ -59,14 +61,14 @@ public class MemoryGuard : MonoBehaviour
             if (now < nextLog)
                 return;
             nextLog = now + Math.Max(10, LogSeconds.Value);
-            long mb = Private();
+            long mb = Virtual();
             if (mb > peak)
                 peak = mb;
             Write("mem", mb);
             if (WarnMB.Value > 0 && mb >= WarnMB.Value && now - lastWarn > 300f)
             {
                 lastWarn = now;
-                Log.LogWarning("client memory is " + mb + " MB, close to the 32-bit limit (~4096 MB): restart the client soon");
+                Log.LogWarning("client address space is " + mb + " MB, close to the 32-bit limit (~4096 MB): restart the client soon");
                 Write("WARNING near the limit", mb);
             }
             if (Cleanup.Value)
@@ -80,8 +82,8 @@ public class MemoryGuard : MonoBehaviour
         }
         catch (Exception e)
         {
-            Enabled.Value = false;
-            Log.LogError("memory watch stopped: " + e);
+            stopped = true;
+            Log.LogError("memory watch stopped for this session: " + e);
         }
     }
 
@@ -95,13 +97,13 @@ public class MemoryGuard : MonoBehaviour
         nextLog = Math.Min(nextLog, now + 15f);
     }
 
-    static long Private()
+    static long Virtual()
     {
         using var p = Process.GetCurrentProcess();
-        return p.PrivateMemorySize64 / 1048576;
+        return p.VirtualMemorySize64 / 1048576;
     }
 
-    static void Write(string what, long mb)
+    static void Write(string what, long virt)
     {
         long unity = 0, reserved = 0, mono = 0;
         try
@@ -111,14 +113,14 @@ public class MemoryGuard : MonoBehaviour
             mono = Profiler.GetMonoUsedSizeLong() / 1048576;
         }
         catch { }
-        long virt = 0;
+        long mb = 0;
         try
         {
             using var p = Process.GetCurrentProcess();
-            virt = p.VirtualMemorySize64 / 1048576;
+            mb = p.PrivateMemorySize64 / 1048576;
         }
         catch { }
         File.AppendAllText(file, DateTime.Now.ToString("HH:mm:ss") + " " + what + " private=" + mb + "MB virtual=" + virt + "MB unity=" + unity + "MB reserved=" + reserved
-            + "MB mono=" + mono + "MB peak=" + peak + "MB t=" + (int)Time.realtimeSinceStartup + "s\n");
+            + "MB mono=" + mono + "MB peak(virtual)=" + peak + "MB t=" + (int)Time.realtimeSinceStartup + "s\n");
     }
 }

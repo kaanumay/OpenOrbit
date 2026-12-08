@@ -1816,7 +1816,7 @@ async function renderServer() {
           [200, 400, 1000, 3000].map(n => h('option', { value: n, selected: logState.row === n }, T('{0} lines', n)))),
         h('label', { class: 'row small muted' }, h('span', { class: 'switch' }, h('input', { type: 'checkbox', checked: logState.auto, onchange: e => { logState.auto = e.target.checked; } }), h('span')), T('Live')),
         btn('', () => loadLog(), 'ghost sm icon', 'refresh', { title: T('Refresh') }),
-        btn(T('Folder'), () => act(() => api('/api/open_folder', { what: 'logs' })), 'ghost sm', 'folder'),
+        btn(T('Folder'), () => act(() => api('/api/open_folder', { what: 'logs', name: logState.name })), 'ghost sm', 'folder'),
         btn(T('Clear'), async () => { if (await confirmBox(T('Clear the log?'), T('{0} will be emptied.', logState.name), { ok: T('Clear'), danger: true })) act(() => api('/api/log/clear', { name: logState.name }), T('Cleared.')).then(loadLog); }, 'ghost sm', 'trash'))),
     h('div', { class: 'log-tabs', id: 'log-tabs', style: { margin: '10px 0' } }), h('div', { class: 'log-view', id: 'log-view' }));
   $('#content').replaceChildren(h('div', { class: 'stack' }, h('div', { class: 'grid g3', id: 'srv-cards' }), h('div', { class: 'grid g2' }, behav, ports), logs));

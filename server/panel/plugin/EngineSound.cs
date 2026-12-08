@@ -44,9 +44,12 @@ static class EngineSound
     }
 
     static ConfigEntry<bool> Restore;
-    static AudioComponent audio;                // the client's audio component and priority, taken from its own sound calls
-    static AudioPlaybackPriority priority;
-    static bool engineOn;
+    static AudioComponent audio;                // the client's audio component (the scene's one), taken from its own sound calls
+    // The client has 10 sound slots; when they are full a sound of a higher priority takes the oldest of a lower one. The hum plays at General,
+    // whatever sound was played last: the player's own combat sounds (HeroCombat) still take its slot. (At RemoteCombat the client gave it no
+    // slot at all: every call returned null, live 2026-12-08.)
+    const AudioPlaybackPriority EnginePriority = AudioPlaybackPriority.General;
+    static bool engineOn, stopped;                // stopped: after an error, for this session only (the config file is left as it is)
     static int moveLogged;
 
     // The client updates a unit's movement state (flames, hover) here, but never asks for the engine sound; for the player's own ship
@@ -58,7 +61,7 @@ static class EngineSound
             bool own = __1 != null && __1.Hash == Hero.UserId.ToString();
             if (LogCalls.Value && (own || moveLogged < 10) && moveLogged++ < 40)
                 Log.LogInfo("engine sound: movement state unit=" + (__1 == null ? "null" : __1.Hash + " " + __1.Type) + " own=" + own + " moving=" + __3);
-            if (!Restore.Value || !own || audio == null)
+            if (!Restore.Value || stopped || !own || audio == null)
                 return;
             // the client reports "moving" on every step: act only when the state changes
             if (__3 == engineOn)
@@ -69,8 +72,8 @@ static class EngineSound
         }
         catch (Exception e)
         {
-            Restore.Value = false;
-            Log.LogError("engine sound restore stopped: " + e);
+            stopped = true;
+            Log.LogError("engine sound restore stopped for this session: " + e);
         }
     }
 
@@ -82,17 +85,17 @@ static class EngineSound
 
     internal static void Pulse(float now)
     {
-        if (!engineOn || audio == null || !Restore.Value || now < nextPulse)
+        if (!engineOn || audio == null || !Restore.Value || stopped || now < nextPulse)
             return;
         nextPulse = now + PulseSeconds;
         try
         {
-            AudioComponentSystem.PlayOneShot(audio, AudioDefine.SoundIDEngine, false, priority);
+            AudioComponentSystem.PlayOneShot(audio, AudioDefine.SoundIDEngine, false, EnginePriority);
         }
         catch (Exception e)
         {
-            Restore.Value = false;
-            Log.LogError("engine sound restore stopped: " + e);
+            stopped = true;
+            Log.LogError("engine sound restore stopped for this session: " + e);
         }
     }
 
@@ -132,7 +135,6 @@ static class EngineSound
     static void OneShot(AudioComponent __0, int __1, bool __2, AudioPlaybackPriority __3, ref AudioSource __result)
     {
         audio = __0;
-        priority = __3;
         Distinct("PlayOneShot", __1);
         if (__1 != AudioDefine.SoundIDEngine)
             return;
