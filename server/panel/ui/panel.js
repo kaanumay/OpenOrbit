@@ -1888,7 +1888,7 @@ async function loadLog(quiet) {
 
 // ================================================================== PANEL
 // ---- updates (updater.py, /api/update): the latest version on GitHub, automatic installation
-const UPD_TEXT = { up_to_date: N('The panel is up to date.'), var: N('A new version is available.'), downloading: N('Downloading the new version…'), installing: N('Installing the new version…'),
+const UPD_TEXT = { up_to_date: N('The panel is up to date.'), exists: N('A new version is available.'), downloading: N('Downloading the new version…'), installing: N('Installing the new version…'),
   installed: N('New version installed: if the game and servers are closed, the panel restarts now.'), unknown: N('Not checked yet.'),
   local_changes: N("There is a new version on GitHub, but this copy has local changes: get the update with git."),
   local_ahead: N("This copy has commits that are not on GitHub yet: nothing to install.") };

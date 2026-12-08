@@ -673,9 +673,7 @@ def op_delete(pr, m, o):
         i = int(i)
         if i in busy:
             raise ValueError("An equipped item can't be deleted: unequip it first.")
-        pr.d['items'].pop(str(i), None)
-        for k in ('item_level', 'upgrade_level', 'unstable', 'particle', 'qfc', 'resonators'):    # every record kept per item id
-            pr.d.get(k, {}).pop(str(i), None)
+        _forget(pr, i)
     pr.dirty = True
 
 
@@ -717,7 +715,12 @@ def op_import(pr, m, o):
 
 # ------------------------------------------------------------------ batch tools: copies of items, copy of a ship's setup, identical items
 NOTES = []                       # what a batch operation did, for the panel's message (apply() adds it to the view as 'notes')
-ITEM_STATE = ('item_level', 'upgrade_level', 'unstable', 'particle', 'qfc')        # per-item records (key: item id) that make two items identical
+
+def _records():
+    """Every per-item record (key: item id) the game keeps: a copy takes them all, a deleted item loses them all (the paid upgrade record and
+    the Xeno Resonator effect were missing here; inventory.ITEM_RECORDS is the game's own list)."""
+    import inventory as INV
+    return INV.ITEM_RECORDS
 
 
 def _clone(pr, i):
@@ -732,7 +735,7 @@ def _clone(pr, i):
     elif t == 'pc':
         PC.ensure(pr, i)
     new = pr.new_item(loot)
-    for k in ITEM_STATE:
+    for k in _records():
         rec = pr.d.get(k, {}).get(i)
         if rec is not None:
             pr.d.setdefault(k, {})[str(new)] = json.loads(json.dumps(rec))
@@ -742,7 +745,7 @@ def _clone(pr, i):
 
 def _forget(pr, i):
     pr.d['items'].pop(str(i), None)
-    for k in ITEM_STATE:
+    for k in _records():
         pr.d.get(k, {}).pop(str(i), None)
 
 

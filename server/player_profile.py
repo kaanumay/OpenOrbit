@@ -516,7 +516,12 @@ class Profile:
         if YM.is_open(self):                    # admin mode: the badge and the admin ship's look (values are the ship's own)
             f['dailyRank'] = YM.BADGE
             f['typeId'] = YM.ship(self) or f['typeId']
+        f['cloaked'] = self.cloaked()   # the hero is drawn cloaked from its creation (INV only reaches a ship that already exists)
         return f
+
+    def cloaked(self):
+        """Hidden now: the cloaking CPU, or Ultimate Cloaking still running (a re-login within its 30 s)."""
+        return bool(self.d.get('cpu_hidden') or SA.effect(self, 'cloak'))
 
     def beacon(self, station=None, near_gate=False, pos=None, repairing=False, gate_peace=False, radiation=False, void=False):
         b = dict(self.seed.get('BeaconCommand') or {})
@@ -1121,8 +1126,7 @@ class Profile:
             return dict(self.cpu_init_sent)
         if name == 'LegacyModule' and fields.get('message', '').startswith('0|n|INV|'):
             parts = fields['message'].split('|')                # hidden on login if cloaked: the cloaking CPU, or Ultimate Cloaking still running
-            hidden = self.d.get('cpu_hidden') or SA.effect(self, 'cloak')         # (a re-login within its 30 s drew the ship visible)
-            return dict(fields, message='0|n|INV|%s|%d' % (parts[3], 1 if hidden else 0))
+            return dict(fields, message='0|n|INV|%s|%d' % (parts[3], 1 if self.cloaked() else 0))   # (a re-login within its 30 s drew it visible)
         if name == 'InvitationBlockModule':                     # group invite block (the profile's choice instead of false in the recording)
             return dict(fields, active=bool(self.d.get('invite_block')))
         if name == 'LegacyModule' and fields.get('message', '').startswith('0|S|CFG|'):

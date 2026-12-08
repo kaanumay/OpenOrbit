@@ -71,8 +71,9 @@ def _remove(p, entries, target_name):
 
 
 def fake_id(target_name):
-    """The row id of a person not on the server (from the name; outside guests' 2.0-2.1 billion range and real ids)."""
-    return 2150000000 + zlib.crc32(target_name.lower().encode('utf8')) % 100000000
+    """The row id of a person not on the server (from the name): 1.9-2.0 billion, between the bots' (1.8-1.9) and the guests' (2.0-2.1)
+    ranges and inside int32 (the client's id field; 2.15 billion and up overflowed it)."""
+    return 1900000000 + zlib.crc32(target_name.lower().encode('utf8')) % 100000000
 
 
 # ------------------------------------------------------------ list

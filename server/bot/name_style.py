@@ -21,7 +21,8 @@ UPPER_LOOKALIKES = {'A': 'ΛΔ', 'B': 'β', 'C': 'Ç', 'D': 'ÐĐ', 'E': 'ΣΞ',
          'O': 'ØΘ', 'R': 'Я', 'S': 'ŞŠ', 'T': 'ŦƬ', 'U': 'Ц', 'W': 'Ш', 'Y': '¥', 'Z': 'Ź'}
 LOWER_LOOKALIKES = {'a': 'α', 'b': 'в', 'c': '¢', 'e': 'єε', 'h': 'н', 'i': 'ι', 'k': 'кĸ', 'l': 'łℓ', 'm': 'м', 'n': 'ηи', 'o': 'σø',
          'p': 'ρ', 'r': 'я', 's': 'ѕ', 't': 'т', 'u': 'υ', 'w': 'ω', 'y': 'у', 'x': 'х'}
-SMALL_CAPS = dict(zip('abcdefghijklmnopqrstuvwxyz', 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘqʀꜱᴛᴜᴠᴡxʏᴢ'))
+# f and s stay plain: no client font has U+A730/U+A731 (squares in the chat, live 2026-12-08; reported in PR #49)
+SMALL_CAPS = dict(zip('abcdefghijklmnopqrstuvwxyz', 'ᴀʙᴄᴅᴇfɢʜɪᴊᴋʟᴍɴᴏᴘqʀsᴛᴜᴠᴡxʏᴢ'))
 CYRILLIC = (('shch', 'щ'), ('sh', 'ш'), ('ch', 'ч'), ('zh', 'ж'), ('kh', 'х'), ('ts', 'ц'), ('yu', 'ю'), ('ya', 'я'), ('yo', 'ё'),
          ('a', 'а'), ('b', 'б'), ('v', 'в'), ('g', 'г'), ('d', 'д'), ('e', 'е'), ('z', 'з'), ('i', 'и'), ('y', 'й'), ('k', 'к'),
          ('l', 'л'), ('m', 'м'), ('n', 'н'), ('o', 'о'), ('p', 'п'), ('r', 'р'), ('s', 'с'), ('t', 'т'), ('u', 'у'), ('f', 'ф'),
@@ -39,7 +40,8 @@ for _l, _c in CYRILLIC:
     if len(_c) == 1:
         _REVERSE.setdefault(_c, _l)
 _REVERSE.update({'ж': 'zh', 'ш': 'sh', 'щ': 'shch', 'ч': 'ch', 'ц': 'ts', 'ю': 'yu', 'я': 'ya', 'ё': 'yo', 'ы': 'y', 'э': 'e',
-              'х': 'h', 'ł': 'l', 'ø': 'o', 'ß': 'b', 'ı': 'i', 'đ': 'd', 'ð': 'd', 'ŧ': 't', 'ħ': 'h'})
+              'х': 'h', 'ł': 'l', 'ø': 'o', 'ß': 'b', 'ı': 'i', 'đ': 'd', 'ð': 'd', 'ŧ': 't', 'ħ': 'h',
+              'ꜰ': 'f', 'ꜱ': 's'})                              # older saves' small caps
 
 
 def _sec(r, table):

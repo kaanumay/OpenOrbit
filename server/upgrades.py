@@ -137,6 +137,7 @@ class Upgrade:
         self.send = None
         self.refresh = None           # Assembly's recipe list (so the panel is redrawn when the time is up; H61)
         self.hour_on = bool(bonus_hour())
+        self.shop_disc = None           # the Shop Discount + Premium rate last sent (login sends it; tick resends a change)
         self.old = self.old_key()       # when the old system's settings change, the recipe list again (tick)
         self.old_at = None
 
@@ -405,6 +406,11 @@ class Upgrade:
                                              activeRebateSubDiscount=0, inventoryItemModules=items,
                                              activeHappyUpgradeDiscount=int(round(bonus_hour(now) * 100))))]
 
+    def redraw(self):
+        """The recipe list again: an open Upgrade tab keeps the cost it drew until an item is selected again (live 2026-12-08: 442 U. shown
+        after the discount fell from 30% to 5%, 600 after a reselect); the list rebuilds the models with the new discount."""
+        return [self.refresh()] if self.refresh else []
+
     @staticmethod
     def old_key():
         return bool(SET.get('legacy_upgrade')), SET.multiplier('legacy_upgrade_price')
@@ -422,13 +428,22 @@ class Upgrade:
             if self.send and self.refresh:
                 self.send([self.refresh()])
         on = bool(bonus_hour(now))
+        disc = self.m.discount() if self.m else 0.0
+        if self.shop_disc is None:
+            self.shop_disc = disc
         if on != self.hour_on:
-            self.hour_on = on
+            self.hour_on, self.shop_disc = on, disc
             self.log('   Upgrade Hour %s' % ('started' if on else 'finished'))
             if self.send:
                 from legacy_protocol import legacy
                 msgs = [legacy('0|A|STM|bn_upgradeBounsHour_content')] if on else []     # "%25 uridyum indirimi" (the client's text)
-                self.send(msgs + self.discount_msgs(now))
+                self.send(msgs + self.discount_msgs(now) + self.redraw())
+        elif disc != self.shop_disc:
+            # Shop Discount started (a login calendar reward) or ran out, or Premium changed: the Upgrade tab otherwise kept the old
+            # cost until the next login while the server already charged the new one
+            self.shop_disc = disc
+            if self.send:
+                self.send(self.discount_msgs(now) + self.redraw())
         done = [k for k, b in self.st.items() if not b.get('notified') and now >= b['end_time']]
         for k in done:
             with self.p.lock:

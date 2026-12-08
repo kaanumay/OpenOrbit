@@ -3170,8 +3170,10 @@ class World:
                 drained = self.last_shield_hit
                 if drained:
                     g = self.p.d['ship']
-                    self.p.set_hull(shield=g.get('shield', 0) + drained)
-                    self.send([('AttributeShieldUpdateCommand', dict(shieldNow=int(g['shield']), shieldMax=int(g.get('shieldMax', 0))))])
+                    sh0 = g.get('shield', 0)
+                    self.p.set_hull(shield=sh0 + drained)
+                    self.send([('AttributeShieldUpdateCommand', dict(shieldNow=int(g['shield']), shieldMax=int(g.get('shieldMax', 0))))]
+                              + self.heal_msgs(sh0=sh0))       # the blue +amount number
             if dmg:
                 self.hit_asset(uid, dmg, 1)
         self.side_laser(now, uid, pos, hit, asset=True)
@@ -3356,8 +3358,10 @@ class World:
                 self.hit_npc(n.id, shield_dmg, 1, shield_only=True, ammo=ammo)
                 if self.last_shield_hit:                 # Shield Leech (SAB-50 x2, CBO-100 x1): the drained shield goes to the player
                     g = self.p.d['ship']
-                    self.p.set_hull(shield=g.get('shield', 0) + self.last_shield_hit)
-                    self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})])
+                    sh0 = g.get('shield', 0)
+                    self.p.set_hull(shield=sh0 + self.last_shield_hit)
+                    self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})]
+                              + self.heal_msgs(sh0=sh0))       # the blue +amount number
             if dmg:
                 self.hit_npc(n.id, dmg, 1, strike=self.crit, ammo=ammo)
                 self.tech.leech(ammo, dmg)               # Energy Leech

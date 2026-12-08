@@ -288,6 +288,9 @@ DRW_REQUESTS = ('MiniClientRewardClaimRequest', 'MonthlyDeluxeClaimRequest', 'Cl
 POPUP_MSGS = {'DisplayOfferCommand', 'HintWindowAddComand', 'HintWindowListInitCommand', 'DailyLoginRewardDayCommand',
               'MonthlyDeluxeInfoCommand', 'CommandCenterDontShowInfoCommand', 'SeasonPassStatusCommand',
               'SeasonPassMissionInfoCommand', 'SeasonPassRewardInfoCommand'}
+# the Season Pass data does not open the window, only SeasonPassStatusCommand.showTips does (SeasonPassEventModel.SeasonPassStatus ->
+# UIMainCenterNewSystem.InitWindows): with pop-ups hidden the data still goes with showTips off, else the window opened from the menu stayed empty
+SEASON_DATA = {'SeasonPassStatusCommand', 'SeasonPassMissionInfoCommand', 'SeasonPassRewardInfoCommand'}
 # windows whose data does not open the window, that open from the layout (maximized) at login: Mini Client reward (MiniClientRewardInfoCommandHandler
 # only writes the data). When the data was filtered the window opened empty (H155): the data always goes, the window goes closed
 POPUP_WINDOWS = {'miniclient_reward'}
@@ -301,7 +304,7 @@ def no_popups(msgs):
     """Filters out the windows that open on their own at login. Command Center: if the client's CommandCenterDontShowInfoCommand.inspected
     comes false it opens the window (CommandCenterDontShowInfoCommandHandler); true is always sent, it can still be opened from the menu."""
     popups = NO_POPUPS or SET.get('no_ads')                                                  # option or the panel's setting
-    drop = PAYMENT_POPUPS | (POPUP_MSGS if popups else set())
+    drop = PAYMENT_POPUPS | ((POPUP_MSGS - SEASON_DATA) if popups else set())
     out = []
     for n, f in msgs:
         if n in drop and n != 'CommandCenterDontShowInfoCommand':
@@ -313,6 +316,8 @@ def no_popups(msgs):
                         it['maximized'] = False
         if n == 'CommandCenterDontShowInfoCommand':
             f = dict(f, inspected=True)
+        if n == 'SeasonPassStatusCommand' and popups:
+            f = dict(f, showTips=False)
         out.append((n, f))
     return out
 
@@ -824,8 +829,8 @@ class Session:
             if group:
                 if group not in passes:               # what stays in the bundle (windows come out on a map change and with --reklamsiz)
                     passes.add(group)
-                    out += [m for m in {'season': self.season, 'ticket': self.ticket, 'reward': self.reward}[group].login_msgs()
-                            if m[0] in present or PASS_LOGIN.get(m[0]) != group]
+                    out += no_popups([m for m in {'season': self.season, 'ticket': self.ticket, 'reward': self.reward}[group].login_msgs()
+                                      if m[0] in present or PASS_LOGIN.get(m[0]) != group])     # (showTips off with pop-ups hidden)
                 continue
             code = str(f.get('message', '')).split('|')[2:3] if n == 'LegacyModule' else []
             if code and code[0] in LOOT.CODES:          # HUD counters of the loot keys (all 0 in the record; loot.py)
@@ -1018,7 +1023,7 @@ class Session:
             userId=p.user_id, typeId=(direction and YM.ship(p)) or g.get('typeId', 'ship_liberator'), expansionStage=p.d.get('expansion_stage', 1),
             clanTag=pl.get('clanTag', ''), userName=pl.get('userName', ''), x=x, y=y, factionId=pl.get('factionId', 0),
             clanId=pl.get('clanId', 0), dailyRank=YM.BADGE if direction else pl.get('dailyRank', 0), warnBox=False, clanDiplomacy=world.mod('ClanRelationModule', type=0),
-            galaxyGatesDone=GALAXY.rings(p), useSystemFont=pl.get('useSystemFont', True), npc=False, cloaked=False,
+            galaxyGatesDone=GALAXY.rings(p), useSystemFont=pl.get('useSystemFont', True), npc=False, cloaked=p.cloaked(),
             motherShipId=0, positionIndex=0, designSet='', modifier=[], minimapStrategyModule=world.mod('MinimapStrategyModule', minimapStrategy=0),
             specialNpcType=''))
         return [create] + self.achievement.title_msgs() + self.shop.drone_msgs() + [self.shop.module_update()]
@@ -1043,6 +1048,8 @@ class Session:
                 return
             self.revive_on_login()
             RT.daily_rank(self.profile)                     # daily rank (ShipInitializationCommand.dailyRank)
+            self.shop.apply_stats()     # speed, HP, shield and cargo from today's values (the panel's ship speed, shield ... multipliers may have
+            #                             changed since the last session: the save kept the old ones until the next change in the hangar)
             self.send(self.with_quests(login_batch('entry', profile=self.profile)), 'login bundle')
             self.map_pending = True
         elif name == 'ReadyRequest' and (self.map_pending or (w and w.reload_pending)):

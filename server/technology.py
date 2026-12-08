@@ -173,8 +173,9 @@ class Technology:
         g = self.p.d['ship']
         if g.get('hitPoints', 0) >= g.get('hitMax', 0):
             return
-        self.p.set_hull(hp=g.get('hitPoints', 0) + dmg * ITEMS['tech_energy-leech']['laser_hp'])
-        self.send([self.w.hp_msg()])
+        hp0 = g.get('hitPoints', 0)
+        self.p.set_hull(hp=hp0 + dmg * ITEMS['tech_energy-leech']['laser_hp'])
+        self.send([self.w.hp_msg()] + self.w.heal_msgs(hp0))        # the green "+amount" (it was not shown)
 
     # ------------------------------------------------------------ activation
     def activate(self, item, now=None):

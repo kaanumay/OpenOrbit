@@ -31,6 +31,7 @@ public class Plugin : BasePlugin
         Apply("müzayede sayacı", () => Auction.Apply(h));
         Apply("rütbe penceresi", () => RankWindow.Apply(h));
         Apply("mağaza tutarı", () => ShopAmount.Apply(h));
+        Apply("assembly amount on redraw", () => AssemblyAmount.Apply(h));
         Apply("otomatik pilot kaçışı", () => AutopilotEscape.Apply(h));
         Apply("sohbet moderatörü rengi", () => ModeratorColor.Apply(h));
         Apply("otomatik kuşanma ayarı", () => AutoEquip.Apply(h));
@@ -264,6 +265,49 @@ static class ShopAmount
     {
         if (inPrice)
             cost = Il2CppSystem.Decimal.Round(cost, 2, Il2CppSystem.MidpointRounding.AwayFromZero);
+    }
+}
+
+// Assembly amount on a redraw (reported in PR #49, live 2026-12-08: 3 -> 1): the server sends the recipe list again when a build or upgrade
+//   time is up or the discount changes; the client selects the same recipe again (AssemblyViewSystem.SetCurrentlySelectedData ->
+//   SetCurrentRecipe -> ShowType -> ShowBuild) and ShowBuild writes "1" in the amount box. When the recipe is the one shown before, the typed
+//   amount is put back (UpdateSpinBox caps it at what the recipe allows, UpdateBuildButton takes it as the build amount); another recipe
+//   starts at 1 as before.
+static class AssemblyAmount
+{
+    static string shown;                // the recipe (lootId|targetId) the amount box belongs to: the one drawn last
+    static string amount;               // the box's text when the selection is drawn again
+    static MethodInfo spinBox, buildButton;
+
+    internal static void Apply(Harmony h)
+    {
+        MethodBase select = AccessTools.Method(typeof(AssemblyViewSystem), "SetCurrentlySelectedData");
+        spinBox = AccessTools.Method(typeof(AssemblyViewSystem), "UpdateSpinBox");
+        buildButton = AccessTools.Method(typeof(AssemblyViewSystem), "UpdateBuildButton");
+        Plugin.Find(select, spinBox, buildButton);
+        h.Patch(select, prefix: new HarmonyMethod(typeof(AssemblyAmount), nameof(Before)),
+            postfix: new HarmonyMethod(typeof(AssemblyAmount), nameof(After)));
+    }
+
+    static string Key(AssemblyView self)
+    {
+        var r = self._currentRecipe;
+        return r == null ? null : r.LootId + "|" + r.TargetId;
+    }
+
+    static void Before(AssemblyView self) => amount = self.View?.LabelTMPInputField?.text;
+
+    // (a click on another recipe sets _currentRecipe before this call: the box's recipe is the one drawn last, not the one in the prefix)
+    static void After(AssemblyView self)
+    {
+        string key = Key(self), owner = shown, text = amount;
+        shown = key;
+        amount = null;
+        if (key == null || key != owner || !int.TryParse(text, out int n) || n <= 1 || self.View?.LabelTMPInputField == null)
+            return;
+        self.View.LabelTMPInputField.text = text;
+        spinBox.Invoke(null, new object[] { self });
+        buildButton.Invoke(null, new object[] { self, 0.0 });
     }
 }
 

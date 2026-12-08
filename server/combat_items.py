@@ -880,7 +880,7 @@ class Items:
         hp = int(g.get('hitMax', 0) * cfg.get('hp', 0) * f * k)
         if cfg.get('damage_type') == 'standard':
             sh = min(shield, int(hp * p.d.get('shield_absorb', 0.8)))
-            hp = min(max(0, hull - 1), hp - sh)          # ACM/IM alone does not destroy a ship
+            hp = max(0, hp - sh)                         # the hull part (ACM/IM alone does not destroy a ship: below)
         elif cfg.get('damage_type') == 'direct':
             base = p.ship_row().get('hp', g.get('hitMax', 0)) + SKL.mods(p).get('hp_flat', 0)
             hp = int(base * cfg.get('hp', 0) * f * k)   # DD-M01: base hull + Pilot Bio
@@ -898,11 +898,18 @@ class Items:
             return
         w.last_combat = w.last_hurt = now
         w.stop_repair()
-        new = hull - hp
+        nano = g.get('nanoHull', 0)
+        from_nano = min(nano, hp)                         # the nano hull melts after the shield, before the hull (as world.hero_hit)
+        new = hull - (hp - from_nano)
+        if cfg.get('damage_type') == 'standard':
+            new = max(new, min(hull, 1))                  # ACM/IM alone does not destroy a ship
         if npc_owner:
             new = max(new, w.tech.hp_floor(now))
-        hp = hull - max(0, new)
+        hp = from_nano + hull - max(0, new)
         p.set_hull(hp=max(0, new), shield=shield - sh)
+        if from_nano:
+            with p.lock:
+                g['nanoHull'] = nano - from_nano
         msgs = [('AttackHitCommand', dict(attackType=attack_type(ATTACK_MINE), attackerId=owner, victimId=w.hid,
                                           victimHitpoints=int(g['hitPoints']), victimShield=int(g.get('shield', 0)),
                                           victimNanoHull=int(g.get('nanoHull', 0)), damage=int(sh + hp), skilled=False, strike=False,
@@ -1216,8 +1223,10 @@ class Items:
                 impact(uid, part, cfg.get('attack_at', 0), shield_only=True, **kw)
                 if w.last_shield_hit:
                     g = p.d['ship']
-                    p.set_hull(shield=g.get('shield', 0) + w.last_shield_hit)
-                    self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})])
+                    sh0 = g.get('shield', 0)
+                    p.set_hull(shield=sh0 + w.last_shield_hit)
+                    self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})]
+                              + w.heal_msgs(sh0=sh0))          # the blue +amount number
             if share:
                 impact(uid, share, 0, **kw)
         # recording (2026-10-27, 94 ECO-10 salvos): one AttackHitCommand carries the whole salvo (5 rockets ~8.5k-14k) ~1.9 s after it;
@@ -1273,8 +1282,10 @@ class Items:
             got = int(w.last_shield_hit * r.get('shield_steal', 0))
             if got:
                 g = p.d['ship']
-                p.set_hull(shield=g.get('shield', 0) + got)
-                self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})])
+                sh0 = g.get('shield', 0)
+                p.set_hull(shield=sh0 + got)
+                self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g.get('shieldMax', 0)})]
+                          + w.heal_msgs(sh0=sh0))              # the blue +amount number
             if r.get('self_slow'):
                 w.hero_effect('slow', r['self_slow'][1], r['self_slow'][0], source=rocket)
         if asset:                       # structures have no ship look, speed or hit effects
