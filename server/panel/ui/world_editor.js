@@ -1017,7 +1017,9 @@ async function weBoxes(area, b) {
 function bonusDetail(o, r) {
   const route = jp(o.id === 'bonus' ? 'bonus_boxes' : 'bonus_box_4x'), rows = r[o.id].map(x => x.slice());
   const box = h('div', { class: 'stack', style: { gap: '6px' } });
-  const save = () => { o.changed = true; wePatch('npc.json', route, rows); };
+  // r is the section's data from when it was opened: the new rows go back into it, or opening the box again (another box, then back) shows the standard
+  // rows and the next edit saves them over this one
+  const save = () => { o.changed = true; r[o.id] = rows.map(x => x.slice()); wePatch('npc.json', route, rows); };
   const render = () => fill(box, ...rows.map((x, i) => h('div', { class: 'we-box-row' }, gameIcon(x[0], 32, null, 'gift'),
     h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name', title: x[0] }, itemName(x[0])),
       h('div', { class: 'we-box-controls' }, h('span', { class: 'small muted' }, T('Quantity')), weNumber(x[1], v => { x[1] = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 70 }),
@@ -1035,7 +1037,9 @@ function bonusDetail(o, r) {
 
 function boxDetail(o, r) {
   const k = JSON.parse(JSON.stringify(o.box)), route = jp('boxes', k.type);
-  const save = () => { o.changed = true; wePatch('boxes.json', route, { count: k.count, renew_sec: k.renew_sec, maps: k.maps, reward: k.reward }); };
+  // o.box is the section's data from when it was opened: the edit goes back into it (see bonusDetail)
+  const save = () => { o.changed = true; Object.assign(o.box, JSON.parse(JSON.stringify({ count: k.count, renew_sec: k.renew_sec, maps: k.maps, reward: k.reward })));
+    wePatch('boxes.json', route, { count: k.count, renew_sec: k.renew_sec, maps: k.maps, reward: k.reward }); };
   const table = h('div', { class: 'stack', style: { gap: '6px' } });
   const percent = w => { const t = k.reward.reduce((a, x) => a + (+x[2] || 0), 0); return t ? (100 * w / t).toFixed(w * 100 / t < 1 ? 2 : 1) : '0'; };
   const render = () => fill(table, ...k.reward.map((x, i) => {
