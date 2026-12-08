@@ -63,6 +63,17 @@ def profile(path=None):
         return 1, 'ship_goliath', 1, False, 1
 
 
+def auto_start(path=None):
+    """Settings > Gameplay "Log into client automatically" (gameplaySettingsModule.autoStart; never saved: off, as the client shows it). The
+    client sees it in the login data (autoStartEnabled) and the client patch presses START once when the client opens."""
+    try:
+        d = json.load(open(path or PROFILE_PATH or default_profile(), encoding='utf8'))
+        gp = (d.get('settings') or {}).get('gameplaySettingsModule') or {}
+        return not gp.get('notSet') and bool(gp.get('autoStart'))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 FACTIONS = {1: 'mmo', 2: 'eic', 3: 'vru'}     # hangars.data.faction: the launcher background (LaunchShow.UpdateJob; the recording: "eic")
 _MODELS = {}
 
@@ -200,7 +211,7 @@ def login_node(o=None):
         # the same encoding as local force2D). It always went as 1: choosing 2D in the settings and re-entering opened 3D (live test H73,
         # user report). The choice is written to the profile on the game server with DisplaySettingsRequest.displayUse2d
         'sharedImages': BASE + 'do_img/', 'display2d': 2 if use2d else 1, 'resourceachievementsXmlHash': '1', 'loadingClaim': '',
-        'resources3dXmlHash': '1', 'hangars': {'data': {'faction': FACTIONS.get(faction, 'mmo'), 'hangars': [hangar]}}, 'autoStartEnabled': 1,
+        'resources3dXmlHash': '1', 'hangars': {'data': {'faction': FACTIONS.get(faction, 'mmo'), 'hangars': [hangar]}}, 'autoStartEnabled': int(auto_start(path)),
         'boardLink': BASE + 'info/forum', 'crossdomainHash': '1', 'userProfileImage': '',
     }
 

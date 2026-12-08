@@ -35,6 +35,17 @@ public class Plugin : BasePlugin
         Apply("otomatik pilot kaçışı", () => AutopilotEscape.Apply(h));
         Apply("sohbet moderatörü rengi", () => ModeratorColor.Apply(h));
         Apply("otomatik kuşanma ayarı", () => AutoEquip.Apply(h));
+        Apply("automatic login", () =>
+        {
+            AutoStart.Apply(h);
+            AddComponent<AutoStartWatcher>();
+        });
+        Apply("volume sliders", () => VolumeSliders.Apply(h));
+        Apply("settings reset", () =>
+        {
+            SettingsReset.Apply(h);
+            AddComponent<SettingsResetWatcher>();
+        });
         Apply("gemi motor izi", () => ShipTrail.Apply(h));
         Apply("görev metinleri", () => QuestTexts.Apply(h));
         Apply("pilot points past 50", () => ResearchPoints.Apply(h));
@@ -423,6 +434,136 @@ static class AutoEquip
         parts.Add("AEQ");
         parts.Add(is_open ? "1" : "0");
         NetConnectionHelper.SendLegacyModule(parts);
+    }
+}
+
+// "Log into client automatically" (Settings > Gameplay, GameplaySettingsModule.autoStart): the client saves and shows the box but nothing reads
+//   it; LoginNodeData.AutoStartEnabled and Settings.SingleSessionAutoStartEnabled are set and never used (1.1.119). The server puts the
+//   player's choice into the login data (web.auto_start). A1: when the login data arrives (GameLoadingManager.UpdateWebData, which shows
+//   the launcher; LaunchShow.UpdateButton runs only inside StartGame) and autoStartEnabled is 1, START is pressed once, a second later
+//   (AutoStartWatcher, after the launcher's 0.5 s start cooldown); after a logout the launcher waits as before.
+static class AutoStart
+{
+    internal static bool Done;
+    internal static float At = -1f;
+    internal static LaunchShow Show;
+
+    internal static void Apply(Harmony h)
+    {
+        MethodBase target = AccessTools.Method(typeof(GameLoadingManager), "UpdateWebData");
+        Plugin.Find(target);
+        h.Patch(target, postfix: new HarmonyMethod(typeof(AutoStart), nameof(After)));
+    }
+
+    static void After(GameLoadingManager __instance)
+    {
+        if (Done)
+            return;
+        var data = __instance.loginNodeData;
+        if (data == null)
+            return;
+        Done = true;
+        if (data.AutoStartEnabled != 1)
+            return;
+        Show = __instance.launchShow;
+        At = Time.realtimeSinceStartup + 1f;
+    }
+}
+
+public class AutoStartWatcher : MonoBehaviour
+{
+    public AutoStartWatcher(IntPtr p) : base(p) { }
+
+    void Update()
+    {
+        if (AutoStart.At < 0f || Time.realtimeSinceStartup < AutoStart.At)
+            return;
+        AutoStart.At = -1f;
+        var show = AutoStart.Show;
+        if (show != null && show.gameObject.activeInHierarchy && show.btnStart != null && show.btnStart.interactable)
+            show.btnStart.onClick.Invoke();
+    }
+}
+
+// Sound volume drops each time Settings opens (1.1.119): ShowSound puts volume - 1 on the sound, music and voice sliders (volume 1 is off,
+//   PlaySfx/PlayMusic/PlayVoice need more than 1), but the slider listener writes the slider value back as the volume without adding 1
+//   (verified in machine code: UISettingsSystem.SliderValueChanged 0x613E20, <InitSound>b__0 0x616BF0). Opening the window applied and
+//   saved one step less each time, down to silence. V1: the three volume sliders add 1 to the slider value.
+static class VolumeSliders
+{
+    internal static void Apply(Harmony h)
+    {
+        MethodBase target = AccessTools.Method(typeof(UISettingsSystem), "SliderValueChanged");
+        Plugin.Find(target);
+        h.Patch(target, prefix: new HarmonyMethod(typeof(VolumeSliders), nameof(Before)));
+    }
+
+    static void Before(ref int value, int sliderId)
+    {
+        if (sliderId >= SettingsSliderNStepsItemVo.SETTINGS_SLIDER_N_STEPS_ID_SOUND_EFFECTS_VOLUME
+            && sliderId <= SettingsSliderNStepsItemVo.SETTINGS_SLIDER_N_STEPS_ID_BOARDCOMPUTER_VOLUME)
+            value += 1;
+    }
+}
+
+// Settings > Reset never reached the server (CANLI_TEST N12): the confirmation (<ResetBtnOnClick>b__0) queues ResetSettingsRequest
+//   (KeyboardComponent.Reset) and the logout window's state, then ChangeToInitScene disposes the session in the same frame and the queued
+//   messages are dropped; the next login brought the old settings back. R1: the first call runs only KeyboardComponent.Reset and the
+//   confirmation runs again half a second later (SettingsResetWatcher), after the request has been sent.
+static class SettingsReset
+{
+    internal static UISettingsSystem.__c__DisplayClass23_0 Pending;
+    internal static float At = -1f;
+    static bool go;
+
+    internal static void Apply(Harmony h)
+    {
+        MethodBase target = AccessTools.Method(typeof(UISettingsSystem.__c__DisplayClass23_0),
+            nameof(UISettingsSystem.__c__DisplayClass23_0._ResetBtnOnClick_b__0));
+        Plugin.Find(target);
+        h.Patch(target, prefix: new HarmonyMethod(typeof(SettingsReset), nameof(Before)));
+    }
+
+    static bool Before(UISettingsSystem.__c__DisplayClass23_0 __instance)
+    {
+        if (go)
+        {
+            go = false;
+            return true;
+        }
+        if (At >= 0f)
+            return false;
+        KeyboardComponent.Reset();
+        Pending = __instance;
+        At = Time.realtimeSinceStartup + 0.5f;
+        return false;
+    }
+
+    internal static void Run()
+    {
+        At = -1f;
+        var pending = Pending;
+        Pending = null;
+        go = true;
+        try
+        {
+            pending?._ResetBtnOnClick_b__0();
+        }
+        finally
+        {
+            go = false;
+        }
+    }
+}
+
+public class SettingsResetWatcher : MonoBehaviour
+{
+    public SettingsResetWatcher(IntPtr p) : base(p) { }
+
+    void Update()
+    {
+        if (SettingsReset.At >= 0f && Time.realtimeSinceStartup >= SettingsReset.At)
+            SettingsReset.Run();
     }
 }
 

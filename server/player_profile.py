@@ -107,7 +107,7 @@ SETTINGS_REQUESTS = {'GameplaySettingsRequest': 'gameplaySettingsModule', 'Displ
 WINDOW_KEYS = ('posX', 'posY', 'width', 'height', 'maximized')
 # GameplaySettingsModule in the recording (notSet: the player has not saved yet)
 GAMEPLAY_DEFAULTS = {'autoBoost': True, 'autoRefinement': True, 'quickslotStopAttack': True, 'doubleclickAttack': True,
-                     'autoChangeAmmo': True, 'autoStart': True, 'autoBuyGreenBootyKeys': False}
+                     'autoChangeAmmo': True, 'autoStart': False,'autoBuyGreenBootyKeys': False}
 # premium shortcut bars: the recording is of a non-premium account, the template has only standardSlotBar. The client builds every bar from MenuInitializationCommand
 # (ItemMenuMenuInitialization.ParseSlotBars, slot 1-10); without it the Pro Action Bar button shows but the bar does not open (H81). The position is
 # "percent x,y|offset x,y": when the offset is 0,0 the client uses the percent position (UIBagSystem.SetInitSlotBarPosition); once dragged,
@@ -130,7 +130,9 @@ LAYOUT_COUNT = 6                    # WindowConstants.LayoutsMap (Horizontal/Ver
 # "Double click to buy" in the item bar tooltip of the quick-buy item (recording: the last line of toolTipItemBar; not on the shortcut bar)
 QUICK_BUY_TIP = {'_': 'MessageKeyListWildcardModule', 'wildCardReplacements': [], 'baseKey': 'ttip_quick_buy_itembar',
                  'baseKeyType': {'_': 'ReplacementTypeModule', 'typeValue': 5}, 'textStyle': 0}
-EQUIP_MENUS = ('equipment_extra_', 'ability_', 'equipment_weapon_rocketlauncher_', 'ammunition_rocketlauncher_', 'ammunition_mine_smb-01')
+RESET_MODULES = ('displaySettingsModule', 'gameplaySettingsModule', 'audioSettingsModule', 'qualitySettingsModule')   # Settings > Reset
+NOT_OWNED_MENUS = ('ammunition_', 'drone_formation_', 'tech_', 'equipment_')     # shown greyed with "Show items not owned"
+EQUIP_MENUS = ('equipment_extra_','ability_', 'equipment_weapon_rocketlauncher_', 'ammunition_rocketlauncher_', 'ammunition_mine_smb-01')
 DESIGN_KEYS = {'design': 'design', 'visual': 'appearance'}     # the drone's design slots -> the key in the ship's drone_design record
 
 _LEVELS = None
@@ -553,6 +555,12 @@ class Profile:
                 # changes it QualitySettingsRequest is saved.
                 high = {k: 3 for k in q if k.startswith('quality') and k != 'qualityCustomized'}
                 a = dict(a, qualitySettingsModule=dict(q, notSet=False, qualityCustomized=False, **high))
+            gp = a.get('gameplaySettingsModule') or {}
+            if gp.get('notSet'):
+                # gameplay was never saved: the client skips the module and shows its own defaults (auto upgrade and auto-refine off),
+                # while the server applies the values in the module (gameplay()): the boxes showed off for what was running. They go as set;
+                # "Log into client automatically" stays off until the player turns it on (web.auto_start, the client's default).
+                a = dict(a, gameplaySettingsModule=dict(GAMEPLAY_DEFAULTS, **dict(gp, notSet=False, autoStart=False)))
             return 'UserSettingsCommand', a
         if marker == '@tuslar':
             return 'UserKeyBindingsUpdate', {'changedKeyBindings': self.d['key_bindings']}
@@ -1068,7 +1076,20 @@ class Profile:
             return sid
 
     def menu_status(self, menu_id):
-        """The current state of a shortcut bar item (MenuItemStatusCommand): counter, selected, usable."""
+        """The current state of a shortcut bar item (MenuItemStatusCommand): counter, selected, usable. Settings > Interface "Show items not
+        owned" (showNotOwnedItems): the client only saves the box, the item bar shows what the server makes visible. When it is on, ammo,
+        drone formations, technologies and CPUs the player lacks are visible too (greyed out: they stay unavailable); abilities belong to
+        their ship and stay hidden."""
+        st = self._menu_status(menu_id)
+        if st and not st.get('visible') and menu_id.startswith(NOT_OWNED_MENUS) and self.display('showNotOwnedItems'):
+            st.update(visible=True, available=False, activatable=False)
+        return st
+
+    def display(self, key):
+        """Settings > Interface option (DisplaySettingsRequest -> settings.displaySettingsModule); missing: the client's default (False)."""
+        return bool((self.d.get('settings', {}).get('displaySettingsModule') or {}).get(key, False))
+
+    def _menu_status(self, menu_id):
         base = self.menu_status_cache.get(menu_id)
         if base is None:
             return None
@@ -1276,9 +1297,14 @@ class Profile:
                     cur[(b.get('actionType'), b.get('parameter'))] = b
                 self.d['key_bindings'] = list(cur.values())
             elif name == 'ResetSettingsRequest':
-                # Settings > Keyboard > Reset: keys to those in the seed (the client often cannot send the request before the connection closes: CANLI_TEST
-                # N12; the panel's "key bindings" option does the same)
-                self.d['key_bindings'] = self._from_seed(self.seed)['key_bindings']
+                # Settings > Reset ("reset your settings"): the Settings window's modules and the keys back to the seed's (not set: the client's
+                # defaults); window layout and quest settings stay. The client patch sends the request before the client goes back to the
+                # launcher (CANLI_TEST N12); the panel's "key bindings" option resets the keys the same way
+                fresh = self._from_seed(self.seed)
+                self.d['key_bindings'] = fresh['key_bindings']
+                for k in RESET_MODULES:
+                    if k in fresh['settings']:
+                        self.d['settings'][k] = fresh['settings'][k]
             elif name == 'UIWindowUpdateRequest':
                 for bar in self.d['ui'].get('featureBars', []):
                     for it in bar.get('featureBarItems', []):
