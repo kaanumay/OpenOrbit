@@ -8,8 +8,13 @@ Snapshot: {'hero': (x, y), 'R': laser range, 'hp', 'hp_max', 'shield', 'shield_m
 Order of priorities in decide(): a hunted alien attacking the hero, the main target (the current one; attacked, the best of the hunt) that
 the ship flies to while firing at the aliens attacking it on the way (defend_shot), (defend, no target of the hunt) an alien attacking the
 hero, a nearby box, a new target, patrol.
-Movement in a fight: kiting at the edge of the laser range (kite_min..kite_max of R): stay still inside the band, otherwise the best point of a
-ring around the target, scored by the threats (aliens attacking the hero, aggressive aliens nearby), the map edges and the distance to fly.
+Movement in a fight (fight_move): the band kept from the target (keep_band) starts outside its attack range ('range': the game's firing range,
+npc.json, or the player's longer npc_ranges value; plus range_gap) when the laser reaches that far, never closer than kite_min nor farther than kite_max
+of R. With 'circle' (DarkBot's way) the ship circles the target without stopping: a chasing alien aims at where the ship was and keeps lagging
+behind, and the direction is the one whose way ahead crosses fewer other aliens' ranges. Without it, or far from the target, the ship stays
+still inside the band, otherwise flies to the best point of a ring around the target, scored by the threats (aliens attacking the hero out to
+their range, aggressive aliens nearby), the map edges and the distance to fly. Several aliens attacking: the one that deals the most damage
+for the HP it has left goes first (first_attacker); incoming() is their fire, for the early escape (Pilot.overwhelmed).
 Areas drawn on the panel's map (cfg 'work': one rectangle, 'avoid': rectangles; Pilot.hunt_cfg puts this map's in): new targets, boxes and
 ore are taken only inside the work area and never inside an area to avoid; movement keeps out of the areas to avoid and inside the work area
 (the same weight as a threat zone). cfg 'ignore': alien ids left alone for now (no damage for a while, Pilot.track_target); 'ignore_boxes':
@@ -32,6 +37,20 @@ LURE_HITS = 4               # a lure only if HP + shield take this many shots of
 LURE_W = 6000               # a target only a lure can reach counts as this much farther
 DIP_HP, DIP_HITS = 70, 20   # a dip into a short rocket range (rocket_band): HP at this % or more, HP + shield for this many of the target's shots
 DIP_IN, DIP_OUT = 0.96, 0.995    # the dip's band, share of the rocket's range (just inside it: the least time in the alien's range)
+BAND_MIN = 0.03             # the narrowest keep band, share of R (a target whose range is out of the laser's reach: the band's outer edge)
+APPROACH = 250              # farther than the band's outer edge by this: flying in to the ring's best point, not circling yet
+CIRCLE_LOOK = 0.625         # s of flight (the ship's and the target's speed) between the ship and the next point of the circle (DarkBot)
+CIRCLE_MAX_STEP = 0.6       # rad: the farthest step along the circle (the chord would cut into the target's range)
+CIRCLE_AT = 0.4             # the circle's radius in the band (0: its inner edge, 1: its outer one): below the middle, as the ship
+                            # drifts outward from a chasing alien (simulated against World.think's chase)
+CIRCLE_FIX = 0.5            # off the circle by d: the point is aimed this share of d past it (back onto it faster), within the band
+PREDICT = 0.6               # s: the snapshot's px, py are where an alien will be this much later (act/base.snapshot)
+PREDICT_MIN = 0.75          # at least this share of it (the move order is renewed every 0.6 s: the ship flies on)
+CIRCLE_STEPS = 6            # the way ahead compared in both directions, in steps of the circle
+CIRCLE_SEE = 0.25           # rad: the shortest step of that comparison (the ship on the circle and still: it still looks ahead)
+CIRCLE_SWITCH = 0.35        # the other direction is taken only when its way ahead is this much less dangerous (no zig-zag)
+BLOCKED = 5.0               # the cost of a circle point the ship cannot use (off the map, in a wall or an immobile alien's zone)
+IN_FIRE = 30                # an alien this far past its own firing range already counts as firing (incoming)
 
 
 def dist(ax, ay, bx, by):
@@ -65,12 +84,17 @@ def by_way(s, items, key):
 
 def static_zones(npcs, margin):
     """The firing zones of the immobile aliens that are not targets of the hunt: [(x, y, radius)]."""
-    return [(n['x'], n['y'], n['fire_range'] + margin) for n in npcs if n.get('static') and not n['allowed']]
+    return [(n['x'], n['y'], rng(n) + margin) for n in npcs if n.get('static') and not n['allowed']]
+
+
+def rng(n):
+    """The alien's attack range: the longer of the game's firing range and the settings' (snapshot 'range')."""
+    return n.get('range') or n['fire_range']
 
 
 def threats(s, cfg, target_id):
-    """[(x, y, radius)] to keep away from: aliens attacking the hero (their firing range), aggressive ones not attacking yet (their notice
-    distance), the immobile ones always (their firing range)."""
+    """[(x, y, radius)] to keep away from: aliens attacking the hero (their attack range), aggressive ones not attacking yet (their notice
+    distance), the immobile ones always (their attack range); each plus threat_margin."""
     return [z for i, z in _threats(s, cfg) if i != target_id]      # an alien that cannot be attacked still shoots
 
 
@@ -80,9 +104,9 @@ def _threats(s, cfg):
     out = []
     for n in s['npcs']:
         if n.get('static') and not n['allowed']:
-            out.append((n['id'], (n['x'], n['y'], n['fire_range'] + m)))
+            out.append((n['id'], (n['x'], n['y'], rng(n) + m)))
         elif n['engaged']:
-            out.append((n['id'], (n['x'], n['y'], n['fire_range'] + m)))
+            out.append((n['id'], (n['x'], n['y'], rng(n) + m)))
         elif cfg['avoid_aggressive'] and n['aggressive']:
             out.append((n['id'], (n['x'], n['y'], n['notice'] + m)))
     return out
@@ -191,7 +215,7 @@ def decide(s, cfg, current_id, hunt=True, boxes=True, defend=True):
     cur = cur if fightable(cur) else None
     own = [n for n in attackers if hunt and n['allowed']]
     if own:
-        return 'fight', cur if cur in own else nearest(own, hx, hy)
+        return 'fight', cur if cur in own else first_attacker(s, own)
     if hunt and cur is not None and cur['allowed']:
         return 'fight', cur                                  # the main target, kept until destroyed (defend_shot: the attackers on the way)
     if hunt and attackers:
@@ -199,7 +223,7 @@ def decide(s, cfg, current_id, hunt=True, boxes=True, defend=True):
         if main is not None:
             return 'fight', main
     if attackers:
-        return 'fight', cur if cur in attackers else nearest(attackers, hx, hy)
+        return 'fight', cur if cur in attackers else first_attacker(s, attackers)
     if cur is not None and hunt:
         return 'fight', cur                                  # a target the player picked by hand stays while nothing attacks
     thr = threats(s, cfg, None)
@@ -210,6 +234,28 @@ def decide(s, cfg, current_id, hunt=True, boxes=True, defend=True):
     if t is not None:
         return 'fight', t
     return 'roam', None
+
+
+def first_attacker(s, items):
+    """Of the aliens attacking the ship, the one to destroy first: among those within laser range, the one that deals the most damage for
+    the HP and shield it has left (the fire on the ship drops fastest); none in range: the nearest."""
+    hx, hy = s['hero']
+    near = [n for n in items if dist(hx, hy, n['x'], n['y']) <= s['R'] * 1.05]
+    if not near:
+        return nearest(items, hx, hy)
+    return max(near, key=lambda n: ((n.get('dps') or 0) + 1.0) / (n['hp'] + n.get('shield', 0) + 1.0))
+
+
+def incoming(s):
+    """The damage per second the aliens attacking the ship deal now (those within their firing range)."""
+    hx, hy = s['hero']
+    return sum(n.get('dps') or 0 for n in s['npcs'] if n['engaged'] and dist(hx, hy, n['x'], n['y']) <= n['fire_range'] + IN_FIRE)
+
+
+def time_to_die(s):
+    """Seconds until the ship's HP and shield are gone at the incoming fire (inf without any)."""
+    f = incoming(s)
+    return (s['hp'] + s.get('shield', 0)) / f if f > 0 else float('inf')
 
 
 def defend_shot(s, cfg, main, shot_id, defend=True):
@@ -224,7 +270,7 @@ def defend_shot(s, cfg, main, shot_id, defend=True):
     near = [n for n in s['npcs'] if n['ok'] and n['engaged'] and n['id'] != main['id'] and n['id'] not in ignore
             and not n.get('forbidden') and dist(hx, hy, n['x'], n['y']) <= R]
     keep = next((n for n in near if n['id'] == shot_id), None)
-    return keep or nearest(near, hx, hy) or main
+    return keep or (first_attacker(s, near) if near else None) or main
 
 
 def pick_aggressive(s, cfg):
@@ -262,14 +308,14 @@ def in_statics(s, x, y):
 
 
 def outside_spot(s, cfg, t):
-    """The point of the firing band around t (kite_min..kite_max of the laser range) nearest to the ship, outside every immobile alien's
-    zone and every wall, or None."""
-    R, (hx, hy) = s['R'], s['hero']
+    """The point of the band kept around t (keep_band) nearest to the ship, outside every immobile alien's zone and every wall, or None."""
+    hx, hy = s['hero']
+    rmin, rmax = keep_band(s, cfg, t)
     best, best_d = None, None
-    for f in (cfg['kite_min'] + cfg['kite_max']) / 2, cfg['kite_max'], cfg['kite_min']:
+    for f in (rmin + rmax) / 2, rmax, rmin:
         for k in range(RING_POINTS * 2):
             a = 2 * math.pi * k / (RING_POINTS * 2)
-            x, y = t['x'] + math.cos(a) * f * R, t['y'] + math.sin(a) * f * R
+            x, y = t['x'] + math.cos(a) * f, t['y'] + math.sin(a) * f
             if in_bounds(x, y, s['bounds']) and not in_statics(s, x, y) and not walled(s, x, y):
                 d = dist(x, y, hx, hy)
                 if best_d is None or d < best_d:
@@ -300,15 +346,86 @@ def pick_box(s, cfg, thr):
     return by_way(s, boxes, lambda b, d: d)
 
 
-def kite_point(s, cfg, t, thr):
-    """Where to fly while firing at t, or None to stay: inside the band and out of every threat zone, no move."""
-    hx, hy = s['hero']
+def keep_band(s, cfg, t):
+    """(closest, farthest) distance to keep from t: kite_min..kite_max of the laser range, its inner edge pushed out past t's attack range
+    plus range_gap while the laser still reaches (a target firing farther than that: the band's outer edge, the least time in its range).
+    A rocket dip (rocket_band: cfg 'dip') is kept as it is."""
     R = s['R']
-    rmin, rmax = cfg['kite_min'] * R, cfg['kite_max'] * R
-    d = dist(hx, hy, t['x'], t['y'])
-    if rmin <= d <= rmax and danger(hx, hy, thr) == 0 and area_cost(hx, hy, cfg) == 0:
-        return None
-    ideal = (rmin + rmax) / 2
+    lo, hi = cfg['kite_min'] * R, cfg['kite_max'] * R
+    if cfg.get('dip'):
+        return lo, hi
+    inner = min(max(lo, rng(t) + cfg.get('range_gap', 0)), hi - BAND_MIN * R)
+    return max(lo, inner), hi
+
+
+def fight_move(s, cfg, t, thr, direction=1):
+    """Where to fly while firing at t -> (point or None to stay, the circling direction: 1 / -1, kept from one step to the next). Far
+    from t, without 'circle', or inside an immobile alien's zone: kite_point. Otherwise circle_point."""
+    hx, hy = s['hero']
+    rmin, rmax = keep_band(s, cfg, t)
+    if not cfg.get('circle') or dist(hx, hy, t['x'], t['y']) > rmax + APPROACH or in_statics(s, hx, hy):
+        return kite_point(s, cfg, t, thr), direction
+    return circle_point(s, cfg, t, thr, rmin, rmax, direction)
+
+
+def _spot_cost(s, cfg, thr, x, y):
+    """How bad a point is to be at: its depth in threat zones and drawn areas; BLOCKED off the map, in a wall or an immobile alien's zone."""
+    if not in_bounds(x, y, s['bounds']) or walled(s, x, y) or in_statics(s, x, y):
+        return BLOCKED
+    return danger(x, y, thr) + area_cost(x, y, cfg)
+
+
+def circle_point(s, cfg, t, thr, rmin, rmax, direction=1):
+    """DarkBot's circling (LootModule.moveToAnSafePosition): the next point on a circle around where t will be (_ahead), inside the band
+    (CIRCLE_AT), one step ahead of the ship (CIRCLE_LOOK s of both speeds, less the way back to the circle: off it, the ship first gets
+    back onto it; closer than the band, it backs straight out: going around, it would lose ground to a chaser). The direction: the one
+    whose way ahead (CIRCLE_STEPS steps, the nearer ones weighing more) goes less deep into the other aliens' ranges, kept unless the
+    other is clearly better. Both ways blocked right away (a group on both
+    sides, a wall): the ring's best point (kite_point's) when it is safer. -> (point, direction)."""
+    hx, hy = s['hero']
+    orbit = rmin + (rmax - rmin) * CIRCLE_AT
+    tx, ty = _ahead(s, t, orbit)
+    d = dist(hx, hy, tx, ty)
+    inside = d < rmin
+    radius = max(rmin, min(rmax, orbit + (orbit - d) * CIRCLE_FIX))
+    ang = math.atan2(hy - ty, hx - tx) if d else 0.0
+    on = (tx + math.cos(ang) * radius, ty + math.sin(ang) * radius)
+    step = (s.get('speed', 300) + max(200, t.get('speed', 0))) * CIRCLE_LOOK
+    ad = 0.0 if inside else min(CIRCLE_MAX_STEP, max(0.0, step - dist(hx, hy, *on)) / radius)     # inside the band: straight back out
+    see = max(ad, CIRCLE_SEE)
+
+    def at(a):
+        return tx + math.cos(a) * radius, ty + math.sin(a) * radius
+
+    def way(sign):
+        x, y = at(ang + sign * ad)
+        out = _spot_cost(s, cfg, thr, x, y) + wall_cost(s, hx, hy, x, y) + path_danger(hx, hy, x, y, thr)
+        return out + sum(_spot_cost(s, cfg, thr, *at(ang + sign * see * k)) / k for k in range(2, CIRCLE_STEPS + 1))
+    keep, other = way(direction), way(-direction)
+    if other + CIRCLE_SWITCH < keep:
+        direction, keep = -direction, other
+    p = at(ang + direction * ad)
+    here = _spot_cost(s, cfg, thr, *p)
+    if here > 0:                                       # the next point is already in a zone: the ring's best point if it is safer
+        alt = _ring_point(s, cfg, t, thr, orbit)
+        if alt is not None and _spot_cost(s, cfg, thr, *alt) < here:
+            return alt, direction
+    return p, direction
+
+
+def _ahead(s, t, orbit):
+    """Where t will be once the ship has flown its step: the snapshot's prediction (PREDICT s ahead) cut to the time the ship needs to get
+    back onto the circle (a fast ship there sooner: aiming at where a chaser would be later put it past the laser range)."""
+    hx, hy = s['hero']
+    gap = abs(dist(hx, hy, t['px'], t['py']) - orbit)
+    f = min(1.0, max(PREDICT_MIN, gap / max(1.0, s.get('speed', 300)) / PREDICT))
+    return t['x'] + (t['px'] - t['x']) * f, t['y'] + (t['py'] - t['y']) * f
+
+
+def _ring_point(s, cfg, t, thr, ideal):
+    """The best point of a ring of radius ideal around where t will be: the least threat (there and on the way), then the shortest flight;
+    None when every point is off the map, in a wall or in an immobile alien's zone."""
+    hx, hy = s['hero']
     tx, ty = t['px'], t['py']                      # where the target will be: the ship arrives there a little later
     base = math.atan2(hy - ty, hx - tx)
     best, best_score = None, None
@@ -321,6 +438,18 @@ def kite_point(s, cfg, t, thr):
                  + (path_danger(hx, hy, x, y, thr) + path_area_cost(hx, hy, x, y, cfg)) * PATH_W + dist(hx, hy, x, y))
         if best_score is None or score < best_score:
             best, best_score = (x, y), score
+    return best
+
+
+def kite_point(s, cfg, t, thr):
+    """Where to fly while firing at t, or None to stay: inside the band (keep_band) and out of every threat zone, no move."""
+    hx, hy = s['hero']
+    rmin, rmax = keep_band(s, cfg, t)
+    d = dist(hx, hy, t['x'], t['y'])
+    if rmin <= d <= rmax and danger(hx, hy, thr) == 0 and area_cost(hx, hy, cfg) == 0:
+        return None
+    ideal = (rmin + rmax) / 2
+    best = _ring_point(s, cfg, t, thr, ideal)
     if best is None and s.get('statics'):              # the ideal ring is in an immobile alien's zone: the band's edge outside it
         best = outside_spot(s, cfg, t)
     if best is None:                                   # target at the map edge: straight toward it, up to the ideal distance
@@ -330,19 +459,19 @@ def kite_point(s, cfg, t, thr):
 
 
 def rocket_band(s, cfg, t, thr, reach):
-    """A rocket ready whose range (reach) falls short of the kiting band (R-310: 450, the aliens' own firing range, while the band starts
-    at 0.80 x 600 = 480): the band moved just inside that range for the shot (DIP_IN..DIP_OUT of reach) when the target is an aggressive
-    alien (it chases the ship into its range anyway: kiting does not keep its fire off, a passive one stays out of range and a dip would
-    only add hits; SW4 measurement), the ship takes its fire easily (HP at DIP_HP % or more, HP + shield for DIP_HITS of its shots) and
+    """A rocket ready whose range (reach) falls short of the kept band (keep_band; R-310: 450, the aliens' own firing range, while the band
+    starts at 0.80 x 600 = 480 or farther): the band moved just inside that range for the shot (DIP_IN..DIP_OUT of reach) when the target
+    is an aggressive alien (it chases the ship into its range anyway: kiting does not keep its fire off, a passive one stays out of range
+    and a dip would only add hits; SW4 measurement), the ship takes its fire easily (HP at DIP_HP % or more, HP + shield for DIP_HITS of its shots) and
     no other alien's zone covers the target (thr: the threats but t); cfg otherwise. Once the rocket is gone the band is the normal one
     again: the ship backs off."""
     R, (hx, hy) = s['R'], s['hero']
-    if not reach or reach >= cfg['kite_min'] * R or dist(hx, hy, t['x'], t['y']) <= reach:
+    if not reach or reach >= keep_band(s, cfg, t)[0] or dist(hx, hy, t['x'], t['y']) <= reach:
         return cfg
     if (not t.get('aggressive') or hp_pct(s) < DIP_HP or s['hp'] + s.get('shield', 0) < DIP_HITS * t.get('damage', 0)
             or danger(t['x'], t['y'], [(x, y, r + reach) for x, y, r in thr])):     # no point within reach of t in another's zone
         return cfg
-    return dict(cfg, kite_min=DIP_IN * reach / R, kite_max=DIP_OUT * reach / R)
+    return dict(cfg, kite_min=DIP_IN * reach / R, kite_max=DIP_OUT * reach / R, dip=True)
 
 
 def safe_point(s):

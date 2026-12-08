@@ -17,7 +17,7 @@ import map_links as H
 import settings as SET
 import world as W
 
-from .. import brain as BR, walls as WALLS
+from .. import brain as BR, config as C, walls as WALLS
 
 MOVE_EVERY = 0.6              # at most one move order per 0.6 s (the client's own autopilot uses the same throttle)
 SAME_POINT = 50               # a new order closer than this to the last one while still flying there is not sent
@@ -59,13 +59,16 @@ class Base:
             x, y = n.mover.pos(now)
             px, py = n.mover.pos(now + 0.6)
             passive = getattr(n, 'passive', False)
+            fire = w.npc_range(n)
+            dmg = n.d.get('damage', 0) * SET.multiplier('npc_damage')
             npcs.append(dict(
                 id=n.id, tip=n.tip, name=n.d.get('name', n.tip), x=x, y=y, px=px, py=py,
                 engaged=bool(n.engaged) and not passive, aggressive=w.aggressive(n) and not passive,
                 notice=n.d.get('notice_distance', W.COMBAT['npc_notice_distance']) * SET.multiplier('npc_notice'),
-                fire_range=w.npc_range(n), hp=n.hp, hp_max=n.d.get('hp', 1), shield=getattr(n, 'shield', 0), shield_max=n.d.get('shield', 0),
+                fire_range=fire, range=max(fire, C.npc_range(cfg, n.tip)), speed=n.speed(),
+                dps=self.npc_dps(n, dmg), hp=n.hp, hp_max=n.d.get('hp', 1), shield=getattr(n, 'shield', 0), shield_max=n.d.get('shield', 0),
                 ok=self.attackable(n, now, ammo), forbidden=n.tip in forbid, static=n.speed() <= 0 and n.d.get('damage', 0) > 0,
-                damage=n.d.get('damage', 0) * SET.multiplier('npc_damage'),
+                damage=dmg,
                 allowed=hunted(n),
                 priority=n.tip in (cfg.get('priority') or ())))
         if cfg.get('pvp') is not None:                        # a PvP quest: the enemy-company pilots are the targets (act/players.py)
@@ -102,10 +105,20 @@ class Base:
         safe += [tuple(z) for z in ML.safe_zones(w.map_id)]
         ores = [dict(hash=h, tip=o['tip'], x=o['x'], y=o['y']) for h, o in w.ores.items()
                 if not o.get('busy') and not WALLS.in_zone(o['x'], o['y'], mines)]
-        return dict(hero=(hx, hy), R=w.laser_range(), hp=g.get('hitPoints', 0), hp_max=g.get('hitMax', 0), shield=g.get('shield', 0),
+        return dict(hero=(hx, hy), R=w.laser_range(), speed=g.get('speed', 300), hp=g.get('hitPoints', 0), hp_max=g.get('hitMax', 0), shield=g.get('shield', 0),
                     shield_max=g.get('shieldMax', 0), bounds=(w.map_w, w.map_h), map=int(w.map_id),
                     in_peace=w.in_peace(hx, hy), npcs=npcs, boxes=boxes, safe=safe, ores=ores,
                     **self.wall_view(hx, hy, now, npcs, cfg, mines))
+
+    @staticmethod
+    def npc_dps(n, dmg):
+        """The alien's expected damage per second on the ship while in its range (World.npc_shoot: damage x0.8-1.0, its hit chance, one
+        shot per shot_interval_sec), for brain.incoming."""
+        if dmg <= 0:
+            return 0.0
+        every = n.d.get('shot_interval_sec', W.COMBAT['npc_attack_interval_sec']) or 1.0
+        hit = SET.chance('npc_hit_chance', n.d.get('hit', W.COMBAT['npc_hit_chance']))
+        return dmg * 0.9 * (1 + n.d.get('double_chance', 0)) * hit / every
 
     def mine_zones(self, now):
         """The mines that would go off under the hero (CombatItems.mine_tick's rule): the map's minefields, aliens' and player bots' mines,
@@ -371,7 +384,8 @@ class Base:
         for n in list(self.w.npcs.values()):
             if not self.visible_alien(n):
                 continue
-            e = out.setdefault(n.tip, dict(tip=n.tip, name=n.d.get('name', n.tip), count=0, aggressive=bool(self.w.aggressive(n))))
+            e = out.setdefault(n.tip, dict(tip=n.tip, name=n.d.get('name', n.tip), count=0, aggressive=bool(self.w.aggressive(n)),
+                                           range=int(self.w.npc_range(n))))      # the game's firing range (the Alien ranges card)
             e['count'] += 1
         return sorted(out.values(), key=lambda e: e['name'])
 

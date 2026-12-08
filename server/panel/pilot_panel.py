@@ -1,7 +1,7 @@
 """Auto Mode page's API (ui/pilot.js): the settings file pilot.json next to the active save slot's profile, and the status the game server's
 bot writes (<log folder>/pilot_status_<slot>.json, with the live map; server/pilot/system.py). No channel to the game is needed: the bot
 re-reads the file when it changes (within a second).
-  GET  /api/pilot            {config, status, online, ammo, rockets}
+  GET  /api/pilot            {config, status, online, ammo, rockets, npc_ranges (the game's attack ranges: [{group, tip, name, range}])}
   POST /api/pilot            {config: {...}} save settings: a card's block ({'pet': {'gear': 2}}) is merged into what is saved, the other
                              keys replace theirs (lists, the per-map alien / priority lists and the map's areas whole); enabled and the
                              profiles are kept
@@ -17,7 +17,7 @@ from pilot import config as C
 
 ONLINE_SEC = 5                      # the status is older than this: the game server is not running
 MERGED = set(C.BLOCKS) | {k for k, spec in C.TOP.items() if spec[0] == 'block'}      # settings saved one value at a time (a card's block)
-_AMMO, _ROCKETS = [], []
+_AMMO, _ROCKETS, _RANGES = [], [], []
 _LOCK = threading.Lock()            # the panel's server answers requests on several threads: one read-modify-write at a time
 
 
@@ -53,12 +53,28 @@ def _ammo():
     return _AMMO
 
 
+def _ranges():
+    """The game's attack ranges of the types in config.NPC_RANGE_GROUPS, with their names (npc.json; the Alien attack ranges card). The
+    panel's alien firing range multiplier is not applied (the map's aliens carry the range in force: status map_aliens)."""
+    if not _RANGES:
+        try:
+            with open(os.path.join(PTH.DATA, 'npc.json'), encoding='utf8') as fh:
+                d = json.load(fh)
+        except (OSError, ValueError):
+            d = {}
+        types, base = d.get('types') or {}, (d.get('combat') or {}).get('npc_range', 450)
+        _RANGES.extend(dict(group=g, tip=tip, name=types[tip].get('name', tip), range=types[tip].get('range') or base)
+                       for g, tips in C.NPC_RANGE_GROUPS for tip in tips if tip in types)
+    return _RANGES
+
+
 def state(slot=None):
     slot = _slot(slot)
     st = C.read_json(C.status_path(PTH.LOGS, PTH.profile_path(slot)))
     st = st if isinstance(st, dict) else {}
     online = _online(st)
-    return dict(config=C.load(_cfg_path(slot)), status=st if online else None, online=online, ammo=_ammo(), rockets=_ROCKETS, slot=slot)
+    return dict(config=C.load(_cfg_path(slot)), status=st if online else None, online=online, ammo=_ammo(), rockets=_ROCKETS, slot=slot,
+                npc_ranges=_ranges())
 
 
 def saves():

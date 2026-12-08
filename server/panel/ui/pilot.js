@@ -100,7 +100,7 @@ const PIL_NOTES = [N('Started in {0} mode.'), N('Stopped.'), N('Stopped: {0}'), 
   N("{0} does not leave the immobile alien\'s zone: left alone for a while."), N("{0} is inside an immobile alien\'s zone: HP too low to draw it out."),
   N('Cargo full and selling is off: quest step set aside.'), N('Skylab upgrade not possible (budget, credits or resources): quest step set aside.'),
   N('Laboratory upgrade not possible (the part is full): quest step set aside.'), N('Quest step made no progress for {0} minutes: set aside.'),
-  N('Quest step set aside: {0}')];
+  N('Quest step set aside: {0}'), N('Too much fire ({0} aliens attacking, {1} % HP): going to a safe zone.')];
 const PIL_QKIND = { q_kill: N('aliens to destroy'), q_visit: N('a map to visit'), q_giver: N('back to the quest giver'),
   q_point: N('a point to reach'), q_travel: N('a distance to fly'), q_stay: N('time to spend on a map'), q_boxes: N('bonus boxes to collect'),
   q_ore: N('ore to collect'), q_grind: N('any aliens to destroy'), q_gate: N('a galaxy gate'), q_pvp: N('enemy pilots'),
@@ -208,6 +208,8 @@ function pilRefreshAliens() {
   if (box) aliensList(box);
   const areas = PIL.els?.cards.querySelector('.pil-areas-box');
   if (areas && areas._sig !== pilAreasSig()) pilAreasFill(areas);
+  const ranges = PIL.els?.cards.querySelector('.pil-ranges');
+  if (ranges && ranges._sig !== pilRangesSig() && !ranges.contains(document.activeElement)) ranges._draw();     // not while a value is typed
 }
 
 // ------------------------------------------------------------ settings: one path per setting ('flee_hp', 'pet.gear')
@@ -391,12 +393,16 @@ function pilRailTarget(card, st, r) {
         h('small', { class: 'dim' }, type.aggressive ? T('Attacks you on sight') : T('Attacks only when hit')))), card._live);
   }
   const R = Math.max(1, t.range), span = R * 1.5, at = v => Math.max(0, Math.min(100, 100 * v / span));
+  const [k0, k1] = t.keep || [cfg.kite_min * R, cfg.kite_max * R];       // the band kept (outside the target's range when the laser allows)
   pilFill(card._live, h('div', { class: 'pil-gauges' }, pilGauge(T('HP'), t.hp, t.hp_max, 'var(--err)'),
     t.shield_max ? pilGauge(T('Shield'), t.shield, t.shield_max, 'var(--accent)') : null),
-  h('div', { class: 'pil-range', title: T('Distance to the target against your laser range; the green band is where the ship keeps it.') },
-    h('div', { class: 'rail' }), h('div', { class: 'band', style: { left: at(cfg.kite_min * R) + '%', width: (at(cfg.kite_max * R) - at(cfg.kite_min * R)) + '%' } }),
+  h('div', { class: 'pil-range', title: T('Distance to the target against your laser range; the green band is where the ship keeps it, the red line is the alien’s attack range.') },
+    h('div', { class: 'rail' }), h('div', { class: 'band', style: { left: at(k0) + '%', width: Math.max(1, at(k1) - at(k0)) + '%' } }),
+    t.reach ? h('div', { class: 'edge foe', style: { left: at(t.reach) + '%' } }) : null,
     h('div', { class: 'edge', style: { left: at(R) + '%' } }), h('div', { class: 'mark', style: { left: at(t.dist) + '%' } })),
-  h('div', { class: 'pil-range-legend' }, h('span', null, T('Distance {0}', fmtN(t.dist))), h('span', null, T('Laser range {0}', fmtN(R)))));
+  h('div', { class: 'pil-range-legend' }, h('span', null, T('Distance {0}', fmtN(t.dist))),
+    t.reach ? h('span', { class: 'foe' }, T('Its range {0}', fmtN(t.reach))) : null, h('span', null, T('Laser range {0}', fmtN(R)))),
+  t.attackers > 1 ? h('div', { class: 'pil-range-legend' }, h('span', { class: 'foe' }, T('{0} aliens attacking you', t.attackers))) : null);
 }
 
 // A sparkline of one total over the session (single series: the tile's title names it), with a crosshair readout on hover.
@@ -740,6 +746,10 @@ function pilDraw(now) {
     if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) continue;
     const type = r.types[tip] || {}, hunted = f & 8, ignored = f & 32;
     const a = hunted && !ignored ? 1 : 0.42;
+    if (f & 2 && L.range && type.range) {        // attacking you: its attack range (the ship keeps out of the others')
+      ctx.beginPath(); ctx.arc(sx, sy, type.range * s, 0, 7);
+      ctx.strokeStyle = 'rgba(255,93,108,.28)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.stroke(); ctx.setLineDash([]);
+    }
     if (f & 2) { ctx.beginPath(); ctx.arc(sx, sy, IS * 0.62, 0, 7); ctx.fillStyle = 'rgba(255,93,108,.22)'; ctx.fill(); }
     if (f & 1) { ctx.beginPath(); ctx.arc(sx, sy, IS * 0.62, 0, 7); ctx.strokeStyle = `rgba(255,93,108,${(f & 2 ? 0.95 : 0.55) * a})`; ctx.lineWidth = f & 2 ? 2 : 1.25; ctx.stroke(); }
     if (!pilDrawSprite(ctx, type.icon, sx, sy, IS, 0, a)) {
@@ -786,8 +796,9 @@ function pilDraw(now) {
   }
   if (targetPos) {
     const tx = X(targetPos[0]), ty = Y(targetPos[1]), cfg = PIL.data.config, R = hero.range || 600;
-    ctx.strokeStyle = 'rgba(62,229,155,.30)'; ctx.lineWidth = Math.max(1, (cfg.kite_max - cfg.kite_min) * R * s);
-    ctx.beginPath(); ctx.arc(tx, ty, (cfg.kite_min + cfg.kite_max) / 2 * R * s, 0, 7); ctx.stroke();
+    const [k0, k1] = pilSt().target?.keep || [cfg.kite_min * R, cfg.kite_max * R];
+    ctx.strokeStyle = 'rgba(62,229,155,.30)'; ctx.lineWidth = Math.max(1, (k1 - k0) * s);
+    ctx.beginPath(); ctx.arc(tx, ty, (k0 + k1) / 2 * s, 0, 7); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,185,77,.6)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
     pilLock(ctx, tx, ty, IS * 0.8, now);
@@ -956,6 +967,7 @@ function pilTip(hit, px, py) {
     const [, tip, , , , , hpPct, f] = hit.d, type = r.types[tip] || {};
     body = [h('div', { class: 'pil-tip-head' }, pilSprite(type.icon, 26), h('b', null, pilName(type.name))),
       row(T('HP'), hpPct + ' %'), row(T('Behaviour'), f & 2 ? T('Attacking you') : f & 1 ? T('Attacks you on sight') : T('Attacks only when hit')),
+      type.range ? row(T('Attack range'), fmtN(type.range)) : null,
       row(T('Hunted here'), f & 8 ? T('Yes') : T('No')), f & 16 ? row(T('Priority'), T('Yes')) : null, f & 32 ? row(T('Left alone'), T('took no damage')) : null,
       !(f & 4) ? row(T('Can be attacked'), T('No')) : null];
   } else if (hit.kind === 'pilot') {
@@ -1216,18 +1228,22 @@ PILC.push({ id: 'combat', tab: 'combat', order: 10, build: () => {
     onchange: e => { const cur = pilGet('slow_ammo') || []; pilSet('slow_ammo', e.target.checked ? [...cur, loot] : cur.filter(x => x !== loot)); } }),
     gameIcon(loot, 20, null, 'ammo'), h('span', null, T('Use {0}', label)));
   return pilCard('play', T('Combat'),
-    T('The ship keeps firing and stays between these two distances from its target (share of your laser range): it backs off when the target comes closer and follows it when it moves away. Aliens attacking you come first, then the nearest.'),
+    T('The ship keeps firing and stays between these two distances from its target (share of your laser range), and outside the target’s attack range (see Alien attack ranges) whenever the laser reaches that far. Aliens attacking you come first: the one that deals the most damage for the HP it has left, then the nearest.'),
     pilFields(
       field(T('Closest (%)'), pilNum('kite_min', 30, 98, 1, 100)), field(T('Farthest (%)'), pilNum('kite_max', 35, 99, 1, 100)),
+      field(T('Outside its range by'), pilNum('range_gap', 0, 500, 10)),
       field(T('Safety margin'), pilNum('threat_margin', 0, 2000, 10)),
+      field(T('Escape when destroyed within (s)'), pilNum('escape_sec', 0, 120, 1)),
       field(T('Laser ammo'), pilSelect('laser_ammo', [['', T('Keep the selected ammo')], ...PIL.data.ammo.map(a => [a, itemName(a)])])),
       field(T('Rocket'), pilSelect('rocket_ammo', [['', T('Keep the selected rocket')], ...(PIL.data.rockets || []).map(a => [a, itemName(a)])])),
       field(T('Give up a target after (s) without damage'), pilNum('stuck_sec', 0, 600, 5))),
     h('div', { class: 'pil-col' },
+      pilCheck('circle', T('Circle the target'),
+        T('Keep flying around the target instead of stopping: an alien chasing the ship keeps lagging behind and stays out of range. The ship turns the way with fewer other aliens.')),
       pilCheck('rockets', T('Fire rockets'), T('The selected rocket flies at the target each time it is ready, while the target is within rocket range.')),
       pilCheck('launcher', T('Fire the rocket launcher when it is full'), T('The rocket launcher (RL-LB1, HST) fires its load at the target once it is fully loaded.')),
       pilCheck('avoid_aggressive', T('Avoid aggressive aliens'),
-        T('While fighting or patrolling, keep away from the aggressive aliens that are not attacking yet.')),
+        T('While fighting or patrolling, keep away from the aggressive aliens that are not attacking yet, and prefer targets away from groups.')),
       pilCheck('clear_path', T('Clear the path between maps'),
         T('On the way to another map (or the gate, the base, a quest giver), destroy the aggressive aliens attacking the ship or about to. Off: the ship keeps going.')),
       pilCheck('defend', T('Defend the work map'),
@@ -1240,6 +1256,64 @@ PILC.push({ id: 'combat', tab: 'combat', order: 10, build: () => {
       h('label', { class: 'pil-check' }, h('input', { type: 'checkbox', checked: !!pilGet('sab.enabled'), onchange: e => pilSet('sab.enabled', e.target.checked) }),
         gameIcon('ammunition_laser_sab-50', 20, null, 'ammo'), h('span', null, T('Use {0}', 'SAB-50')))),
     pilFields(field(T('Shield below (%)'), pilNum('sab.start_pct', 0, 99, 1)), field(T('Until shield at (%)'), pilNum('sab.stop_pct', 1, 100, 1))));
+} });
+
+// ------------------------------------------------------------ Alien attack ranges
+// The distance each alien fires from: the ship keeps outside its target's (when the laser reaches) and treats the other aliens attacking it
+// as threats out to theirs. The game's own range (npc.json; /api/pilot npc_ranges, the map's aliens with the panel's multiplier) is always
+// used; the player can set a longer one for a type (config.npc_ranges) to keep the ship farther from it.
+const PIL_RANGE_GROUPS = { 'X-1 to X-4': N('X-1 to X-4 maps'), 'X-5 to X-8': N('X-5 to X-8 maps'), Uber: N('Uber map'), Blacklight: N('Blacklight maps'),
+  Pirates: N('Pirate map 5-2'), Mimesis: N('Mimesis event'), other: N('Other aliens') };
+const pilRangeOwn = () => PIL.data.config.npc_ranges || {};
+const pilRangeGame = tip => (pilSt().map_aliens || []).find(a => a.tip === tip)?.range ?? (PIL.data.npc_ranges || []).find(e => e.tip === tip)?.range ?? 0;
+const pilRangeOf = tip => Math.max(pilRangeOwn()[tip] || 0, pilRangeGame(tip));
+const pilRangesSig = () => JSON.stringify([(pilSt().map_aliens || []).map(a => a.tip).sort(), pilRangeOwn()]);
+function pilRangeSet(tip, v) {
+  const next = Object.assign({}, pilRangeOwn());
+  if (v === null || v <= pilRangeGame(tip)) delete next[tip]; else next[tip] = v;     // the game's range or less: nothing to keep
+  return pilSave({ npc_ranges: next });
+}
+
+function pilRangeRow(tip, name, redraw) {
+  const own = tip in pilRangeOwn(), game = pilRangeGame(tip), cur = pilRangeOf(tip);
+  const sub = own ? T('game: {0} · yours: {1}', fmtN(game), fmtN(pilRangeOwn()[tip])) : T('game: {0}', fmtN(game));
+  return h('div', { class: 'pil-range-row' + (own ? ' own' : '') }, pilSprite(pilRadar()?.types?.[tip]?.icon, 24),
+    h('span', { class: 'pil-alien-name' }, pilName(name), h('small', null, sub)),
+    h('input', { class: 'input num', type: 'number', min: 0, max: 3000, step: 5, value: cur, title: T('A longer range than the game’s keeps the ship farther from this alien'),
+      onchange: e => { if (e.target.value !== '') pilRangeSet(tip, Math.max(0, Math.min(3000, Math.round(+e.target.value)))).then(redraw); } }),
+    own ? h('button', { class: 'pil-x', title: T('Back to the game’s range'), onclick: () => pilRangeSet(tip, null).then(redraw) }, '×') : h('span'));
+}
+
+PILC.push({ id: 'ranges', tab: 'combat', order: 20, build: () => {
+  const box = h('div', { class: 'pil-ranges' }), open = new Set();
+  const draw = box._draw = () => {
+    box._sig = pilRangesSig();
+    const onMap = (pilSt().map_aliens || []).slice().sort((a, b) => pilName(a.name).localeCompare(pilName(b.name)));
+    const list = PIL.data.npc_ranges || [], here = new Set(onMap.map(a => a.tip)), groups = {};
+    for (const e of list) if (!here.has(e.tip)) (groups[e.group] = groups[e.group] || []).push(e);
+    for (const tip of Object.keys(pilRangeOwn())) {               // the player's values for aliens neither here nor in the list
+      if (!here.has(tip) && !list.some(e => e.tip === tip)) (groups.other = groups.other || []).push({ tip, name: PIL.alienNames[tip] || tip });
+    }
+    const section = (key, rows) => {
+      const d = h('details', { class: 'pil-range-group', open: open.has(key) || null }, h('summary', null, T(PIL_RANGE_GROUPS[key] || key),
+        h('small', null, ' · ' + rows.length)), h('div', { class: 'pil-range-list' }, rows.map(e => pilRangeRow(e.tip, e.name, draw))));
+      d.addEventListener('toggle', () => { if (d.open) open.add(key); else open.delete(key); });
+      return d;
+    };
+    pilFill(box,
+      h('div', { class: 'lbl' }, T('On this map')),
+      onMap.length ? h('div', { class: 'pil-range-list' }, onMap.map(a => pilRangeRow(a.tip, a.name, draw)))
+        : h('p', { class: 'muted small' }, PIL.data.online ? T('No alien on this map right now.') : T('Start the game once to fill this list.')),
+      Object.keys(PIL_RANGE_GROUPS).filter(k => groups[k]).map(k => section(k, groups[k])),
+      Object.keys(pilRangeOwn()).length ? h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '10px' } },
+        btn(T('Back to the game’s ranges'), async () => {
+          if (await confirmBox(T('Forget your own ranges?'), T('Every alien goes back to the game’s range.'), { ok: T('Reset') })) pilSave({ npc_ranges: {} }).then(draw);
+        }, 'sm ghost', 'refresh')) : null);
+  };
+  draw();
+  return pilCard('alien', T('Alien attack ranges'),
+    T('How far each alien fires (the game’s values). The ship circles its target just outside this range (when your laser reaches that far) and keeps out of the range of the other aliens attacking it. Enter a longer range to keep the ship farther from an alien.'),
+    box);
 } });
 
 // ------------------------------------------------------------ Support
