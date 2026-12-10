@@ -35,7 +35,7 @@ SECTIONS = {
     'gates': [('gates.json', '/gates/')],
     'events': [('events.json', '/events/')],
     'economy': [('levels.json', '/levels'), ('ranks.json', '/')],
-    'assembly': [('recipes.json', '/recipes/')],
+    'assembly': [('recipes.json', '/recipes/'), ('upgrades', '/')],
 }
 PATHS = [(d, re.compile(r)) for d, r in (
     # map keys are map ids: map_layout.py and world.py read them with int() (a world code with "/maps/x" broke the server's import)
@@ -44,7 +44,7 @@ PATHS = [(d, re.compile(r)) for d, r in (
     ('social.json', r'^/auction/lots$'), ('npc.json', r'^/bonus_(boxes|box_4x)$'), ('boxes.json', r'^/boxes/[^/]+$'),
     ('gates.json', r'^/gates/[^/]+$'), ('events.json', r'^/events/[^/]+$'),
     ('levels.json', r'^/levels$'), ('ranks.json', r'^/(formula|thresholds)$'), ('items.json', r'^/ores/maps/[^/]+$'), ('items.json', r'^/ores/respawn_sec$'),
-    ('recipes.json', r'^/recipes/[^/]+$'))]
+    ('recipes.json', r'^/recipes/[^/]+$'), ('upgrades', r'^/classes/upgrade_[^/]+$'), ('upgrades', r'^/bonus/[^/]+$'))]
 GATE_REWARD = ('ep', 'honor', 'uridium', 'xenomit', 'log_disk', 'voucher')           # the edited numbers of a gate reward
 GATE_ALIEN = ('count', 'hp', 'shield', 'damage', 'speed')                       # the edited values of a wave alien
 PACKAGE = 'package'                                                             # loot.PACKAGE: a row with several items in a box reward
@@ -573,6 +573,8 @@ def clean_up(did, file, route, v):
         return _clean_event(part[1], v, world_data(did, 'npc.json')['types'])
     if file == 'recipes.json':
         return _clean_recipe(part[1], v)
+    if file == 'upgrades':
+        return _clean_upgrade(part[0], part[1], v)
     if file == 'items.json':
         if part[-1] == 'respawn_sec':
             lo, hi = sorted(_int(x, 1, 86400) for x in (v if isinstance(v, list) and len(v) == 2 else [15, 30]))
@@ -670,6 +672,63 @@ def _clean_recipe(key, v):
     if v.get('disabled'):
         out['disabled'] = True
     return out
+
+
+def _upgrade_data():
+    import upgrades as UPG                  # server module (the panel has server/ on its path)
+    return UPG
+
+
+def _clean_upgrade(kind, key, v):
+    """Item upgrades (upgrades.py): a class's highest level (as the client shows it; at least the standard, at most UPG.MAX_SHOWN) and the cost
+    growth of the extra levels, or an item's bonus per level by type. A value equal to the standard is None (the patch is removed)."""
+    UPG = _upgrade_data()
+    if not isinstance(v, dict):
+        raise WorldError(_('A number was expected.'))
+    if kind == 'classes':
+        if key not in UPG.STANDARD_UP or UPG.fixed(key):
+            raise WorldError(_("This content can't be edited."))
+        top = _int(v.get('max_level'), UPG.standard_max(key), UPG.MAX_SHOWN)
+        try:
+            growth = round(max(1.0, min(UPG.GROWTH_MAX, float(v.get('growth', 1.0)))), 3)
+        except (TypeError, ValueError):
+            raise WorldError(_('A number was expected.'))
+        return {'max_level': top, 'growth': growth} if top > UPG.standard_max(key) else None
+    own = {u['type']: u['percent'] for u in UPG.ITEMS.get(key, {}).get('upgrade', [])}
+    if not own or key not in UPG.UP_OF:
+        raise WorldError(_("This content can't be edited."))
+    out = {}
+    for t, x in v.items():
+        if t not in own:
+            continue
+        try:
+            x = round(max(0.0, min(100.0, float(x))), 3)
+        except (TypeError, ValueError):
+            raise WorldError(_('A number was expected.'))
+        if x != own[t]:
+            out[t] = x
+    return out or None
+
+
+def upgrades(did):
+    """Item upgrade classes in the world: highest level (standard and the world's), cost growth, the last level's cost and the items with their bonus
+    per level (standard and the world's)."""
+    UPG = _upgrade_data()
+    w = world_data(did, 'upgrades')
+    out = []
+    for k, c in UPG.STANDARD_UP.items():
+        cfg = w['classes'].get(k) or {}
+        items = []
+        for l in c['items']:
+            own = UPG.ITEMS.get(l, {}).get('upgrade', [])
+            b = w['bonus'].get(l) or {}
+            items.append({'loot': l, 'bonus': [{'type': u['type'], 'standard': u['percent'], 'percent': b.get(u['type'], u['percent'])} for u in own],
+                          'changed': bool(b)})
+        out.append({'key': k, 'items': items, 'fixed': UPG.fixed(k), 'standard_max': UPG.standard_max(k),
+                    'max_level': cfg.get('max_level', UPG.standard_max(k)), 'growth': cfg.get('growth', 1.0),
+                    'last': {'duration_sec': c['levels'][-1]['duration_sec'], 'cost': c['levels'][-1]['cost']},
+                    'changed': bool(cfg) or any(x['changed'] for x in items)})
+    return {'classes': out, 'max_shown': UPG.MAX_SHOWN, 'growth_max': UPG.GROWTH_MAX}
 
 
 def _groups(groups, i, old, new_):

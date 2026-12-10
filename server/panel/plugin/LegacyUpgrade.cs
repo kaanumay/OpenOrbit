@@ -100,6 +100,14 @@ static class OldUpgrade
         return p;
     }
 
+    // the recipes' rows changed (UpgradeLevels.cs: a world's extra levels): every recipe is adapted again
+    internal static void Refresh()
+    {
+        version++;
+        foreach (var kv in known)
+            Adapt(kv.Key, kv.Value);
+    }
+
     internal static void Read(bool immediate = false)
     {
         long now = Environment.TickCount64;

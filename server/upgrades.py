@@ -23,8 +23,14 @@ uridium only. Price: the old system's 100% success-chance cost (board-en "Upgrad
 MP-1, SG3N-A01, Flax) a quarter (today's ABRs are ~1/4 of class2's); CBS modules with their old totals (inner modules Hull/Deflector
 402,750, outer modules 268,500). Multiplier: legacy_upgrade_price. The client shows the cost from its own recipe: the panel writes legacy_table()
 to the client's BepInEx/openorbit/legacy_upgrade.json, and the plugin's LegacyUpgrade patch turns the recipes into uridium.
+World Editor > Assembly > Upgrades (the world's virtual 'upgrades' file, game_data.VIRTUAL): a class's highest level can be raised
+(classes {class: {max_level (as the client shows it, the standard 16 or 20), growth}}): each extra level costs the class's last level's
+materials and time x growth per extra level (skip cost as the last level). The bonus per level of an item can be changed (bonus {lootId:
+{upgrade type: percent}}); the rest keep the standard. The client keeps the upgrade recipes in its own data: the extra levels' rows are sent
+at login (client_overrides; the plugin's UpgradeLevels patch). Clan Battle Station modules (-cbs) have per-level tables, so their highest level
+stays.
 """
-import os, time
+import copy, math, os, time
 
 import game_data as DATA
 import inventory as INV
@@ -34,7 +40,49 @@ import ranks as RT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = DATA.shared('client_items.json')
-UP, DIS, ITEMS = D['upgrades'], D['disassembly'], D['items']
+STANDARD_UP, DIS, ITEMS = D['upgrades'], D['disassembly'], D['items']
+WORLD = DATA.load('upgrades')                    # the world's changes (World Editor > Assembly > Upgrades)
+MAX_SHOWN = 100                                  # highest level a class can be raised to (as the client shows it)
+GROWTH_MAX = 3.0
+I32 = 2 ** 31 - 1
+
+
+def fixed(key):
+    """Classes whose highest level cannot be raised (Clan Battle Station modules: their HP/damage come from per-level tables, cbs.py)."""
+    return key.endswith('-cbs')
+
+
+def standard_max(key):
+    """The class's standard highest level as the client shows it (rows + 1: level 0 is shown as 1)."""
+    return len(STANDARD_UP[key]['levels']) + 1
+
+
+def extra_rows(key, max_level, growth=1.0):
+    """Rows of the levels above the standard: the last level's materials and time x growth per extra level; the skip cost as the last level."""
+    base = STANDARD_UP[key]['levels']
+    last, out = base[-1], []
+    for k in range(1, int(max_level) - 1 - len(base) + 1):
+        f = float(growth) ** k
+        out.append({'level': len(base) + k, 'duration_sec': min(I32, int(math.ceil(last['duration_sec'] * f))),
+                    'cost': {l: min(I32, int(math.ceil(a * f))) for l, a in last['cost'].items()},
+                    'jump_to': dict(last.get('jump_to', {}))})
+    return out
+
+
+def _classes(world=None):
+    """The upgrade classes with the world's extra levels."""
+    cfg = (world or WORLD).get('classes') or {}
+    out = {}
+    for k, c in STANDARD_UP.items():
+        w = cfg.get(k)
+        if w and not fixed(k) and int(w.get('max_level', 0)) > standard_max(k):
+            c = dict(c, levels=c['levels'] + extra_rows(k, min(MAX_SHOWN, int(w['max_level'])), w.get('growth', 1.0)))
+        out[k] = c
+    return out
+
+
+UP = _classes()
+BONUS = {l: dict(v) for l, v in (WORLD.get('bonus') or {}).items() if isinstance(v, dict)}
 INGREDIENTS = {loot for groups in (UP, DIS) for recipe in groups.values() for level in recipe['levels']
                for costs in (level.get('cost', {}), level.get('jump_to', {})) for loot in costs}
 UP_OF = {loot: k for k, c in UP.items() for loot in c['items']}
@@ -56,12 +104,13 @@ OLD_RATIO = {'upgrade_upgrade-class0': 0.25, 'upgrade_upgrade-class0-drone': 0.2
              'upgrade_upgrade-class3-cbs': 268500 / 104250.0, 'upgrade_upgrade-class4-cbs': 402750 / 104250.0}
 
 
-def legacy_table(is_open=None, multiplier=None):
-    """The old system's uridium cost per level {class: [U. per row]} ({} if off); the panel writes it to the client too."""
+def legacy_table(is_open=None, multiplier=None, rows=None):
+    """The old system's uridium cost per level {class: [U. per row]} ({} if off); the panel writes it to the client too, with rows for every level
+    a world may add (rows=MAX_SHOWN - 1: the panel does not know the world the client will play; unused rows are ignored by the plugin)."""
     if not (SET.get('legacy_upgrade') if is_open is None else is_open):
         return {}
     m = SET.multiplier('legacy_upgrade_price') if multiplier is None else multiplier
-    return {k: [int(round((OLD_FIRST + OLD_INCREASE * i) * OLD_RATIO.get(k, 1.0) * m)) for i in range(len(c['levels']))]
+    return {k: [int(round((OLD_FIRST + OLD_INCREASE * i) * OLD_RATIO.get(k, 1.0) * m)) for i in range(max(len(c['levels']), rows or 0))]
             for k, c in UP.items()}
 
 
@@ -111,14 +160,33 @@ def busy(p, tid, drone=False):
     return any(k.endswith('|%d' % int(tid)) and ('-drone' in k) == drone for k in p.d.get('assembly', {}).get('upgrade', {}))
 
 
+def percent(loot, kind):
+    """The item's bonus per level of that type (World Editor's value, otherwise the client's), or None if the item has no such bonus."""
+    for u in ITEMS.get(loot, {}).get('upgrade', []):
+        if u['type'] == kind:
+            return float(BONUS.get(loot, {}).get(kind, u['percent']))
+    return None
+
+
 def factor(loot, level, kind):
     """Upgrade bonus multiplier: 1 + level x percent (1 if the item has no bonus of that type)."""
     if not level:
         return 1.0
-    for u in ITEMS.get(loot, {}).get('upgrade', []):
-        if u['type'] == kind:
-            return 1 + level * u['percent'] / 100.0
-    return 1.0
+    pct = percent(loot, kind)
+    return 1.0 if pct is None else 1 + level * pct / 100.0
+
+
+def client_overrides():
+    """The world's extra upgrade levels for the client plugin (UpgradeLevels.cs), sent at login: the client keeps the upgrade recipes (one cost row
+    per level) in its own data and lets the player pick only levels it has rows for. '0|OOU|reset' drops the rows added for another world, then
+    '0|OOU|set|<class>|<level>|<seconds>|<loot>:<n>,...|<loot>:<n>,...' (time, cost, skip cost) per extra level."""
+    from legacy_protocol import legacy
+    pairs = lambda d: ','.join('%s:%d' % x for x in d.items())
+    out = [legacy('0|OOU|reset')]
+    for k, c in UP.items():
+        for r in c['levels'][len(STANDARD_UP[k]['levels']):]:
+            out.append(legacy('0|OOU|set|%s|%d|%d|%s|%s' % (k, r['level'], r['duration_sec'], pairs(r['cost']), pairs(r.get('jump_to', {})))))
+    return out
 
 
 def drone_level(x):
