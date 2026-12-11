@@ -273,7 +273,7 @@ class Assembly:
 
     def login_msgs(self):
         """At login: the recipe list, two empty lists and the filters (the official server's order)."""
-        return client_overrides() + [self.content()] + [('AssemblyRecipeContentModule', {'recipes': []})] * 2 + self.filter_msgs()
+        return client_overrides() + UPG.client_overrides() + [self.content()] + [('AssemblyRecipeContentModule', {'recipes': []})] * 2 + self.filter_msgs()
 
     def filter_msgs(self):
         """The window's filters (the AssemblySetFilterRequest module, per filterType; all categories if none is stored): sent back

@@ -1089,7 +1089,10 @@ const weBuildTime = s => s > 60 && s < 3600 && s % 60 ? fmtDur(s - s % 60) + ' '
 
 async function weAssembly(area, b) {
   const r = await act(() => api('/api/world/section?section=assembly&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'assembly') return;
-  const f = DE.sec.assembly || (DE.sec.assembly = { q: '', filter_by: 'all', limit: 120 });
+  const f = DE.sec.assembly || (DE.sec.assembly = { q: '', filter_by: 'all', limit: 120, view: 'recipes' });
+  const views = h('div', { class: 'seg' }, [['recipes', N('Recipes')], ['upgrades', N('Upgrades')]].map(([k, name]) =>
+    h('button', { class: (f.view || 'recipes') === k ? 'on info' : '', onclick: () => { f.view = k; weRenderSection(); } }, T(name))));
+  if (f.view === 'upgrades') return weUpgrades(area, b, r.upgrades, views);
   const grid = h('div', { class: 'shop-grid we-shop' });
   const main = it => Object.keys(it.result)[0] || it.key;
   const title = it => itemName(main(it)) + ((it.result[main(it)] || 1) > 1 ? ' × ' + fmtN(it.result[main(it)]) : '');
@@ -1112,7 +1115,7 @@ async function weAssembly(area, b) {
       !l.length ? h('div', { class: 'empty small muted' }, T('No recipes.')) : null);
   };
   fill(area, h('div', { class: 'stack' }, h('div', { class: 'card' },
-    weTitle(b, h('input', { class: 'input', style: { width: '180px' }, placeholder: T('Search…'), value: f.q, oninput: e => { f.q = e.target.value; f.limit = 120; render(); } }),
+    weTitle(b, views, h('input', { class: 'input', style: { width: '180px' }, placeholder: T('Search…'), value: f.q, oninput: e => { f.q = e.target.value; f.limit = 120; render(); } }),
       btn(T('New recipe'), newRecipe, 'sm primary', 'plus')),
     h('div', { class: 'seg', style: { marginTop: '12px' } }, [['all', N('All')], ['changed', N('Modified')], ['new', N('Your own')], ['off', N('Switched off')]].map(([k, name]) =>
       h('button', { class: f.filter_by === k ? 'on info' : '', onclick: () => { f.filter_by = k; f.limit = 120; weRenderSection(); } }, T(name)))),
@@ -1155,6 +1158,95 @@ function editRecipe(it, name, r) {
       h('span', { class: 'small muted' }, T("If off, the recipe doesn't appear in the Assembly.")))),
     foot: [it.custom && !it.fresh ? btn(T('Delete recipe'), async () => { if (await weRevert('recipes.json', route)) reload(); }, 'ghost', 'trash') : null,
       !it.custom && it.changed ? btn(T('Reset to standard'), async () => { if (await weRevert('recipes.json', route)) reload(); }, 'ghost', 'undo') : null,
+      h('span', { class: 'spacer' }), btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Save'), save, 'primary', 'check')] });
+}
+
+// ---- item upgrades (worlds.upgrades, upgrades.py): a class's highest level and each item's bonus per level
+const UPGRADE_TYPE = { LASER_DAMAGE_UPGRADE: N('Laser damage'), GENERATOR_SHIELD_UPGRADE: N('Shield'), ROCKETLAUNCHER_DAMAGE_UPGRADE: N('Rocket launcher damage'),
+  DRONE_DAMAGE_UPGRADE: N('Drone damage'), DRONE_SHIELD_UPGRADE: N('Drone shield'), CANNON_DAMAGE_UPGRADE: N('Cannon damage'),
+  CANNON_DEF_UPGRADE: N('Cannon defense'), DRIVE_DAMAGE_UPGRADE: N('Drive damage'), DRIVE_DEF_UPGRADE: N('Drive defense') };
+const upgradeType = t => UPGRADE_TYPE[t] ? T(UPGRADE_TYPE[t]) : t;
+const upgradeClassName = c => itemName(c.items[0].loot) + (c.items.length > 1 ? ' ' + T('+{0} more', c.items.length - 1) : '');
+// a percent field (two decimals; weNumber only takes whole numbers)
+const wePercent = (v, cb, max = 100) => h('span', { class: 'row', style: { gap: '4px', alignItems: 'center' } },
+  h('input', { class: 'input num we-weight', type: 'number', min: 0, max, step: 0.05, value: +(+v).toFixed(3),
+    onchange: e => { const x = Math.max(0, Math.min(max, +e.target.value || 0)); e.target.value = x; cb(x); } }), h('span', { class: 'we-percent' }, '%'));
+
+function weUpgrades(area, b, u, views) {
+  const f = DE.sec.assembly;
+  const grid = h('div', { class: 'shop-grid we-shop' });
+  const render = () => {
+    const s = (f.q || '').trim().toLowerCase();
+    const l = u.classes.filter(c => (f.filter_by !== 'changed' || c.changed) && (!s || c.key.includes(s) || c.items.some(x => x.loot.includes(s) || itemName(x.loot).toLowerCase().includes(s))));
+    fill(grid, ...l.map(c => h('button', { type: 'button', class: 'shop-card we-shop-card' + (c.changed ? ' changed' : ''), onclick: () => editUpgradeClass(c, u) },
+      gameIcon(c.items[0].loot, 64, null, 'box'), h('div', { class: 'shop-name', title: c.key }, upgradeClassName(c)),
+      h('div', { class: 'small muted' }, [...new Set(c.items.flatMap(x => x.bonus.map(y => upgradeType(y.type))))].join(' · ')),
+      h('div', { class: 'shop-price' }, c.max_level > c.standard_max ? T('Max level {0} → {1}', c.standard_max, c.max_level) : T('Max level {0}', c.max_level)))),
+      !l.length ? h('div', { class: 'empty small muted' }, T('No upgrade classes.')) : null);
+  };
+  fill(area, h('div', { class: 'stack' }, h('div', { class: 'card' },
+    weTitle(b, views, h('input', { class: 'input', style: { width: '180px' }, placeholder: T('Search…'), value: f.q, oninput: e => { f.q = e.target.value; render(); } })),
+    h('div', { class: 'seg', style: { marginTop: '12px' } }, [['all', N('All')], ['changed', N('Modified')]].map(([k, name]) =>
+      h('button', { class: (f.filter_by === 'changed' ? 'changed' : 'all') === k ? 'on info' : '', onclick: () => { f.filter_by = k; weRenderSection(); } }, T(name)))),
+    h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, T('Raise the highest upgrade level of a group of items and change what each level gives. Untouched values keep the game\'s standard. Extra levels reach the game through the client plugin when you log in; bonuses are applied by the server.'))),
+    grid));
+  render();
+}
+
+function editUpgradeClass(c, u) {
+  let top = c.max_level, growth = c.growth;
+  const items = c.items.map(x => ({ loot: x.loot, bonus: x.bonus.map(y => Object.assign({}, y)) }));
+  const route = jp('classes', c.key);
+  const lastCost = h('div', { class: 'small muted' });
+  const drawCost = () => {
+    const extra = top - c.standard_max;
+    if (extra <= 0) return fill(lastCost, T('Standard levels only.'));
+    const g = Math.pow(growth, extra);
+    fill(lastCost, T('Level {0} costs:', top) + ' ',
+      Object.entries(c.last.cost).map(([l, n]) => h('span', { class: 'row', style: { display: 'inline-flex', gap: '4px', marginRight: '10px', alignItems: 'center' } },
+        gameIcon(l, 18, null, 'box'), fmtN(Math.ceil(n * g)))), ' · ' + weBuildTime(Math.ceil(c.last.duration_sec * g)));
+  };
+  drawCost();
+  const atTop = (y, el) => { el.textContent = T('+{0}% at level {1}', +((top - 1) * y.percent).toFixed(2), top); };
+  const readouts = [];
+  const redrawTop = () => { readouts.forEach(([y, el]) => atTop(y, el)); drawCost(); };
+  const allOf = type => items.flatMap(x => x.bonus.filter(y => y.type === type));
+  const types = [...new Set(items.flatMap(x => x.bonus.map(y => y.type)))];
+  const itemRows = h('div', { class: 'stack', style: { gap: '6px' } });
+  const drawItems = () => { readouts.length = 0; fill(itemRows, ...items.map(x => h('div', { class: 'we-box-row' }, gameIcon(x.loot, 32, null, 'box'),
+    h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, itemName(x.loot)),
+      h('div', { class: 'we-box-controls' }, x.bonus.map(y => {
+        const out = h('span', { class: 'small muted' }); readouts.push([y, out]); atTop(y, out);
+        return [h('span', { class: 'small muted' }, upgradeType(y.type)), wePercent(y.percent, v => { y.percent = v; atTop(y, out); }),
+          y.percent !== y.standard ? h('button', { type: 'button', class: 'we-standard', title: T('Reset to the standard value'), onclick: () => { y.percent = y.standard; drawItems(); } },
+            icon('undo'), T('Standard: {0}', y.standard + '%')) : null, out];
+      }))), h('span')))); };
+  drawItems();
+  const save = async () => {
+    if (!c.fixed && !await wePatch('upgrades', route, { max_level: top, growth }, { ms: 0 })) return;
+    for (const x of items) if (!await wePatch('upgrades', jp('bonus', x.loot), Object.fromEntries(x.bonus.map(y => [y.type, y.percent])), { ms: 0 })) return;
+    m.close(); weRenderSection();
+  };
+  const reset = async () => {
+    if (!await weRevert('upgrades', route)) return;
+    for (const x of c.items) if (x.changed && !await weRevert('upgrades', jp('bonus', x.loot))) return;
+    m.close(); weRenderSection();
+  };
+  const label = t => h('div', { class: 'small muted', style: { textTransform: 'uppercase', letterSpacing: '.06em' } }, t);
+  const m = modal({ title: upgradeClassName(c), sub: c.key, wide: true, body: h('div', { class: 'stack', style: { gap: '14px' } },
+    c.fixed ? h('p', { class: 'small muted', style: { margin: 0 } }, T("Clan Battle Station modules take their values from per-level tables: their highest level can't be raised.")) : [
+      h('div', { class: 'we-field-row' }, h('label', null, T('Highest level')), weNumber(top, v => { top = v; redrawTop(); }, { min: c.standard_max, max: u.max_shown, step: 1, width: 70 }),
+        h('span', { class: 'small muted' }, T('Standard: {0}', c.standard_max))),
+      h('div', { class: 'we-field-row' }, h('label', null, T('Cost growth per extra level')),
+        h('input', { class: 'input num we-weight', type: 'number', min: 1, max: u.growth_max, step: 0.05, value: growth,
+          onchange: e => { growth = Math.max(1, Math.min(u.growth_max, +e.target.value || 1)); e.target.value = growth; drawCost(); } }),
+        h('span', { class: 'small muted' }, T('× the last standard level, compounded (1: every extra level costs the same as the last one).'))),
+      lastCost],
+    types.length ? [label(T('Bonus per level')),
+      types.length && items.length > 1 ? h('div', { class: 'row wrap', style: { gap: '10px', alignItems: 'center' } }, h('span', { class: 'small muted' }, T('Set for every item:')),
+        types.map(t => [h('span', { class: 'small' }, upgradeType(t)), wePercent(allOf(t)[0].percent, v => { allOf(t).forEach(y => { y.percent = v; }); drawItems(); })])) : null,
+      itemRows] : null),
+    foot: [c.changed ? btn(T('Reset to standard'), reset, 'ghost', 'undo') : null,
       h('span', { class: 'spacer' }), btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Save'), save, 'primary', 'check')] });
 }
 

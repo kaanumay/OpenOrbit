@@ -149,7 +149,7 @@ def info():
             row(l)['tk'] = v['equippable']
         up = [u for u in v.get('upgrade', []) if u.get('percent')]
         if up and UPG.max_level(l):
-            row(l)['up'] = [[u['percent'] / 100.0, UPG.max_level(l), u['type']] for u in up]
+            row(l)['up'] = [[UPG.percent(l, u['type']) / 100.0, UPG.max_level(l), u['type']] for u in up]
         if v.get('class_name') in ('ShipType', 'ShipDesignType'):
             gr = E['ships'].get(l) or E['ships'].get(l.split('_design_')[0]) or {}
             stats(l, 'hp', v.get('hp') or gr.get('hp'))

@@ -59,6 +59,11 @@ public class Plugin : BasePlugin
             WorldRecipes.Log = Log;
             WorldRecipes.Apply(h);
         });
+        Apply("world upgrade levels", () =>
+        {
+            UpgradeLevels.Log = Log;
+            UpgradeLevels.Apply(h);
+        });
         Apply("GM konsolu", () =>
         {
             GmConsole.Log = Log;

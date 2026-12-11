@@ -14,7 +14,9 @@ import copy, json, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
 DELETE = '$delete'
-VIRTUAL = {'shop': {'products': {}}}      # shop.py: {lootId: {price, currency ('C' | 'U'), on_sale}}
+# shop.py: {lootId: {price, currency ('C' | 'U'), on_sale}}; upgrades.py: the Assembly's item upgrades (classes: {upgrade class: {max_level,
+# growth}}, bonus: {lootId: {upgrade type: percent per level}})
+VIRTUAL = {'shop': {'products': {}}, 'upgrades': {'classes': {}, 'bonus': {}}}
 LIVE = ('shop', 'social.json')        # applied while the game is running: shop prices and sales, auction lots
 _WORLD = None
 _MTIME = None                            # modification time of the world file that was read

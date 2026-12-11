@@ -1467,7 +1467,7 @@ def write_legacy_upgrade(folder=None, slot=None):
     import upgrades as UPG
     v = SET.read(settings_file(slot))
     t = UPG.legacy_table(v.get('legacy_upgrade', SET.DEFAULTS['legacy_upgrade']),
-                      v.get('legacy_upgrade_price', SET.DEFAULTS['legacy_upgrade_price']))
+                      v.get('legacy_upgrade_price', SET.DEFAULTS['legacy_upgrade_price']), rows=UPG.MAX_SHOWN - 1)
     try:
         WLD._write_file(os.path.join(folder, 'BepInEx', 'openorbit', 'legacy_upgrade.json'), t)
     except OSError as e:
@@ -1661,7 +1661,7 @@ def world_get(path, q):
         if section == 'assembly':
             ingredients, results = WLD.recipe_items()
             return {'recipes': WLD.assembly(did), 'ingredients': ingredients, 'results': results,
-                    'max_parts': WLD.RECIPE_PARTS_MAX, 'max_results': WLD.RECIPE_RESULTS_MAX}
+                    'max_parts': WLD.RECIPE_PARTS_MAX, 'max_results': WLD.RECIPE_RESULTS_MAX, 'upgrades': WLD.upgrades(did)}
         if section == 'gates':
             return {'gates': WLD.gates(did)}
         if section == 'economy':
