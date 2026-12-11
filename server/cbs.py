@@ -499,6 +499,11 @@ class Cbs:
                     return y
         return None
 
+    def fitted_ids(self):
+        """The ids (str) of all fitted modules, the stores of where(): one pass for a whole list (where() per module was O(n x slots))."""
+        stores = [self.asteroids] + ([self.st['asteroids']] if self.host is not None and self.host is not self.p else [])
+        return {str(y.get('iid')) for store in stores for a in store.values() for y in a.get('slots', {}).values()}
+
     def where(self, iid):
         """The (asteroid, slot) the module is fitted in, or None (in multiplayer the player's single-player asteroids too: so a module is not used in
         two places)."""
@@ -563,7 +568,8 @@ class Cbs:
                    emergencyRepairSecondsTotal=D['emergency_repair']['duration_sec'] if rep else 0, emergencyRepairCost=D['emergency_repair']['charge'])
 
     def available_cmd(self):
-        free = [iid for iid in sorted(self.st['modules'], key=int) if not self.where(iid)]
+        fitted = self.fitted_ids()                  # one pass (where() per module scanned every slot: 1,600 modules x all stations)
+        free = [iid for iid in sorted(self.st['modules'], key=int) if str(iid) not in fitted]
         return mod('AvailableModulesCommand', modules=[self.module_cmd(i) for i in free])
 
     def available_msg(self):
@@ -1315,18 +1321,25 @@ class Cbs:
         from shop import stack_msg
         if self.where(iid):
             return [('HangarShipRepairModuleCommand', dict(errorMessage=stack_msg('eqt_error_playerMayNotRepair'), itemId=iid,
-                                                            currentHitPoints=int(m['hp']), maxHitPoints=mh, resultId=1))]
-        cost = max(D['repair_cost']['min_value'], int((mh - m['hp']) * D['repair_cost']['per_hp_U']))
+                                                            currentHitPoints=int(m['hp']), maxHitPoints=mh, resultId=0))]
+        cost = self.repair_cost(m)
         if m['hp'] >= mh or self.p.d['pilot'].get('uridium', 0) < cost:
             return [('HangarShipRepairModuleCommand', dict(errorMessage=stack_msg('empty'), itemId=iid, currentHitPoints=int(m['hp']),
-                                                            maxHitPoints=mh, resultId=1))]
+                                                            maxHitPoints=mh, resultId=0))]
         self.p.gain(uridium=-cost, reason='repair_module')
         with self.p.lock:
             m['hp'], m['shield'] = mh, ms
             self.p.dirty = True
         self.log('   CBS: module repaired %s (%d U)' % (m['loot'], cost))
-        return [('HangarShipRepairModuleCommand', dict(errorMessage=stack_msg('empty'), itemId=iid, currentHitPoints=mh, maxHitPoints=mh,
-                                                        resultId=0))] + self.m.money_msgs()
+        # resultId 1 = success as in the other hangar replies (HangarShipSellItemCommand): with 0 the client took the repair for a failure and the
+        # module stayed red until the window was reopened (live test 2026-12-11)
+        return [('HangarShipRepairModuleCommand', dict(errorMessage=None, itemId=iid, currentHitPoints=mh, maxHitPoints=mh,
+                                                        resultId=1))] + self.m.money_msgs()
+
+    def repair_cost(self, m):
+        """Uridium for a full repair of a damaged module in the hangar (0 if it is whole): the hangar item's moduleRepairCosts."""
+        mh = self.mx(m)[0]
+        return 0 if m['hp'] >= mh else max(D['repair_cost']['min_value'], int((mh - m['hp']) * D['repair_cost']['per_hp_U']))
 
     # ------------------------------------------------------------ boosters and trade
     def mods(self):
