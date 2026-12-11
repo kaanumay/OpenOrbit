@@ -332,8 +332,9 @@ class Saves:
         and R-310 rocket counts; clamped to the limits. progressive: Season Pass in order from the first season. campaign: starting
         campaign ("Level N" quests, for quest.CAMPAIGN_SEC)."""
         label, pilot = (label or '').strip(), (pilot or '').strip()
-        if not re.fullmatch(r'(?!-)[\w\-\.\[\]\(\) ]{3,20}', pilot, re.UNICODE):
-            raise SaveError(_('The pilot name must be 3-20 characters (letters, digits, spaces, - _ . [ ] ( ) ).'))
+        import names as NAMES
+        if NAMES.problem(pilot):                   # the same rule as the in-game rename (names.py)
+            raise SaveError(_('The pilot name must be 3-20 characters, without %s.', NAMES.SHOWN))
         if not label:
             raise SaveError(_('Give the save a name.'))
         company = int(company)
@@ -348,7 +349,8 @@ class Saves:
             sid = self.new_id(label)
             d = os.path.join(self.root, sid)
             os.makedirs(os.path.join(d, 'backups'), exist_ok=True)
-            args = ['new', os.path.join(d, 'profile.json'), pilot, str(company)]
+            # the name as an option: a name starting with "--" would otherwise be taken for one of the tool's options
+            args = ['new', os.path.join(d, 'profile.json'), str(company), '--pilot=' + pilot]
             for key, v, lo, hi in (('credits', credits, 0, 10 ** 12), ('uridium', uridium, 0, 10 ** 12), ('level', level, 1, 50),
                                    ('honor', honor, 0, 10 ** 12), ('laser', laser, 0, 10 ** 9), ('rocket', rocket, 0, 10 ** 9)):
                 if v not in (None, ''):

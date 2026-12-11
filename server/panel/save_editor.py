@@ -15,7 +15,7 @@ change directly in the profile.
       items that can be added: [lootId, category, ship slot, P.E.T. slot, can it be fitted to a drone]
 Output: on the last line JSON {'ok': true, ...} or {'ok': false, 'error': '...', 'template': ..., 'arg': [...]} (like profile_tool.py).
 """
-import json, os, sys, time
+import collections, json, os, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.dirname(HERE)
@@ -411,20 +411,26 @@ def appearance(pr, m, original=None):
                                   'cargo': row.get('cargo'), 'damage': damage, 'laser': st.get('lasers')}})
     ships.sort(key=lambda x: (not x['active'], not x['favorite'], int(x['id'])))
 
-    def targets(l):
-        h = (['ship'] if SHP.slot_of(l) else []) + (['drone'] if SHP.drone_ok(l) or l in SHP.DESIGNS else [])
-        return h + (['pet'] if PETM.slot_for(l) else [])
+    kinds = {}
+
+    def kind(l):
+        """Per item kind once (tester report 2026-12-11: with tens of thousands of items every change of the editor took seconds)."""
+        k = kinds.get(l)
+        if k is None:
+            t = (['ship'] if SHP.slot_of(l) else []) + (['drone'] if SHP.drone_ok(l) or l in SHP.DESIGNS else []) + (['pet'] if PETM.slot_for(l) else [])
+            k = kinds[l] = dict(targets=t, slot=SHP.slot_of(l) or PETM.slot_for(l) or (_design_slot(l) if l in SHP.DESIGNS else 'other'),
+                                pet_slot=PETM.slot_for(l), heat=bool(PETM.heat_slot_ok(l)), maximum=maximum(l))
+        return k
     inventory = []
     for i, l in p.d['items'].items():
         if l.startswith('ship_') or (l.startswith('drone_') and l not in SHP.DESIGNS):     # ships and drones have their own tabs
             continue
         place = places.get(int(i))                       # equipped items stay listed with their ship and configs (other config can use them)
-        if place and not targets(l):
+        k = kind(l)
+        if place and not k['targets']:
             continue
         e = _item(p, i)
-        e.update(targets=targets(l), slot=SHP.slot_of(l) or PETM.slot_for(l) or (_design_slot(l) if l in SHP.DESIGNS else 'other'),
-                 pet_slot=PETM.slot_for(l), heat=bool(PETM.heat_slot_ok(l)), maximum=maximum(l),
-                 ship=place[0] if place else None, configs=sorted(place[1]) if place else [])
+        e.update(k, targets=list(k['targets']), ship=place[0] if place else None, configs=sorted(place[1]) if place else [])
         inventory.append(e)
     for g in ships:                                  # upgrade limit of the fitted items (level window)
         for c in list(g['configs'].values()) + [d for per in g['drones'].values() for d in per.values()] + list((g['pet'] or {}).values()):
@@ -468,6 +474,7 @@ def appearance(pr, m, original=None):
         'drone_levels': [x['points'] for x in SHP.LEVELS], 'pet': pet, 'pet_slots': list(PETM.ALL_SLOTS),
         'inventory': inventory, 'ammunition': ammo, 'ores': ores,
         'sources': [[l, int(n)] for l, n in sorted(p.d.get('other_items', {}).items()) if isinstance(n, (int, float))],
+        'cbs_modules': cbs_modules(p),
         'boosters': boosters,
         'quests': {'active': len(quests.get('active', {})), 'done': len(quests.get('done', []))},
         # CPUs that work with uses (Jump CPU, Cloak ...): lootId -> [remaining, uses of one refill]; uses per lootId (extras.py)
@@ -513,7 +520,7 @@ def diff(a, b):
         fields.append(['map', H.name(a.get('position', {}).get('mapId', 0)), H.name(b.get('position', {}).get('mapId', 0))])
     if int(a.get('ship', {}).get('hitPoints', 0)) != int(b.get('ship', {}).get('hitPoints', 0)):
         fields.append(['hp', int(a['ship'].get('hitPoints', 0)), int(b['ship'].get('hitPoints', 0))])
-    say = lambda d: {l: sum(1 for x in d.values() if x == l) for l in set(d.values())}
+    say = lambda d: dict(collections.Counter(d.values()))
     items_a, items_b = say(a.get('items', {})), say(b.get('items', {}))
     ga = say({k: s['lootId'] for k, s in a.get('ships', {}).items()})
     gb = say({k: s['lootId'] for k, s in b.get('ships', {}).items()})
@@ -588,10 +595,10 @@ def _result(msgs, name):
 def op_pilot(pr, m, o):
     pl = pr.d['pilot']
     if 'name' in o:
-        import re
+        import names as NAMES
         name = str(o['name']).strip()
-        if not re.fullmatch(r'[\w\-\.\[\]\(\) ]{3,20}', name, re.UNICODE):
-            raise ValueError('The pilot name must be 3-20 characters.')
+        if NAMES.problem(name):                    # the same rule as the in-game rename (names.py)
+            raise ValueError('The pilot name must be 3-20 characters, without %s.' % NAMES.SHOWN)
         pl['userName'] = name
     for key, field, lo, hi in (('credits', 'credits', 0, 10 ** 12), ('uridium', 'uridium', 0, 10 ** 12),
                                ('honor', 'honourPoints', -10 ** 12, 10 ** 12)):
@@ -1027,6 +1034,26 @@ def op_unequip_many(pr, m, o):
     pr.dirty = True
 
 
+def cbs_modules(p):
+    """The Clan Battle Station modules in the inventory (cbs.py: profile cbs.modules, one instance per module; those fitted on a station
+    are in its slots, not here), by kind and level: [{loot, name, level, ids}] (tester report 2026-12-11: they were not in the editor)."""
+    import cbs as CBS
+    gr = {}
+    for iid, x in ((p.d.get('cbs') or {}).get('modules') or {}).items():
+        if isinstance(x, dict) and x.get('loot'):
+            gr.setdefault((x['loot'], int(x.get('level', 0))), []).append(int(iid))
+    return [dict(loot=l, name=CBS.MODS.get(l, {}).get('name', l), level=lv, ids=sorted(ids)) for (l, lv), ids in
+            sorted(gr.items(), key=lambda kv: (CBS.MODS.get(kv[0][0], {}).get('name', kv[0][0]), kv[0][1]))]
+
+
+def op_remove_cbs(pr, m, o):
+    """Delete Clan Battle Station modules from the inventory (ids: cbs_modules)."""
+    mods = (pr.d.get('cbs') or {}).get('modules') or {}
+    gone = sum(1 for i in o.get('ids') or [] if mods.pop(str(int(i)), None) is not None)
+    NOTES.append({'kind': 'remove', 'count': gone})
+    pr.dirty = True
+
+
 def op_remove(pr, m, o):
     """Delete the selected items (without selling); fitted ones are taken off first, everywhere."""
     ids = _slot_cpu_last(pr, _ids(pr, o))
@@ -1391,7 +1418,7 @@ OPS = {'pilot': op_pilot, 'give': op_give, 'carry': op_move, 'delete': op_delete
             'drone_delete': op_delete_drone, 'item_level': op_item_level, 'ammunition': op_ammo, 'ore': op_ore, 'source': op_resource,
             'booster': op_booster, 'pet': op_pet, 'repair': op_repair, 'home_base': op_home_base, 'keybinds': op_keybinds, 'reset': op_reset,
             'rng': op_rng, 'cpu_charges': op_cpu_charges, 'duplicate': op_duplicate, 'match': op_match, 'copy_config': op_copy_config,
-            'equip_many': op_equip_many, 'unequip_many': op_unequip_many, 'remove': op_remove, 'replace': op_replace, 'level_many': op_level_many,
+            'equip_many': op_equip_many, 'unequip_many': op_unequip_many, 'remove': op_remove, 'remove_cbs': op_remove_cbs, 'replace': op_replace, 'level_many': op_level_many,
             'duplicate_many': op_duplicate_many, 'trim': op_trim, 'design_all': op_design_all}
 
 

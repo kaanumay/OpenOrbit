@@ -32,6 +32,7 @@ import contextlib, os, re, sys, socket, threading, time, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import protocol as P       # noqa: E402
+import names as NAMES       # noqa: E402
 import paths as PTH       # noqa: E402
 import game_data as GD         # noqa: E402
 from player_profile import Profile  # noqa: E402
@@ -337,8 +338,7 @@ HOME_MAP = {1: 1, 2: 5, 3: 9}     # company -> home map (X-1)
 # BL-1..3); gate, mode, event, labyrinth and LoW maps are each player's own copy
 SHARED = {k for k in world.CFG['maps'] if k.isdigit() and re.match(r'(\d|BL)-\d$', H.name(k)) and int(k) not in GALAXY.BY_MAP
               and int(k) not in EKP.BY_MAP and int(k) not in LAB.MAPS and int(k) != LOW.MAP}
-NAME_MIN, NAME_MAX, STATUS_MAX = 4, 20, 200    # pilot name 4-20 (the client's change_pilotname_error_signs_number); the status text is an adaptation
-NAME_ILLEGAL = set(' <>@+\'"&%;/\\?|')          # the client's change_pilotname_error_signs_illegal (+ the protocol's separator |)
+STATUS_MAX = 200                                 # the status text is an adaptation; the pilot name rule is in names.py
 NAME_WAIT_SEC = 48 * 3600                         # client change_pilotname_error_time: "once every 48 hours"
 
 
@@ -621,9 +621,10 @@ class Session:
         name = str(name or '').strip()
         last = self.profile.d.get('name_change', 0)
         o = TP.find(name=name)
-        if not NAME_MIN <= len(name) <= NAME_MAX:
+        bad = NAMES.problem(name)                                    # the same rule as the panel's (names.py)
+        if bad == 'length':
             why = 'change_pilotname_error_signs_number'
-        elif set(name) & NAME_ILLEGAL or '--' in name or not name.isprintable():
+        elif bad:
             why = 'change_pilotname_error_signs_illegal'
         elif KL.is_banned(name):                                    # Game Rules 7 (official forum 131990): staff names, swearing
             why = 'name_banned'

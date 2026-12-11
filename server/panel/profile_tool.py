@@ -196,6 +196,8 @@ def reset_d(d, parts):
 def main(argv):
     opts = {a.split('=', 1)[0][2:]: a.split('=', 1)[1] for a in argv if a.startswith('--') and '=' in a}
     args = [a for a in argv if not a.startswith('--')]
+    if args[:1] == ['new'] and len(args) == 3 and 'pilot' in opts:       # new <path> <company> --pilot=<name> (any name, also "--x")
+        args = [args[0], args[1], opts['pilot'], args[2]]
     if args[:1] == ['new'] and len(args) == 4:
         num = {k: int(opts[k]) for k in ('credits', 'uridium', 'level', 'honor', 'laser', 'rocket') if k in opts}
         return new_(args[1], args[2], args[3], progressive=opts.get('progressive') == '1', campaign=opts.get('campaign') == '1', **num)
@@ -211,7 +213,7 @@ def main(argv):
         return season(args[1], args[2], args[3])
     if args[:1] == ['entries'] and len(args) == 1:
         return {'items': sorted(known_loots().items())}
-    raise ValueError('usage: profile_tool.py new <path> <pilot> <company> | home_base <path> | give <path> <json> | reset <path> <sections> | seasons <path> <days> | season <path> <id> <days> | entries')
+    raise ValueError('usage: profile_tool.py new <path> <company> --pilot=<name> | home_base <path> | give <path> <json> | reset <path> <sections> | seasons <path> <days> | season <path> <id> <days> | entries')
 
 
 if __name__ == '__main__':

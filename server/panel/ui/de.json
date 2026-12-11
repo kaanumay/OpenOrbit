@@ -1,4 +1,7 @@
 {
+"Clan Battle Station modules": "Module der Clan-Kampfstation",
+"{0} modules · the ones fitted on a station are not listed": "{0} Module · auf einer Station eingebaute sind nicht aufgeführt",
+"The pilot name must be 3-20 characters, without %s.": "Der Pilotenname muss 3-20 Zeichen lang sein, ohne %s.",
 "\"{0}\" ({1}) goes to the trash; you can restore it at the bottom of the Saves page.": "\"{0}\" ({1}) wird in den Papierkorb verschoben; unten auf der Seite Spielstände kannst du ihn wiederherstellen.",
 "\"{0}\" applied.": "\"{0}\" angewendet.",
 "\"{0}\" is now in the world \"{1}\".": "\"{0}\" ist jetzt in der Welt \"{1}\".",
