@@ -25,6 +25,7 @@ MAP = L['map']
 RELAY_STATION = 31                  # AssetTypeModule.AssetType (client)
 RELAY_BASE = 152100000
 EXIT_ID = H.GATE_ID_BASE + 990010
+REMIND_SEC = 30                     # the relay is ready and the player is not at it: its place is told again this often
 POI_HQ = 'lowHqHealing'             # HQ healing zone (POIType HEALING = 4, design SIMPLE = 6; same as the world boss's healing beacon)
 
 
@@ -40,6 +41,7 @@ class Low:
         self.boss = None
         self.heal_next = 0.0
         self.told = set()           # narrated events (low.json narration): each once after entry
+        self.remind = 0.0           # when the ready relay's place is told again (REMIND_SEC)
         now = time.time()
         st = self.p.d.get('low')
         returning = bool(st and st.get('stage') != 'finished' and st.get('death') and now - st['death'] <= L['return_sec'])
@@ -147,6 +149,12 @@ class Low:
         elif not self.alive():
             self.finish()
 
+    def where(self, x, y):
+        """A place on the map in words: upper left, middle, lower right ..."""
+        col = ('left', 'middle', 'right')[min(2, int(3 * x / max(1, self.w.map_w)))]
+        row = ('upper', 'middle', 'lower')[min(2, int(3 * y / max(1, self.w.map_h)))]
+        return 'middle' if row == col == 'middle' else col if row == 'middle' else row if col == 'middle' else '%s %s' % (row, col)
+
     def relay_msg(self):
         r = self.relay
         return ALN.asset_create(r['uid'], RELAY_STATION, r['x'], r['y'], name='Relay Station %d' % (self.st['role'] + 1))
@@ -170,8 +178,9 @@ class Low:
         tip, n = L['role']['defense']
         self.spawn(tip, n, near=(r['x'], r['y']))
         no = self.st['role'] + 1
-        self.say('role', no=no)
+        self.say('role', no=no, where=self.where(r['x'], r['y']))
         self.tell('relay_%d' % no)
+        self.remind = now + REMIND_SEC
         w.log('   LoW relay station %d: (%d,%d)' % (no, r['x'], r['y']))
 
     def relay_tick(self, now):
@@ -182,6 +191,9 @@ class Low:
             return
         self.tell('relay_%d_ready' % (self.st['role'] + 1))
         hx, hy = w.hero_pos(now)
+        if now >= self.remind and r['progress'] <= 0:      # tester report 2026-12-11: after its defender (a "wave" of one alien) nothing came,
+            self.remind = now + REMIND_SEC                  # the relay to shoot was far away in a corner and went unnoticed
+            self.say('relay_ready', no=self.st['role'] + 1, where=self.where(r['x'], r['y']))
         if math.hypot(r['x'] - hx, r['y'] - hy) > cfg['radius']:
             return
         r['progress'] += min(dt, 1.0)
