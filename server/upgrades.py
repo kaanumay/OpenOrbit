@@ -184,8 +184,13 @@ def client_overrides():
     pairs = lambda d: ','.join('%s:%d' % x for x in d.items())
     out = [legacy('0|OOU|reset')]
     for k, c in UP.items():
-        for r in c['levels'][len(STANDARD_UP[k]['levels']):]:
+        extra = c['levels'][len(STANDARD_UP[k]['levels']):]
+        for r in extra:
             out.append(legacy('0|OOU|set|%s|%d|%d|%s|%s' % (k, r['level'], r['duration_sec'], pairs(r['cost']), pairs(r.get('jump_to', {})))))
+        if extra:
+            # the Upgrade window also stops at the item's own highest level (UpgradableTrait.Levels, 16 or 20; UpgradeViewSystem.ShowCollect):
+            # '0|OOU|items|<highest level as the client shows it>|<loot>,...' raises it for the class's items
+            out.append(legacy('0|OOU|items|%d|%s' % (len(c['levels']) + 1, ','.join(c['items']))))
     return out
 
 

@@ -4,6 +4,8 @@
 //   0|OOU|reset                                                         the rows added for another world are dropped
 //   0|OOU|set|<class>|<level>|<seconds>|<loot>:<n>,...|<loot>:<n>,...    time, cost and skip cost of one extra level (the skip cost
 //                                                                       is the last row's, as on the server: taken from that row)
+//   0|OOU|items|<levels>|<loot>,...                                     the class's items: their own highest level (UpgradableTrait.Levels)
+//                                                                       raised too, as the Upgrade window stops at the lower of the two
 // U1: NetConnectionHelper.OnData handles these lines (the client does not know them). A level the recipe already has is updated if it was added
 // here, left alone if it is the client's own; a new level is appended after the last row. The old upgrade system (LegacyUpgrade.cs) is
 // re-applied afterwards so the new rows get its uridium cost too.
@@ -24,6 +26,8 @@ static class UpgradeLevels
 
     // recipe -> the rows added here (removed again on reset)
     static readonly Dictionary<string, List<RecipeCosts>> added = new();
+    // upgradable trait -> its own Levels (put back on reset)
+    static readonly List<(UpgradableTrait trait, int levels)> raised = new();
 
     internal static void Apply(Harmony h)
     {
@@ -43,6 +47,8 @@ static class UpgradeLevels
                 Reset();
             else if (f[2] == "set" && f.Length >= 8)
                 Set(f[3], int.Parse(f[4]), int.Parse(f[5]), Read(f[6]));
+            else if (f[2] == "items" && f.Length >= 5)
+                Raise(int.Parse(f[3]), f[4].Split(','));
             OldUpgrade.Refresh();
         }
         catch (Exception e)
@@ -101,8 +107,33 @@ static class UpgradeLevels
         Log?.LogInfo("upgrade levels: " + key + " level " + level);
     }
 
+    static void Raise(int levels, string[] loots)
+    {
+        var items = ItemDataProvider.Items;
+        foreach (var loot in loots)
+        {
+            if (!items.ContainsKey(loot))
+                continue;
+            var traits = items[loot].Traits?.Traits;
+            if (traits == null)
+                continue;
+            foreach (var t in traits)
+            {
+                var up = t.Type == UpgradableTrait.TYPE ? t.TryCast<UpgradableTrait>() : null;
+                if (up == null || up.Levels >= levels)
+                    continue;
+                if (!raised.Exists(x => x.trait.Pointer == up.Pointer))
+                    raised.Add((up, up.Levels));
+                up.Levels = levels;
+            }
+        }
+    }
+
     static void Reset()
     {
+        foreach (var (trait, levels) in raised)
+            trait.Levels = levels;
+        raised.Clear();
         foreach (var kv in added)
         {
             var a = Attributes(kv.Key);
