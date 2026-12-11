@@ -1,11 +1,13 @@
 """Auto Mode: the panel's live map (status 'radar', written once a second). Everything the map draws, in short lists so the status file stays
-small: the hero (position, velocity, the point it flies to), the aliens (flags: aggressive, attacking the hero, attackable, hunted, priority,
+small: the hero (position, velocity, the point it flies to), the aliens (their type's attack range, flags: aggressive, attacking the hero, attackable, hunted, priority,
 left alone), other pilots (player bots and the players of a shared map, friend or foe), boxes, ore, portals, the station, safe zones, quest
 givers and obstacles. Velocities are units per second: the panel moves the marks between two status files.
 
 Read only (under the world lock, like every act/ method)."""
 import map_layout as ML
 import map_links as H
+
+from .. import config as C
 
 NPC_AGGRESSIVE, NPC_ENGAGED, NPC_OK, NPC_HUNTED, NPC_PRIORITY, NPC_IGNORED = 1, 2, 4, 8, 16, 32
 
@@ -34,7 +36,7 @@ class Radar:
             if n.tip not in types:
                 model = str(n.d.get('model') or n.tip)
                 types[n.tip] = dict(name=n.d.get('name', n.tip), icon='npc_%s_icon' % model if model.isdigit() else None,
-                                    aggressive=bool(w.aggressive(n)))
+                                    aggressive=bool(w.aggressive(n)), range=int(max(w.npc_range(n), C.npc_range(cfg, n.tip))))
             passive = getattr(n, 'passive', False)
             f = ((NPC_AGGRESSIVE if w.aggressive(n) and not passive else 0) | (NPC_ENGAGED if n.engaged and not passive else 0)
                  | (NPC_OK if self.attackable(n, now, ammo) else 0)

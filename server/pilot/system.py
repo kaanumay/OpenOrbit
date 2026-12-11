@@ -45,6 +45,8 @@ MARKS = 60                    # where aliens were destroyed / the ship died, on 
 QUEST_FLEE_HP, QUEST_RESUME_HP = 50, 95         # an active quest fails on death: the ship flees at half its HP
 AWAY_RESUME = 25              # with no safe zone on the map, back to work this many % above the flee threshold
 NO_REPAIR_SEC = 60            # low HP without a repair robot: the HP not rising for this long stops the bot (no endless wait)
+ESCAPE_REST = 60              # back to work after an escape from too much fire: no other escape for this long (the group waiting at the
+                              # safe zone's edge would send the ship back in again and again; low HP still sends it)
 
 
 class Pilot:
@@ -94,6 +96,9 @@ class Pilot:
         self.ignored, self.box_ignored = {}, {}         # alien id / box hash -> until when it is left alone
         self.track = None               # (target id, lowest HP + shield seen, since when): track_target
         self.lure = None                # drawing a target out of an immobile alien's zone (tasks/lure.py)
+        self.orbit_dir = 1              # the way the ship circles its target (brain.circle_point keeps it from one step to the next)
+        self.escaping = False           # fleeing from too much fire (overwhelmed): on to the safe zone even once out of the aliens' range
+        self.escape_rest = 0.0          # no escape before then (ESCAPE_REST)
         self.box_track = None           # (box hash, since when, shortest distance seen): track_box
         self.set_mode(None)
 
@@ -304,15 +309,18 @@ class Pilot:
         if label:
             self.mode, self.errand = label, ''
             return
-        if self.mode in ('flee', 'repair') or hp < hunt['flee_hp']:
+        over = now >= self.escape_rest and self.overwhelmed(s, hunt)
+        if self.mode in ('flee', 'repair') or hp < hunt['flee_hp'] or over:
             resume = hunt['resume_hp']
             if self.no_shelter == s['map']:         # no safe zone (a galaxy gate, LoW, an enemy map): the attackers follow and the
                 resume = min(resume, hunt['flee_hp'] + AWAY_RESUME)     # robot repairs only between their shots (live test, Alpha's last
-            if hp >= resume:                        # wave: 9 minutes of running from six Protegits at 54 % HP, the wave never moved)
-                self.mode = None
+            if hp >= resume and not over and not (self.escaping and self.mode == 'flee'):     # wave: 9 minutes of running from six
+                if self.escaping:                                                              # Protegits at 54 % HP, the wave never moved)
+                    self.escape_rest = now + ESCAPE_REST        # an escape runs to the safe zone (not just out of range), then rests
+                self.mode, self.escaping = None, False
                 self.note('Repaired: back to work.')
             else:
-                return self.safety(s, hunt, now)
+                return self.safety(s, hunt, now, over)
         self.fight_or_collect(s, hunt, now)
 
     def hunt_cfg(self, now):
@@ -352,17 +360,29 @@ class Pilot:
             if g.get('hidden'):                     # flying cloaked: a shot would reveal the ship
                 out.update(defend=False, clear_path=False, rockets=False, launcher=False)
             if g['kind'] == 'die':                  # a quest that wants the ship destroyed: no flight, no fight back
-                out.update(flee_hp=0, resume_hp=5, defend=False, clear_path=False)
+                out.update(flee_hp=0, resume_hp=5, escape_sec=0, defend=False, clear_path=False)
         pl = self.cfg['players']
         if pl['enabled'] and pl['action'] == 'fight' and now < self.fight_until and out.get('pvp') is None:
             out['pvp'] = ()                         # enemy pilots near: the enemy player bots are the targets (act/players.pvp_targets)
         return out
 
-    def safety(self, s, cfg, now):
+    def overwhelmed(self, s, cfg):
+        """The aliens' fire would destroy the ship within escape_sec (brain.time_to_die): it leaves for a safe zone before its HP gets low
+        (a group it cannot outfight). Not in a safe zone, not on a map without one (the attackers would follow: better to fight them)."""
+        sec = cfg.get('escape_sec', 0)
+        if not sec or s['in_peace'] or not s['safe']:
+            return False
+        return B.time_to_die(s) < sec
+
+    def safety(self, s, cfg, now, over=False):
         act = self.act
         if self.mode not in ('flee', 'repair'):
-            self.mode, self.heal_track = 'flee', None
-            self.note('Low HP ({0} %): going to a safe zone.', int(B.hp_pct(s)))
+            self.mode, self.heal_track, self.escaping = 'flee', None, over
+            if over:
+                n = sum(1 for a in s['npcs'] if a['engaged'])
+                self.note('Too much fire ({0} aliens attacking, {1} % HP): going to a safe zone.', n, int(B.hp_pct(s)))
+            else:
+                self.note('Low HP ({0} %): going to a safe zone.', int(B.hp_pct(s)))
         self.drop_target()
         self.normal_ammo()
         if s['in_peace']:
@@ -484,7 +504,7 @@ class Pilot:
             if not LURE.run(self, s, cfg, it, now):     # deep in an immobile alien's zone: drawn out of it first
                 thr = B.threats(s, cfg, it['id'])
                 band = B.rocket_band(s, cfg, it, thr, act.rocket_reach(now)) if cfg['rockets'] else cfg     # in for a short-range rocket
-                p = B.kite_point(s, band, it, thr)  # the ship flies to the main target
+                p, self.orbit_dir = B.fight_move(s, band, it, thr, self.orbit_dir)      # around the main target, outside its range
                 if p:
                     act.move_to(p[0], p[1], now)
             if leech is None and not self.sab_low:  # SAB-50 phase: no RSB-75 / RCB-140 until the shield is back up
@@ -493,8 +513,10 @@ class Pilot:
                 act.fire_rocket(it['id'], d, now)
             if cfg['launcher']:
                 act.fire_launcher(it['id'], d, now)
+            kmin, kmax = B.keep_band(s, cfg, it)
             self.view['target'] = dict(id=it['id'], tip=it['tip'], name=it['name'], hp=it['hp'], hp_max=it['hp_max'], shield=it.get('shield', 0),
-                                       shield_max=it.get('shield_max', 0), dist=int(d), range=int(s['R']))
+                                       shield_max=it.get('shield_max', 0), dist=int(d), range=int(s['R']), reach=int(B.rng(it)),
+                                       keep=[int(kmin), int(kmax)], attackers=sum(1 for n in s['npcs'] if n['engaged']))
             return
         self.drop_target()
         self.leave_sab()
