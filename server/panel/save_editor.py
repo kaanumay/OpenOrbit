@@ -598,7 +598,7 @@ def op_pilot(pr, m, o):
         import names as NAMES
         name = str(o['name']).strip()
         if NAMES.problem(name):                    # the same rule as the in-game rename (names.py)
-            raise ValueError('The pilot name must be 3-20 characters, without %s.' % NAMES.SHOWN)
+            raise ValueError('The pilot name must be 3-20 characters, without %s.', NAMES.SHOWN)     # template + arg: the panel translates it
         pl['userName'] = name
     for key, field, lo, hi in (('credits', 'credits', 0, 10 ** 12), ('uridium', 'uridium', 0, 10 ** 12),
                                ('honor', 'honourPoints', -10 ** 12, 10 ** 12)):
@@ -1034,13 +1034,22 @@ def op_unequip_many(pr, m, o):
     pr.dirty = True
 
 
+def _cbs_fitted(p):
+    """The ids (str) of the modules fitted on this save's stations: cbs.modules holds them too (cbs.available_cmd leaves them out)."""
+    st = p.d.get('cbs') or {}
+    return {str(y.get('iid')) for key in ('asteroids', 'unknown_asteroids') for a in (st.get(key) or {}).values() if isinstance(a, dict)
+            for y in (a.get('slots') or {}).values() if isinstance(y, dict)}
+
+
 def cbs_modules(p):
-    """The Clan Battle Station modules in the inventory (cbs.py: profile cbs.modules, one instance per module; those fitted on a station
-    are in its slots, not here), by kind and level: [{loot, name, level, ids}] (tester report 2026-12-11: they were not in the editor)."""
+    """The Clan Battle Station modules in the inventory (cbs.py: profile cbs.modules, one instance per module; the ones fitted on a
+    station are in that list too and are left out here), by kind and level: [{loot, name, level, ids}] (tester report 2026-12-11: they
+    were not in the editor)."""
     import cbs as CBS
     gr = {}
+    fitted = _cbs_fitted(p)
     for iid, x in ((p.d.get('cbs') or {}).get('modules') or {}).items():
-        if isinstance(x, dict) and x.get('loot'):
+        if isinstance(x, dict) and x.get('loot') and str(iid) not in fitted:
             gr.setdefault((x['loot'], int(x.get('level', 0))), []).append(int(iid))
     return [dict(loot=l, name=CBS.MODS.get(l, {}).get('name', l), level=lv, ids=sorted(ids)) for (l, lv), ids in
             sorted(gr.items(), key=lambda kv: (CBS.MODS.get(kv[0][0], {}).get('name', kv[0][0]), kv[0][1]))]
@@ -1049,7 +1058,8 @@ def cbs_modules(p):
 def op_remove_cbs(pr, m, o):
     """Delete Clan Battle Station modules from the inventory (ids: cbs_modules)."""
     mods = (pr.d.get('cbs') or {}).get('modules') or {}
-    gone = sum(1 for i in o.get('ids') or [] if mods.pop(str(int(i)), None) is not None)
+    fitted = _cbs_fitted(pr)                       # a fitted module stays: its station slot would point at nothing
+    gone = sum(1 for i in o.get('ids') or [] if str(int(i)) not in fitted and mods.pop(str(int(i)), None) is not None)
     NOTES.append({'kind': 'remove', 'count': gone})
     pr.dirty = True
 

@@ -2575,8 +2575,6 @@
 "The panel's Wine is for macOS only: choose Automatic or Wine.": "O Wine do painel é só para macOS: escolha Automático ou Wine.",
 "The panel's Wine isn't installed yet: press PLAY or install it on the Client page.": "O Wine do painel ainda não está instalado: aperte JOGAR ou instale-o na página Cliente.",
 "The panel's language. The page reloads when it changes; the game's own language is chosen on its login screen.": "O idioma do painel. A página recarrega quando ele muda; o idioma do próprio jogo é escolhido na tela de login dele.",
-"The pilot name must be 3-20 characters (letters, digits, spaces, - _ . [ ] ( ) ).": "O nome do piloto precisa ter 3-20 caracteres (letras, números, espaços, - _ . [ ] ( ) ).",
-"The pilot name must be 3-20 characters.": "O nome do piloto precisa ter 3-20 caracteres.",
 "The pilot's level.": "Nível do piloto.",
 "The plugin that fixes small client bugs is loaded with BepInEx: {0} is installed into the game folder (about {1}); it is also installed by itself on the first PLAY.": "O plugin que corrige pequenos bugs do cliente é carregado com o BepInEx: {0} é instalado na pasta do jogo (cerca de {1}); ele também é instalado sozinho no primeiro JOGAR.",
 "The portal is at its standard position (visible after you refresh the page).": "O portal está na posição original (aparece ao atualizar a página).",
