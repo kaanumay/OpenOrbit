@@ -88,8 +88,8 @@ SCHEMA = [
                            'No alien attacks on its own; an alien you shoot still fights back.'],
          description='Whether aliens chase you on their own (including those in gate and mode waves).'),
     _c('npc_notice', 'Alien detection range', 'combat', 'Distance at which aggressive aliens notice you and start chasing (game value 1,000 units).', lo=0.1, hi=3.0, limit=20.0),
-    _c('npc_range', 'Alien firing range', 'combat', 'Distance from which aliens can fire lasers, rockets and bombs at you (game value: each '
-                                                   "alien's own, 450 to 670 units; 1,000 for stationary ones; world boss attacks included).", lo=0.1, hi=3.0, limit=20.0),
+    _c('npc_range', 'Alien firing range', 'combat', 'Distance from which aliens can fire lasers, rockets and bombs at you (game value 450 for most, 550 '
+                                                   'for Kristallons, 630 to 850 for Blacklight aliens, 1,000 for stationary ones; world boss attacks included).', lo=0.1, hi=3.0, limit=20.0),
     _b('slowing_shots', 'Slowing alien shots', 'combat', 'Shots from aliens such as Barb, The Stinger, Saboteur and Mindfire Behemoth slow your ship down. '
                                                         'When off, they only deal damage.', default=True),
     _b('company_pvp', 'Attacking your own company', 'combat', "You can attack players and bots from your own company (as in the game): forbidden on your company's "

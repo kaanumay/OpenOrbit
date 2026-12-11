@@ -9,7 +9,6 @@
    "speed": 172,
    "spread": 1,
    "aggressive": false,
-   "range": 450,
    "reward": {
     "ep": 400,
     "honor": 2,
@@ -74,7 +73,6 @@
    "speed": 242,
    "spread": 1,
    "aggressive": true,
-   "range": 450,
    "reward": {
     "ep": 800,
     "honor": 4,
@@ -100,7 +98,6 @@
    "speed": 242,
    "spread": 2,
    "aggressive": true,
-   "range": 450,
    "reward": {
     "ep": 3200,
     "honor": 16,
@@ -132,7 +129,6 @@
    "speed": 173,
    "spread": 1,
    "aggressive": false,
-   "range": 450,
    "reward": {
     "ep": 1600,
     "honor": 8,
@@ -161,7 +157,6 @@
    "speed": 123,
    "spread": 3,
    "aggressive": true,
-   "range": 536,
    "reward": {
     "ep": 6400,
     "honor": 32,
@@ -190,7 +185,6 @@
    "speed": 68,
    "spread": 2,
    "aggressive": true,
-   "range": 500,
    "reward": {
     "ep": 3200,
     "honor": 16,
@@ -219,7 +213,6 @@
    "speed": 272,
    "spread": 2,
    "aggressive": true,
-   "range": 500,
    "reward": {
     "ep": 1600,
     "honor": 8,
@@ -247,7 +240,6 @@
    "speed": 81,
    "spread": 3,
    "aggressive": true,
-   "range": 520,
    "reward": {
     "ep": 12800,
     "honor": 64,
@@ -281,7 +273,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 500,
    "reward": {
     "ep": 6400,
     "honor": 32,
@@ -315,7 +306,6 @@
    "speed": 122,
    "spread": 3,
    "aggressive": true,
-   "range": 575,
    "reward": {
     "ep": 26500,
     "honor": 128,
@@ -349,7 +339,6 @@
    "speed": 82,
    "spread": 3,
    "aggressive": true,
-   "range": 530,
    "reward": {
     "ep": 12800,
     "honor": 64,
@@ -378,7 +367,6 @@
    "speed": 92,
    "spread": 3,
    "aggressive": true,
-   "range": 570,
    "reward": {
     "ep": 51000,
     "honor": 256,
@@ -412,7 +400,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 575,
    "reward": {
     "ep": 3200,
     "honor": 16,
@@ -441,7 +428,6 @@
    "speed": 172,
    "spread": 3,
    "aggressive": false,
-   "range": 610,
    "reward": {
     "ep": 25600,
     "honor": 128,
@@ -470,7 +456,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 575,
    "reward": {
     "ep": 12800,
     "honor": 64,
@@ -504,7 +489,6 @@
    "speed": 172,
    "spread": 3,
    "aggressive": false,
-   "range": 625,
    "reward": {
     "ep": 102400,
     "honor": 512,
@@ -538,7 +522,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 575,
    "reward": {
     "ep": 6400,
     "honor": 32,
@@ -567,7 +550,7 @@
    "speed": 172,
    "spread": 3,
    "aggressive": false,
-   "range": 600,
+   "range": 550,
    "reward": {
     "ep": 51200,
     "honor": 256,
@@ -598,7 +581,6 @@
    "speed": 30,
    "spread": 1,
    "aggressive": false,
-   "range": 525,
    "reward": {
     "ep": 512000,
     "honor": 4096,
@@ -629,7 +611,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 575,
    "reward": {
     "ep": 25600,
     "honor": 128,
@@ -663,7 +644,7 @@
    "speed": 171,
    "spread": 3,
    "aggressive": false,
-   "range": 615,
+   "range": 550,
    "reward": {
     "ep": 204800,
     "honor": 1024,
@@ -715,7 +696,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 600,
    "reward": {
     "ep": 6000,
     "honor": 30,
@@ -742,7 +722,6 @@
    "speed": 268,
    "spread": 3,
    "aggressive": true,
-   "range": 600,
    "reward": {
     "ep": 12800,
     "honor": 64,
@@ -774,7 +753,6 @@
    "speed": 422,
    "spread": 3,
    "aggressive": true,
-   "range": 630,
    "reward": {
     "ep": 55000,
     "honor": 200,
@@ -797,7 +775,8 @@
      25
     ]
    },
-   "_model_note": "client: npcId 175 = Black Light 1 (213) design \"Impulse II\""
+   "_model_note": "client: npcId 175 = Black Light 1 (213) design \"Impulse II\"",
+   "range": 630
   },
   "36": {
    "name": "( UberStreuner )",
@@ -807,7 +786,6 @@
    "speed": 172,
    "spread": 2,
    "aggressive": true,
-   "range": 500,
    "reward": {
     "ep": 3200,
     "honor": 16,
@@ -832,7 +810,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 500,
    "reward": {
     "ep": 6400,
     "honor": 128,
@@ -862,7 +839,6 @@
    "speed": 81,
    "spread": 3,
    "aggressive": true,
-   "range": 580,
    "reward": {
     "ep": 25600,
     "honor": 128,
@@ -892,7 +868,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 500,
    "reward": {
     "ep": 12800,
     "honor": 64,
@@ -921,7 +896,6 @@
    "damage": 9600,
    "speed": 122,
    "aggressive": true,
-   "range": 500,
    "reward": {
     "ep": 51200,
     "honor": 256,
@@ -951,7 +925,6 @@
    "speed": 272,
    "spread": 3,
    "aggressive": true,
-   "range": 575,
    "reward": {
     "ep": 25600,
     "honor": 128,
@@ -980,7 +953,6 @@
    "damage": 24000,
    "speed": 92,
    "aggressive": true,
-   "range": 600,
    "reward": {
     "ep": 102400,
     "honor": 512,
@@ -1010,7 +982,6 @@
    "speed": 172,
    "spread": 3,
    "aggressive": false,
-   "range": 600,
    "reward": {
     "ep": 204800,
     "honor": 1024,
@@ -1039,7 +1010,6 @@
    "damage": 9600,
    "speed": 272,
    "aggressive": true,
-   "range": 580,
    "reward": {
     "ep": 51200,
     "honor": 156,
@@ -1070,7 +1040,7 @@
    "speed": 171,
    "spread": 3,
    "aggressive": false,
-   "range": 625,
+   "range": 550,
    "reward": {
     "ep": 490000,
     "honor": 2048,
@@ -1102,7 +1072,6 @@
    "speed": 280,
    "spread": 3,
    "aggressive": true,
-   "range": 580,
    "reward": {
     "ep": 48000,
     "honor": 240,
@@ -1129,7 +1098,6 @@
    "speed": 572,
    "spread": 3,
    "aggressive": true,
-   "range": 500,
    "reward": {
     "ep": 7500,
     "honor": 40,
@@ -1162,7 +1130,6 @@
    "speed": 375,
    "spread": 3,
    "aggressive": true,
-   "range": 560,
    "reward": {
     "ep": 15000,
     "honor": 56,
@@ -1195,7 +1162,6 @@
    "speed": 428,
    "spread": 3,
    "aggressive": true,
-   "range": 580,
    "reward": {
     "ep": 22500,
     "honor": 72,
@@ -1228,7 +1194,6 @@
    "speed": 322,
    "spread": 3,
    "aggressive": true,
-   "range": 575,
    "reward": {
     "ep": 75000,
     "honor": 128,
@@ -1518,7 +1483,6 @@
    "speed": 127,
    "spread": 3,
    "aggressive": true,
-   "range": 670,
    "reward": {
     "ep": 350000,
     "honor": 750,
@@ -1545,7 +1509,8 @@
      15
     ]
    },
-   "_model_note": "istemci: npcId 176 = Black Light 2 (217)"
+   "_model_note": "istemci: npcId 176 = Black Light 2 (217)",
+   "range": 670
   },
   "221": {
    "name": "\\\\ Invoke XVI //",
@@ -1707,7 +1672,6 @@
    "speed": 472,
    "spread": 3,
    "aggressive": true,
-   "range": 525,
    "reward": {
     "ep": 6400,
     "honor": 32,
@@ -1918,7 +1882,8 @@
    "_source": "wiki (belgeler/wiki/aliens.md: abide_i); speed, aggressiveness adaptation; damage adaptation",
    "npc_id": 268,
    "model": "214",
-   "_model_note": "istemci: npcId 268 = Black Light yellow (214) \"Abide I\""
+   "_model_note": "istemci: npcId 268 = Black Light yellow (214) \"Abide I\"",
+   "range": 800
   },
   "npc269": {
    "name": "\\\\ Steadfast III //",
@@ -1945,7 +1910,8 @@
    "_source": "wiki (belgeler/wiki/aliens.md: steadfast_iii); speed, aggressiveness adaptation; damage adaptation",
    "npc_id": 269,
    "model": "217",
-   "_model_note": "client: Black Light 2 (217) design \"SteadFast III\""
+   "_model_note": "client: Black Light 2 (217) design \"SteadFast III\"",
+   "range": 850
   },
   "330": {
    "name": "-=[: The Stinger :]=-",
@@ -7162,7 +7128,6 @@
    "damage": 6000,
    "speed": 300,
    "aggressive": true,
-   "range": 590,
    "reward": {
     "ep": 25600,
     "honor": 128,
@@ -7205,7 +7170,6 @@
    "damage": 9000,
    "speed": 300,
    "aggressive": false,
-   "range": 590,
    "reward": {
     "ep": 102400,
     "honor": 512,
@@ -7248,7 +7212,6 @@
    "damage": 38000,
    "speed": 280,
    "aggressive": false,
-   "range": 590,
    "reward": {
     "ep": 205300,
     "honor": 1024,
@@ -7292,7 +7255,6 @@
    "damage": 6500,
    "speed": 280,
    "aggressive": false,
-   "range": 590,
    "reward": {
     "ep": 25600,
     "honor": 128,
@@ -7328,7 +7290,6 @@
    "damage": 80000,
    "speed": 280,
    "aggressive": true,
-   "range": 610,
    "reward": {
     "ep": 409600,
     "honor": 2048,
@@ -7367,7 +7328,6 @@
    "damage": 0,
    "speed": 450,
    "aggressive": false,
-   "range": 580,
    "reward": {
     "ep": 25600,
     "honor": 128,
@@ -7403,7 +7363,6 @@
    "damage": 0,
    "speed": 300,
    "aggressive": false,
-   "range": 670,
    "reward": {
     "ep": 819200,
     "honor": 4096,
@@ -7824,7 +7783,7 @@
    "damage": 20000,
    "speed": 171,
    "aggressive": false,
-   "range": 615,
+   "range": 550,
    "reward": {
     "ep": 490000,
     "honor": 2048,
@@ -9983,7 +9942,7 @@
   "_npc_shield_absorb": "Default shield absorb ratio; if the type has a shield_absorb value, that one applies (fandom: Aider Streuner, Kristallon, Uber Kristallon 90%, Cubikon 80%, Uber Annihilator 85%, Uber Interceptor 60%)",
   "npc_hit_chance": 0.7,
   "npc_range": 450,
-  "_npc_range": "Aliens' firing range when the type has no range field (private server code: Ow, Attackable.AttackRange 450). Each type carries its own range (types.*.range), from the official game's per-alien attack ranges (450 Streuner to 670 Attend IX / Reflector Mimesis; Uber aliens 500 to 625). The player laser is 600 (official recordings, combat.laser_range), so X-5 aliens and up out-range it as in the official game. Previously one value for every alien (450, earlier 600, Kristallon family 550)",
+  "_npc_range": "Aliens' firing range (if the type has no range field): private server code (Ow, Attackable.AttackRange: alien 450; the player laser is 600 from the official recordings, combat.laser_range); DarkBot aliens turn back at 550-610 units (turning). Previously 600: they were hit from too far while turning (user report 2026-10-25, Boss Sibelon). Kristallon family 550 (fandom: \"longest range\") Blacklight aliens fire farther (official recordings, 2026-12-11, distance when the alien starts or keeps firing at the hero: Impulse II up to ~650, Abide I ~800, Steadfast III ~850; Attend IX from the bot orbit table, 670); classic X-1..X-8 aliens fire from ~130-450 in the recordings, none beyond the 600 laser, so they keep the shared value. The bot orbit radii (Toshinou knownCirceList, Lordakium 610, Kristallon 600 ...) are the Auto Mode pilot's keep distances (pilot/config.KEEP_RANGES), not alien ranges.",
   "npc_attack_interval_sec": 1.1,
   "respawn_sec": [
    12,
