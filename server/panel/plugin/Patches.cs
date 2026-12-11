@@ -82,6 +82,12 @@ public class Plugin : BasePlugin
             MemoryGuard.Setup(Config);
             AddComponent<MemoryGuard>();
         });
+        Apply("CBS window", () =>
+        {
+            CbsInventory.Log = Log;
+            CbsInventory.Apply(h, Config);
+            AddComponent<CbsWatcher>();
+        });
         Apply("görsel dökümü", () =>
         {
             ImageDump.Log = Log;

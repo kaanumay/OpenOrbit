@@ -679,6 +679,12 @@ class Session:
 
     def send(self, msgs, note=None, quiet=False):
         msgs = INV.client_filter(msgs)                # item updates that break the client's inventory index (H134)
+        shop = getattr(self, 'shop', None)
+        if shop is not None and shop.window_closed('hangar') and any(n == 'InventoryItemPack' for n, f in msgs):
+            # the hangar grid's pack alone only while the hangar is open: the official server never sends it outside HangarShipsCommand, and with
+            # the hangar closed (after Assembly's Craft/Collect, rewards) the client asked for the equipment and the hangar opened next black until
+            # it was reopened (live tests 2026-12-11 13:08-13:46). The hangar gets the whole list when it opens.
+            msgs = [(n, f) for n, f in msgs if n != 'InventoryItemPack']
         w = getattr(self, 'world', None)
         if w is not None and w.defer(msgs):           # in the world's loop step: at the end of the step, in the same order as the world's messages
             if note and not quiet:

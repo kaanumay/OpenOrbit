@@ -11,7 +11,7 @@ Server compression (DarkOrbit.DownstreamCompression, the client proposes "do-lz4
   payload = FF FF + magic (u32 BE) + raw length (u32 BE) + CRC32 (u32 BE) + LZ4 block
   "DOB3": the decompressed data consists of inner frames with a 3-byte length; "DOL4": the decompressed data is a single message.
 """
-import json, os, struct, zlib
+import json, os, struct, threading, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC_PATH = os.path.join(HERE, 'data', 'protocol_read.json')
@@ -232,12 +232,16 @@ class EncodeError(Exception):
 
 
 _INV = {}
+_INV_ID = {}                     # (type, id(x)) -> (x, table): keeps x alive so its id is not reused
 warning = None        # encoding warning (an int field clamped to the limit): the game server hooks up the log function
 LIST_MAX = {'byte': 255, 'short': 32767, 'ushort': 65535, 'int': M32}
 
 
 def _inverse_table(t, x):
     """For 16/8-bit fields builds the inverse table by decoding all raw values (exactly consistent with the decoder)."""
+    fast = _INV_ID.get((t, id(x)))           # the spec's own x objects live for the whole run: no json key per field
+    if fast is not None and fast[0] is x:
+        return fast[1]
     key = (t, json.dumps(x))
     tab = _INV.get(key)
     if tab is None:
@@ -247,6 +251,7 @@ def _inverse_table(t, x):
             b = raw.to_bytes(size, 'big')
             tab.setdefault(_prim(Buf(b), t, x), b)
         _INV[key] = tab
+    _INV_ID[(t, id(x))] = (x, tab)
     return tab
 
 
@@ -311,14 +316,15 @@ def _enc_steps(out, steps, f, ctx):
         name = s['f'] or '_%s%d' % (t, len(f))
         if name not in f and name.endswith('?') and name[:-1] in f:
             name = name[:-1]
-        v = f.get(name, _default(s))
+        v = f.get(name, _MISSING)          # the default only when missing (it was built for every field: 550,000 times for a 21,000-item hangar)
+        if v is _MISSING:
+            v = _DEFAULTS.get(t, 0)
         if t == 'list':
             v = v or []
             n = len(v)
             if n > LIST_MAX[s['n']]:
                 raise EncodeError('list %s has %d items; its counter (%s) allows at most %d' % (name, n, s['n'], LIST_MAX[s['n']]))
-            out += {'byte': lambda: struct.pack('>B', n), 'short': lambda: struct.pack('>h', n),
-                    'ushort': lambda: struct.pack('>H', n), 'int': lambda: struct.pack('>I', n)}[s['n']]()
+            out += _COUNT[s['n']](n)
             e = s.get('e') or {'t': 'module'}
             for item in v:
                 _enc_prim(out, e['t'], e.get('x'), item, name)
@@ -328,6 +334,12 @@ def _enc_steps(out, steps, f, ctx):
 
 def _default(s):
     return {'list': [], 'string': '', 'module': None, 'bool': False, 'float': 0.0, 'double': 0.0}.get(s['t'], 0)
+
+
+_MISSING = object()
+_DEFAULTS = {'list': (), 'string': '', 'module': None, 'bool': False, 'float': 0.0, 'double': 0.0}     # read only ('list': v or [])
+_COUNT = {'byte': struct.Struct('>B').pack, 'short': struct.Struct('>h').pack, 'ushort': struct.Struct('>H').pack,
+          'int': struct.Struct('>I').pack}
 
 
 def _enc_module(out, f):
@@ -344,9 +356,34 @@ def encode_message(name, fields=None):
     m = spec().by_class.get(name)
     if m is None:
         raise EncodeError('unknown message %r' % name)
+    big = name in _REUSE
+    if big:
+        with _reuse_lock:
+            prev = _reused.get(name)
+        if prev is not None and prev[0] == fields:      # the same content as last time (comparing is ~30x faster than encoding again)
+            return prev[1]
     out = bytearray(struct.pack('>H', spec().id_of(name)))
     _enc_steps(out, m['steps'], fields or {}, {'n': 0})
-    return bytes(out)
+    out = bytes(out)
+    if big:
+        with _reuse_lock:
+            _reused[name] = (_tree_copy(fields), out)    # a copy: the caller may change its fields later
+    return out
+
+
+# Large messages sent again with the same content: the hangar list (3.7 MB with 21,000 items: ~0.8 s to encode, at every opening of the
+# hangar and after every equip). The last encoding of each is kept and reused while the content is equal.
+_REUSE = {'HangarShipsCommand'}
+_reused = {}
+_reuse_lock = threading.Lock()
+
+
+def _tree_copy(x):
+    if isinstance(x, dict):
+        return {k: _tree_copy(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_tree_copy(v) for v in x]
+    return x
 
 
 def frame(payload):

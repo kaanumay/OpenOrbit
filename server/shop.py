@@ -39,7 +39,7 @@ P.E.T. (pet.py): in the shop pet_pet10 (one), gears (petgear) and protocols (pro
   P.E.T. slots (lasers, generators, gears, protocols) per config; opening slots and renaming are in pet.py.
 Catalog and prices from the ShopItemListCommands in the save (data/responses.json); equipment values data/items.json.
 """
-import json, math, os, time
+import functools, json, math, os, time
 import game_data as DATA
 import booster as BOOSTER   # noqa: E402
 import pet as PETM
@@ -304,6 +304,7 @@ def drone_ok(loot):
     return loot.startswith(DRONE_ITEMS) or loot in DRONE_EXTRAS
 
 
+@functools.lru_cache(maxsize=None)
 def loot_type(loot):
     """lootType of the hangar inventory: designs, items.json loot_turleri (prefixes verified with the save), otherwise the client's own
     class. The client separates the hangar inventory by class: with the generic ItemType, outgoing cannons, drivers, lenses, breakers, QFCs
@@ -318,6 +319,15 @@ def loot_type(loot):
 
 def copy(x):
     return json.loads(json.dumps(x))
+
+
+def fast_copy(x):
+    """copy() of the plain dict/list/str/number templates without the JSON round trip (hangar_item: 21,000 times per hangar list)."""
+    if isinstance(x, dict):
+        return {k: fast_copy(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [fast_copy(v) for v in x]
+    return x
 
 
 # a purchase limit with its countdown (limitType 1: Luminaflux Alloy 1000, the Echo keys) belongs to its own product: a row copied from it
@@ -652,7 +662,7 @@ class Shop:
         return msg
 
     def hangar_item(self, iid, loot, count, hangar=0, level=None):
-        it = copy(self.item_tpl) if self.item_tpl else mod(
+        it = fast_copy(self.item_tpl) if self.item_tpl else mod(
             'HangarShipEquipmentInventoryItem', moduleRepairCosts=0, modifiers='', star=0, UpgradeLevel=[], charges=-1, setBonusAmt=0,
             setBonusInfo=[], attachedAmmo='', extAttributes=[], setBonusActiveConfig1=False, setBonusActiveConfig2=False,
             currentHitPoints=1, maxHitPoints=0, asteroidId=-1, level=0, setBonus=False, modifier='', isUnstableShipUpgrade=False, ships='')
@@ -679,6 +689,14 @@ class Shop:
             it['level'] = UPG.item_level(self.p, iid)               # upgrade level (0 = 1 in the client)
             it['UpgradeLevel'] = UPG.badge(loot, it['level'])       # level badge in the inventory and slots
         return it
+
+    def window_closed(self, item):
+        """Whether the client's window is known to be closed (the last UIWindowUpdateRequest of the feature bar item: maximized=False)."""
+        for bar in self.p.d.get('ui', {}).get('featureBars', []):
+            for it in bar.get('featureBarItems', []):
+                if it.get('itemId') == item:
+                    return it.get('maximized') is False
+        return False
 
     def pack(self, items):
         return ('InventoryItemPack', {'items': items})
@@ -1828,7 +1846,30 @@ class Shop:
         for loot, n in sorted(self.p.d.get('other_items', {}).items()):   # stored resources (ABR, Schism, key, voucher …)
             if loot.startswith('resource_') and n > 0 and loot not in NO_TRAITS:
                 items.append(self.hangar_item(self.item_id(loot), loot, n))
-        return items
+        return items + self.hangar_modules()
+
+    def hangar_modules(self):
+        """Unfitted Clan Battle Station modules in the hangar inventory (the MODULES filter, lootType StationModuleType): they were only sent
+        to Assembly (module_items), so the inventory showed none after crafting (live test 2026-12-11). HP as in the station's module list."""
+        cbs = getattr(self, 'cbs', None)
+        if not cbs:
+            return []
+        import cbs as CB
+        out = []
+        fitted = cbs.fitted_ids()
+        for iid, m in sorted(cbs.st['modules'].items(), key=lambda kv: int(kv[0])):
+            if str(iid) in fitted or m.get('loot') not in CB.MODS:
+                continue
+            it = self.hangar_item(int(iid), m['loot'], 1)
+            it.update(level=int(m.get('level', 0)), currentHitPoints=int(m.get('hp', 0)), maxHitPoints=int(cbs.mx(m)[0]), asteroidId=-1,
+                      moduleRepairCosts=cbs.repair_cost(m))
+            if it['level']:
+                # the level badge of lasers/shields: the client data gives the modules no upgrade type (upgrades.badge was empty), so
+                # weapon modules get the damage badge, the others (hull, deflector, repair, boosters: HP) the shield badge
+                key = 'damageUpgradeLevel' if 'damage' in CB.MODS[m['loot']] else 'shieldUpgradeLevel'
+                it['UpgradeLevel'] = ['%s,%d' % (key, it['level'] + 1)]
+            out.append(it)
+        return out
 
     def leave_mod_ship(self):
         """At login: a player flying a moderator ship it may no longer fly (admin mode or mod_ships_players turned off) goes back to
@@ -2001,15 +2042,34 @@ class Shop:
         if shield[1]['shieldSkillId']:
             msgs.append(shield)                     # appearance of the shield skill (skill_tree.shield_cmd)
         import upgrades as UPG
-        counts = self.count_msgs()
+        counts = self.count_msgs(split=True)
         hour, shop = UPG.bonus_hour(), self.discount()
         disc = [('UserInventoryModule', dict(activePremiumDiscount=int(round(shop * 100)), activeRebateSubDiscount=0,
-                                             inventoryItemModules=[f['item'] for n, f in counts],
+                                             inventoryItemModules=[f['item'] for n, f in counts[0] + counts[1]],
                                              activeHappyUpgradeDiscount=int(round(hour * 100))))] if hour or shop else []
+        fresh = self.new_counts(counts)
+        if disc and len(fresh) == len(counts[0]) and (hour, shop) == getattr(self, 'disc_sent', None):
+            # a map change with the same items and discounts: the module (it carries the whole inventory list, 1.5 MB with 21,000 items)
+            # is not sent again; new_counts sent no instances either, so the client's list is the one it already has
+            disc = []
+        elif disc:
+            self.disc_sent = (hour, shop)
         # quick-buy items: the template's hint had the saved account's "ttip_currency_missing" row, by money (live K7)
-        return msgs + self.drone_msgs() + counts + disc + self.quick_buy_msgs()   # discount if Upgrade Hour (H40) or Shop Discount is running
+        return msgs + self.drone_msgs() + fresh + disc + self.quick_buy_msgs()   # discount if Upgrade Hour (H40) or Shop Discount is running
 
-    def count_msgs(self):
+    def new_counts(self, counts):
+        """The counters of login_msgs without the item instances (equipment, drones, Clan Battle Station modules) when they are the same as
+        the last ones sent in this session: they went again at every map change, one message per item and module (tester report 2026-12-11:
+        with a very large inventory the client took 5-10 s after each jump). Amounts (money, resources) always go."""
+        amounts, inst = counts
+        key = hash(tuple((f['item'].get('itemId'), f['item'].get('lootId'), f['item'].get('upgradeLevel'), f['item'].get('hangarId'),
+                          f['item'].get('star'), f['item'].get('amount'), repr(f['item'].get('inventoryItemAttributes'))) for n, f in inst))
+        if key != getattr(self, 'inst_sent', None):
+            self.inst_sent = key
+            return amounts + inst
+        return amounts
+
+    def count_msgs(self, split=False):
         """The client's item counters at login (InventoryItemUpdatedCommand): Assembly ingredients are counted from here; in the save's login
         there were only four resources, money and the other ingredients showed 0 (live test H33). Money, the items at hand that appear in recipes, all the
         resources in the store (upgrade/jump/Update/Synthesis costs: ABR, Diametrion, Isochronate, Horizon Shard ...; when only Assembly
@@ -2031,10 +2091,12 @@ class Shop:
                 out.append(self.inv_item(self.item_id(loot), loot, n))
         # item instances (level, the hangar it is fitted in): Assembly's Upgrade/Disassembly tabs recognize only these (H38)
         hm = self.p.hangar_map()
+        inst = []
         for iid, loot in sorted(self.p.d['items'].items(), key=lambda kv: int(kv[0])):
             if loot.startswith(('equipment_', 'drone_designs_', 'pet_designs_')):
-                out.append(self.inv_item(int(iid), loot, 1, hm.get(int(iid), 0)))
-        return out + [self.drone_item(x) for x in self.p.d['drones']] + self.module_items()
+                inst.append(self.inv_item(int(iid), loot, 1, hm.get(int(iid), 0)))
+        inst += [self.drone_item(x) for x in self.p.d['drones']] + self.module_items()
+        return (out, inst) if split else out + inst      # split: (amounts, item instances) for login_msgs
 
     def module_items(self):
         """Unfitted Clan Battle Station modules in the inventory (as in the save: InventoryItemModule, attribute 0 = HP, upgradeLevel):
