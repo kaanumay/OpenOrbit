@@ -1,4 +1,7 @@
 {
+"Clan Battle Station modules": "Klan Savaş İstasyonu modülleri",
+"{0} modules · the ones fitted on a station are not listed": "{0} modül · istasyona takılı olanlar listelenmez",
+"The pilot name must be 3-20 characters, without %s.": "Pilot adı 3-20 karakter olmalı, şunlar olmadan: %s.",
 "\"{0}\" ({1}) goes to the trash; you can restore it at the bottom of the Saves page.": "\"{0}\" ({1}) çöp kutusuna taşınır; Kayıtlar sayfasının altından geri alabilirsin.",
 "\"{0}\" applied.": "\"{0}\" uygulandı.",
 "\"{0}\" is now in the world \"{1}\".": "\"{0}\" artık \"{1}\" dünyasında.",

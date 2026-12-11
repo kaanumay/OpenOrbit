@@ -78,7 +78,20 @@ def migrate_value(s, m=None, parent=None):
 
 def _id_name(s, m):
     """Ids the code builds from a renamed prefix / suffix ('grup_<id>' -> 'group_<id>', 'ozel_3' -> 'custom_3',
-    '<quest>_kabul' -> '<quest>_accept'); anything else unchanged."""
+    '<quest>_kabul' -> '<quest>_accept'); anything else unchanged. Remembered per map (a large save repeats the same ids
+    and loot names tens of thousands of times: the editor loads the save at every change)."""
+    memo = m.get('_id_memo')
+    if memo is None:
+        memo = m['_id_memo'] = {}
+    r = memo.get(s)
+    if r is None:
+        if len(memo) > 200000:
+            memo.clear()
+        r = memo[s] = _id_name_new(s, m)
+    return r
+
+
+def _id_name_new(s, m):
     vals = m['values']
     if s in vals:
         return vals[s]

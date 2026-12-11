@@ -927,7 +927,9 @@ function seInventory(v) {
   const pool = SE.invEquipped ? v.inventory : v.inventory.filter(seIsUsable);
   const equipOp = (id, config) => ({ operation: 'equip_many', items: [id], ship: g.id, config: config || +SE.config });
   const kinds = [...new Set(pool.map(e => e.slot))];
+  if ((v.cbs_modules || []).length) kinds.push('cbs');     // Clan Battle Station modules: their own tab (seCbsModules), not items of the list
   if (SE.invKind !== 'all' && !kinds.includes(SE.invKind)) SE.invKind = 'all';
+  const cbsOnly = SE.invKind === 'cbs';
   const q = SE.search.toLowerCase();
   const entries = pool.filter(e => (SE.invKind === 'all' || e.slot === SE.invKind) && (!q || itemName(e.lootId).toLowerCase().includes(q) || e.lootId.includes(q)));
   // groups: identical items (same kind, upgrade, level; equipped ones by where they are) in one tile, or each item alone
@@ -987,14 +989,36 @@ function seInventory(v) {
     h('div', { class: 'row wrap', style: { gap: '16px', marginTop: '10px' } },
       toggle(SE.invGroup, T('Group identical items'), x => { SE.invGroup = x; }),
       toggle(SE.invEquipped, T('Also show equipped items'), x => { SE.invEquipped = x; }),
-      h('span', { class: 'small muted' }, T('{0} items · {1} kinds', fmtN(entries.length), new Set(entries.map(e => e.lootId)).size)),
+      h('span', { class: 'small muted' }, cbsOnly
+        ? T('{0} items · {1} kinds', fmtN((v.cbs_modules || []).reduce((n, x) => n + x.ids.length, 0)), new Set((v.cbs_modules || []).map(x => x.loot)).size)
+        : T('{0} items · {1} kinds', fmtN(entries.length), new Set(entries.map(e => e.lootId)).size)),
       SE.selMode && shown.length ? h('span', { class: 'row', style: { gap: '6px' } },
         btn(T('Select all shown'), () => { shown.forEach(i => SE.sel.add(i)); seRender(); }, 'sm ghost'),
         btn(T('Invert'), () => { shown.forEach(i => SE.sel.has(i) ? SE.sel.delete(i) : SE.sel.add(i)); seRender(); }, 'sm ghost')) : null),
     kinds.length > 1 ? h('div', { class: 'seg', style: { marginTop: '12px', flexWrap: 'wrap' } }, ['all', ...kinds].map(t => h('button', { class: t === SE.invKind ? 'on info' : '',
-      onclick: () => { SE.invKind = t; seRender(); } }, t === 'all' ? T('All') : t === 'design' ? T('Drone designs') : t === 'visual' ? T('Drone looks') : slotName(t)))) : null),
-    entries.length ? h('div', { class: 'card se-card' }, h('div', { class: 'se-inv' + (SE.selMode ? ' selecting' : '') }, groups.map(tile)))
-      : h('div', { class: 'card empty' }, icon('box'), h('div', null, pool.length ? T('No items match the search.') : T('Inventory is empty: everything is equipped.'))));
+      onclick: () => { SE.invKind = t; seRender(); } }, t === 'all' ? T('All') : t === 'cbs' ? T('Clan Battle Station modules') : t === 'design' ? T('Drone designs')
+        : t === 'visual' ? T('Drone looks') : slotName(t)))) : null),
+    cbsOnly ? null : entries.length ? h('div', { class: 'card se-card' }, h('div', { class: 'se-inv' + (SE.selMode ? ' selecting' : '') }, groups.map(tile)))
+      : h('div', { class: 'card empty' }, icon('box'), h('div', null, pool.length ? T('No items match the search.') : T('Inventory is empty: everything is equipped.'))),
+    SE.invKind === 'all' || cbsOnly ? seCbsModules(v) : null);
+}
+// Clan Battle Station modules in the inventory (save_editor.cbs_modules): by kind and level; the ones fitted on a station are not here
+function seCbsModules(v) {
+  const q = SE.search.toLowerCase(), ro = v.read_only;
+  const list = (v.cbs_modules || []).filter(x => !q || x.name.toLowerCase().includes(q) || x.loot.includes(q));
+  if (!list.length) return null;
+  const tile = x => h('button', { class: 'se-inv-item', type: 'button', title: x.name,
+    onclick: ev => { if (ro) return; popMenu(ev.currentTarget, [
+      { label: T('Delete one'), ic: 'trash', danger: true, fn: () => seApply({ operation: 'remove_cbs', ids: [x.ids[x.ids.length - 1]] }) },
+      x.ids.length > 1 ? { label: T('Delete all ({0})', x.ids.length), ic: 'trash', danger: true, fn: () => seApply({ operation: 'remove_cbs', ids: x.ids }) } : null,
+    ].filter(Boolean)); } },
+    itemIcon(x.loot, 54), x.level ? h('span', { class: 'se-badge-lv left' }, T('Lv {0}', x.level + 1)) : null,
+    x.ids.length > 1 ? h('span', { class: 'se-qty' }, '×' + x.ids.length) : null,
+    h('span', { class: 'name' }, x.name));
+  return h('div', { class: 'card se-card' },
+    h('div', { class: 'row between' }, h('b', null, T('Clan Battle Station modules')),
+      h('span', { class: 'small muted' }, T('{0} modules · the ones fitted on a station are not listed', fmtN(list.reduce((n, x) => n + x.ids.length, 0))))),
+    h('div', { class: 'se-inv', style: { marginTop: '10px' } }, list.map(tile)));
 }
 
 
