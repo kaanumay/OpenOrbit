@@ -131,5 +131,6 @@ with the new client, take it from `server/logs/gs.log`: `<- VersionRequest(666) 
 - Branch from the **upstream** main (`upstream` = kaanumay/OpenOrbit, `origin` = the user's fork), not from a stale local
   branch. Rebuild the DLL from that branch's plugin sources: never carry over a DLL built from other sources. The DLL is
   binary, so a merge conflict on it is resolved by building again.
-- Commit message like the past bumps: `Client 1.1.Y: <summary>`, with what changed in the protocol, the hand fixes, and
-  the renamed plugin targets.
+- Use Conventional Commits (see `AGENTS.md`) for the commit and the PR title. A client that breaks older clients is a breaking
+  change: `feat(protocol)!: support client 1.1.Y`, with a `BREAKING CHANGE: clients 1.1.X and older no longer connect`
+  footer. The body says what changed in the protocol, which fields were fixed by hand, and which plugin targets were renamed.
