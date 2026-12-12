@@ -450,7 +450,7 @@ def type_ok(step_t, field_t):
 
 # (class, field) -> (right, left) shift; from the client's read() code (live test H50)
 MANUAL_X = {('SkylabModuleProductivityCommand', 'bonus'): (8, 24), ('SkylabModuleProductivityCommand', 'maxActive'): (22, 10),
-            ('SkylabModuleProductivityCommand', 'inStorage'): (17, 15), ('SkylabModuleProductivityCommand', 'active'): (3, 29),
+            ('SkylabModuleProductivityCommand', 'inStorage'): (17, 15), ('SkylabModuleProductivityCommand', 'active'): (3, 29), ('SkylabModuleProductivityCommand', 'efficienty'): (8, 24),   # 1.1.120: read after type1Price
             ('ExchangesShopItem', 'maxLimit'): (12, 20),
             ('ExchangesShopItem', 'limit'): (26, 6), ('ExchangesShopItem', 'eid'): (9, 23),
             ('ExpeditionInfoCommand', 'timeLimit'): (20, 12), ('ExpeditionInfoCommand', 'myRank'): (20, 12),

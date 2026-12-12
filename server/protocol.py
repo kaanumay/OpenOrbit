@@ -15,7 +15,7 @@ import json, os, struct, threading, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC_PATH = os.path.join(HERE, 'data', 'protocol_read.json')
-CLIENT_HASH = '56efb18becec3a2f2fb0412dfc20c2fb'   # VersionRequest value of the client protocol_read.json was extracted from (1.1.119)
+CLIENT_HASH = '0d0ffeaada6f418a48a1e5553fced0c1'   # VersionRequest value of the client protocol_read.json was extracted from (1.1.120)
 SECRET_FIELDS = ('sessionid', 'password', 'token', 'secret')
 
 # fields whose conversion read_spec.py could not find (by hand from the disassembly of the client's read(): the raw value is rotated right by a bits)

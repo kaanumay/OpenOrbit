@@ -523,19 +523,19 @@ static class VolumeSliders
 //   confirmation runs again half a second later (SettingsResetWatcher), after the request has been sent.
 static class SettingsReset
 {
-    internal static UISettingsSystem.__c__DisplayClass23_0 Pending;
+    internal static UISettingsSystem.__c__DisplayClass27_0 Pending;
     internal static float At = -1f;
     static bool go;
 
     internal static void Apply(Harmony h)
     {
-        MethodBase target = AccessTools.Method(typeof(UISettingsSystem.__c__DisplayClass23_0),
-            nameof(UISettingsSystem.__c__DisplayClass23_0._ResetBtnOnClick_b__0));
+        MethodBase target = AccessTools.Method(typeof(UISettingsSystem.__c__DisplayClass27_0),
+            nameof(UISettingsSystem.__c__DisplayClass27_0._ResetBtnOnClick_b__0));
         Plugin.Find(target);
         h.Patch(target, prefix: new HarmonyMethod(typeof(SettingsReset), nameof(Before)));
     }
 
-    static bool Before(UISettingsSystem.__c__DisplayClass23_0 __instance)
+    static bool Before(UISettingsSystem.__c__DisplayClass27_0 __instance)
     {
         if (go)
         {
