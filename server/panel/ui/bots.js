@@ -425,7 +425,7 @@ function btRoster(d) {
       control),
     h('div', { class: 'card' }, h('h2', null, icon('list'), T('Bots')),
       h('p', { class: 'desc' }, d.has_state ? T("Level, ship, map and activity come from the server's last save (once a minute while the game is open). Click a row to open the bot's editor.") : T("The bots haven't played yet: they start when you enter the game in this world.")),
-      btRosterTable(d.roster)));
+      btRosterTable(d.roster, d)));
 }
 
 // Roster table: search by name, company and personality filter, sorting (player request 2026-10-30). The sorted value is always visible in the table:
@@ -441,9 +441,22 @@ const BT_SORT_NUMBER = new Set(['level', 'rank', 'npc', 'player', 'death', 'ep',
 const BT_CURRENCY = { ep: 'experience', honor: 'honor', credits: 'credits', uridium: 'uridium' };
 const btShipName = l => String(l || '').replace('ship_', '').replace(/^\w/, c => c.toUpperCase());
 const btRank = (r, size) => GI.index?.sprite['rank' + r] ? h('span', { class: 'bt-rank', title: T('Rank {0}', r) }, sprite('rank' + r, size)) : h('span', null, r);
-function btRosterTable(roster) {
+function btRosterTable(roster, d) {
   const s = BT.rosterFilter = BT.rosterFilter || { search: '', company: 0, archetype: '', special: false, order: 'no', reverse: false };
   const table = h('table', { class: 'table bt-roster' }), counter = h('span', { class: 'bt-counter' });
+  // selection for bulk actions (btBulkBar): kept across redraws of the same pack, emptied of bots that no longer exist
+  if (BT.selPid !== d.id) { BT.sel = new Set(); BT.selPid = d.id; }
+  const sel = BT.sel, known = new Set(roster.map(b => b.no));
+  [...sel].forEach(no => { if (!known.has(no)) sel.delete(no); });
+  let shown = [];
+  const allBox = h('input', { type: 'checkbox', class: 'bt-check', title: T('Select all shown'), onclick: e => e.stopPropagation(),
+    onchange: e => { shown.forEach(b => e.target.checked ? sel.add(b.no) : sel.delete(b.no)); table.querySelectorAll('tbody .bt-check').forEach(c => { c.checked = e.target.checked; c.closest('tr').classList.toggle('sel', c.checked); }); selChanged(); } });
+  const bar = h('div', { class: 'bt-bulk' });
+  const selChanged = () => {
+    const n = shown.filter(b => sel.has(b.no)).length;
+    allBox.checked = !!shown.length && n === shown.length; allBox.indeterminate = n > 0 && n < shown.length;
+    btBulkBar(bar, d, roster, shown, render);
+  };
   const value = (b, k) => BT_SORT_VALUE[k] ? BT_SORT_VALUE[k](b) : k === 'no' ? b.no : b[k] ?? '';
   const highlight = () => BT_SORT_EXTRA.find(([k]) => k === s.order && BT_SORT_NUMBER.has(k));       // the sorted value has no column of its own
   const sortBy = k => { if (s.order === k) s.reverse = !s.reverse; else { s.order = k; s.reverse = !BT_SORT_TEXT.includes(k); } render(); };
@@ -473,11 +486,14 @@ function btRosterTable(roster) {
     if (highlight()) column.splice(2, 0, highlight());
     const klass = k => [BT_SORT_NUMBER.has(k) ? 'num' : '', k === s.order ? 'on' : '', highlight()?.[0] === k ? 'highlight' : '', 'k-' + k].join(' ');
     table.replaceChildren(
-      h('thead', null, h('tr', null, h('th', { class: 'num bt-row-no' }, '#'), column.map(([k, name]) => h('th', { class: 'bt-sorted ' + klass(k), title: T('Click to sort'),
+      h('thead', null, h('tr', null, h('th', { class: 'bt-select' }, allBox), h('th', { class: 'num bt-row-no' }, '#'), column.map(([k, name]) => h('th', { class: 'bt-sorted ' + klass(k), title: T('Click to sort'),
         onclick: () => sortBy(k) }, T(name), icon(k === s.order && s.reverse ? 'down' : 'up'))))),
-      h('tbody', null, entries.length ? entries.map((b, i) => h('tr', { class: 'f-' + btCompany[b.company - 1].toLowerCase(), onclick: () => btBotDetail(b.no) },
+      h('tbody', null, entries.length ? entries.map((b, i) => h('tr', { class: 'f-' + btCompany[b.company - 1].toLowerCase() + (sel.has(b.no) ? ' sel' : ''), onclick: () => btBotDetail(b.no) },
+        h('td', { class: 'bt-select', onclick: e => e.stopPropagation() }, h('input', { type: 'checkbox', class: 'bt-check', checked: sel.has(b.no),
+          onchange: e => { e.target.checked ? sel.add(b.no) : sel.delete(b.no); e.target.closest('tr').classList.toggle('sel', e.target.checked); selChanged(); } })),
         h('td', { class: 'num bt-row-no' }, i + 1), column.map(([k]) => h('td', { class: klass(k) }, cell(b, k)))))
-        : h('tr', null, h('td', { colspan: column.length + 1, class: 'bt-empty' }, T('No bots match the filter.')))));
+        : h('tr', null, h('td', { colspan: column.length + 2, class: 'bt-empty' }, T('No bots match the filter.')))));
+    shown = entries; selChanged();
     counter.textContent = T('{0} / {1} bots', entries.length, roster.length);
     firmaSec.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === s.company));
     sortSelect.value = s.order;
@@ -501,7 +517,86 @@ function btRosterTable(roster) {
     h('label', { class: 'row small bt-custom-toggle' }, btKey(s.special, v => { s.special = v; render(); }), T('Only your own bots')),
     h('span', { class: 'spacer' }), counter);
   render();
-  return h('div', null, tool, h('div', { class: 'bt-table' }, table));
+  return h('div', null, tool, bar, h('div', { class: 'bt-table' }, table));
+}
+
+// ------------------------------------------------------------------ bulk actions on the selected bots (panel/bots.bulk_*, /api/bot/bulk)
+function btBulkBar(bar, d, roster, shown, redraw) {
+  const sel = BT.sel, n = sel.size;
+  const hiddenN = [...sel].filter(no => !shown.some(b => b.no === no)).length;
+  const nos = () => [...sel];
+  const closed = !d.server_in_pack, closedNote = closed ? null : T('This pack is open in the game: close the game first.');
+  if (!n) return btFill(bar, h('span', { class: 'small muted' }, T('Tick bots to edit, reset or delete several at once.')),
+    shown.length ? btn(T('Select all {0} shown', shown.length), () => { shown.forEach(b => sel.add(b.no)); redraw(); }, 'ghost sm', 'check') : null);
+  const BT_BULK_DONE = {
+    edit: r => r.skipped ? T('{0} bots edited; {1} skipped (not in the game yet).', r.done, r.skipped) : T('{0} bots edited.', r.done),
+    reset: r => r.skipped ? T('{0} bots reset; {1} had no progress yet.', r.done, r.skipped) : T('{0} bots reset.', r.done),
+    delete: r => T('{0} bots deleted.', r.done) };
+  const run = async (action, changes) => {
+    const x = await act(() => api('/api/bot/bulk', { id: d.id, nos: nos(), action, changes }), r => BT_BULK_DONE[action](r.bulk));
+    if (!x) return false;
+    if (action === 'delete') sel.clear();
+    BT.d = x; btEditor(); return true;
+  };
+  const names = () => { const k = roster.filter(b => sel.has(b.no)).map(b => b.name); return k.slice(0, 12).join(', ') + (k.length > 12 ? ' … +' + (k.length - 12) : ''); };
+  btFill(bar, h('b', { class: 'bt-bulk-count' }, T('{0} selected', n)), hiddenN ? h('span', { class: 'small muted' }, T('({0} hidden by the filter)', hiddenN)) : null,
+    btn(T('Clear'), () => { sel.clear(); redraw(); }, 'ghost sm', 'x'),
+    h('span', { class: 'spacer' }),
+    btn(T('Edit…'), () => btBulkEdit(d, nos(), run), 'sm primary', 'edit'),
+    btn(T('Reset progress'), async () => {
+      if (!await confirmBox(T('Reset the progress of {0} bots?', n), T('They start from scratch: level, money, equipment, clan and relationships are deleted; names and personalities stay.'),
+        { ok: T('Reset'), danger: true, detail: h('div', { class: 'small muted', style: { marginTop: '8px' } }, names()) })) return;
+      run('reset', {});
+    }, 'sm', 'refresh', { disabled: !closed, title: closedNote }),
+    d.mode !== 'simple' ? btn(T('Delete'), async () => {
+      if (!await confirmBox(T('Delete {0} bots?', n), T('They leave the roster for good with their progress, and are removed from clans and friend lists.'),
+        { ok: T('Delete'), danger: true, detail: h('div', { class: 'small muted', style: { marginTop: '8px' } }, names()) })) return;
+      run('delete', {});
+    }, 'sm danger', 'trash', { disabled: !closed || n >= roster.length, title: closedNote || (n >= roster.length ? T('At least one bot must stay in the pack.') : null) }) : null);
+}
+
+// the bulk edit window: each field has a switch; only the switched-on fields are written, the same value for every selected bot
+async function btBulkEdit(d, nos, run) {
+  let c; try { c = await api('/api/bot/catalog'); } catch (e) { return toast(e.message, 'err'); }
+  const on = {}, val = { habit: 'evening', daily_h: 4, spend: 'balanced', ep: 0, credits: 0, uridium: 0, honor: 0, map: (c.maps[0] || {}).id, ship: (c.ships[0] || {}).loot,
+    empty_cargo: true, cancel_quest: true, clear_agent: true, clear_reminder: true };
+  const count = h('span', { class: 'small muted' });
+  const apply = btn(T('Apply to {0} bots', nos.length), async () => {
+    const changes = {}; Object.keys(on).filter(k => on[k]).forEach(k => { changes[k] = val[k]; });
+    if (await run('edit', changes)) m.close();
+  }, 'primary', 'check', { disabled: true });
+  const sync = () => { const k = Object.values(on).filter(Boolean).length; apply.disabled = !k; count.textContent = k ? T('{0} fields will change', k) : T('Switch on the fields to change.'); };
+  const ctl = el => { el.disabled = true; return el; };
+  const row = (k, name, help, el) => {
+    if (el) ctl(el);
+    const sw = btKey(false, x => { on[k] = x; if (el) el.disabled = !x; r.classList.toggle('on', x); sync(); });
+    const r = h('div', { class: 'set-row bt-bulk-row' }, h('div', { class: 'row', style: { gap: '10px' } }, sw, h('div', null, h('div', { class: 'name' }, name), help ? h('div', { class: 'help' }, help) : null)),
+      h('div', { class: 'ctl' }, el));
+    return r;
+  };
+  const select = (k, options) => h('select', { class: 'input', onchange: e => { val[k] = typeof val[k] === 'number' ? Number(e.target.value) : e.target.value; } }, options.map(([v, name]) => h('option', { value: v, selected: v === val[k] }, name)));
+  const number = (k, o) => btNumber(val[k], v => { val[k] = v; }, o);
+  const section = (title, iconEl, ...rows) => h('div', { class: 'bt-bulk-section' }, h('h3', { class: 'bt-sub' }, icon(iconEl), title), ...rows);
+  const body = h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'small muted' }, d.server_in_pack ? T('The game is running: changes take effect in game at once. Online bots keep their map.') : T("Bots that haven't appeared in the game yet only get the play time and spending fields.")),
+    section(T('Play time'), 'clock',
+      row('habit', T('Play hours'), T('When in the day the bot logs in, and how long its sessions are.'), select('habit', Object.entries(BT_HABIT).map(([k, n]) => [k, T(n)]))),
+      row('daily_h', T('Daily play time (hours)'), T('The most it plays in 24 hours; once reached it rarely logs in again that day.'), number('daily_h', { min: 0.5, max: 24, step: 0.5 }))),
+    section(T('Play style'), 'gauge',
+      row('spend', T('Spending'), null, select('spend', Object.entries(BT_SPEND).map(([k, n]) => [k, T(n)])))),
+    section(T('Level and wallet'), 'star',
+      row('ep', T('Experience (EP)'), T('Sets the level to match.'), number('ep', { min: 0, max: 1e12, cls: 'num wide' })),
+      row('credits', T('Credits'), null, number('credits', { min: 0, max: 2e12, cls: 'num wide' })),
+      row('uridium', T('Uridium'), null, number('uridium', { min: 0, max: 2e12, cls: 'num wide' })),
+      row('honor', T('Honor'), null, number('honor', { min: -2e12, max: 2e12, cls: 'num wide' }))),
+    section(T('Ship and location'), 'ship',
+      row('ship', T('Ship'), T('Equipment that does not fit stays in storage.'), select('ship', c.ships.map(x => [x.loot, x.name]))),
+      row('map', T('Map'), T('Where it starts the next time it logs in.'), select('map', c.maps.map(x => [x.id, x.name])))),
+    section(T('Clean up'), 'trash',
+      row('empty_cargo', T('Empty the cargo')), row('cancel_quest', T('Drop the quest')), row('clear_reminder', T('Delete reminders')), row('clear_agent', T('Clear thoughts'))));
+  const m = modal({ title: T('Edit {0} bots', nos.length), sub: d.name, wide: true, body, foot: [count, h('span', { class: 'spacer' }), btn(T('Cancel'), () => m.close(), 'ghost'), apply] });
+  m.box.classList.add('bt-bulk-modal');
+  sync();
 }
 
 const BT_TRAIT = { aggression: N('aggressive'), rivalry: N('competitive'), sociability: N('social'), patience: N('patient'), risk: N('risk-taking'), loyalty: N('loyal'),
@@ -830,7 +925,10 @@ async function btBotDetail(no, tab = 'profile') {
       btRow(T('Wallet'), null, h('span', null, T(BT_WALLET[pl.wallet] || pl.wallet))),
       btRow(T('Motivation'), brk ? T('Taking a break until {0}.', new Date(pl.break_until * 1000).toLocaleString(LOC())) : null,
         h('span', null, Math.round((value.motivation ?? pl.motivation) * 100))),
-      pl.daily_h ? btRow(T('Daily play time'), null, h('span', null, T('{0} hours at most', Math.round(pl.daily_h * 10) / 10))) : null);
+      btRow(T('Play hours'), T('When in the day the bot logs in, and how long its sessions are.'), h('select', { class: 'input', disabled: lock, onchange: e => change('habit', e.target.value) },
+        Object.entries(BT_HABIT).map(([k, n]) => h('option', { value: k, selected: k === (value.habit || v.habit) }, T(n))))),
+      btRow(T('Daily play time (hours)'), T('The most it plays in 24 hours; once reached it rarely logs in again that day.'),
+        count(Math.round((value.daily_h ?? pl.daily_h ?? 4) * 10) / 10, x => change('daily_h', x), { min: 0.5, max: 24, step: 0.5 })));
   }
 
   // ---- Hangar: ship, equipment boxes, ammo, cargo

@@ -366,13 +366,18 @@ def update(pid, name=None, description=None, mode=None, progression=None, settin
         _save(pid, d)
 
 
+def _next_no(d):
+    """The last bot number ever used (deleted bots' numbers are not handed out again: their leftover progress must not pass to a new bot)."""
+    return max([x['no'] for x in d['roster']] + [int(d.get('last_no') or 0)])
+
+
 def _resize(d, n, players=()):
     """Roster to n bots: any excess is removed from the end, any shortfall is filled with new bots (continuing from the same seed; existing ones keep their name and personality)."""
     k = d['roster'][:n]
     if len(k) < n:
         extra = generate_roster(d['seed'] + len(k) * 7919, n - len(k), d['company_distribution'], d.get('lang', 'mixed'),
                         [x['name'] for x in k] + list(players), name_lang(d), d=d)
-        last = max([x['no'] for x in k], default=0)
+        last = max([x['no'] for x in k] + [int(d.get('last_no') or 0)])
         for i, x in enumerate(extra, 1):
             x['no'] = last + i
         k += extra
@@ -403,6 +408,7 @@ def roster(pid, count=None, lang=None, company_distribution=None, regenerate=Fal
         summary = _custom_lang(d, parse_custom(special, players))
         if regenerate:
             d['seed'] = random.randrange(1, 2 ** 31)
+            d.pop('last_no', None)                              # progress is deleted too: numbering starts over
             d['roster'] = generate_roster(d['seed'], max(n, len(summary)), d['company_distribution'], d['lang'], players, d['name_lang'], summary, d)
             outgoing = old_backups                              # regeneration: all the old pilots go
         else:
@@ -413,7 +419,7 @@ def roster(pid, count=None, lang=None, company_distribution=None, regenerate=Fal
             if new_:                                     # added custom bots go to the end (existing ones do not change)
                 extra = generate_roster(d['seed'] + len(d['roster']) * 7919, len(new_), d['company_distribution'], d['lang'],
                                 list(var) + list(players), name_lang(d), new_, d)
-                last = max([x['no'] for x in d['roster']], default=0)
+                last = _next_no(d)
                 for i, x in enumerate(extra, 1):
                     x['no'] = last + i
                 d['roster'] += extra
@@ -485,10 +491,7 @@ def edit_bot(pid, no, value):
         except ED.EditError as e:
             raise BotError(edit_error(e)) from None
         if k is not None and any(a not in ED.ROSTER_FIELDS for a in value):
-            os.makedirs(os.path.dirname(route), exist_ok=True)
-            with open(route + '.tmp', 'w', encoding='utf8') as fh:
-                json.dump(all_candidates, fh, ensure_ascii=False, separators=(',', ':'))
-            os.replace(route + '.tmp', route)
+            _write_state(route, all_candidates)
         if any(a in ED.ROSTER_FIELDS for a in value):
             _save(pid, d)
     return bot_detail(pid, no)
@@ -511,6 +514,114 @@ def bot_name(pid, no, name, players=()):
         _save(pid, d)
         if old != name:
             NL.add([{'type': 'name', 'old': old, 'new': name}])      # clans, guides, memories (the game applies them)
+
+
+# ------------------------------------------------------------------ bulk actions (Roster > selection bar)
+def _bulk_rows(d, nos):
+    """The selected bots' roster rows (unknown numbers are an error, duplicates are dropped)."""
+    try:
+        nos = list(dict.fromkeys(int(x) for x in nos or ()))
+    except (TypeError, ValueError):
+        raise BotError(_('Bot not found.')) from None
+    if not nos:
+        raise BotError(_('No bots selected.'))
+    return [_roster_row(d, no) for no in nos]
+
+
+def _write_state(route, all_):
+    os.makedirs(os.path.dirname(route), exist_ok=True)
+    with open(route + '.tmp', 'w', encoding='utf8') as fh:
+        json.dump(all_, fh, ensure_ascii=False, separators=(',', ':'))
+    os.replace(route + '.tmp', route)
+
+
+def bulk_edit(pid, nos, value):
+    """While the game is closed: the same edits (bot/edit.apply) for every selected bot, in one write -> {done, skipped}. A bot that has not
+    appeared in the game yet gets only the personality fields (skipped if there are none). One invalid value: nothing is written."""
+    from bot import edit as ED
+    if not isinstance(value, dict) or not value:
+        raise BotError(_('No changes.'))
+    roster_value = {a: v for a, v in value.items() if a in ED.ROSTER_FIELDS}
+    with _LOCK:
+        d = read(pid)
+        rows = _bulk_rows(d, nos)
+        route = state_path(pid)
+        all_ = _read_file(route) or {}
+        state = all_.get('bots') if isinstance(all_.get('bots'), dict) else {}
+        done = skipped = 0
+        for row in rows:
+            k = state.get(str(row['no']))
+            k = k if isinstance(k, dict) else None
+            v = value if k is not None else roster_value
+            if not v:
+                skipped += 1
+                continue
+            try:
+                ED.apply(k, row, v)
+            except ED.EditError as e:
+                raise BotError('%s: %s' % (row['name'], edit_error(e))) from None
+            done += 1
+        if done and any(a not in ED.ROSTER_FIELDS for a in value):
+            _write_state(route, all_)
+        if done and roster_value:
+            _save(pid, d)
+    return {'done': done, 'skipped': skipped}
+
+
+def bulk_personality(pid, nos, value):
+    """The personality fields of a bulk edit while the game is open (the live bots already got them): into the pack file in one write."""
+    from bot import edit as ED
+    value = {a: v for a, v in value.items() if a in ED.ROSTER_FIELDS}
+    if not value:
+        return
+    with _LOCK:
+        d = read(pid)
+        try:
+            for row in _bulk_rows(d, nos):
+                ED.apply(None, row, value)
+        except ED.EditError as e:
+            raise BotError(edit_error(e)) from None
+        _save(pid, d)
+
+
+def bulk_reset(pid, nos):
+    """Selected bots start over (their record in state.json is removed; names and personalities stay). They leave their clans."""
+    with _LOCK:
+        d = read(pid)
+        rows = _bulk_rows(d, nos)
+        route = state_path(pid)
+        all_ = _read_file(route)
+        n = 0
+        if all_ and isinstance(all_.get('bots'), dict):
+            for row in rows:
+                n += all_['bots'].pop(str(row['no']), None) is not None
+            if n:
+                _write_state(route, all_)
+    NL.add([{'type': 'clan_leave', 'name': x['name']} for x in rows])
+    return {'done': n, 'skipped': len(rows) - n}
+
+
+def bulk_delete(pid, nos):
+    """Selected bots leave the roster for good (their progress too); their names are removed from clans and directories (name_log)."""
+    with _LOCK:
+        d = read(pid)
+        if d.get('mode') == 'simple':
+            raise BotError(_('In Simple mode, the bot count comes from the map counts in the Simple mode tab.'))
+        rows = _bulk_rows(d, nos)
+        if len(rows) >= len(d['roster']):
+            raise BotError(_('At least one bot must stay in the pack.'))
+        gone = {x['no'] for x in rows}
+        d['last_no'] = _next_no(d)                      # numbers are not reused (see _next_no)
+        d['roster'] = [x for x in d['roster'] if x['no'] not in gone]
+        _save(pid, d)
+        route = state_path(pid)
+        all_ = _read_file(route)
+        if all_ and isinstance(all_.get('bots'), dict):
+            for no in gone:
+                all_['bots'].pop(str(no), None)
+            _write_state(route, all_)
+    NL.add([{'type': 'delete', 'name': x['name']} for x in rows])
+    return {'done': len(rows), 'skipped': 0}
 
 
 def reset(pid, event=True):
