@@ -441,19 +441,35 @@ const BT_SORT_NUMBER = new Set(['level', 'rank', 'npc', 'player', 'death', 'ep',
 const BT_CURRENCY = { ep: 'experience', honor: 'honor', credits: 'credits', uridium: 'uridium' };
 const btShipName = l => String(l || '').replace('ship_', '').replace(/^\w/, c => c.toUpperCase());
 const btRank = (r, size) => GI.index?.sprite['rank' + r] ? h('span', { class: 'bt-rank', title: T('Rank {0}', r) }, sprite('rank' + r, size)) : h('span', null, r);
+// Large rosters (up to 3000 bots): rows are built in chunks as the table scrolls (BT_ROW_CHUNK at a time), one listener on the table body
+// handles every row, and the sort and search keys are computed once per table rather than on every comparison or keystroke.
+const BT_ROW_CHUNK = 120;
 function btRosterTable(roster, d) {
   const s = BT.rosterFilter = BT.rosterFilter || { search: '', company: 0, archetype: '', special: false, order: 'no', reverse: false };
   const table = h('table', { class: 'table bt-roster' }), counter = h('span', { class: 'bt-counter' });
+  const scroller = h('div', { class: 'bt-table' }, table);
   // selection for bulk actions (btBulkBar): kept across redraws of the same pack, emptied of bots that no longer exist
   if (BT.selPid !== d.id) { BT.sel = new Set(); BT.selPid = d.id; }
-  const sel = BT.sel, known = new Set(roster.map(b => b.no));
-  [...sel].forEach(no => { if (!known.has(no)) sel.delete(no); });
-  let shown = [];
+  const sel = BT.sel, byNo = new Map(roster.map(b => [b.no, b]));
+  [...sel].forEach(no => { if (!byNo.has(no)) sel.delete(no); });
+  // keys computed once: lower-case name for search, display text for text sorts
+  const loc = LOC(), collator = new Intl.Collator(loc, { numeric: true });
+  const lname = new Map(roster.map(b => [b.no, b.name.toLocaleLowerCase(loc)]));
+  const textKey = { name: b => b.name, ship: b => btShipName(b.ship), map: b => b.map_name || '', target: b => b.target || '', archetype: b => b.archetype || '',
+    company: b => String(b.company) };
+  const keyCache = {};
+  const keysFor = k => keyCache[k] || (keyCache[k] = new Map(roster.map(b => [b.no, textKey[k] ? textKey[k](b) : k === 'no' ? b.no : Number(BT_SORT_VALUE[k] ? BT_SORT_VALUE[k](b) : b[k]) || 0])));
+  let shown = [], drawn = 0, tbody = null, column = [], classes = {};
   const allBox = h('input', { type: 'checkbox', class: 'bt-check', title: T('Select all shown'), onclick: e => e.stopPropagation(),
-    onchange: e => { shown.forEach(b => e.target.checked ? sel.add(b.no) : sel.delete(b.no)); table.querySelectorAll('tbody .bt-check').forEach(c => { c.checked = e.target.checked; c.closest('tr').classList.toggle('sel', c.checked); }); selChanged(); } });
+    onchange: e => {
+      const on = e.target.checked;
+      shown.forEach(b => on ? sel.add(b.no) : sel.delete(b.no));
+      tbody.querySelectorAll('.bt-check').forEach(c => { c.checked = on; c.closest('tr').classList.toggle('sel', on); });
+      selChanged();
+    } });
   const bar = h('div', { class: 'bt-bulk' });
   const selChanged = () => {
-    const n = shown.filter(b => sel.has(b.no)).length;
+    let n = 0; for (const b of shown) if (sel.has(b.no)) n++;
     allBox.checked = !!shown.length && n === shown.length; allBox.indeterminate = n > 0 && n < shown.length;
     btBulkBar(bar, d, roster, shown, render);
   };
@@ -463,7 +479,7 @@ function btRosterTable(roster, d) {
   const cell = (b, k) => {
     const f = btCompany[b.company - 1], n = value(b, k);
     if (k === 'name') return h('div', { class: 'bt-pilot' },
-      h('div', { class: 'bt-pilot-name' }, h('a', { href: '#', class: 'bt-name', onclick: e => e.preventDefault() }, b.name),
+      h('div', { class: 'bt-pilot-name' }, h('a', { href: '#', class: 'bt-name' }, b.name),
         b.special ? h('span', { class: 'badge info bt-custom-badge', title: T('A bot you added') }, T('Custom')) : null),
       h('div', { class: 'bt-pilot-sub' }, h('span', { class: 'bt-company-label' }, f), T(BT_ARCHETYPE[b.archetype] || b.archetype),
         h('span', { class: 'dim' }, btTraitSummary(b.traits))));
@@ -475,25 +491,49 @@ function btRosterTable(roster, d) {
     if (BT_CURRENCY[k]) return h('span', { class: 'bt-resource' }, art('source_' + BT_CURRENCY[k], 'bt-resource-icon'), fmtN(n));
     return n ? fmtN(n) : h('span', { class: 'dim' }, '0');
   };
+  const row = (b, i) => h('tr', { class: 'f-' + btCompany[b.company - 1].toLowerCase() + (sel.has(b.no) ? ' sel' : ''), 'data-no': b.no },
+    h('td', { class: 'bt-select' }, h('input', { type: 'checkbox', class: 'bt-check', checked: sel.has(b.no) })),
+    h('td', { class: 'num bt-row-no' }, i + 1), column.map(([k]) => h('td', { class: classes[k] }, cell(b, k))));
+  // the next chunk of rows, while the end of the drawn rows is near the bottom of the scroll box
+  const more = () => {
+    if (!tbody || drawn >= shown.length) return;
+    const end = Math.min(shown.length, drawn + BT_ROW_CHUNK), frag = document.createDocumentFragment();
+    for (let i = drawn; i < end; i++) frag.append(row(shown[i], i));
+    tbody.append(frag); drawn = end;
+  };
+  scroller.addEventListener('scroll', () => { if (scroller.scrollTop + scroller.clientHeight > scroller.scrollHeight - 800) more(); }, { passive: true });
+  const rowOf = e => { const tr = e.target.closest('tr[data-no]'); return tr && byNo.get(Number(tr.dataset.no)); };
   const render = () => {
-    const search = s.search.trim().toLocaleLowerCase(LOC());
-    const entries = roster.filter(b => (!search || b.name.toLocaleLowerCase(LOC()).includes(search)) && (!s.company || b.company === s.company)
+    const search = s.search.trim().toLocaleLowerCase(loc);
+    const entries = roster.filter(b => (!search || lname.get(b.no).includes(search)) && (!s.company || b.company === s.company)
       && (!s.archetype || b.archetype === s.archetype) && (!s.special || b.special));
-    const direction = s.reverse ? -1 : 1, text = BT_SORT_TEXT.includes(s.order);
-    entries.sort((a, b) => { const x = value(a, s.order), y = value(b, s.order);
-      return direction * (text ? String(x).localeCompare(String(y), LOC(), { numeric: true }) : (Number(x) || 0) - (Number(y) || 0)) || a.no - b.no; });
-    const column = BT_SORT.slice();
-    if (highlight()) column.splice(2, 0, highlight());
-    const klass = k => [BT_SORT_NUMBER.has(k) ? 'num' : '', k === s.order ? 'on' : '', highlight()?.[0] === k ? 'highlight' : '', 'k-' + k].join(' ');
+    const direction = s.reverse ? -1 : 1, keys = keysFor(s.order);
+    const cmp = BT_SORT_TEXT.includes(s.order) ? (x, y) => collator.compare(x, y) : (x, y) => x - y;
+    entries.sort((a, b) => direction * cmp(keys.get(a.no), keys.get(b.no)) || a.no - b.no);
+    column = BT_SORT.slice();
+    const hl = highlight();
+    if (hl) column.splice(2, 0, hl);
+    classes = {};
+    column.forEach(([k]) => { classes[k] = [BT_SORT_NUMBER.has(k) ? 'num' : '', k === s.order ? 'on' : '', hl?.[0] === k ? 'highlight' : '', 'k-' + k].join(' '); });
+    tbody = h('tbody', {
+      onclick: e => {
+        if (e.target.closest('.bt-select')) return;             // the checkbox cell: its change event below
+        const b = rowOf(e); if (!b) return;
+        e.preventDefault(); btBotDetail(b.no);
+      },
+      onchange: e => {
+        if (!e.target.classList.contains('bt-check')) return;
+        const b = rowOf(e); if (!b) return;
+        e.target.checked ? sel.add(b.no) : sel.delete(b.no); e.target.closest('tr').classList.toggle('sel', e.target.checked); selChanged();
+      } });
     table.replaceChildren(
-      h('thead', null, h('tr', null, h('th', { class: 'bt-select' }, allBox), h('th', { class: 'num bt-row-no' }, '#'), column.map(([k, name]) => h('th', { class: 'bt-sorted ' + klass(k), title: T('Click to sort'),
+      h('thead', null, h('tr', null, h('th', { class: 'bt-select' }, allBox), h('th', { class: 'num bt-row-no' }, '#'), column.map(([k, name]) => h('th', { class: 'bt-sorted ' + classes[k], title: T('Click to sort'),
         onclick: () => sortBy(k) }, T(name), icon(k === s.order && s.reverse ? 'down' : 'up'))))),
-      h('tbody', null, entries.length ? entries.map((b, i) => h('tr', { class: 'f-' + btCompany[b.company - 1].toLowerCase() + (sel.has(b.no) ? ' sel' : ''), onclick: () => btBotDetail(b.no) },
-        h('td', { class: 'bt-select', onclick: e => e.stopPropagation() }, h('input', { type: 'checkbox', class: 'bt-check', checked: sel.has(b.no),
-          onchange: e => { e.target.checked ? sel.add(b.no) : sel.delete(b.no); e.target.closest('tr').classList.toggle('sel', e.target.checked); selChanged(); } })),
-        h('td', { class: 'num bt-row-no' }, i + 1), column.map(([k]) => h('td', { class: klass(k) }, cell(b, k)))))
-        : h('tr', null, h('td', { colspan: column.length + 2, class: 'bt-empty' }, T('No bots match the filter.')))));
-    shown = entries; selChanged();
+      tbody);
+    shown = entries; drawn = 0; scroller.scrollTop = 0;
+    if (entries.length) more();
+    else tbody.append(h('tr', null, h('td', { colspan: column.length + 2, class: 'bt-empty' }, T('No bots match the filter.'))));
+    selChanged();
     counter.textContent = T('{0} / {1} bots', entries.length, roster.length);
     firmaSec.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === s.company));
     sortSelect.value = s.order;
@@ -509,7 +549,7 @@ function btRosterTable(roster, d) {
   const directionBtn = btn('', () => { s.reverse = !s.reverse; render(); }, 'ghost icon');
   const tool = h('div', { class: 'bt-filter' },
     h('label', { class: 'bt-search' }, icon('search'), h('input', { class: 'input', type: 'search', placeholder: T('Search by name'), value: s.search,
-      // a 3000-bot roster rebuilds ~25 elements per row: once the typing pauses, not on every key
+      // once the typing pauses, not on every key
       oninput: e => { s.search = e.target.value; clearTimeout(BT.searchTimer); BT.searchTimer = setTimeout(render, 180); } })),
     firmaSec,
     choice(s.archetype, [['', T('All personalities')]].concat(Object.entries(BT_ARCHETYPE).map(([k, name]) => [k, T(name)])), v => { s.archetype = v; }),
@@ -517,13 +557,13 @@ function btRosterTable(roster, d) {
     h('label', { class: 'row small bt-custom-toggle' }, btKey(s.special, v => { s.special = v; render(); }), T('Only your own bots')),
     h('span', { class: 'spacer' }), counter);
   render();
-  return h('div', null, tool, bar, h('div', { class: 'bt-table' }, table));
+  return h('div', null, tool, bar, scroller);
 }
 
 // ------------------------------------------------------------------ bulk actions on the selected bots (panel/bots.bulk_*, /api/bot/bulk)
 function btBulkBar(bar, d, roster, shown, redraw) {
   const sel = BT.sel, n = sel.size;
-  const hiddenN = [...sel].filter(no => !shown.some(b => b.no === no)).length;
+  const visible = new Set(shown.map(b => b.no)), hiddenN = [...sel].filter(no => !visible.has(no)).length;
   const nos = () => [...sel];
   const closed = !d.server_in_pack, closedNote = closed ? null : T('This pack is open in the game: close the game first.');
   if (!n) return btFill(bar, h('span', { class: 'small muted' }, T('Tick bots to edit, reset or delete several at once.')),

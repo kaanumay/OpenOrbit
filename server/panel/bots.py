@@ -683,20 +683,16 @@ def world_pack(world):
 
 
 # ------------------------------------------------------------------ summaries
-def live_llm(pid):
-    """The language model usage in the server's last record (bot/llm.Beyin.ozet) or None."""
-    return (_read_file(state_path(pid)) or {}).get('llm')
-
-
-def live(pid):
-    """The server's last record: no -> bot state (level, ship, map, clan, statistics) and the time of the record."""
-    d = _read_file(state_path(pid)) or {}
+def live(pid, raw=None):
+    """The server's last record: no -> bot state (level, ship, map, clan, statistics) and the time of the record. raw: state.json already
+    read (it can be tens of MB with thousands of bots: the roster view parses it once)."""
+    d = raw if raw is not None else _read_file(state_path(pid)) or {}
     return d.get('t'), {int(k): v for k, v in (d.get('bots') or {}).items()}
 
 
-def summary(pid):
-    d = read(pid)
-    t, c = live(pid)
+def summary(pid, d=None, state=None):
+    d = d or read(pid)
+    t, c = state or live(pid)
     companies = [sum(1 for x in d['roster'] if x['company'] == f) for f in (1, 2, 3)]
     levels = [c[x['no']].get('level', 1) for x in d['roster'] if x['no'] in c]
     return {'id': pid, 'name': d['name'], 'description': d.get('description', ''), 'world': d.get('world'), 'mode': d['mode'],
@@ -717,17 +713,13 @@ def entries():
     return out
 
 
-def _memory(s):
-    """What is on the bot's mind (bot/memories.py, bot/agent.py; strong provider): its open goals, pending promises, impressions, newest
-    memories -> None if there are none."""
-    memories = s.get('memories') or []
-    out = {'ledger': [x['text'] for x in s.get('ledger') or [] if not x.get('finished')],
-           'pending': [{'who': a['who'], 'purpose': a['followup']['purpose'], 'summary': a['summary'], 'due': a['followup'].get('due')}
-                        for a in memories if a.get('followup') and not a['followup'].get('finished')],
-           'impression': [{'who': v.get('name'), 'text': v.get('text')} for v in (s.get('impression') or {}).values()],
-           'memories': [{'who': a['who'], 'summary': a['summary'], 't': a['t'], 'n': a.get('n', 1)} for a in sorted(memories, key=lambda a: -a['t'])[:8]],
-           'reminder': [x.get('text') for x in s.get('reminder') or []], 'savings': s.get('savings')}
-    return out if any(out.values()) else None
+_TABLE_STATS = ('npc', 'player', 'death', 'gate_done')     # the roster table's counters (bots.js BT_SORT_VALUE)
+
+
+def _has_memory(s):
+    """Is anything on the bot's mind: open goals, memories, impressions, reminders, savings (the bot window shows them)."""
+    return bool(any(not x.get('finished') for x in s.get('ledger') or []) or s.get('memories') or s.get('impression') or s.get('reminder')
+                or s.get('savings'))
 
 
 _STATION = {}
@@ -740,11 +732,11 @@ def _station_name(aid):
     return _STATION.get(str(aid), str(aid))
 
 
-def clans(pid):
+def clans(pid, pack=None):
     """The clans of the package's bots (the server's last record: clans.json next to state.json): logo (OP-017), leader, members, treasury,
     tax, budget, stations and race (bot/clan_stations.py), latest news. Crowded first."""
     d = _read_file(os.path.join(os.path.dirname(state_path(pid)), 'clans.json')) or {}
-    names = {x['name'].lower() for x in read(pid)['roster']}
+    names = {x['name'].lower() for x in (pack or read(pid))['roster']}
     out = []
     for k in (d.get('clans') or {}).values():
         members = k.get('members') or {}
@@ -770,7 +762,8 @@ def detail(pid):
     """Live state of the package + roster (from the last record)."""
     import map_links as H
     d = read(pid)
-    t, c = live(pid)
+    raw = _read_file(state_path(pid)) or {}
+    t, c = live(pid, raw)
     rows = []
     for x in d['roster']:
         s = c.get(x['no'], {})
@@ -778,16 +771,17 @@ def detail(pid):
         rows.append({'no': x['no'], 'name': x['name'], 'company': x['company'], 'archetype': x['personality']['archetype'],
                      'habit': x['personality'].get('habit'), 'lang': x['personality'].get('lang'),
                      'name_lang': x['personality'].get('name_lang') or x['personality'].get('lang'),
-                     'traits': x['personality']['traits'], 'level': s.get('level', 1), 'ship': e.get('ship', 'ship_phoenix'),
-                     'map': s.get('map'), 'map_name': H.name(s['map']) if s.get('map') else '', 'clan': s.get('clan'), 'target': s.get('target'), 'stats': s.get('stats') or {},
+                     'traits': dict(sorted(x['personality']['traits'].items(), key=lambda a: -a[1])[:2]), 'level': s.get('level', 1), 'ship': e.get('ship', 'ship_phoenix'),
+                     'map': s.get('map'), 'map_name': H.name(s['map']) if s.get('map') else '', 'clan': s.get('clan'), 'target': s.get('target'), 'stats': {a: v for a, v in (s.get('stats') or {}).items() if a in _TABLE_STATS},
                      'credits': s.get('credits', 0), 'uridium': s.get('uridium', 0), 'honor': s.get('honor', 0),
                      'ep': s.get('ep', 0), 'rank': s.get('rank') or 1, 'special': bool(x.get('special')),
-                     'gate': {g: v.get('best') for g, v in (s.get('gate_times') or {}).items()},
-                     'agent': (s.get('agent') or [])[-6:],                    # the agent's latest steps (bot/agent.py; strong provider)
-                     'memory': _memory(s)})
-    out = dict(summary(pid), settings=clean_settings({}, d['settings']),          # new settings in old packages default
-               llm_usage=live_llm(pid), lang=d.get('lang'), name_lang=name_lang(d), name_source=d.get('name_source', 'production'), languages=list(LANGUAGES),
-               company_distribution=d.get('company_distribution'), roster=rows, clans=clans(pid),
+                     # the table names a bot's two strongest traits and shows only the agent's latest thought and whether anything is on
+                     # its mind (the bot window has the rest): every bot's full steps and memories made the response megabytes long
+                     'agent': [{'thought': a['thought']} for a in (s.get('agent') or [])[-6:] if isinstance(a, dict) and a.get('thought')][-1:],
+                     'memory': _has_memory(s)})
+    out = dict(summary(pid, d, (t, c)), settings=clean_settings({}, d['settings']),          # new settings in old packages default
+               llm_usage=raw.get('llm'), lang=d.get('lang'), name_lang=name_lang(d), name_source=d.get('name_source', 'production'), languages=list(LANGUAGES),
+               company_distribution=d.get('company_distribution'), roster=rows, clans=clans(pid, d),
                has_state=bool(c))
     return out
 
