@@ -6,10 +6,13 @@
 //                                                                       is the last row's, as on the server: taken from that row)
 //   0|OOU|items|<levels>|<loot>,...                                     the class's items: their own highest level (UpgradableTrait.Levels)
 //                                                                       raised too, as the Upgrade window stops at the lower of the two
+//   0|OOU|bonus|<loot>|<upgrade type>|<percent>                         a world's bonus per level of an item (UpgradableTrait.BonusPerLevel,
+//                                                                       which the Upgrade window and tooltip show: ItemBuff.GetBuffsByItemLevel)
 // U1: NetConnectionHelper.OnData handles these lines (the client does not know them). A level the recipe already has is updated if it was added
 // here, left alone if it is the client's own; a new level is appended after the last row. The old upgrade system (LegacyUpgrade.cs) is
 // re-applied afterwards so the new rows get its uridium cost too.
-// The bonus per level a world changes is applied by the server (ship stats); the item tooltip keeps the client's own percent.
+// The server applies the bonus per level to the ship stats (upgrades.factor); the client gets it too so its windows show the same percent.
+// Every value changed here is put back on reset (the next world may keep the standard).
 using System;
 using System.Collections.Generic;
 using BepInEx.Logging;
@@ -28,6 +31,8 @@ static class UpgradeLevels
     static readonly Dictionary<string, List<RecipeCosts>> added = new();
     // upgradable trait -> its own Levels (put back on reset)
     static readonly List<(UpgradableTrait trait, int levels)> raised = new();
+    // upgradable trait -> its own BonusPerLevel (put back on reset)
+    static readonly List<(UpgradableTrait trait, double bonus)> bonuses = new();
 
     internal static void Apply(Harmony h)
     {
@@ -49,6 +54,8 @@ static class UpgradeLevels
                 Set(f[3], int.Parse(f[4]), int.Parse(f[5]), Read(f[6]));
             else if (f[2] == "items" && f.Length >= 5)
                 Raise(int.Parse(f[3]), f[4].Split(','));
+            else if (f[2] == "bonus" && f.Length >= 6)
+                Bonus(f[3], f[4], double.Parse(f[5], System.Globalization.CultureInfo.InvariantCulture));
             OldUpgrade.Refresh();
         }
         catch (Exception e)
@@ -129,8 +136,34 @@ static class UpgradeLevels
         }
     }
 
+    static IEnumerable<UpgradableTrait> Traits(string loot)
+    {
+        var items = ItemDataProvider.Items;
+        if (!items.ContainsKey(loot) || items[loot].Traits?.Traits == null)
+            yield break;
+        foreach (var t in items[loot].Traits.Traits)
+            if (t.Type == UpgradableTrait.TYPE && t.TryCast<UpgradableTrait>() is UpgradableTrait up)
+                yield return up;
+    }
+
+    static void Bonus(string loot, string type, double percent)
+    {
+        foreach (var up in Traits(loot))
+        {
+            if (up.UpgradeType != type)
+                continue;
+            if (!bonuses.Exists(x => x.trait.Pointer == up.Pointer))
+                bonuses.Add((up, up.BonusPerLevel));
+            up.BonusPerLevel = percent;
+            Log?.LogInfo("upgrade levels: " + loot + " " + type + " " + percent + "% per level");
+        }
+    }
+
     static void Reset()
     {
+        foreach (var (trait, bonus) in bonuses)
+            trait.BonusPerLevel = bonus;
+        bonuses.Clear();
         foreach (var (trait, levels) in raised)
             trait.Levels = levels;
         raised.Clear();
