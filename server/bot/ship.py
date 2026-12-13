@@ -1876,7 +1876,7 @@ def collect_box(w, n, now):
     w.send([('RemoveCollectableCommand', {'collected': False, 'hash': en})])
     decision.pop(en, None)
     if k['tip'] == 'BONUS_BOX':
-        w.schedule(random.uniform(30, 60), 'bonus')
+        w.schedule(random.uniform(30, 60) * WD.SET.multiplier('box_respawn'), 'bonus')     # panel: box respawn time (as world.take_box)
         b.reward('box', ep=random.randint(0, 100), credits=random.choice((0, 0, 100, 500, 1000)), uridium=random.choice((0, 0, 10, 20, 50, 100)))
         b.ist('box')
     n.next_think = now + random.uniform(0.3, 1.0)
