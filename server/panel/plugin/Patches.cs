@@ -37,6 +37,11 @@ public class Plugin : BasePlugin
         Apply("rütbe penceresi", () => RankWindow.Apply(h));
         Apply("mağaza tutarı", () => ShopAmount.Apply(h));
         Apply("assembly amount on redraw", () => AssemblyAmount.Apply(h));
+        Apply("upgrade tab redraw", () =>
+        {
+            UpgradeRedraw.Apply(h);
+            AddComponent<UpgradeRedrawWatcher>();
+        });
         Apply("otomatik pilot kaçışı", () => AutopilotEscape.Apply(h));
         Apply("sohbet moderatörü rengi", () => ModeratorColor.Apply(h));
         Apply("otomatik kuşanma ayarı", () => AutoEquip.Apply(h));
