@@ -16,7 +16,7 @@ static class EngineSound
     internal static BepInEx.Logging.ManualLogSource Log;
     static ConfigEntry<bool> LogCalls;
     static ConfigEntry<float> Gain;
-    static readonly int[] counts = new int[6];
+    static readonly int[] counts = new int[7];
 
     public static void Apply(Harmony h, ConfigFile c)
     {
@@ -67,8 +67,11 @@ static class EngineSound
             if (__3 == engineOn)
                 return;
             engineOn = __3;
+            // nextPulse is kept as it is: EngineLoop starts a copy at once only if the last one is PulseSeconds old. Steering by hand
+            // (holding the mouse button) stops and restarts the movement every few hundred ms; starting a copy on each restart stacked
+            // several of them on top of the ones still playing. A click on the minimap is one long move and never showed it.
             if (__3)
-                nextPulse = 0f;             // EngineLoop starts the first copy at once
+                Note(6, "start, next copy in " + Math.Max(0f, nextPulse - Time.realtimeSinceStartup).ToString("0.00") + " s");
         }
         catch (Exception e)
         {
