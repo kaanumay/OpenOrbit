@@ -1,0 +1,185 @@
+"""The panel's character editor (server/panel/save_editor.py through saves.Saves).
+
+Edits go to a draft (edit_base.json) through the game's own hangar and reward code; Save backs the profile up and writes the draft,
+Discard drops it. A save that is in the game is read-only, and a draft goes stale once the profile changes underneath it.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import time
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'server'))
+sys.path.insert(0, str(ROOT / 'server' / 'panel'))
+import saves as SAV  # noqa: E402
+
+
+class Cfg(dict):
+    def update(self, d):
+        super().update(d)
+
+
+class SaveEditorTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix='oo_editor_')
+        cls.k = SAV.Saves(Cfg(backup_count=5), root=os.path.join(cls.tmp, 'slots'), trash=os.path.join(cls.tmp, 'trash'),
+                             legacy=os.path.join(cls.tmp, 'profile.json'))
+        cls.base = cls.k.create('Editor', 'EditorPilot', 2, credits=1000)
+        with open(cls.k.profile(cls.base), encoding='utf8') as fh:
+            cls.seed = fh.read()
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def setUp(self):
+        self.k.in_use = lambda slot: False
+        self.k.editor_discard(self.base)
+        with open(self.k.profile(self.base), 'w', encoding='utf8', newline='\n') as fh:
+            fh.write(self.seed)
+
+    def profile(self):
+        with open(self.k.profile(self.base), encoding='utf8') as fh:
+            return json.load(fh)
+
+    def test_open_without_changes_makes_no_draft(self):
+        v = self.k.editor_open(self.base)
+        self.assertNotIn('diff', v)
+        self.assertFalse(v['read_only'])
+        self.assertFalse(os.path.exists(self.k.draft(self.base)))
+        self.assertEqual(v['pilot']['credits'], 1000)
+        self.assertTrue(any(g['active'] for g in v['ships']))
+
+    def test_edits_stay_in_the_draft_until_saved(self):
+        v = self.k.editor_apply(self.base, [{'operation': 'pilot', 'credits': 5555, 'level': 10},
+                                            {'operation': 'give', 'items': [['ship_goliath', 1], ['equipment_weapon_laser_lf-3', 2]]},
+                                            {'operation': 'ammunition', 'counts': {'ammunition_laser_ucb-100': 777}}])
+        self.assertEqual(v['pilot']['credits'], 5555)
+        self.assertEqual(v['pilot']['level'], 10)
+        self.assertEqual(v['diff']['added'].get('ship_goliath'), 1)
+        self.assertEqual(next(a for a in v['diff']['counts'] if a[0] == 'ammunition_laser_ucb-100')[2], 777)
+        self.assertTrue(self.k.summary(self.base)['draft'])
+        self.assertEqual(self.profile()['pilot']['credits'], 1000)          # the save itself is untouched
+        safety = self.k.editor_commit(self.base)
+        self.assertTrue(safety.startswith('before_'))
+        p = self.profile()
+        self.assertEqual(p['pilot']['credits'], 5555)
+        self.assertIn('ship_goliath', [s['lootId'] for s in p['ships'].values()])
+        self.assertFalse(os.path.exists(self.k.draft(self.base)))
+        self.assertFalse(self.k.summary(self.base)['draft'])
+
+    def test_equip_and_unequip_follow_the_game(self):
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['equipment_weapon_laser_lf-4', 1]]}])
+        ship = next(g for g in v['ships'] if g['active'])
+        cfg = ship['configs'][ship['active_config']]['laser']['items']
+        lf4 = next((e for e in cfg if e['lootId'] == 'equipment_weapon_laser_lf-4'), None) or \
+            next(e for e in v['inventory'] if e['lootId'] == 'equipment_weapon_laser_lf-4')
+        v = self.k.editor_apply(self.base, [{'operation': 'carry', 'direction': 'kick', 'target': 'ship', 'ship': ship['id'],
+                                             'config': int(ship['active_config']), 'item': lf4['id']}])
+        self.assertIn(lf4['id'], [e['id'] for e in v['inventory']])
+        v = self.k.editor_apply(self.base, [{'operation': 'item_level', 'item': lf4['id'], 'upgrade': 5},
+                                            {'operation': 'carry', 'direction': 'equip', 'target': 'ship', 'ship': ship['id'],
+                                             'config': int(ship['active_config']), 'item': lf4['id']}])
+        ship = next(g for g in v['ships'] if g['active'])
+        took = [e for e in ship['configs'][ship['active_config']]['laser']['items'] if e['id'] == lf4['id']]
+        self.assertEqual(took[0].get('upgrade'), 5)
+        # an equipped item can't be deleted: the operation is refused and the draft keeps its last good state
+        with self.assertRaises(SAV.SaveError):
+            self.k.editor_apply(self.base, [{'operation': 'delete', 'items': [lf4['id']]}])
+
+    def test_grant_and_equip_into_another_ship(self):
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['ship_goliath', 1]]}])
+        gol = next(g for g in v['ships'] if g['lootId'] == 'ship_goliath')
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['equipment_weapon_laser_lf-3', 20]],
+                                             'equip': {'target': 'ship', 'ship': gol['id'], 'config': 2}}])
+        gol = next(g for g in v['ships'] if g['lootId'] == 'ship_goliath')
+        lasers = gol['configs']['2']['laser']
+        self.assertEqual(len(lasers['items']), lasers['capacity'])     # filled up to the ship's slots, the rest waits in inventory
+        self.assertEqual(sum(e['lootId'] == 'equipment_weapon_laser_lf-3' and not e.get('configs') for e in v['inventory']),
+                         20 - lasers['capacity'])     # free ones (equipped items are listed too, tagged with configs)
+        with self.assertRaises(SAV.SaveError):                      # one of each ship, as in the game
+            self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['ship_goliath', 1]]}])
+
+    def test_discard_and_stale_draft(self):
+        self.k.editor_apply(self.base, [{'operation': 'pilot', 'uridium': 42}])
+        self.k.editor_discard(self.base)
+        self.assertNotIn('diff', self.k.editor_open(self.base))
+        self.k.editor_apply(self.base, [{'operation': 'pilot', 'uridium': 43}])
+        time.sleep(0.02)
+        p = self.profile()                                              # the game saved meanwhile
+        p['pilot']['honourPoints'] = 9
+        with open(self.k.profile(self.base), 'w', encoding='utf8', newline='\n') as fh:
+            json.dump(p, fh)
+        v = self.k.editor_open(self.base)
+        self.assertTrue(v['discarded'])
+        self.assertEqual(v['pilot']['honor'], 9)
+        self.assertFalse(os.path.exists(self.k.draft(self.base)))
+
+    def test_stale_draft_is_not_silently_replaced_on_apply(self):
+        """Player report 2026-11-02: a design added in the draft, then the save changed: the next click silently started a new draft without
+        the design -> "The game didn't allow this: eqt_error_generic", and the design never reached the game."""
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['ship_goliath', 1], ['ship_goliath_design_amber', 1]]}])
+        gol = next(g for g in v['ships'] if g['lootId'] == 'ship_goliath')
+        self.assertIn('ship_goliath_design_amber', gol['designs'])
+        time.sleep(0.02)
+        p = self.profile()                                              # the game saved meanwhile
+        p['pilot']['honourPoints'] = 7
+        with open(self.k.profile(self.base), 'w', encoding='utf8', newline='\n') as fh:
+            json.dump(p, fh)
+        v = self.k.editor_apply(self.base, [{'operation': 'design', 'ship': gol['id'], 'lootId': 'ship_goliath_design_amber'}])
+        self.assertTrue(v['discarded'])                                  # no error: the fresh save's view and a notice
+        self.assertEqual(v['pilot']['honor'], 7)
+        self.assertFalse(os.path.exists(self.k.draft(self.base)))
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['ship_goliath', 1], ['ship_goliath_design_amber', 1]]}])
+        gol = next(g for g in v['ships'] if g['lootId'] == 'ship_goliath')
+        v = self.k.editor_apply(self.base, [{'operation': 'design', 'ship': gol['id'], 'lootId': 'ship_goliath_design_amber'}])
+        self.assertFalse(v['discarded'])
+        self.assertEqual(next(g for g in v['ships'] if g['id'] == gol['id'])['appearance'], 'ship_goliath_design_amber')
+
+    def test_random_attributes_and_charges_are_editable(self):
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['equipment_shipupgrade_dmg-xa01', 1], ['equipment_weapon_cannon_c-helios', 1],
+                                                                         ['equipment_core_ax-10', 1], ['equipment_extra_cpu_jp-01', 1]]}])
+        ids = {e['lootId']: e for e in v['inventory']}
+        for g in v['ships']:                                          # the reward path may have fitted it into an empty slot
+            for c in g['configs'].values():
+                ids.update({e['lootId']: e for y in c.values() for e in y['items']})
+        mod, top, qfc = (ids[l] for l in ('equipment_shipupgrade_dmg-xa01', 'equipment_weapon_cannon_c-helios', 'equipment_core_ax-10'))
+        self.assertEqual(v['pools']['equipment_shipupgrade_dmg-xa01']['unit'], 'fraction')
+        v = self.k.editor_apply(self.base, [
+            {'operation': 'rng', 'item': mod['id'], 'attribute': [['damage', 0.2], ['speed', 0.05]], 'ships': ['ship_goliath', 'ship_sentinel'], 'right': 2},
+            {'operation': 'rng', 'item': top['id'], 'attribute': [['cannon_damage_thermal', 9.5]], 'star': 5, 'right': 1},
+            {'operation': 'rng', 'item': qfc['id'], 'attribute': [['damage', 20], ['hitchance_laser', 5]], 'ship': 'ship_sentinel', 'level': 12},
+            {'operation': 'cpu_charges', 'lootId': 'equipment_extra_cpu_jp-01', 'right': 99}])
+        p = json.load(open(self.k.draft(self.base), encoding='utf8'))
+        self.assertEqual(p['unstable'][str(mod['id'])]['attribute'], [['damage', 0.2], ['speed', 0.05]])
+        self.assertEqual(p['unstable'][str(mod['id'])]['ships'], ['ship_goliath', 'ship_sentinel'])
+        self.assertEqual((p['particle'][str(top['id'])]['star'], p['particle'][str(top['id'])]['right']), (5, 1))
+        self.assertEqual((p['qfc'][str(qfc['id'])]['ship'], p['qfc'][str(qfc['id'])]['level']), ('ship_sentinel', 12))
+        self.assertEqual(v['rights']['equipment_extra_cpu_jp-01'][0], 99)
+        self.assertIn('equipment_shipupgrade_dmg-xa01', v['diff']['added'])      # new in the draft: counted in the added ones
+        with self.assertRaises(SAV.SaveError):                      # an attribute that is not in the cannon's pool
+            self.k.editor_apply(self.base, [{'operation': 'rng', 'item': top['id'], 'attribute': [['damage', 5]]}])
+
+    def test_item_info_for_tooltips(self):
+        info = self.k.item_info()
+        self.assertIn(['damage', 200, 'n'], info['equipment_weapon_laser_lf-4']['stats'])
+        self.assertTrue(info['equipment_weapon_laser_lf-4']['up'])
+        self.assertIn('ship_cyborg', info['equipment_shipupgrade_dmg-cht01']['gm'])
+        self.assertIn(['hitpoints', 0.1], info['booster_hp-b01']['m'])
+        self.assertEqual(info['ship_sentinel']['slot_info']['lasers'], 15)
+
+    def test_save_in_the_game_is_read_only(self):
+        self.k.in_use = lambda slot: True
+        v = self.k.editor_open(self.base)
+        self.assertTrue(v['read_only'])
+        with self.assertRaises(SAV.SaveError):
+            self.k.editor_apply(self.base, [{'operation': 'pilot', 'credits': 1}])
+
+
+if __name__ == '__main__':
+    unittest.main()

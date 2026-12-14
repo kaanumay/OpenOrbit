@@ -1,0 +1,210 @@
+"""Player suggestions (October 30, second round):
+- the Liberator costs 40,000 credits in the shop (items.json extra shop credit entry); also in the bots' catalog;
+- the user's own bots in a bot package (BT.parse_custom, PS.generate_roster special): name, company, behavior, language; a faulty
+  line is rejected; they are added to the existing roster; generation without special is the same as before;
+- admin mode (admin_mode.py): badge 6000 and the admin ship, outside the rank system and the Hall of Fame, chat role "admin",
+  spectator: aliens do not target and no damage; bots do not attack the admin;
+- bots and the admin (bot/admin_warnings.py): warning detection (ordinary chat is not a warning), the warned bot's apology and its
+  timed restrictions (boxes, PvP, chat), the language model's system note and persona note;
+- statistics: gate times (GALAXY.record_duration; bot gate runs), the Statistics tab of the character editor.
+No real save is used (temporary folder). Usage: python -I test_admin.py
+"""
+import json, os, random, sys, tempfile, time
+
+TMP = tempfile.mkdtemp(prefix='oo_admin_')
+os.environ['OO_SAVE_DIR'] = os.path.join(TMP, 'save')          # bot packages must not be written to the real save
+os.environ['OO_LOG_DIR'] = os.path.join(TMP, 'logs')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import test_pve_events as T          # noqa: E402  (temporary save, profile, world)
+sys.path.insert(0, os.path.join(T.SERVER, 'panel'))
+import settings as SET                        # noqa: E402
+import game                              # noqa: E402
+import galaxy_gates as GALAXY                      # noqa: E402
+import ranks as RT                       # noqa: E402
+import community as TP                    # noqa: E402
+import admin_mode as YM               # noqa: E402
+import bots as BT                      # noqa: E402
+import save_editor as SE               # noqa: E402
+from bot import ship as BG              # noqa: E402
+from bot import galaxy_gates as BK               # noqa: E402
+from bot import catalog as K             # noqa: E402
+from bot import personality as PS            # noqa: E402
+from bot import manager as MGR           # noqa: E402
+from bot import admin_warnings as AW     # noqa: E402
+
+SETTINGS = {}
+_get = SET.get
+SET.get = lambda k, *a: SETTINGS[k] if k in SETTINGS else _get(k, *a)
+
+
+def liberator():
+    pr = T.new_profile('lib', level=5)
+    m = T.shop(pr)
+    it = m.catalog['ship_liberator']
+    assert it['currency'] == 'virtual' and it['price'] == [40000.0] and it['cost'] == '40,000 C.', it
+    assert any(x['lootId'] == 'ship_liberator' for x in m.lists['ship']['itemList'])
+    assert K.price('ship_liberator') == ('C', 40000.0) and 'ship_liberator' in K.ships()
+    print('Liberator: 40,000 C in the shop and in the bot catalog: OK')
+
+
+def custom_bots():
+    summary = BT.parse_custom('# yorum\nKaan\nStarHunter, VRU\nOldMiner; MMO; kasici; tr\nRedBaron\tEIC\thunter', used=['Oyuncu'])
+    assert summary == [{'name': 'Kaan'}, {'name': 'StarHunter', 'company': 3}, {'name': 'OldMiner', 'company': 1, 'archetype': 'grinder', 'lang': 'tr'},
+                  {'name': 'RedBaron', 'company': 2, 'archetype': 'hunter'}], summary
+    for text, message in (('a', 'geçerli bir ad'), ('Kaan\nkaan', 'zaten'), ('Oyuncu', 'zaten'), ('Kaan, Mars', 'anlaşılamadı')):
+        try:
+            BT.parse_custom(text, used=['Oyuncu'])
+            raise SystemExit('accepted: %r' % text)
+        except BT.BotError as e:
+            assert message in str(e), (text, e)
+    k = PS.generate_roster(11, 30, (1, 1, 1), 'mixed', special=summary)
+    assert [x['name'] for x in k[:4]] == ['Kaan', 'StarHunter', 'OldMiner', 'RedBaron'] and all(x.get('special') for x in k[:4])
+    assert k[1]['company'] == 3 and k[2]['company'] == 1 and k[2]['personality']['archetype'] == 'grinder' and k[2]['personality']['lang'] == 'tr'
+    assert k[3]['personality']['archetype'] == 'hunter' and not any(x.get('special') for x in k[4:])
+    assert sorted([x['company'] for x in k]).count(1) == 10 and len({x['name'].lower() for x in k}) == 30   # the distribution holds, no repeated names
+    assert PS.generate_roster(11, 30, (1, 1, 1), 'mixed') == PS.generate_roster(11, 30, (1, 1, 1), 'mixed', special=())   # old packages do not change
+    pid = BT.create('Ozel Paket', count=20, special='Kaan, VRU, lider\nStarHunter', players=['Oyuncu'])
+    d = BT.read(pid)
+    assert [x['name'] for x in d['roster'][:2]] == ['Kaan', 'StarHunter'] and d['roster'][0]['company'] == 3 and len(d['roster']) == 20
+    BT.roster(pid, special='Kaan\nNewGuy, EIC')
+    d = BT.read(pid)
+    assert len(d['roster']) == 21 and d['roster'][-1]['name'] == 'NewGuy' and d['roster'][-1]['company'] == 2 and d['roster'][-1]['special']
+    rows = BT.detail(pid)['roster']
+    assert rows[0]['special'] and 'rank' in rows[0] and 'stats' in rows[0]      # gate times: the bot window (bot/edit.view)
+    print('own bots: parsing, errors, at the head of the roster, adding to the roster: OK')
+
+
+def manager(w, y):
+    p = w.p
+    TP.GAME = type('G', (), {'PROFILE': p, 'CURRENT': None})()
+    SETTINGS.update(admin_mode=False)
+    assert not YM.is_open(p) and p.ship_init()['dailyRank'] != YM.BADGE
+    SETTINGS.update(admin_mode=True, admin_ship=1, admin_spectator=False, admin_chat=True)
+    f = p.ship_init()
+    assert f['dailyRank'] == 6000 and f['typeId'] == 'ship_admin'
+    guest = T.new_profile('guest')
+    guest.guest = object()
+    assert not YM.is_open(guest) and YM.mi(profile=p) and not YM.mi(profile=guest) and YM.name() == p.d['pilot']['userName']
+    rank0 = p.d['pilot'].get('dailyRank')
+    p.d['pilot']['ep'] = 10 ** 12
+    assert RT.live_rank(p) is None and RT.daily_rank(p, force=True) is None and p.d['pilot'].get('dailyRank') == rank0
+    assert all(x is not p for x in RT.players(guest))                  # not in the Hall of Fame lists
+    import social
+    s = social.Social.__new__(social.Social)
+    s.p = p
+    assert s.chat_user()['role'] == 'admin'
+    SETTINGS['admin_chat'] = False
+    assert s.chat_user()['role'] == 'chatter'
+    # bots do not attack; spectator: aliens do not target, no damage
+    n = next(iter([m for m in w.npcs.values() if m.bot is not None]))
+    assert not BG.can_attack_player(w, n, w, time.time())
+    SETTINGS['admin_spectator'] = True
+    assert not w.reachable(time.time())
+    g = p.d['ship']
+    hp = (g['hitPoints'], g.get('shield', 0))
+    w.hurt_hero(5000)
+    assert (g['hitPoints'], g.get('shield', 0)) == hp
+    hx, hy = w.hero_pos(time.time())
+    u = w.spawn_npc_at('73', hx + 200, hy)                     # an alien that has already locked on lets go too
+    u.engaged, u.next_think = True, 0
+    w.think(u, time.time())
+    assert not u.engaged
+    SETTINGS['admin_spectator'] = False
+    print('admin mode: badge 6000 and UFO, outside rank and lists, chat role, bots do not attack, spectator: OK')
+
+
+def warnings(w, y):
+    name = YM.name()
+    for m, k in (('dont worry guys', set()), ('selam millet', set()), ('stop spamming', {'chat'}), ('last warning', {'general'}),
+                 ('kutuları çalmayın', {'box'}), ('Predator stop killing newbies', {'pvp'}), ('прекрати спам', {'chat'})):
+        assert AW.topics(m) == k, (m, AW.topics(m), k)
+    b = y.bots[0]
+    b.online = True
+    y.llm = None
+    who = {'userId': name, 'factionId': str(b.company), 'clanTag': ''}
+    y.outgoing.clear()
+    y.handle_chat(('room', '/room/global/local/', '%s stop stealing boxes!' % b.name, who), time.time())
+    assert AW.active(b, 'box') and not AW.active(b, 'pvp')
+    assert any(x[1] is b for x in y.outgoing), 'the warned bot did not apologize'
+    assert not BG.is_theft(w, b, ('b', y.bots[1].uid))
+    assert b.memory.d[name.lower()]['n'].get('warned') == 1
+    # PvP warning: does not attack bots or players
+    y.handle_chat(('whisper', b, 'stop killing newbies', who), time.time())
+    assert AW.active(b, 'pvp') and b.k['warning']['number'] == 2
+    n = BG.BotShip(b, 5000, 5000, time.time())
+    m = BG.BotShip(next(x for x in y.bots if x.company != b.company), 5100, 5000, time.time())
+    assert not BG.can_attack_bot(w, n, m, time.time())
+    # chat warning: spontaneous talk is mostly silent, replies still go out
+    AW.warn(b, {'chat'}, time.time())
+    y.outgoing.clear()
+    for _ in range(200):
+        y.speak(b, 'global', 'hello', now=time.time())
+    assert len(y.outgoing) < 100, len(y.outgoing)
+    y.speak(b, 'global', 'response', now=time.time(), priority=True)
+    assert y.outgoing[-1][3] == 'response'
+    # ordinary chat punishes nobody
+    b2 = y.bots[2]
+    b2.online = True
+    y.handle_chat(('room', '/room/global/local/', 'dont worry guys, %s' % b2.name, who), time.time())
+    assert not (b2.k.get('warning') or {}).get('number')
+    # language model: system and persona note
+    from bot import llm as LL
+    assert name in AW.system_note() and 'GAME MASTER' in AW.system_note()
+    assert 'game master warned him' in LL.persona(b, y)
+    SETTINGS['admin_mode'] = False
+    assert AW.system_note() == ''
+    SETTINGS['admin_mode'] = True
+    print('warnings: detection, apology, box/PvP/chat restriction, memory, language model notes: OK')
+
+
+def stats(w, y):
+    d = {}
+    GALAXY.record_duration(d, 'alpha', 600)
+    GALAXY.record_duration(d, 'alpha', 420)
+    assert d['gate_times']['alpha'] == {'best': 420, 'last': 420, 'number': 2}
+    GALAXY.record_duration(d, 'alpha', 900)
+    assert d['gate_times']['alpha'] == {'best': 420, 'last': 900, 'number': 3}
+    b = y.bots[3]
+    b.k['level'] = 12
+    b.plan = {}
+    from bot.goals.gate_run import GateRun
+    st = BK.state(b)
+    st['built'] = ['alpha']
+    BK.can_run = lambda bot: 'alpha'                       # the run's difficulty is not under test, only the recording of its duration
+    BK.run_result = lambda bot, k, rng=None: (True, 700.0)
+    tgt = GateRun()
+    tgt.start(b, type('B', (), {'now': time.time(), 'y': y})())
+    b.plan['success'] = True
+    y.now = b.plan['end_time'] + 1
+    tgt.abstract(b, 1, y)
+    assert b.k['gate_times']['alpha'] == {'best': 700, 'last': 700, 'number': 1}, b.k['gate_times']
+    p = w.p
+    p.d['gate_times'] = d['gate_times']
+    RT.counters(p)['npc']['13'] = 5
+    s = SE.stats(p)
+    assert s['gates'][0]['name'] == GALAXY.GATES['alpha']['name'] and s['gates'][0]['best'] == 420
+    assert s['npc'][0][0].startswith('-=[ Cubikon') and s['npc'][0][1] == 5 and s['points']['rankPoints'] >= 0
+    print('statistics: gate times (player and bot), the editor Statistics tab: OK')
+
+
+def main():
+    random.seed(4)
+    liberator()
+    custom_bots()
+    pr = T.new_profile('manager', level=20, map_id=5)
+    w, sent = T.world(pr, 5)
+    package = dict(name='direction', mode='normal', settings=dict(signup_sec=0, catchup_hours=0), roster=PS.generate_roster(5, 12, (1, 1, 1), 'tr'))
+    y = MGR.Manager(package, None, log=lambda *x: None)
+    MGR.ACTIVE = y
+    b = y.bots[5]
+    n = BG.BotShip(b, 4000, 4000, time.time())
+    w.npcs[n.id] = n
+    b.body = n
+    manager(w, y)
+    warnings(w, y)
+    stats(w, y)
+    print('OK: admin mode, own bots, Liberator, statistics')
+
+
+if __name__ == '__main__':
+    main()

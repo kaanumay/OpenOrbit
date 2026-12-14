@@ -33,6 +33,9 @@ server/cdn/do_img/
 server/panel/plugin/bin/
 server/panel/plugin/obj/
 
+# Test durations of your own runs (tests/run_tests.py) / Kendi test koşularının süreleri
+tests/.durations.json
+
 # macOS Finder
 .DS_Store
 
