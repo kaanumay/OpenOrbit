@@ -518,6 +518,10 @@ def diff(a, b):
     if a.get('position', {}).get('mapId') != b.get('position', {}).get('mapId'):
         import map_links as H
         fields.append(['map', H.name(a.get('position', {}).get('mapId', 0)), H.name(b.get('position', {}).get('mapId', 0))])
+    look = lambda s: s.get('design') or s['lootId']               # the ship's chosen design (player_profile.ship_look)
+    for sid, s in b.get('ships', {}).items():
+        if sid in a.get('ships', {}) and look(a['ships'][sid]) != look(s):
+            fields.append(['look', look(a['ships'][sid]), look(s)])
     if int(a.get('ship', {}).get('hitPoints', 0)) != int(b.get('ship', {}).get('hitPoints', 0)):
         fields.append(['hp', int(a['ship'].get('hitPoints', 0)), int(b['ship'].get('hitPoints', 0))])
     say = lambda d: dict(collections.Counter(d.values()))
@@ -526,8 +530,10 @@ def diff(a, b):
     gb = say({k: s['lootId'] for k, s in b.get('ships', {}).items()})
     da = say({str(x['uid']): x['lootId'] for x in a.get('drones', [])})
     db = say({str(x['uid']): x['lootId'] for x in b.get('drones', [])})
+    designs = lambda d: dict(collections.Counter(l for s in d.get('ships', {}).values() for l in s.get('designs') or []))   # ship designs: kept on the ship, not in items
+    sa, sb = designs(a), designs(b)
     added, leaving = {}, {}
-    for x, y in ((items_a, items_b), (ga, gb), (da, db)):
+    for x, y in ((items_a, items_b), (ga, gb), (da, db), (sa, sb)):
         for l in set(x) | set(y):
             n = y.get(l, 0) - x.get(l, 0)
             if n > 0:
