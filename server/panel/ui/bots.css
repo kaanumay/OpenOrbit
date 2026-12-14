@@ -251,3 +251,16 @@ tr:hover .bt-name { color: var(--accent); }
   .bt-personality, .bt-ship-card { grid-template-columns: minmax(0, 1fr); }
   .bt-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------------------------------------------------------------- bulk actions (roster selection) */
+.bt-select { width: 1%; padding-right: 0 !important; }
+.bt-check { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
+.bt-roster tbody tr.sel td { background: rgba(64, 223, 255, .09); }
+.bt-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 40px; margin-bottom: 10px; padding: 6px 10px;
+  border: 1px dashed var(--line-2); border-radius: var(--radius-sm); }
+.bt-bulk:has(.bt-bulk-count) { border-style: solid; border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: rgba(64, 223, 255, .06); }
+.bt-bulk-count { font: 600 13px var(--display); letter-spacing: .04em; color: var(--accent); }
+.bt-bulk-section h3 { display: flex; align-items: center; gap: 6px; }
+.bt-bulk-section h3 svg { width: 15px; height: 15px; }
+.bt-bulk-row .ctl { opacity: .45; transition: opacity .12s; }
+.bt-bulk-row.on .ctl { opacity: 1; }

@@ -1782,6 +1782,8 @@ def bot_get(path, q):
         return dict(LLM.state(), provider=PRV.status())
     if path == '/api/bot/detail':                   # Roster > bot window: the live bot while the game is open, the last record while closed
         return bot_detail(q.get('id'), int(q.get('no') or 0))
+    if path == '/api/bot/catalog':                  # the bulk edit window's ships and maps (bot/edit.catalog)
+        return BT.edit_catalog()
     if path == '/api/bot':
         pid = q.get('id')
         d = BT.detail(pid)
@@ -1799,6 +1801,54 @@ def bot_detail(pid, no):
             # game is open but the channel did not respond: last record, cannot be edited (the game rewrites the file)
             return dict(BT.bot_detail(pid, no), catalog=BT.edit_catalog(), live=False, read_only=True)
     return dict(BT.bot_detail(pid, no), catalog=BT.edit_catalog(), live=False)
+
+
+def bot_bulk(pid, nos, action, value):
+    """Bulk action on the selected bots -> {done, skipped}. Reset and delete need the game closed (the running game rewrites the state);
+    an edit goes to the live bots one by one while the game is open (bot/edit.py), into the files while it is closed."""
+    if action not in ('edit', 'reset', 'delete'):
+        raise Error(_('Unknown request.'))
+    if action != 'edit':
+        if is_pack_running(pid):
+            raise Error(_('This pack is open in the game: close the game first.'))
+        return {'bulk': (BT.bulk_reset if action == 'reset' else BT.bulk_delete)(pid, nos)}
+    if not is_pack_running(pid):
+        return {'bulk': BT.bulk_edit(pid, nos, value)}
+    from bot import edit as ED
+    if not isinstance(value, dict) or not value:
+        raise Error(_('No changes.'))
+    current = PR.bot_signature(BT.file_path(pid)) == MANAGER.bot      # no other pack change is waiting for a restart
+    added_live = _('This bot was added while the game was running: it can be edited once the server restarts.')
+    done = skipped = 0
+    for row in BT._bulk_rows(BT.read(pid), nos):
+        v = dict(value)
+        while v:
+            try:
+                r = game_channel('/bot/edit', {'no': row['no'], 'changes': v})
+            except Error as e:
+                if str(e) != added_live:                # the game did not answer: stop here, say how far it got
+                    raise Error('%s (%s)' % (e, _('%s bots already done', done) if done else _('nothing changed')))
+                v = {}                                  # added while the game was running: personality goes to the pack file below
+                break
+            if r.get('error') == 'online' and 'map' in v:
+                v.pop('map')                            # an online bot keeps its map; the rest still applies
+                continue
+            if r.get('error') == 'no_state':            # not in the game yet: only its personality (pack file, below)
+                v = {}
+                break
+            if r.get('error'):
+                raise Error('%s (%s)' % (BT.edit_error(ED.EditError(r['error'], r.get('area', ''))),
+                                         _('%s bots already done', done) if done else _('nothing changed')))
+            break
+        if v:
+            done += 1
+        else:
+            skipped += 1
+    if any(a in ED.ROSTER_FIELDS for a in value):
+        BT.bulk_personality(pid, nos, value)
+        if current:                                     # already live in the game: the pack file's new state needs no restart
+            MANAGER.bot = PR.bot_signature(BT.file_path(pid))
+    return {'bulk': {'done': done, 'skipped': skipped}}
 
 
 def bot_post(path, b):
@@ -1878,6 +1928,8 @@ def bot_post(path, b):
             except Error:
                 pass                                       # not entered the game: applied at the next launch
         return bot_get('/api/bot', {'id': pid})
+    if path == '/api/bot/bulk':                       # Roster > selection: the same edit, reset or deletion for many bots at once
+        return dict(bot_bulk(pid, b.get('nos') or [], b.get('action'), b.get('changes') or {}), **bot_get('/api/bot', {'id': pid}))
     if path == '/api/bot/reset':
         if is_pack_running(pid):
             raise Error(_('This pack is open in the game: close the game first.'))

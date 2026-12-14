@@ -56,7 +56,8 @@ def _memory_id(a):
     return '%.3f|%s' % (a['t'], a['who'])
 
 
-ROSTER_FIELDS = ('traits', 'likes', 'talent', 'spend')      # edits that live in the roster (the pack file), not in the state
+ROSTER_FIELDS = ('traits', 'likes', 'talent', 'spend', 'habit', 'daily_h')      # edits that live in the roster (the pack file), not in the state
+DAILY_H = (0.5, 24.0)                                    # daily play time limits (hours; playstyle.daily_left)
 
 
 def _profile(roster_row):
@@ -219,6 +220,18 @@ def apply(k, roster_row, value, online=False):
         if value['spend'] not in ('saver', 'balanced', 'spender', 'impulsive'):
             raise EditError('value', 'spend')
         play_edit['spend'] = value['spend']
+    if 'daily_h' in value:
+        play_edit['daily_h'] = round(_number(value['daily_h'], DAILY_H[0], DAILY_H[1], 'daily_h', full=False), 2)
+    if 'habit' in value:
+        from .personality import HABITS
+        if value['habit'] not in HABITS:
+            raise EditError('value', 'habit')
+
+        def habit(h=value['habit']):
+            roster_row['personality']['habit'] = h           # play hours (personality.online_tendency) and session length
+            if k is not None and isinstance(k.get('personality'), dict) and k['personality'] is not roster_row['personality']:
+                k['personality']['habit'] = h
+        jobs.append(habit)
     if play_edit:
         def play(play_edit=play_edit):
             p = roster_row['personality']

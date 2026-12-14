@@ -366,13 +366,18 @@ def update(pid, name=None, description=None, mode=None, progression=None, settin
         _save(pid, d)
 
 
+def _next_no(d):
+    """The last bot number ever used (deleted bots' numbers are not handed out again: their leftover progress must not pass to a new bot)."""
+    return max([x['no'] for x in d['roster']] + [int(d.get('last_no') or 0)])
+
+
 def _resize(d, n, players=()):
     """Roster to n bots: any excess is removed from the end, any shortfall is filled with new bots (continuing from the same seed; existing ones keep their name and personality)."""
     k = d['roster'][:n]
     if len(k) < n:
         extra = generate_roster(d['seed'] + len(k) * 7919, n - len(k), d['company_distribution'], d.get('lang', 'mixed'),
                         [x['name'] for x in k] + list(players), name_lang(d), d=d)
-        last = max([x['no'] for x in k], default=0)
+        last = max([x['no'] for x in k] + [int(d.get('last_no') or 0)])
         for i, x in enumerate(extra, 1):
             x['no'] = last + i
         k += extra
@@ -403,6 +408,7 @@ def roster(pid, count=None, lang=None, company_distribution=None, regenerate=Fal
         summary = _custom_lang(d, parse_custom(special, players))
         if regenerate:
             d['seed'] = random.randrange(1, 2 ** 31)
+            d.pop('last_no', None)                              # progress is deleted too: numbering starts over
             d['roster'] = generate_roster(d['seed'], max(n, len(summary)), d['company_distribution'], d['lang'], players, d['name_lang'], summary, d)
             outgoing = old_backups                              # regeneration: all the old pilots go
         else:
@@ -413,7 +419,7 @@ def roster(pid, count=None, lang=None, company_distribution=None, regenerate=Fal
             if new_:                                     # added custom bots go to the end (existing ones do not change)
                 extra = generate_roster(d['seed'] + len(d['roster']) * 7919, len(new_), d['company_distribution'], d['lang'],
                                 list(var) + list(players), name_lang(d), new_, d)
-                last = max([x['no'] for x in d['roster']], default=0)
+                last = _next_no(d)
                 for i, x in enumerate(extra, 1):
                     x['no'] = last + i
                 d['roster'] += extra
@@ -485,10 +491,7 @@ def edit_bot(pid, no, value):
         except ED.EditError as e:
             raise BotError(edit_error(e)) from None
         if k is not None and any(a not in ED.ROSTER_FIELDS for a in value):
-            os.makedirs(os.path.dirname(route), exist_ok=True)
-            with open(route + '.tmp', 'w', encoding='utf8') as fh:
-                json.dump(all_candidates, fh, ensure_ascii=False, separators=(',', ':'))
-            os.replace(route + '.tmp', route)
+            _write_state(route, all_candidates)
         if any(a in ED.ROSTER_FIELDS for a in value):
             _save(pid, d)
     return bot_detail(pid, no)
@@ -511,6 +514,114 @@ def bot_name(pid, no, name, players=()):
         _save(pid, d)
         if old != name:
             NL.add([{'type': 'name', 'old': old, 'new': name}])      # clans, guides, memories (the game applies them)
+
+
+# ------------------------------------------------------------------ bulk actions (Roster > selection bar)
+def _bulk_rows(d, nos):
+    """The selected bots' roster rows (unknown numbers are an error, duplicates are dropped)."""
+    try:
+        nos = list(dict.fromkeys(int(x) for x in nos or ()))
+    except (TypeError, ValueError):
+        raise BotError(_('Bot not found.')) from None
+    if not nos:
+        raise BotError(_('No bots selected.'))
+    return [_roster_row(d, no) for no in nos]
+
+
+def _write_state(route, all_):
+    os.makedirs(os.path.dirname(route), exist_ok=True)
+    with open(route + '.tmp', 'w', encoding='utf8') as fh:
+        json.dump(all_, fh, ensure_ascii=False, separators=(',', ':'))
+    os.replace(route + '.tmp', route)
+
+
+def bulk_edit(pid, nos, value):
+    """While the game is closed: the same edits (bot/edit.apply) for every selected bot, in one write -> {done, skipped}. A bot that has not
+    appeared in the game yet gets only the personality fields (skipped if there are none). One invalid value: nothing is written."""
+    from bot import edit as ED
+    if not isinstance(value, dict) or not value:
+        raise BotError(_('No changes.'))
+    roster_value = {a: v for a, v in value.items() if a in ED.ROSTER_FIELDS}
+    with _LOCK:
+        d = read(pid)
+        rows = _bulk_rows(d, nos)
+        route = state_path(pid)
+        all_ = _read_file(route) or {}
+        state = all_.get('bots') if isinstance(all_.get('bots'), dict) else {}
+        done = skipped = 0
+        for row in rows:
+            k = state.get(str(row['no']))
+            k = k if isinstance(k, dict) else None
+            v = value if k is not None else roster_value
+            if not v:
+                skipped += 1
+                continue
+            try:
+                ED.apply(k, row, v)
+            except ED.EditError as e:
+                raise BotError('%s: %s' % (row['name'], edit_error(e))) from None
+            done += 1
+        if done and any(a not in ED.ROSTER_FIELDS for a in value):
+            _write_state(route, all_)
+        if done and roster_value:
+            _save(pid, d)
+    return {'done': done, 'skipped': skipped}
+
+
+def bulk_personality(pid, nos, value):
+    """The personality fields of a bulk edit while the game is open (the live bots already got them): into the pack file in one write."""
+    from bot import edit as ED
+    value = {a: v for a, v in value.items() if a in ED.ROSTER_FIELDS}
+    if not value:
+        return
+    with _LOCK:
+        d = read(pid)
+        try:
+            for row in _bulk_rows(d, nos):
+                ED.apply(None, row, value)
+        except ED.EditError as e:
+            raise BotError(edit_error(e)) from None
+        _save(pid, d)
+
+
+def bulk_reset(pid, nos):
+    """Selected bots start over (their record in state.json is removed; names and personalities stay). They leave their clans."""
+    with _LOCK:
+        d = read(pid)
+        rows = _bulk_rows(d, nos)
+        route = state_path(pid)
+        all_ = _read_file(route)
+        n = 0
+        if all_ and isinstance(all_.get('bots'), dict):
+            for row in rows:
+                n += all_['bots'].pop(str(row['no']), None) is not None
+            if n:
+                _write_state(route, all_)
+    NL.add([{'type': 'clan_leave', 'name': x['name']} for x in rows])
+    return {'done': n, 'skipped': len(rows) - n}
+
+
+def bulk_delete(pid, nos):
+    """Selected bots leave the roster for good (their progress too); their names are removed from clans and directories (name_log)."""
+    with _LOCK:
+        d = read(pid)
+        if d.get('mode') == 'simple':
+            raise BotError(_('In Simple mode, the bot count comes from the map counts in the Simple mode tab.'))
+        rows = _bulk_rows(d, nos)
+        if len(rows) >= len(d['roster']):
+            raise BotError(_('At least one bot must stay in the pack.'))
+        gone = {x['no'] for x in rows}
+        d['last_no'] = _next_no(d)                      # numbers are not reused (see _next_no)
+        d['roster'] = [x for x in d['roster'] if x['no'] not in gone]
+        _save(pid, d)
+        route = state_path(pid)
+        all_ = _read_file(route)
+        if all_ and isinstance(all_.get('bots'), dict):
+            for no in gone:
+                all_['bots'].pop(str(no), None)
+            _write_state(route, all_)
+    NL.add([{'type': 'delete', 'name': x['name']} for x in rows])
+    return {'done': len(rows), 'skipped': 0}
 
 
 def reset(pid, event=True):
@@ -572,20 +683,16 @@ def world_pack(world):
 
 
 # ------------------------------------------------------------------ summaries
-def live_llm(pid):
-    """The language model usage in the server's last record (bot/llm.Beyin.ozet) or None."""
-    return (_read_file(state_path(pid)) or {}).get('llm')
-
-
-def live(pid):
-    """The server's last record: no -> bot state (level, ship, map, clan, statistics) and the time of the record."""
-    d = _read_file(state_path(pid)) or {}
+def live(pid, raw=None):
+    """The server's last record: no -> bot state (level, ship, map, clan, statistics) and the time of the record. raw: state.json already
+    read (it can be tens of MB with thousands of bots: the roster view parses it once)."""
+    d = raw if raw is not None else _read_file(state_path(pid)) or {}
     return d.get('t'), {int(k): v for k, v in (d.get('bots') or {}).items()}
 
 
-def summary(pid):
-    d = read(pid)
-    t, c = live(pid)
+def summary(pid, d=None, state=None):
+    d = d or read(pid)
+    t, c = state or live(pid)
     companies = [sum(1 for x in d['roster'] if x['company'] == f) for f in (1, 2, 3)]
     levels = [c[x['no']].get('level', 1) for x in d['roster'] if x['no'] in c]
     return {'id': pid, 'name': d['name'], 'description': d.get('description', ''), 'world': d.get('world'), 'mode': d['mode'],
@@ -606,17 +713,13 @@ def entries():
     return out
 
 
-def _memory(s):
-    """What is on the bot's mind (bot/memories.py, bot/agent.py; strong provider): its open goals, pending promises, impressions, newest
-    memories -> None if there are none."""
-    memories = s.get('memories') or []
-    out = {'ledger': [x['text'] for x in s.get('ledger') or [] if not x.get('finished')],
-           'pending': [{'who': a['who'], 'purpose': a['followup']['purpose'], 'summary': a['summary'], 'due': a['followup'].get('due')}
-                        for a in memories if a.get('followup') and not a['followup'].get('finished')],
-           'impression': [{'who': v.get('name'), 'text': v.get('text')} for v in (s.get('impression') or {}).values()],
-           'memories': [{'who': a['who'], 'summary': a['summary'], 't': a['t'], 'n': a.get('n', 1)} for a in sorted(memories, key=lambda a: -a['t'])[:8]],
-           'reminder': [x.get('text') for x in s.get('reminder') or []], 'savings': s.get('savings')}
-    return out if any(out.values()) else None
+_TABLE_STATS = ('npc', 'player', 'death', 'gate_done')     # the roster table's counters (bots.js BT_SORT_VALUE)
+
+
+def _has_memory(s):
+    """Is anything on the bot's mind: open goals, memories, impressions, reminders, savings (the bot window shows them)."""
+    return bool(any(not x.get('finished') for x in s.get('ledger') or []) or s.get('memories') or s.get('impression') or s.get('reminder')
+                or s.get('savings'))
 
 
 _STATION = {}
@@ -629,11 +732,11 @@ def _station_name(aid):
     return _STATION.get(str(aid), str(aid))
 
 
-def clans(pid):
+def clans(pid, pack=None):
     """The clans of the package's bots (the server's last record: clans.json next to state.json): logo (OP-017), leader, members, treasury,
     tax, budget, stations and race (bot/clan_stations.py), latest news. Crowded first."""
     d = _read_file(os.path.join(os.path.dirname(state_path(pid)), 'clans.json')) or {}
-    names = {x['name'].lower() for x in read(pid)['roster']}
+    names = {x['name'].lower() for x in (pack or read(pid))['roster']}
     out = []
     for k in (d.get('clans') or {}).values():
         members = k.get('members') or {}
@@ -659,7 +762,8 @@ def detail(pid):
     """Live state of the package + roster (from the last record)."""
     import map_links as H
     d = read(pid)
-    t, c = live(pid)
+    raw = _read_file(state_path(pid)) or {}
+    t, c = live(pid, raw)
     rows = []
     for x in d['roster']:
         s = c.get(x['no'], {})
@@ -667,16 +771,17 @@ def detail(pid):
         rows.append({'no': x['no'], 'name': x['name'], 'company': x['company'], 'archetype': x['personality']['archetype'],
                      'habit': x['personality'].get('habit'), 'lang': x['personality'].get('lang'),
                      'name_lang': x['personality'].get('name_lang') or x['personality'].get('lang'),
-                     'traits': x['personality']['traits'], 'level': s.get('level', 1), 'ship': e.get('ship', 'ship_phoenix'),
-                     'map': s.get('map'), 'map_name': H.name(s['map']) if s.get('map') else '', 'clan': s.get('clan'), 'target': s.get('target'), 'stats': s.get('stats') or {},
+                     'traits': dict(sorted(x['personality']['traits'].items(), key=lambda a: -a[1])[:2]), 'level': s.get('level', 1), 'ship': e.get('ship', 'ship_phoenix'),
+                     'map': s.get('map'), 'map_name': H.name(s['map']) if s.get('map') else '', 'clan': s.get('clan'), 'target': s.get('target'), 'stats': {a: v for a, v in (s.get('stats') or {}).items() if a in _TABLE_STATS},
                      'credits': s.get('credits', 0), 'uridium': s.get('uridium', 0), 'honor': s.get('honor', 0),
                      'ep': s.get('ep', 0), 'rank': s.get('rank') or 1, 'special': bool(x.get('special')),
-                     'gate': {g: v.get('best') for g, v in (s.get('gate_times') or {}).items()},
-                     'agent': (s.get('agent') or [])[-6:],                    # the agent's latest steps (bot/agent.py; strong provider)
-                     'memory': _memory(s)})
-    out = dict(summary(pid), settings=clean_settings({}, d['settings']),          # new settings in old packages default
-               llm_usage=live_llm(pid), lang=d.get('lang'), name_lang=name_lang(d), name_source=d.get('name_source', 'production'), languages=list(LANGUAGES),
-               company_distribution=d.get('company_distribution'), roster=rows, clans=clans(pid),
+                     # the table names a bot's two strongest traits and shows only the agent's latest thought and whether anything is on
+                     # its mind (the bot window has the rest): every bot's full steps and memories made the response megabytes long
+                     'agent': [{'thought': a['thought']} for a in (s.get('agent') or [])[-6:] if isinstance(a, dict) and a.get('thought')][-1:],
+                     'memory': _has_memory(s)})
+    out = dict(summary(pid, d, (t, c)), settings=clean_settings({}, d['settings']),          # new settings in old packages default
+               llm_usage=raw.get('llm'), lang=d.get('lang'), name_lang=name_lang(d), name_source=d.get('name_source', 'production'), languages=list(LANGUAGES),
+               company_distribution=d.get('company_distribution'), roster=rows, clans=clans(pid, d),
                has_state=bool(c))
     return out
 
