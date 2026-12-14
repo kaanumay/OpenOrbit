@@ -512,6 +512,9 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rg
 .set-row .name { font-weight: 650; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .set-row .help { color: var(--muted); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }   /* long folder paths */
 .set-row .ctl { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.set-row.wide { grid-template-columns: minmax(0, 1fr); }     /* a 'list' setting: its choices under the description, the full width */
+.set-row.wide .ctl { justify-content: flex-start; align-items: flex-start; }
+.seg.pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); flex: 1; }
 .set-row.changed .name::before { content: ""; width: 7px; height: 7px; background: var(--accent-2); transform: rotate(45deg);
   box-shadow: 0 0 8px var(--accent-2); }
 .mult { font: 600 15px var(--display); font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; color: var(--accent);

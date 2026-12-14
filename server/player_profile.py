@@ -45,6 +45,22 @@ INDICATOR_WINDOWS = {'AgatusEventInfoCommand': 'agatus_event', 'NpcEventInfoComm
 HIDDEN_WINDOWS = ('rzone',)
 
 
+def hidden_buttons():
+    """The menu buttons the player hid on the panel (settings.hidden_buttons; settings.HIDEABLE_BUTTONS says which can be)."""
+    import settings as SET
+    return set(SET.get('hidden_buttons'))
+
+
+def hide_buttons(msgs):
+    """Outgoing messages: a WindowItemCommand of a hidden button goes invisible and closed, whichever system sends it (calendar, modes, the
+    jump panel opening the space map ...)."""
+    hidden = hidden_buttons()
+    if not hidden:
+        return msgs
+    return [(n, dict(f, visible=False, maximized=False)) if n == 'WindowItemCommand' and f.get('itemId') in hidden else (n, f)
+            for n, f in msgs]
+
+
 def window_events(item_id):
     """The calendar events the event window is tied to (npc_event / agatus_event: those whose indicator is that command)."""
     import event_calendar as CAL
@@ -567,6 +583,7 @@ class Profile:
         if marker == '@arayuz':
             # the P.E.T. window's bar item is visible if there is a P.E.T. (the account in the recording had no P.E.T.: visible false)
             ui = json.loads(json.dumps(self.d['ui']))
+            hidden = hidden_buttons()
             for bar in ui.get('featureBars', []):
                 for it in bar.get('featureBarItems', []):
                     if it.get('itemId') == 'pet':
@@ -579,6 +596,8 @@ class Profile:
                         it['maximized'] = False
                     if it.get('itemId') in HIDDEN_WINDOWS:
                         it['visible'] = False
+                    if it.get('itemId') in hidden:              # menu buttons the player hid on the panel (settings.hidden_buttons)
+                        it['visible'] = it['maximized'] = False
             # the right and left of the top row are on the same row: icons that do not fit on the left are never visible in the client (21 icons at 1280 width;
             # live test H45: Voyagers, NPC event, Rogue-Lite, R-Zone were unreachable). Mode windows to the second row (type 3).
             bars = {b.get('featureBarType'): b for b in ui.get('featureBars', [])}

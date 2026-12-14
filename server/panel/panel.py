@@ -644,6 +644,8 @@ def settings_summary(values):
             text = _('on') if v else _('off')
         elif s['type'] == 'number':
             text = ('%d %s' % (v, _(s['unit']) if s.get('unit') else '')).strip()
+        elif s['type'] == 'list':
+            text = ', '.join(_(s['options'][s['ids'].index(i)]) for i in v)
         else:
             text = _(s['options'][v])
         out.append({'name': SET.full_name(s, _), 'value': text})
@@ -1558,7 +1560,11 @@ def read_template_code(code):
             dropped.append(k[:60])
             continue
         num = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
-        if not (isinstance(v, bool) if s['type'] == 'bool' else num and (s['type'] != 'level' or float(v).is_integer())):
+        if s['type'] == 'list':
+            ok = isinstance(v, list) and all(isinstance(x, str) for x in v)        # unknown ids are dropped by clean (clamped)
+        else:
+            ok = isinstance(v, bool) if s['type'] == 'bool' else num and (s['type'] != 'level' or float(v).is_integer())
+        if not ok:
             refused.append(k)
             continue
         values[k] = SET.clean({k: v})[k]

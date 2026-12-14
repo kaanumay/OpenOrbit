@@ -50,6 +50,21 @@ def _n(key, name, group, description, apply_mode='instant', lo=0, hi=10, default
                 unit=unit, description=description, apply_mode=apply_mode)
 
 
+# Menu buttons the player can hide ('hidden_buttons'): the featureBarItems' itemId in the UILayoutCommand (player_profile '@arayuz') and the window's
+# English name. Left out: hangar, stellar_pathfinder and vouchers (the client looks them up by name at login: a missing one stops the login),
+# Urgent Missions (the client opens it itself when a quest arrives), settings, logout and fullscreen (no other way to reach them), the event
+# windows and match HUDs (they show only while their event or match runs), R-Zone (always hidden).
+HIDEABLE_BUTTONS = (
+    ('user', 'User'), ('ship', 'Ship'), ('ship_warp', 'Ship warp'), ('chat', 'Chat'), ('group', 'Group'), ('minimap', 'Minimap'),
+    ('spacemap', 'Space map'), ('quests', 'Quests'), ('refinement', 'Refinement'), ('assembly', 'Assembly'), ('log', 'Log'),
+    ('pet', 'P.E.T.'), ('contacts', 'Contacts'), ('booster', 'Boosters'), ('dispatch', 'Dispatch'), ('ggBuilder', 'Galaxy Gates'),
+    ('rankings', 'Rankings'), ('battle_pass', 'Objectives'), ('trinityTrials', 'Trinity Trials'), ('expedition', 'Deep Space Echoes'),
+    ('rogue_lite', 'Astral Ascension'), ('voyagers', 'Voyagers'), ('eternal_blacklight', 'Eternal Black Light'),
+    ('xeno_resonator', 'Xeno Resonator'), ('pilotSheet', 'Pilot sheet'), ('skylab', 'Skylab'), ('clan', 'Clan'),
+    ('auction', 'Auction'), ('nova', 'Captain'), ('message', 'Messages'), ('new_shop', 'Shop'), ('logbook', 'Logbook'),
+    ('armoryUnlock', 'Armory'), ('synthesis', 'Synthesis'), ('monthly_deluxe', 'Monthly Deluxe'), ('uridium_bank', 'Uridium bank'),
+    ('seasonPass', 'Season Pass'), ('command_center', 'Command Center'), ('assistant', 'Assistant'), ('help', 'Help'))
+
 SCHEMA = [
     # ---------------------------------------------------------------- ship
     _c('ship_hp', 'Ship HP', 'ship', "Your ship's maximum HP (hull), together with formation, booster and lab bonuses. Also changes while "
@@ -278,6 +293,10 @@ SCHEMA = [
                                                          'Boss" announcement and sound (3, 6, 10, 15 kills; at most 10 s apart).'),
     _b('no_ads', 'Hide login pop-ups', 'ui', 'The daily bonus, tip and Season Pass windows that open at login are not sent (you can still open '
                                              'them from the menus).', apply_mode='login'),
+    dict(key='hidden_buttons', name='Hidden menu buttons', group='ui', type='list', default=[],
+         ids=[i for i, _ in HIDEABLE_BUTTONS], options=[n for _, n in HIDEABLE_BUTTONS], apply_mode='instant',
+         description='Menu buttons you do not use are taken off the game screen and their windows close. Turn a button back on to use '
+                     'its window again. Also changes while the game is running.'),
     # ---------------------------------------------------------------- admin (admin_mode.py)
     _b('admin_mode', 'Admin mode', 'manager', 'You become an administrator in the game: an admin badge (yellow A) before your name, and you are '
                                               'left out of the rank system, the Hall of Fame rankings and the company ranking. Bots know you as an '
@@ -407,6 +426,9 @@ def clean(raw):
                 if v != v:                                # NaN
                     continue
                 out[key] = int(round(min(s['cap'], max(s['min'], v))))       # infinity also to the limit
+            elif s['type'] == 'list':                     # known ids only, in the schema's order (one value for one choice)
+                if isinstance(v, (list, tuple)):
+                    out[key] = [i for i in s['ids'] if i in v]
         except (TypeError, ValueError):
             continue
     ev = raw.get('events')
@@ -556,6 +578,8 @@ def summary(values=None):
             out.append((s['name'], 'on' if v else 'off'))
         elif s['type'] == 'number':
             out.append((s['name'], ('%d %s' % (v, s.get('unit', ''))).strip()))
+        elif s['type'] == 'list':
+            out.append((s['name'], ', '.join(s['options'][s['ids'].index(i)] for i in v)))
         else:
             out.append((s['name'], s['options'][v]))
     return out

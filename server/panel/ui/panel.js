@@ -949,11 +949,13 @@ function flashSaved() {
   el.textContent = T('Saved ✓'); el.style.color = 'var(--ok)';
   clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = T('Changes are saved automatically.'); el.style.color = ''; }, 1600);
 }
+// a setting's two values are the same (a 'list' setting is an array: compared by its items, settings.clean keeps them in the schema's order)
+const sameSetting = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.join('\n') === b.join('\n'));
 function markChanged() {
   const r = S.setting; if (!r) return;
   document.querySelectorAll('.set-row[data-key]').forEach(row => {
     const k = row.dataset.key, v = r.values[k] ?? r.default[k];
-    row.classList.toggle('changed', v !== r.default[k]);
+    row.classList.toggle('changed', !sameSetting(v, r.default[k]));
   });
   document.querySelectorAll('.set-group').forEach(card => {         // number of settings changed in the group heading
     const n = card.querySelectorAll('.set-row.changed').length;
@@ -1142,6 +1144,19 @@ function settingRow(s, v, def) {
     } }, name)));
     ctl = h('div', { class: 'ctl', style: { flexDirection: 'column', alignItems: 'flex-end' } }, seg);
     head.append(desc);
+  } else if (s.type === 'list') {
+    // several choices (settings.py type 'list': ids and their names in options); a lit button is in the list (hidden_buttons: a hidden menu button)
+    let cur = [...v];
+    const paint = () => grid.querySelectorAll('button').forEach((b, i) => { const on = cur.includes(s.ids[i]); b.classList.toggle('on', on); b.classList.toggle('err', on); });
+    const grid = h('div', { class: 'seg pick-list' }, s.options.map((name, i) => h('button', { type: 'button', 'aria-pressed': String(cur.includes(s.ids[i])), onclick: e => {
+      const id = s.ids[i];
+      cur = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+      e.currentTarget.setAttribute('aria-pressed', String(cur.includes(id))); paint(); queueSave(s.key, s.ids.filter(x => cur.includes(x)));
+    } }, name)));
+    const reset = btn('', () => { cur = [...def]; paint(); queueSave(s.key, cur); }, 'ghost sm icon', 'undo', { title: T('Default') });
+    paint();
+    ctl = h('div', { class: 'ctl' }, grid, reset);
+    row.classList.add('wide');
   }
   row.append(head, ctl);
   return row;
@@ -2107,7 +2122,7 @@ async function chooseLang(code) {
 }
 function currentPreset(r) {
   const v = (vals, k) => vals[k] ?? r.default[k];
-  return Object.keys(r.ready).find(key => r.schema.every(s => v(r.values, s.key) === v(r.ready[key].values, s.key))) || null;
+  return Object.keys(r.ready).find(key => r.schema.every(s => sameSetting(v(r.values, s.key), v(r.ready[key].values, s.key)))) || null;
 }
 const pick = (el, cls = 'on') => { el.parentNode.querySelectorAll(':scope > *').forEach(x => x.classList.remove(cls)); el.classList.add(cls); };
 
