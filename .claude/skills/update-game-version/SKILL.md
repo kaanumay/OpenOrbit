@@ -16,10 +16,10 @@ Write `X` for the old version and `Y` for the new one below.
 
 - Find the newest version: `curl -sI https://alicdn-oss-prod.darkorbit.com/release/archive/DarkOrbit_Version1.1.<n>.zip`
   (200 = exists, 404 = not published). Check `Last-Modified`.
-- **The easiest way: ask the user to update their installed client with the official launcher** (`DarkorbitLauncher.exe`,
-  usually in `%LOCALAPPDATA%\DarkOrbit Unity`). The update is done in place and keeps the BepInEx install. The panel
-  shows where the client is (`client started:` lines in `server/logs/panel.log`).
-- Downloading the ~3.9 GB zip yourself (`server/panel/client_download.py`, `Downloader(..., url=...)`) needs the user's OK.
+- Don't update a client with the official `DarkorbitLauncher.exe`: it updates from the official servers, and the README
+  tells players never to run it. Use a separate folder for the new client (`DarkOrbit_Version1.1.<n>/` in the repository
+  root, git-ignored) and keep the old one until the bump is done.
+- Downloading the ~3.9 GB zip (`server/panel/client_download.py`, `Downloader(..., url=...)`) needs the user's OK.
   Only use one connection (`start(fast=False)`): several parallel connections get the machine's IP blocked by the CDN with
   HTTP 403, on every file, for well over 10 minutes.
 - Check the version: `python -c "import client; print(client.version_of(r'<folder>'))"` from `server/panel`.
@@ -122,15 +122,29 @@ with the new client, take it from `server/logs/gs.log`: `<- VersionRequest(666) 
 5. Read the header comments of `GmConsole.cs` and the other plugin files that were written from a disassembly. If a
    behaviour depends on client internals that changed, test it in game.
 
-## 5. Check and ship
+## 5. Update the tests
+
+Some tests pin the current client: the supported version, `CLIENT_HASH`, the protocol version file and addresses in the
+live-test helpers. Find them with `git grep -n "1\.1\.X" server/test tests` and update the ones that name the *current*
+version (not history notes). Then run the full suite from the repository root: `python tests/run_tests.py`. It must end
+with `OK`.
+
+## 6. New content in the client
+
+A new client usually brings new items, ships, designs, aliens or settings. List them (compare the client's item and
+language data of `X` and `Y`) and note them in the PR as follow-up work, or add them in their own PRs with tests. Don't mix
+new content into the protocol bump.
+
+## 7. Check and ship
 
 - `python -I -m py_compile` on the edited Python files. Load the spec: `cd server && python -c "import protocol; protocol.Spec()"`.
 - Live test: the user plays from the panel. Or, with their OK, start the servers (`launcher.start_servers([], <profile>)`) and
   the client (`processes.open_client`). `gs.log` should show `VersionRequest`, `LoginRequest` and a steady flow of `<-`
   requests without tracebacks. Afterwards, close only the processes you started.
 - Branch from the **upstream** main (`upstream` = kaanumay/OpenOrbit, `origin` = the user's fork), not from a stale local
-  branch. Rebuild the DLL from that branch's plugin sources: never carry over a DLL built from other sources. The DLL is
-  binary, so a merge conflict on it is resolved by building again.
-- Use Conventional Commits (see `AGENTS.md`) for the commit and the PR title. A client that breaks older clients is a breaking
-  change: `feat(protocol)!: support client 1.1.Y`, with a `BREAKING CHANGE: clients 1.1.X and older no longer connect`
-  footer. The body says what changed in the protocol, which fields were fixed by hand, and which plugin targets were renamed.
+  branch.
+- Don't commit `OpenOrbitPatch.dll`: build it to test, then `git restore server/panel/plugin/OpenOrbitPatch.dll`. The
+  maintainer rebuilds it against the new client when merging. Commit the plugin sources (renamed closures etc.).
+- Commit and PR title as in `AGENTS.md`: `Client 1.1.Y: new protocol and plugin targets`. The body says that clients 1.1.X
+  and older no longer connect (if the ids changed), what changed in the protocol, which fields were fixed by hand, which
+  plugin targets were renamed, the full-suite summary line, and the new content left for follow-up PRs.
