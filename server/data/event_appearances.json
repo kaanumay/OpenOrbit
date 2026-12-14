@@ -3141,6 +3141,84 @@
    ],
    "source": "EVENT Empyrian March 2026 (darkorbitwiki ships/hyperion, events/empyrian-march: WIZ-X transformation target 30%; Empyrian Box LEGEND DESIGNS until board-en FAQ 130486, November 2026)"
   },
+  "ship_basilisk_design_basilisk-frost": {
+   "type": "ship",
+   "event": "labyrinth",
+   "paths": [
+    {
+     "route": "exchange",
+     "event": "labyrinth",
+     "charge": 25,
+     "cap": 1
+    }
+   ],
+   "source": "client 1.1.120: window_objectives_bp_highlight-winterevent2026 (Winter Event 2026 Battle Pass highlight)"
+  },
+  "ship_bigboy_design_bigboy-neon": {
+   "type": "ship",
+   "event": "obsidian_booty",
+   "paths": [
+    {
+     "route": "box",
+     "event": "obsidian_booty",
+     "box": "BLACK_BOOTY_BOX",
+     "weight": 0.288
+    }
+   ],
+   "source": "board-en 981822 Fiesta Gate 2026: Neon BigBoy from a newsletter voucher"
+  },
+  "ship_citadel-plus_design_citadel-plus-blaze": {
+   "type": "ship",
+   "event": "obsidian_booty",
+   "paths": [
+    {
+     "route": "box",
+     "event": "obsidian_booty",
+     "box": "BLACK_BOOTY_BOX",
+     "weight": 0.288
+    }
+   ],
+   "source": "client 1.1.120: news obsidianDec2026 (Blaze Citadel Plus in Obsidian Boxes)"
+  },
+  "ship_hyperion_design_hyperion-frost": {
+   "type": "ship",
+   "event": "labyrinth",
+   "paths": [
+    {
+     "route": "exchange",
+     "event": "labyrinth",
+     "charge": 25,
+     "cap": 1
+    }
+   ],
+   "source": "client 1.1.120: Frost Hyperion bundle (payment package)"
+  },
+  "ship_orcus_design_orcus-bdayriot": {
+   "type": "ship",
+   "event": "winter",
+   "paths": [
+    {
+     "route": "map",
+     "event": "winter",
+     "box": "GIFT_BOXES",
+     "weight": 0.25
+    }
+   ],
+   "source": "client 1.1.120: ship design without a stated source (birthday theme)"
+  },
+  "ship_retiarus-plus_design_retiarus-plus-frost": {
+   "type": "ship",
+   "event": "labyrinth",
+   "paths": [
+    {
+     "route": "exchange",
+     "event": "labyrinth",
+     "charge": 25,
+     "cap": 1
+    }
+   ],
+   "source": "client 1.1.120: Frost Retiarus Plus bundle, Deluxe Frost Pack 2026 (payment package)"
+  },
   "drone_designs_beacon": {
    "type": "drone",
    "event": "apocalypse_booty",

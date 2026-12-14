@@ -38,6 +38,13 @@ EXIT_ID = EKP.PORTAL_BASE + 96
 FREIGHTER = 'mm_freighter'
 POI_ZONE = 'payloadEscortProtectionZone'
 RANK_TYPE = 5
+
+
+def route(map_id):
+    """The escort route on this map: client 1.1.120 made the Escort map numbers Frozen Labyrinth maps again (maps-config.xml scaleFactor
+    2), so the route points scale with the map and the run still crosses it from edge to edge."""
+    k = H.SCALE.get(int(map_id), 1.0)
+    return [(x * k, y * k) for x, y in D['route']]
 KEY = D.get('key', 'resource_key_access-escort')
 BYTE = 'resource_collectable_byte-remnant'
 
@@ -188,7 +195,7 @@ class Mimesis:
             self.p.dirty = True
         w.send(self.m.resource_msgs(KEY, self.keys(), -1) + [self.key_cmd(), legacy('0|A|STM|resource_key_access-escort_used')])
         self.pending = (key, end)
-        x, y = D['route'][0]
+        x, y = route(self.my_map())[0]
         go(self.my_map(), (x - 600, y + 300))
 
     # ------------------------------------------------------------ world
@@ -360,7 +367,7 @@ class MmRun:
 
     def enter_msgs(self):
         self.spawn_ship()
-        self.spawn_wave(D['waves']['start'], near=D['route'][0])
+        self.spawn_wave(D['waves']['start'], near=route(self.w.map_id)[0])
         return [self.score_cmd(), self.zone_poi()]
 
     def resend_msgs(self):
@@ -374,7 +381,7 @@ class MmRun:
     # ------------------------------------------------------------ ship
     def spawn_ship(self):
         w = self.w
-        x, y = D['route'][0]
+        x, y = route(w.map_id)[0]
         n = w.spawn_npc_at(FREIGHTER, x, y)
         n.gate = True
         n.next_think = time.time() + 10 ** 6
@@ -393,7 +400,7 @@ class MmRun:
         return int(max(D['ship']['min_hp'], dps * D['ship']['endure_sec']))
 
     def ship_pos(self, now=None):
-        return self.ship.mover.pos(time.time() if now is None else now) if self.ship else D['route'][0]
+        return self.ship.mover.pos(time.time() if now is None else now) if self.ship else route(self.w.map_id)[0]
 
     def zone_poi(self, now=None):
         x, y = self.ship_pos(now)
@@ -494,7 +501,8 @@ class MmRun:
                 w.send([('MoveCommand', dict(userId=a.id, x=int(ax), y=int(ay), timeToTarget=0))])
             self.next_move = now + 0.5
             return
-        tx, ty = D['route'][self.leg + 1] if self.leg + 1 < len(D['route']) else D['route'][-1]
+        points = route(self.w.map_id)
+        tx, ty = points[self.leg + 1] if self.leg + 1 < len(points) else points[-1]
         d = math.hypot(tx - ax, ty - ay)
         if d < 60:
             self.reach(now)
@@ -543,7 +551,7 @@ class MmRun:
         w = self.w
         self.phase = 'finished'
         self.done_at = time.time()
-        bx, by = D['route'][-1]
+        bx, by = route(w.map_id)[-1]
         self.exit_x, self.exit_y = min(bx, w.map_w - 1500), by
         w.add_gate(dict(gateId=EXIT_ID, x=self.exit_x, y=self.exit_y, target=self.m.home(), designId=1, gate=self.key, exit=True,
                         arrival='station'))

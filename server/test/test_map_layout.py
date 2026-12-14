@@ -164,7 +164,8 @@ def main():
     w.start()
     try:
         assert not ML.navigates(91)                                            # on the pirate map aliens go straight as before
-        assert all(not ML.blocked(91, *n.mover.pos(time.time()), 300) for n in w.npcs.values())
+        with w.lock:                                                           # where they spawned (the start of their first move):
+            assert all(not ML.blocked(91, n.mover.x0, n.mover.y0, 300) for n in w.npcs.values())   # a busy machine lets them fly on
         pal = [o for o in w.ores.values() if o['tip'] == 8]
         a = ML.of(91)['palladium']['area']
         assert len(pal) == 50 and all(a[0] <= o['x'] <= a[2] and a[1] <= o['y'] <= a[3] and not ML.blocked(91, o['x'], o['y'], 150)

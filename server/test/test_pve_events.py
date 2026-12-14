@@ -421,6 +421,9 @@ def galaxy_trek():
 def fiesta():
     events('fiesta')
     assert all(k in EKP.GATES for k in FS.BY_GATE) and EKP.BY_MAP[494] == 'fiesta_1'
+    edition = FS.edition
+    JAN, DEC = time.mktime((2026, 1, 10, 12, 0, 0, 0, 0, -1)), time.mktime((2026, 12, 14, 12, 0, 0, 0, 0, -1))
+    FS.edition = lambda now=None: edition(JAN)                       # the Electro edition (January / August)
     o = Session(new_profile('fs', map_id=game.HOME_MAP[2]))
     try:
         assert o.pr.d['pilot']['factionId'] == 2 or True
@@ -453,7 +456,26 @@ def fiesta():
         assert o.pr.d['fiesta']['claimed'] == [1, 2] and o.pr.ammo('ammunition_slug_els-d01') == els + 3000
         o.req('Birthday2025ClaimRequest', rewardLevel=3)            # not reached
         assert 3 not in o.pr.d['fiesta']['claimed']
+        # December 2026: the Aurum edition, its own track from zero, AP 5/30/60/150/300, Midas / MR-A / AUS in the drop tables
+        FS.edition = lambda now=None: edition(DEC)
+        assert edition(DEC)['key'] == 'aurum_2026' and edition(JAN) is None
+        assert o.s.extra.fiesta.st['edition'] == 'aurum_2026' and o.pr.d['fiesta']['ap'] == 0 and o.pr.d['fiesta']['claimed'] == []
+        assert [FS.ap(z) for z in sorted(FS.BY_LEVEL.values(), key=lambda z: z['level'])] == [5, 30, 60, 150, 300]
+        gc = rt(*f.gate_cmd())
+        mythic = {m['lootId']: m['probabilityPercentage'] for m in gc['commandList'][4]['lootProbabilityModuleList']}
+        assert mythic['equipment_weapon_cannon_leg-midas'] == 0.045 and mythic['equipment_cannon_shield_mr-a06'] == 0.06
+        assert mythic['ammunition_slug_aus-a04'] == 0.4 and mythic['equipment_weapon_cannon_leg-indra'] == 0.045
+        o.req('Birthday2025GateEnterRequest', level=1)
+        assert any(l == 'ammunition_slug_aus-d01' for l, n, c in EKP.GATES['fiesta_1']['reward']['chance'])
+        rts(o.s.event_gates.finish('fiesta_1')[0])
+        assert o.pr.d['fiesta']['ap'] == 5
+        o.pr.d['fiesta']['ap'] = 40
+        aus = o.pr.ammo('ammunition_slug_aus-d01')
+        o.req('Birthday2025ClaimRequest', rewardLevel=0)
+        assert o.pr.d['fiesta']['claimed'] == [1] and o.pr.ammo('ammunition_slug_aus-d01') == aus + 3000
+        assert FS.track()[18]['items'] == [['equipment_weapon_cannon_ep-midas', 1]]
     finally:
+        FS.edition = edition
         o.stop()
     print('Fiesta Gate: OK')
 

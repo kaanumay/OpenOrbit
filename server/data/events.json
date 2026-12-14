@@ -6831,12 +6831,17 @@
     [
      "2026-08-05",
      "2026-08-19"
+    ],
+    [
+     "2026-12-08",
+     "2026-12-26"
     ]
    ],
    "currency": [
-    "resource_collectable_pulse-core"
+    "resource_collectable_pulse-core",
+    "resource_collectable_neon-prism"
    ],
-   "_source": "fiesta_gate.json dates: 7-25 January 2026 (New Year), 5-19 August 2026 (Summer Festival); tools/extra_events.py",
+   "_source": "fiesta_gate.json dates: 7-25 January 2026 (New Year), 5-19 August 2026 (Summer Festival), 8-26 December 2026 (20th anniversary, Aurum edition); tools/extra_events.py",
    "_calendar": "board-en.darkorbit.com announcements 2023-2026 (belgeler/arastirma/tarama_2026-10-22/web_takvim.md)",
    "decor": {
     "type": 13
@@ -6845,10 +6850,11 @@
     "fiestagate{Y}"
    ],
    "clan_news": [
-    "fiestagate2025"
+    "fiestagate2025",
+    "fiestagate2026"
    ],
    "news_extra": [],
-   "news_default": "fiestagate2025"
+   "news_default": "fiestagate2026"
   },
   "infiltration": {
    "name": "Infiltration",
@@ -7358,7 +7364,8 @@
     "obsidianSep2025",
     "obsidianDec2025",
     "obsidianJune2026",
-    "obsidianSep2026"
+    "obsidianSep2026",
+    "obsidianDec2026"
    ],
    "news_extra": [],
    "block_cycle": [

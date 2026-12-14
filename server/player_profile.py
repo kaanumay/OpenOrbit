@@ -794,7 +794,8 @@ class Profile:
             return row
         out = dict(row, **{k: v for k, v in over.items() if k != 'bonus'})
         bonus = dict(row.get('bonus', {}))
-        for k, v in over.get('bonus', {}).items():
+        until = over.get('bonus_until')                       # Neon series: the event bonus ends after 31 December 2026
+        for k, v in ({} if until and time.strftime('%Y-%m-%d') > until else over.get('bonus', {})).items():
             bonus[k] = bonus.get(k, 0) + v
         if bonus:
             out['bonus'] = bonus

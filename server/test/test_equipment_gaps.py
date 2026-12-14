@@ -116,7 +116,7 @@ def designs():
     T = E['designs']
     # E5: the base ship's passive (Cyborg +10% ..., Solaris Plus per module) is in ships; in the design the Tyrannos-specific bonus and
     # Black Light's 46 design bonuses for Centurion (ESYA1: ability/damage/hp/shield/speed 1-10; tools/design_values.py CENTURION)
-    assert len(T) >= 37 and sum('bonus' in r or 'per_module' in r for r in T.values()) == 47
+    assert len(T) >= 37 and sum('bonus' in r or 'per_module' in r for r in T.values()) == 54     # + 7 Neon designs (until 31 Dec 2026)
     pr = new_profile('design')
     m = shop(pr)
     sid = str(pr.add_ship('ship_centurion'))

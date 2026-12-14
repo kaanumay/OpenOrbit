@@ -53,7 +53,7 @@ def data():
                 assert len(c['matches']) == 1, q                        # the client reads the first item (an empty list crashes)
             for s in c['subConditions']:
                 assert s['type'] != G.ON_MAP or all(G.maps_for(x[1:], 2) for x in s['matches']), (q, s['matches'])
-    assert by == {3: 52, 6: 11, 5: 153, 4: 63, 2: 213}, by    # +18 Prometheus storyline (version_119); +117077 Kill On Sight (forum 149871); +83 old event quests of the forum                       # GOREV2: +25 level-pool daily, +44 event, +107 epic/elite; DEVIR: +3 Permafrost
+    assert by == {3: 52, 6: 11, 5: 154, 4: 63, 2: 213}, by    # +1 Birthday Gate daily (version_120); +18 Prometheus storyline (version_119); +117077 Kill On Sight (forum 149871); +83 old event quests of the forum                       # GOREV2: +25 level-pool daily, +44 event, +107 epic/elite; DEVIR: +3 Permafrost
     assert {G.QUESTS[q]['rewards'][0][0] for q in G.POOLS[('daily', 0)]} == {'resource_collectable_tetrathrin'}
     assert [G.QUESTS[q]['rewards'][0][1] for q in (306000, 311000, 314000, 606000, 606003, 606004, 606007)] == [8, 16, 40, 40, 80, 80, 160]
     assert G.QUESTS[606006]['name'] == 'Clean out the Kuiper Gate' and G.QUESTS[606006]['root']['modifier'][0]['condition']['matches'] == \

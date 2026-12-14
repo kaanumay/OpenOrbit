@@ -10293,6 +10293,1810 @@
     ]
    }
   ],
+  "editions": [
+   {
+    "key": "aurum_2026",
+    "periods": [
+     [
+      "12-08",
+      "12-26"
+     ]
+    ],
+    "ap": [
+     5,
+     30,
+     60,
+     150,
+     300
+    ],
+    "rewards": {
+     "fiesta_1": {
+      "ep": 10000,
+      "items": [
+       [
+        "ammunition_laser_ucb-100",
+        400
+       ]
+      ],
+      "chance": [
+       [
+        "resource_collectable_pulse-core",
+        1,
+        0.2
+       ],
+       [
+        "equipment_weapon_cannon_c-indra",
+        1,
+        0.00135
+       ],
+       [
+        "equipment_weapon_cannon_uc-indra",
+        1,
+        0.0008
+       ],
+       [
+        "equipment_weapon_cannon_r-indra",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_weapon_cannon_ep-indra",
+        1,
+        4e-05
+       ],
+       [
+        "equipment_weapon_cannon_c-helios",
+        1,
+        0.00135
+       ],
+       [
+        "equipment_weapon_cannon_uc-helios",
+        1,
+        0.0008
+       ],
+       [
+        "equipment_weapon_cannon_r-helios",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_weapon_cannon_ep-helios",
+        1,
+        3e-05
+       ],
+       [
+        "equipment_weapon_cannon_c-nidhogg",
+        1,
+        0.00135
+       ],
+       [
+        "equipment_weapon_cannon_uc-nidhogg",
+        1,
+        0.0008
+       ],
+       [
+        "equipment_weapon_cannon_r-nidhogg",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_weapon_cannon_ep-nidhogg",
+        1,
+        3e-05
+       ],
+       [
+        "equipment_weapon_cannon_c-midas",
+        1,
+        0.00135
+       ],
+       [
+        "equipment_weapon_cannon_uc-midas",
+        1,
+        0.0008
+       ],
+       [
+        "equipment_weapon_cannon_r-midas",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_weapon_cannon_ep-midas",
+        1,
+        3e-05
+       ],
+       [
+        "equipment_cannon_shield_mr-e01",
+        1,
+        0.00135
+       ],
+       [
+        "equipment_cannon_shield_mr-e02",
+        1,
+        0.0008
+       ],
+       [
+        "equipment_cannon_shield_mr-e03",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_cannon_shield_mr-e04",
+        1,
+        3e-05
+       ],
+       [
+        "equipment_cannon_shield_mr-t01",
+        1,
+        0.00135
+       ],
+       [
+        "equipment_cannon_shield_mr-t02",
+        1,
+        0.0008
+       ],
+       [
+        "equipment_cannon_shield_mr-t03",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_cannon_shield_mr-t04",
+        1,
+        3e-05
+       ],
+       [
+        "equipment_cannon_shield_mr-c01",
+        1,
+        0.00135
+       ],
+       [
+        "equipment_cannon_shield_mr-c02",
+        1,
+        0.0008
+       ],
+       [
+        "equipment_cannon_shield_mr-c03",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_cannon_shield_mr-c04",
+        1,
+        3e-05
+       ],
+       [
+        "equipment_cannon_shield_mr-a01",
+        1,
+        0.00135
+       ],
+       [
+        "equipment_cannon_shield_mr-a02",
+        1,
+        0.0008
+       ],
+       [
+        "equipment_cannon_shield_mr-a03",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_cannon_shield_mr-a04",
+        1,
+        3e-05
+       ],
+       [
+        "ammunition_slug_els-d01",
+        500,
+        0.012
+       ],
+       [
+        "ammunition_slug_els-c02",
+        200,
+        0.0064
+       ],
+       [
+        "ammunition_slug_els-b03",
+        100,
+        0.0016
+       ],
+       [
+        "ammunition_slug_cos-d01",
+        500,
+        0.012
+       ],
+       [
+        "ammunition_slug_cos-c02",
+        200,
+        0.0064
+       ],
+       [
+        "ammunition_slug_cos-b03",
+        100,
+        0.0016
+       ],
+       [
+        "ammunition_slug_ths-d01",
+        500,
+        0.012
+       ],
+       [
+        "ammunition_slug_ths-c02",
+        200,
+        0.0064
+       ],
+       [
+        "ammunition_slug_ths-b03",
+        100,
+        0.0016
+       ],
+       [
+        "ammunition_slug_aus-d01",
+        500,
+        0.012
+       ],
+       [
+        "ammunition_slug_aus-c02",
+        200,
+        0.0064
+       ],
+       [
+        "ammunition_slug_aus-b03",
+        100,
+        0.0016
+       ]
+      ]
+     },
+     "fiesta_2": {
+      "ep": 50000,
+      "items": [
+       [
+        "ammunition_laser_ucb-100",
+        2000
+       ]
+      ],
+      "chance": [
+       [
+        "resource_collectable_pulse-core",
+        1,
+        1.0
+       ],
+       [
+        "resource_collectable_pulse-core",
+        2,
+        0.1
+       ],
+       [
+        "equipment_weapon_cannon_c-indra",
+        1,
+        0.006750000000000001
+       ],
+       [
+        "equipment_weapon_cannon_uc-indra",
+        1,
+        0.004
+       ],
+       [
+        "equipment_weapon_cannon_r-indra",
+        1,
+        0.0015
+       ],
+       [
+        "equipment_weapon_cannon_ep-indra",
+        1,
+        0.00025
+       ],
+       [
+        "equipment_weapon_cannon_c-helios",
+        1,
+        0.006750000000000001
+       ],
+       [
+        "equipment_weapon_cannon_uc-helios",
+        1,
+        0.004
+       ],
+       [
+        "equipment_weapon_cannon_r-helios",
+        1,
+        0.0016
+       ],
+       [
+        "equipment_weapon_cannon_ep-helios",
+        1,
+        0.00025
+       ],
+       [
+        "equipment_weapon_cannon_c-nidhogg",
+        1,
+        0.006750000000000001
+       ],
+       [
+        "equipment_weapon_cannon_uc-nidhogg",
+        1,
+        0.004
+       ],
+       [
+        "equipment_weapon_cannon_r-nidhogg",
+        1,
+        0.0015
+       ],
+       [
+        "equipment_weapon_cannon_ep-nidhogg",
+        1,
+        0.00025
+       ],
+       [
+        "equipment_weapon_cannon_c-midas",
+        1,
+        0.006750000000000001
+       ],
+       [
+        "equipment_weapon_cannon_uc-midas",
+        1,
+        0.004
+       ],
+       [
+        "equipment_weapon_cannon_r-midas",
+        1,
+        0.0015
+       ],
+       [
+        "equipment_weapon_cannon_ep-midas",
+        1,
+        0.00025
+       ],
+       [
+        "equipment_cannon_shield_mr-e01",
+        1,
+        0.006750000000000001
+       ],
+       [
+        "equipment_cannon_shield_mr-e02",
+        1,
+        0.004
+       ],
+       [
+        "equipment_cannon_shield_mr-e03",
+        1,
+        0.0015
+       ],
+       [
+        "equipment_cannon_shield_mr-e04",
+        1,
+        0.00025
+       ],
+       [
+        "equipment_cannon_shield_mr-t01",
+        1,
+        0.006750000000000001
+       ],
+       [
+        "equipment_cannon_shield_mr-t02",
+        1,
+        0.004
+       ],
+       [
+        "equipment_cannon_shield_mr-t03",
+        1,
+        0.0015
+       ],
+       [
+        "equipment_cannon_shield_mr-t04",
+        1,
+        0.00025
+       ],
+       [
+        "equipment_cannon_shield_mr-c01",
+        1,
+        0.006750000000000001
+       ],
+       [
+        "equipment_cannon_shield_mr-c02",
+        1,
+        0.004
+       ],
+       [
+        "equipment_cannon_shield_mr-c03",
+        1,
+        0.0015
+       ],
+       [
+        "equipment_cannon_shield_mr-c04",
+        1,
+        0.00025
+       ],
+       [
+        "equipment_cannon_shield_mr-a01",
+        1,
+        0.006750000000000001
+       ],
+       [
+        "equipment_cannon_shield_mr-a02",
+        1,
+        0.004
+       ],
+       [
+        "equipment_cannon_shield_mr-a03",
+        1,
+        0.0015
+       ],
+       [
+        "equipment_cannon_shield_mr-a04",
+        1,
+        0.00025
+       ],
+       [
+        "ammunition_slug_els-d01",
+        500,
+        0.015
+       ],
+       [
+        "ammunition_slug_els-c02",
+        200,
+        0.008
+       ],
+       [
+        "ammunition_slug_els-b03",
+        100,
+        0.002
+       ],
+       [
+        "ammunition_slug_cos-d01",
+        500,
+        0.015
+       ],
+       [
+        "ammunition_slug_cos-c02",
+        200,
+        0.008
+       ],
+       [
+        "ammunition_slug_cos-b03",
+        100,
+        0.002
+       ],
+       [
+        "ammunition_slug_ths-d01",
+        500,
+        0.015
+       ],
+       [
+        "ammunition_slug_ths-c02",
+        200,
+        0.008
+       ],
+       [
+        "ammunition_slug_ths-b03",
+        100,
+        0.002
+       ],
+       [
+        "ammunition_slug_aus-d01",
+        500,
+        0.015
+       ],
+       [
+        "ammunition_slug_aus-c02",
+        200,
+        0.008
+       ],
+       [
+        "ammunition_slug_aus-b03",
+        100,
+        0.002
+       ]
+      ]
+     },
+     "fiesta_3": {
+      "ep": 100000,
+      "items": [
+       [
+        "ammunition_laser_ucb-100",
+        2200
+       ]
+      ],
+      "chance": [
+       [
+        "resource_collectable_pulse-core",
+        2,
+        1.0
+       ],
+       [
+        "resource_collectable_pulse-core",
+        5,
+        0.1
+       ],
+       [
+        "equipment_weapon_cannon_c-indra",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_weapon_cannon_uc-indra",
+        1,
+        0.008
+       ],
+       [
+        "equipment_weapon_cannon_r-indra",
+        1,
+        0.003
+       ],
+       [
+        "equipment_weapon_cannon_ep-indra",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_weapon_cannon_c-helios",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_weapon_cannon_uc-helios",
+        1,
+        0.008
+       ],
+       [
+        "equipment_weapon_cannon_r-helios",
+        1,
+        0.003
+       ],
+       [
+        "equipment_weapon_cannon_ep-helios",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_weapon_cannon_c-nidhogg",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_weapon_cannon_uc-nidhogg",
+        1,
+        0.008
+       ],
+       [
+        "equipment_weapon_cannon_r-nidhogg",
+        1,
+        0.003
+       ],
+       [
+        "equipment_weapon_cannon_ep-nidhogg",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_weapon_cannon_c-midas",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_weapon_cannon_uc-midas",
+        1,
+        0.008
+       ],
+       [
+        "equipment_weapon_cannon_r-midas",
+        1,
+        0.003
+       ],
+       [
+        "equipment_weapon_cannon_ep-midas",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_cannon_shield_mr-e01",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-e02",
+        1,
+        0.008
+       ],
+       [
+        "equipment_cannon_shield_mr-e03",
+        1,
+        0.003
+       ],
+       [
+        "equipment_cannon_shield_mr-e04",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_cannon_shield_mr-t01",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-t02",
+        1,
+        0.008
+       ],
+       [
+        "equipment_cannon_shield_mr-t03",
+        1,
+        0.003
+       ],
+       [
+        "equipment_cannon_shield_mr-t04",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_cannon_shield_mr-c01",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-c02",
+        1,
+        0.008
+       ],
+       [
+        "equipment_cannon_shield_mr-c03",
+        1,
+        0.003
+       ],
+       [
+        "equipment_cannon_shield_mr-c04",
+        1,
+        0.0005
+       ],
+       [
+        "equipment_cannon_shield_mr-a01",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-a02",
+        1,
+        0.008
+       ],
+       [
+        "equipment_cannon_shield_mr-a03",
+        1,
+        0.003
+       ],
+       [
+        "equipment_cannon_shield_mr-a04",
+        1,
+        0.0005
+       ],
+       [
+        "ammunition_slug_els-d01",
+        500,
+        0.018000000000000002
+       ],
+       [
+        "ammunition_slug_els-c02",
+        200,
+        0.0096
+       ],
+       [
+        "ammunition_slug_els-b03",
+        100,
+        0.0024
+       ],
+       [
+        "ammunition_slug_cos-d01",
+        500,
+        0.018000000000000002
+       ],
+       [
+        "ammunition_slug_cos-c02",
+        200,
+        0.0096
+       ],
+       [
+        "ammunition_slug_cos-b03",
+        100,
+        0.0024
+       ],
+       [
+        "ammunition_slug_ths-d01",
+        500,
+        0.018000000000000002
+       ],
+       [
+        "ammunition_slug_ths-c02",
+        200,
+        0.0096
+       ],
+       [
+        "ammunition_slug_ths-b03",
+        100,
+        0.0024
+       ],
+       [
+        "ammunition_slug_aus-d01",
+        500,
+        0.018000000000000002
+       ],
+       [
+        "ammunition_slug_aus-c02",
+        200,
+        0.0096
+       ],
+       [
+        "ammunition_slug_aus-b03",
+        100,
+        0.0024
+       ]
+      ]
+     },
+     "fiesta_4": {
+      "ep": 150000,
+      "items": [
+       [
+        "ammunition_laser_spacecup_group-c",
+        1300
+       ]
+      ],
+      "chance": [
+       [
+        "resource_collectable_pulse-core",
+        3,
+        1.0
+       ],
+       [
+        "resource_collectable_pulse-core",
+        7,
+        0.15
+       ],
+       [
+        "equipment_weapon_cannon_uc-indra",
+        1,
+        0.0088
+       ],
+       [
+        "equipment_weapon_cannon_r-indra",
+        1,
+        0.00624
+       ],
+       [
+        "equipment_weapon_cannon_ep-indra",
+        1,
+        0.00344
+       ],
+       [
+        "equipment_weapon_cannon_ma-indra",
+        1,
+        0.00128
+       ],
+       [
+        "equipment_weapon_cannon_leg-indra",
+        1,
+        0.00024
+       ],
+       [
+        "equipment_weapon_cannon_uc-helios",
+        1,
+        0.0088
+       ],
+       [
+        "equipment_weapon_cannon_r-helios",
+        1,
+        0.00624
+       ],
+       [
+        "equipment_weapon_cannon_ep-helios",
+        1,
+        0.00344
+       ],
+       [
+        "equipment_weapon_cannon_ma-helios",
+        1,
+        0.00128
+       ],
+       [
+        "equipment_weapon_cannon_leg-helios",
+        1,
+        0.00024
+       ],
+       [
+        "equipment_weapon_cannon_uc-nidhogg",
+        1,
+        0.0088
+       ],
+       [
+        "equipment_weapon_cannon_r-nidhogg",
+        1,
+        0.00624
+       ],
+       [
+        "equipment_weapon_cannon_ep-nidhogg",
+        1,
+        0.00344
+       ],
+       [
+        "equipment_weapon_cannon_ma-nidhogg",
+        1,
+        0.00128
+       ],
+       [
+        "equipment_weapon_cannon_leg-nidhogg",
+        1,
+        0.00024
+       ],
+       [
+        "equipment_weapon_cannon_uc-midas",
+        1,
+        0.0088
+       ],
+       [
+        "equipment_weapon_cannon_r-midas",
+        1,
+        0.00624
+       ],
+       [
+        "equipment_weapon_cannon_ep-midas",
+        1,
+        0.00344
+       ],
+       [
+        "equipment_weapon_cannon_ma-midas",
+        1,
+        0.00128
+       ],
+       [
+        "equipment_weapon_cannon_leg-midas",
+        1,
+        0.00024
+       ],
+       [
+        "equipment_cannon_shield_mr-e02",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-e03",
+        1,
+        0.00936
+       ],
+       [
+        "equipment_cannon_shield_mr-e04",
+        1,
+        0.0051600000000000005
+       ],
+       [
+        "equipment_cannon_shield_mr-e05",
+        1,
+        0.00192
+       ],
+       [
+        "equipment_cannon_shield_mr-e06",
+        1,
+        0.00035999999999999997
+       ],
+       [
+        "equipment_cannon_shield_mr-t02",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-t03",
+        1,
+        0.00936
+       ],
+       [
+        "equipment_cannon_shield_mr-t04",
+        1,
+        0.0051600000000000005
+       ],
+       [
+        "equipment_cannon_shield_mr-t05",
+        1,
+        0.00192
+       ],
+       [
+        "equipment_cannon_shield_mr-t06",
+        1,
+        0.00035999999999999997
+       ],
+       [
+        "equipment_cannon_shield_mr-c02",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-c03",
+        1,
+        0.00936
+       ],
+       [
+        "equipment_cannon_shield_mr-c04",
+        1,
+        0.0051600000000000005
+       ],
+       [
+        "equipment_cannon_shield_mr-c05",
+        1,
+        0.00192
+       ],
+       [
+        "equipment_cannon_shield_mr-c06",
+        1,
+        0.00035999999999999997
+       ],
+       [
+        "equipment_cannon_shield_mr-a02",
+        1,
+        0.013500000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-a03",
+        1,
+        0.00936
+       ],
+       [
+        "equipment_cannon_shield_mr-a04",
+        1,
+        0.0051600000000000005
+       ],
+       [
+        "equipment_cannon_shield_mr-a05",
+        1,
+        0.00192
+       ],
+       [
+        "equipment_cannon_shield_mr-a06",
+        1,
+        0.00035999999999999997
+       ],
+       [
+        "ammunition_slug_els-c02",
+        500,
+        0.024
+       ],
+       [
+        "ammunition_slug_els-b03",
+        300,
+        0.0105
+       ],
+       [
+        "ammunition_slug_els-a04",
+        100,
+        0.003
+       ],
+       [
+        "ammunition_slug_cos-c02",
+        500,
+        0.024
+       ],
+       [
+        "ammunition_slug_cos-b03",
+        300,
+        0.0105
+       ],
+       [
+        "ammunition_slug_cos-a04",
+        100,
+        0.003
+       ],
+       [
+        "ammunition_slug_ths-c02",
+        500,
+        0.024
+       ],
+       [
+        "ammunition_slug_ths-b03",
+        300,
+        0.0105
+       ],
+       [
+        "ammunition_slug_ths-a04",
+        100,
+        0.003
+       ],
+       [
+        "ammunition_slug_aus-c02",
+        500,
+        0.024
+       ],
+       [
+        "ammunition_slug_aus-b03",
+        300,
+        0.0105
+       ],
+       [
+        "ammunition_slug_aus-a04",
+        100,
+        0.003
+       ]
+      ]
+     },
+     "fiesta_5": {
+      "ep": 230000,
+      "items": [
+       [
+        "ammunition_laser_spacecup_group-c",
+        1800
+       ]
+      ],
+      "chance": [
+       [
+        "resource_collectable_pulse-core",
+        5,
+        1.0
+       ],
+       [
+        "resource_collectable_pulse-core",
+        9,
+        0.15
+       ],
+       [
+        "equipment_weapon_cannon_uc-indra",
+        1,
+        0.0165
+       ],
+       [
+        "equipment_weapon_cannon_r-indra",
+        1,
+        0.011699999999999999
+       ],
+       [
+        "equipment_weapon_cannon_ep-indra",
+        1,
+        0.00645
+       ],
+       [
+        "equipment_weapon_cannon_ma-indra",
+        1,
+        0.0024
+       ],
+       [
+        "equipment_weapon_cannon_leg-indra",
+        1,
+        0.00045
+       ],
+       [
+        "equipment_weapon_cannon_uc-helios",
+        1,
+        0.0165
+       ],
+       [
+        "equipment_weapon_cannon_r-helios",
+        1,
+        0.011699999999999999
+       ],
+       [
+        "equipment_weapon_cannon_ep-helios",
+        1,
+        0.00645
+       ],
+       [
+        "equipment_weapon_cannon_ma-helios",
+        1,
+        0.0024
+       ],
+       [
+        "equipment_weapon_cannon_leg-helios",
+        1,
+        0.00045
+       ],
+       [
+        "equipment_weapon_cannon_uc-nidhogg",
+        1,
+        0.0166
+       ],
+       [
+        "equipment_weapon_cannon_r-nidhogg",
+        1,
+        0.011699999999999999
+       ],
+       [
+        "equipment_weapon_cannon_ep-nidhogg",
+        1,
+        0.00645
+       ],
+       [
+        "equipment_weapon_cannon_ma-nidhogg",
+        1,
+        0.0024
+       ],
+       [
+        "equipment_weapon_cannon_leg-nidhogg",
+        1,
+        0.00045
+       ],
+       [
+        "equipment_weapon_cannon_uc-midas",
+        1,
+        0.0166
+       ],
+       [
+        "equipment_weapon_cannon_r-midas",
+        1,
+        0.011699999999999999
+       ],
+       [
+        "equipment_weapon_cannon_ep-midas",
+        1,
+        0.00645
+       ],
+       [
+        "equipment_weapon_cannon_ma-midas",
+        1,
+        0.0024
+       ],
+       [
+        "equipment_weapon_cannon_leg-midas",
+        1,
+        0.00045
+       ],
+       [
+        "equipment_cannon_shield_mr-e02",
+        1,
+        0.022000000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-e03",
+        1,
+        0.015600000000000001
+       ],
+       [
+        "equipment_cannon_shield_mr-e04",
+        1,
+        0.0086
+       ],
+       [
+        "equipment_cannon_shield_mr-e05",
+        1,
+        0.0032
+       ],
+       [
+        "equipment_cannon_shield_mr-e06",
+        1,
+        0.0006
+       ],
+       [
+        "equipment_cannon_shield_mr-t02",
+        1,
+        0.022000000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-t03",
+        1,
+        0.015600000000000001
+       ],
+       [
+        "equipment_cannon_shield_mr-t04",
+        1,
+        0.0086
+       ],
+       [
+        "equipment_cannon_shield_mr-t05",
+        1,
+        0.0032
+       ],
+       [
+        "equipment_cannon_shield_mr-t06",
+        1,
+        0.0006
+       ],
+       [
+        "equipment_cannon_shield_mr-c02",
+        1,
+        0.022000000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-c03",
+        1,
+        0.015600000000000001
+       ],
+       [
+        "equipment_cannon_shield_mr-c04",
+        1,
+        0.0086
+       ],
+       [
+        "equipment_cannon_shield_mr-c05",
+        1,
+        0.0032
+       ],
+       [
+        "equipment_cannon_shield_mr-c06",
+        1,
+        0.0006
+       ],
+       [
+        "equipment_cannon_shield_mr-a02",
+        1,
+        0.022000000000000002
+       ],
+       [
+        "equipment_cannon_shield_mr-a03",
+        1,
+        0.015600000000000001
+       ],
+       [
+        "equipment_cannon_shield_mr-a04",
+        1,
+        0.0086
+       ],
+       [
+        "equipment_cannon_shield_mr-a05",
+        1,
+        0.0032
+       ],
+       [
+        "equipment_cannon_shield_mr-a06",
+        1,
+        0.0006
+       ],
+       [
+        "ammunition_slug_els-c02",
+        500,
+        0.032
+       ],
+       [
+        "ammunition_slug_els-b03",
+        300,
+        0.013999999999999999
+       ],
+       [
+        "ammunition_slug_els-a04",
+        100,
+        0.004
+       ],
+       [
+        "ammunition_slug_cos-c02",
+        500,
+        0.032
+       ],
+       [
+        "ammunition_slug_cos-b03",
+        300,
+        0.013999999999999999
+       ],
+       [
+        "ammunition_slug_cos-a04",
+        100,
+        0.004
+       ],
+       [
+        "ammunition_slug_ths-c02",
+        500,
+        0.032
+       ],
+       [
+        "ammunition_slug_ths-b03",
+        300,
+        0.013999999999999999
+       ],
+       [
+        "ammunition_slug_ths-a04",
+        100,
+        0.004
+       ],
+       [
+        "ammunition_slug_aus-c02",
+        500,
+        0.032
+       ],
+       [
+        "ammunition_slug_aus-b03",
+        300,
+        0.013999999999999999
+       ],
+       [
+        "ammunition_slug_aus-a04",
+        100,
+        0.004
+       ]
+      ]
+     }
+    },
+    "track": [
+     {
+      "level": 1,
+      "ap": 40,
+      "items": [
+       [
+        "ammunition_slug_aus-d01",
+        3000
+       ]
+      ]
+     },
+     {
+      "level": 2,
+      "ap": 40,
+      "items": [
+       [
+        "ammunition_laser_ucb-100",
+        6000
+       ]
+      ]
+     },
+     {
+      "level": 3,
+      "ap": 40,
+      "items": [
+       [
+        "resource_collectable_axion-beam-regulator",
+        150
+       ]
+      ]
+     },
+     {
+      "level": 4,
+      "ap": 70,
+      "items": [
+       [
+        "equipment_cannon_shield_mr-a02",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 5,
+      "ap": 90,
+      "items": [
+       [
+        "resource_collectable_galaxy-coupon",
+        5
+       ]
+      ]
+     },
+     {
+      "level": 6,
+      "ap": 120,
+      "items": [
+       [
+        "ammunition_slug_aus-d01",
+        5000
+       ]
+      ]
+     },
+     {
+      "level": 7,
+      "ap": 150,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        20
+       ]
+      ]
+     },
+     {
+      "level": 8,
+      "ap": 180,
+      "items": [
+       [
+        "resource_collectable_galaxy-coupon",
+        5
+       ]
+      ]
+     },
+     {
+      "level": 9,
+      "ap": 210,
+      "items": [
+       [
+        "equipment_cannon_shield_mr-a03",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 10,
+      "ap": 210,
+      "items": [
+       [
+        "ammunition_slug_aus-c02",
+        1000
+       ]
+      ]
+     },
+     {
+      "level": 11,
+      "ap": 240,
+      "items": [
+       [
+        "resource_collectable_axion-beam-regulator",
+        150
+       ]
+      ]
+     },
+     {
+      "level": 12,
+      "ap": 240,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        30
+       ]
+      ]
+     },
+     {
+      "level": 13,
+      "ap": 240,
+      "items": [
+       [
+        "equipment_cannon_shield_mr-a03",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 14,
+      "ap": 280,
+      "items": [
+       [
+        "resource_collectable_indoctrine-accelerator",
+        60
+       ]
+      ]
+     },
+     {
+      "level": 15,
+      "ap": 280,
+      "items": [
+       [
+        "ammunition_slug_aus-c02",
+        2000
+       ]
+      ]
+     },
+     {
+      "level": 16,
+      "ap": 280,
+      "items": [
+       [
+        "resource_collectable_axion-beam-regulator",
+        300
+       ]
+      ]
+     },
+     {
+      "level": 17,
+      "ap": 320,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        50
+       ]
+      ]
+     },
+     {
+      "level": 18,
+      "ap": 320,
+      "items": [
+       [
+        "equipment_cannon_shield_mr-a03",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 19,
+      "ap": 320,
+      "items": [
+       [
+        "equipment_weapon_cannon_ep-midas",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 20,
+      "ap": 320,
+      "items": [
+       [
+        "resource_collectable_pulse-core",
+        40
+       ]
+      ]
+     },
+     {
+      "level": 21,
+      "ap": 360,
+      "items": [
+       [
+        "ammunition_slug_aus-c02",
+        2500
+       ]
+      ]
+     },
+     {
+      "level": 22,
+      "ap": 360,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        100
+       ]
+      ]
+     },
+     {
+      "level": 23,
+      "ap": 360,
+      "items": [
+       [
+        "resource_collectable_indoctrine-accelerator",
+        100
+       ]
+      ]
+     },
+     {
+      "level": 24,
+      "ap": 360,
+      "items": [
+       [
+        "equipment_cannon_shield_mr-a04",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 25,
+      "ap": 400,
+      "items": [
+       [
+        "resource_collectable_pulse-core",
+        72
+       ]
+      ]
+     },
+     {
+      "level": 26,
+      "ap": 400,
+      "items": [
+       [
+        "ammunition_slug_aus-c02",
+        1000
+       ]
+      ]
+     },
+     {
+      "level": 27,
+      "ap": 450,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        150
+       ]
+      ]
+     },
+     {
+      "level": 28,
+      "ap": 450,
+      "items": [
+       [
+        "resource_collectable_diametrion",
+        100
+       ]
+      ]
+     },
+     {
+      "level": 29,
+      "ap": 500,
+      "items": [
+       [
+        "equipment_weapon_cannon_ma-midas",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 30,
+      "ap": 500,
+      "items": [
+       [
+        "resource_collectable_pulse-core",
+        112
+       ]
+      ]
+     },
+     {
+      "level": 31,
+      "ap": 600,
+      "items": [
+       [
+        "equipment_cannon_shield_mr-a05",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 32,
+      "ap": 600,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        200
+       ]
+      ]
+     },
+     {
+      "level": 33,
+      "ap": 700,
+      "items": [
+       [
+        "resource_collectable_diametrion",
+        120
+       ]
+      ]
+     },
+     {
+      "level": 34,
+      "ap": 700,
+      "items": [
+       [
+        "ammunition_slug_aus-b03",
+        1500
+       ]
+      ]
+     },
+     {
+      "level": 35,
+      "ap": 800,
+      "items": [
+       [
+        "resource_collectable_pulse-core",
+        165
+       ]
+      ]
+     },
+     {
+      "level": 36,
+      "ap": 800,
+      "items": [
+       [
+        "equipment_weapon_cannon_leg-midas",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 37,
+      "ap": 1000,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        300
+       ]
+      ]
+     },
+     {
+      "level": 38,
+      "ap": 1000,
+      "items": [
+       [
+        "resource_collectable_indoctrineoil",
+        50
+       ]
+      ]
+     },
+     {
+      "level": 39,
+      "ap": 1200,
+      "items": [
+       [
+        "equipment_cannon_shield_mr-a06",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 40,
+      "ap": 1200,
+      "items": [
+       [
+        "resource_collectable_pulse-core",
+        230
+       ]
+      ]
+     },
+     {
+      "level": 41,
+      "ap": 1500,
+      "items": [
+       [
+        "ammunition_slug_aus-a04",
+        500
+       ]
+      ]
+     },
+     {
+      "level": 42,
+      "ap": 1500,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        400
+       ]
+      ]
+     },
+     {
+      "level": 43,
+      "ap": 2000,
+      "items": [
+       [
+        "resource_collectable_indoctrineoil",
+        60
+       ]
+      ]
+     },
+     {
+      "level": 44,
+      "ap": 2000,
+      "items": [
+       [
+        "equipment_weapon_cannon_leg-midas",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 45,
+      "ap": 2500,
+      "items": [
+       [
+        "resource_collectable_pulse-core",
+        300
+       ]
+      ]
+     },
+     {
+      "level": 46,
+      "ap": 2500,
+      "items": [
+       [
+        "ammunition_slug_aus-a04",
+        1000
+       ]
+      ]
+     },
+     {
+      "level": 47,
+      "ap": 2500,
+      "items": [
+       [
+        "resource_collectable_neon-prism",
+        500
+       ]
+      ]
+     },
+     {
+      "level": 48,
+      "ap": 3000,
+      "items": [
+       [
+        "resource_collectable_indoctrineoil",
+        80
+       ]
+      ]
+     },
+     {
+      "level": 49,
+      "ap": 3000,
+      "items": [
+       [
+        "equipment_cannon_shield_mr-a06",
+        1
+       ]
+      ]
+     },
+     {
+      "level": 50,
+      "ap": 3000,
+      "items": [
+       [
+        "resource_collectable_pulse-core",
+        456
+       ]
+      ]
+     }
+    ],
+    "_source": "fiesta_gate.json aralik_2026: board-en 981822 (Fiesta Gate December 2026) and darkorbitwiki: AP 5/30/60/150/300, the per-run tables with Midas / MR-A / AUS rows, the 50-level Aurum track",
+    "_adaptation": "the gate ends with the login calendar (26 December; its end is not stated); the track and its claims start over when the edition changes"
+   }
+  ],
   "voucher": "resource_collectable_galaxy-coupon",
   "portal_design": 15,
   "tooltip": "ttip_jumpgate_bday2025",

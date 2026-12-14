@@ -135,9 +135,9 @@
    "ships": [
     "ship_sentinel",
     "ship_solace",
+    "ship_solace-plus",
     "ship_mimesis",
-    "ship_berserker",
-    "ship_solace-plus"
+    "ship_berserker"
    ]
   },
   "equipment_shipupgrade_dmg-ret01": {
@@ -160,9 +160,9 @@
    },
    "ships": [
     "ship_solaris",
+    "ship_solaris-plus",
     "ship_disruptor",
-    "ship_zephyr",
-    "ship_solaris-plus"
+    "ship_zephyr"
    ]
   },
   "equipment_shipupgrade_dmg-sg01": {
@@ -193,9 +193,9 @@
    },
    "ships": [
     "ship_spearhead",
+    "ship_spearhead-plus",
     "ship_s-elite",
-    "ship_s-veteran",
-    "ship_spearhead-plus"
+    "ship_s-veteran"
    ]
   },
   "equipment_shipupgrade_dmg-st01": {
@@ -206,8 +206,8 @@
    },
    "ships": [
     "ship_spectrum",
-    "ship_tartarus",
     "ship_spectrum-plus",
+    "ship_tartarus",
     "ship_tartarus-plus"
    ]
   },
@@ -836,8 +836,8 @@
    },
    "ships": [
     "ship_hammerclaw",
-    "ship_aegis",
-    "ship_hammerclaw-plus"
+    "ship_hammerclaw-plus",
+    "ship_aegis"
    ]
   },
   "equipment_shipupgrade_hp-holo": {
@@ -888,9 +888,9 @@
    },
    "ships": [
     "ship_spearhead",
+    "ship_spearhead-plus",
     "ship_s-elite",
-    "ship_s-veteran",
-    "ship_spearhead-plus"
+    "ship_s-veteran"
    ]
   },
   "equipment_shipupgrade_hp-sol01": {
@@ -1432,10 +1432,10 @@
     "ship_g-champion",
     "ship_g-bastion",
     "ship_hammerclaw",
+    "ship_hammerclaw-plus",
     "ship_aegis",
     "ship_a-elite",
-    "ship_a-veteran",
-    "ship_hammerclaw-plus"
+    "ship_a-veteran"
    ]
   },
   "equipment_shipupgrade_shd-c01": {
@@ -1531,9 +1531,9 @@
    },
    "ships": [
     "ship_spearhead",
+    "ship_spearhead-plus",
     "ship_s-elite",
-    "ship_s-veteran",
-    "ship_spearhead-plus"
+    "ship_s-veteran"
    ]
   },
   "equipment_shipupgrade_shd-sh02": {
@@ -1544,9 +1544,9 @@
    },
    "ships": [
     "ship_spearhead",
+    "ship_spearhead-plus",
     "ship_s-elite",
-    "ship_s-veteran",
-    "ship_spearhead-plus"
+    "ship_s-veteran"
    ]
   },
   "equipment_shipupgrade_shd-sk01": {
@@ -1559,8 +1559,8 @@
    "ships": [
     "ship_keres",
     "ship_spectrum",
-    "ship_spearhead",
     "ship_spectrum-plus",
+    "ship_spearhead",
     "ship_spearhead-plus"
    ]
   },
@@ -2191,12 +2191,12 @@
    },
    "ships": [
     "ship_solaris",
+    "ship_solaris-plus",
     "ship_disruptor",
     "ship_zephyr",
     "ship_spectrum",
-    "ship_tartarus",
-    "ship_solaris-plus",
     "ship_spectrum-plus",
+    "ship_tartarus",
     "ship_tartarus-plus"
    ]
   },
@@ -2222,9 +2222,9 @@
     "ship_goliath-x",
     "ship_goliath-plus",
     "ship_hecate",
+    "ship_hecate-plus",
     "ship_sentinel",
     "ship_solace",
-    "ship_hecate-plus",
     "ship_solace-plus"
    ]
   },

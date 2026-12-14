@@ -2420,7 +2420,7 @@
     <level min="0" habitant="0" foreign="0"/>
   </map>  
   <!-- Frozen Labyrinth Map Config -->  
-  <!-- <map id="430" name="ATLAS A" groupSystemName="0:FrozenLabyrinth" scaleFactor="2" music="0">
+  <map id="430" name="ATLAS A" groupSystemName="0:FrozenLabyrinth" scaleFactor="2" music="0">
         <backgrounds>
             <background typeID="69" layer="0" />
         </backgrounds>
@@ -2563,10 +2563,10 @@
             <lensflare id="0" typeID="1" x="1682" y="210" pFactor="10" star="true" />
             <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true" />
         </lensflares>
-    </map> -->  
+    </map>
   <!-- End Frozen Labyrinth Map Config -->  
   <!-- PayLoad Escort Map Config -->  
-  <map id="430" name="Escort VRU 1" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  <!-- <map id="430" name="Escort VRU 1" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2578,8 +2578,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="431" name="Escort VRU 2" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="431" name="Escort VRU 2" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2590,8 +2590,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="432" name="Escort VRU 3" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="432" name="Escort VRU 3" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2602,8 +2602,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="433" name="Escort MMO 1" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="433" name="Escort MMO 1" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2614,8 +2614,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="434" name="Escort MMO 2" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="434" name="Escort MMO 2" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2626,8 +2626,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="435" name="Escort MMO 3" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="435" name="Escort MMO 3" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2638,8 +2638,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="436" name="Escort EIC 1" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="436" name="Escort EIC 1" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2650,8 +2650,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="437" name="Escort EIC 2" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="437" name="Escort EIC 2" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2662,8 +2662,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="438" name="Escort EIC 3" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="438" name="Escort EIC 3" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2674,8 +2674,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="439" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="439" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2686,8 +2686,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="0" habitant="0" foreign="0"/>
-  </map>  
-  <map id="440" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="440" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2698,8 +2698,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="0" habitant="0" foreign="0"/>
-  </map>  
-  <map id="441" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="441" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2710,8 +2710,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="0" habitant="0" foreign="0"/>
-  </map>  
-  <map id="442" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="442" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2722,8 +2722,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="0" habitant="0" foreign="0"/>
-  </map>  
-  <map id="443" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="443" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2734,8 +2734,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="0" habitant="0" foreign="0"/>
-  </map>  
-  <map id="444" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="444" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2746,8 +2746,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="0" habitant="0" foreign="0"/>
-  </map>  
-  <map id="445" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="445" name="Eternal Gate" groupSystemName="Eternal Gate" missionName="Eternal Gate" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2758,8 +2758,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="0" habitant="0" foreign="0"/>
-  </map> //============================== 
-  <map id="1439" name="Escort VRU 4" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> --> //==============================
+  <!-- <map id="1439" name="Escort VRU 4" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2770,8 +2770,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1440" name="Escort VRU 5" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1440" name="Escort VRU 5" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2782,8 +2782,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1441" name="Escort VRU 6" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1441" name="Escort VRU 6" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2794,8 +2794,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1442" name="Escort VRU 7" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1442" name="Escort VRU 7" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2806,8 +2806,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1443" name="Escort VRU 8" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1443" name="Escort VRU 8" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2818,8 +2818,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1444" name="Escort VRU 9" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1444" name="Escort VRU 9" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2830,8 +2830,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1445" name="Escort VRU 10" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1445" name="Escort VRU 10" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2842,8 +2842,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1446" name="Escort MMO 4" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1446" name="Escort MMO 4" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2854,8 +2854,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1447" name="Escort MMO 5" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1447" name="Escort MMO 5" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2866,8 +2866,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1448" name="Escort MMO 6" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1448" name="Escort MMO 6" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2878,8 +2878,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1449" name="Escort MMO 7" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1449" name="Escort MMO 7" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2890,8 +2890,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1450" name="Escort MMO 8" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1450" name="Escort MMO 8" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2902,8 +2902,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1451" name="Escort MMO 9" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1451" name="Escort MMO 9" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2914,8 +2914,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1452" name="Escort MMO 10" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1452" name="Escort MMO 10" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2926,8 +2926,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1453" name="Escort EIC 4" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1453" name="Escort EIC 4" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2938,8 +2938,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1454" name="Escort EIC 5" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1454" name="Escort EIC 5" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2950,8 +2950,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1455" name="Escort EIC 6" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1455" name="Escort EIC 6" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2962,8 +2962,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1456" name="Escort EIC 7" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1456" name="Escort EIC 7" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2974,8 +2974,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1457" name="Escort EIC 8" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1457" name="Escort EIC 8" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2986,8 +2986,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1458" name="Escort EIC 9" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1458" name="Escort EIC 9" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -2998,8 +2998,8 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map>  
-  <map id="1459" name="Escort EIC 10" groupSystemName="PayloadEscort" music="0" minimap="430"> 
+  </map> -->
+  <!-- <map id="1459" name="Escort EIC 10" groupSystemName="PayloadEscort" music="0" minimap="430">
     <backgrounds> 
       <background typeID="2001" pFactor="10" layer="0" hideLensflare="false" scale="1.6"/>  
       <background typeID="91" pFactor="10" layer="1" isMain="true"/>  
@@ -3010,7 +3010,7 @@
       <lensflare id="1" typeID="2" x="658" y="1090" pFactor="10" star="true"/> 
     </lensflares>  
     <level min="1" habitant="1" foreign="99"/>
-  </map> 
+  </map> -->
   <!-- End PayLoad Escort Map Config -->  
   <map id="460" name="Eternal Blacklight" groupSystemName="Eternal Blacklight" missionName="Eternal Blacklight" music="0" minimap="430"> 
     <backgrounds> 

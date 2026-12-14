@@ -1,7 +1,7 @@
 """Particle weapons and Singularity Drive (roadmap Stage 9b; data data/particle.json <- tools/particle.py, source official forum
 FAQs and darkorbitwiki).
 
-Items are instances in the inventory (profile items); in the hangar in the ship's slots: cannon 'cannon' (3, one of each type), breaker
+Items are instances in the inventory (profile items); in the hangar in the ship's slots: cannon 'cannon' (4 since client 1.1.120, one of each type), breaker
 'cannonShield' (6), drive 'drive', lens 'lens' (the numbers are in the client's ship data). Instance state in the profile: particle {itemId:
 {attribute [[name, value]], right (reroll), star}}; the extra attributes of cannons and breakers are rolled when obtained (count and
 range by quality), the sub-attributes of drives and lenses unlock at upgrade level 5/10/15/20. Hangar tooltip: the cannon's base damage is
@@ -14,7 +14,9 @@ In flight (Atis, in the world's loop):
       cannons, range 600); with RG-SL on, the selected slug fires on its own on a laser attack. CannonAttackCommand {cannonType, hit,
       attackerId, attackedId} + AttackHitCommand (attackType CANNON 21, cannonType, strike). Helios: 40% chance to jump to 5 targets
       within 275 (PlayVisualEffectCommand 8); Nidhogg: 20 s 5% corrosion weakness, 5 stacks (VisualModifierCommand 146); Indra: chain to 7
-      targets, -15% per jump (PlayVisualEffectCommand 9).
+      targets, -15% per jump (PlayVisualEffectCommand 9); Midas (Aurum, client 1.1.120): a chance by quality to hold the target in place
+      (PvE / PvP duration, then the target is immune for a while; VisualModifierCommand CANNON_SKILL_AURUM 163). MR-Aurum breakers'
+      immobilize resistance is data only, like every breaker's defense: nobody fires particle cannons at the pilot. Aurum FAQ, board-en 130642.
   GSP (shortcut bar 'drives'): as much ammo as the number of equipped drives, cooldown 10 s; a 600-unit field around the main target hits
       once a second for 8 s (AttackHitCommand DRIVE 22; visual DA_SHOT 17-19, field DA_OUTER_FRIENDLY 152/154/156). Apex and Prime set
       multiplier (3-10 drives), after 6 Apex/Prime the field is 900 (the client's package descriptions). With AGS-X on, it fires on its
@@ -38,10 +40,11 @@ PREFIX = {'equipment_weapon_cannon_': 'cannon', 'equipment_cannon_shield_': 'can
 SHIP_SLOTS = {'cannon': 'cannons', 'cannonShield': 'cannon_shields', 'drive': 'drives', 'lens': 'lenses'}
 SLOTS = tuple(PREFIX.values())
 CANNON_ATTACK, DRIVE_ATTACK = 21, 22                 # the client's AttackType
-VE_THERMAL, VE_ELECTRO, VM_CORROSIVE = 8, 9, 146     # VisualEffectType, VisualModifier
+VE_THERMAL, VE_ELECTRO, VM_CORROSIVE, VM_AURUM = 8, 9, 146, 163     # VisualEffectType, VisualModifier
 COOLDOWN_CANNON, COOLDOWN_DRIVE = 60, 61             # CooldownType (shortcut bar groups)
 CPU_CANNON, CPU_DRIVE = 'equipment_extra_cpu_rg-sl', 'equipment_extra_cpu_ags-x'
-DMG_KEY = {'thermal': 'cannon_damage_thermal', 'corrosive': 'cannon_corrosive_damage', 'electro': 'cannon_electro_damage'}
+DMG_KEY = {'thermal': 'cannon_damage_thermal', 'corrosive': 'cannon_corrosive_damage', 'electro': 'cannon_electro_damage',
+           'aurum': 'cannon_damage_aurum'}
 DRIVE_SHIP_KEYS = {'drive_experience': 'ep', 'drive_honour': 'honor', 'drive_evasion': 'evasion',     # the effect of the drive/lens and the breaker on the ship
                    'experience': 'ep', 'honour': 'honor', 'hitpoints': 'hp'}
 
@@ -380,6 +383,7 @@ class Shot:
         self.w, self.p = world, world.p
         self.zones = []                # [{x, y, end, next, damage, target, vm}]
         self.corrosive = {}              # npc id -> [stacks, end]
+        self.held = {}                   # npc id -> (end of the Aurum hold, end of its immunity)
         with self.p.lock:
             sel = self.p.d.setdefault('selected', {})
             sel.setdefault('slug', 'ammunition_slug_ths-d01')
@@ -518,6 +522,22 @@ class Shot:
                 for m in chain:
                     d = int(d * (1 - Z['reduction']))
                     w.hit_npc(m.id, d, CANNON_ATTACK, cannon=row['cannonType'])
+        elif e == 'aurum':                                       # Midas: hold in place
+            self.immobilize(n, row, now)
+        return True
+
+    def immobilize(self, n, row, now, rng=random):
+        """Aurum: the cannon's chance to hold the target in place (PvE duration for aliens, PvP for bot ships); the target cannot be held
+        again until its immunity ends (counted from the hold, adaptation: the FAQ does not say from when). -> True if held."""
+        im = row.get('immobilize') or {}
+        held = self.held.get(n.id)
+        if not n.alive or not im.get('chance') or n.speed() <= 0 or (held and now < held[1]) or rng.random() >= im['chance']:
+            return False
+        sec = im['pve_sec'] if n.bot is None else im['pvp_sec']
+        self.held[n.id] = (now + sec, now + im['immunity_sec'])
+        self.w.npc_effect(n, 'immobile', sec, source='aurum')
+        self.w.send([('VisualModifierCommand', dict(userId=n.id, modifier=VM_AURUM, attribute=0, additionalAttribute='', count=0,
+                                                    activated=True))])
         return True
 
     def vulnerability(self, uid, now):
@@ -642,6 +662,14 @@ class Shot:
                             self.w.hit_npc(m.id, int(z['aftershock_dmg']), DRIVE_ATTACK)
                 else:
                     self.zone_tick(z, now)
+        for uid, (end, immune) in list(self.held.items()):
+            if end and end <= now:                                 # the hold is over: the client drops the Aurum visual
+                self.held[uid] = (0, immune)
+                if uid in self.w.npcs:
+                    self.w.send([('VisualModifierCommand', dict(userId=uid, modifier=VM_AURUM, attribute=0, additionalAttribute='',
+                                                                count=0, activated=False))])
+            if immune <= now:
+                del self.held[uid]
         for uid, k in list(self.corrosive.items()):
             if k[1] <= now:
                 del self.corrosive[uid]

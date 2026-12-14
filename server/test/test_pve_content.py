@@ -106,7 +106,8 @@ def kill(w, n):
 
 # ------------------------------------------------------------------ world hooks and maps
 def hooks():
-    assert H.map_size(430) == (21000, 13100) and H.map_size(445) == (21000, 13100)        # the labyrinth block in a comment does not count
+    assert H.map_size(430) == (42000, 26200) and H.map_size(445) == (42000, 26200)        # client 1.1.120: the Frozen Labyrinth block is live again (scaleFactor 2)
+    assert H.map_size(446) == (21000, 13100)
     assert H.map_size(16) == (42000, 26200)
     pr = new_profile('hook')
     w, sent = world(pr, 6)
@@ -513,8 +514,8 @@ def mimesis():
     assert run.ship_pos() == (sx, sy)
     # move the ship to the waypoint: wave and points
     w.hero = world_module.Mover(int(sx), int(sy))
-    run.ship.mover = world_module.Mover(*D['route'][1])
-    w.hero = world_module.Mover(*D['route'][1])
+    run.ship.mover = world_module.Mover(*MM.route(w.map_id)[1])
+    w.hero = world_module.Mover(*MM.route(w.map_id)[1])
     run.next_move = 0
     with w.lock:
         run.tick(time.time())
@@ -535,9 +536,9 @@ def mimesis():
         run.tick(time.time())
     assert run.phase == 'route' and run.score >= s0 + D['waypoint_points']
     # beacon: arrival and success
-    run.leg = len(D['route']) - 2
-    run.ship.mover = world_module.Mover(*D['route'][-1])
-    w.hero = world_module.Mover(*D['route'][-1])
+    run.leg = len(MM.route(w.map_id)) - 2
+    run.ship.mover = world_module.Mover(*MM.route(w.map_id)[-1])
+    w.hero = world_module.Mover(*MM.route(w.map_id)[-1])
     run.next_move = 0
     with w.lock:
         run.tick(time.time())

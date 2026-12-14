@@ -633,6 +633,7 @@ def warp():
         assert not win['isNearSpacestation'] and win['jumpVoucherCount'] == 1 and \
             win['ships'][0]['uridiumPrice'] == round(IS.URIDIUM * (1 - SHP.ITEMS['shop_discount']['premium_rate']))     # Premium discount
         calm()
+        o.w.last_combat = 0.0                # a hit before calm() (a busy machine) would refuse it as "in combat"
         o.req('ShipWarpRequest', shipId=int(back))
         assert wait_for(lambda: o.sock.last(k, 'ShipWarpCompletedCommand') is not None)
         assert pr.resource(IS.VOUCHER) == 0 and pr.d['pilot']['uridium'] == u0 and pr.d['active_ship'] == back
@@ -640,6 +641,7 @@ def warp():
         o.w.hero = world.Mover(x + 6000, y + 3000)
         k = o.mark()
         calm()
+        o.w.last_combat = 0.0                # a hit before calm() (a busy machine) would refuse it as "in combat"
         o.req('ShipWarpRequest', shipId=int(sid))
         assert wait_for(lambda: o.sock.last(k, 'ShipWarpCompletedCommand') is not None)
         assert pr.d['pilot']['uridium'] == u0 - round(IS.URIDIUM * (1 - SHP.ITEMS['shop_discount']['premium_rate'])) and pr.d['active_ship'] == sid

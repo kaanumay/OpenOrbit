@@ -10581,6 +10581,111 @@
    "result": {
     "equipment_xenoresonator_c-strike-resonator": 1
    }
+  },
+  "recipe_blueprint-pet-centurion-neon": {
+   "usage": "USABLE_ONCE",
+   "visibility": "ON_SCHEDULE",
+   "max_count": 1,
+   "scale": 1.0,
+   "stackable": false,
+   "duration_sec": 5,
+   "level": 0,
+   "parts": {
+    "resource_collectable_neon-prism": 1000
+   },
+   "result": {
+    "pet_designs_pet-centurion-neon": 1
+   }
+  },
+  "recipe_blueprint-season-citadel-plus-neon": {
+   "usage": "USABLE_ONCE",
+   "visibility": "ON_SCHEDULE",
+   "max_count": 1,
+   "scale": 1.0,
+   "stackable": false,
+   "duration_sec": 5,
+   "level": 0,
+   "parts": {
+    "resource_collectable_neon-prism": 1000
+   },
+   "result": {
+    "ship_citadel-plus_design_citadel-plus-neon": 1
+   }
+  },
+  "recipe_blueprint-season-goliath-plus-neon": {
+   "usage": "USABLE_ONCE",
+   "visibility": "ON_SCHEDULE",
+   "max_count": 1,
+   "scale": 1.0,
+   "stackable": false,
+   "duration_sec": 5,
+   "level": 0,
+   "parts": {
+    "resource_collectable_neon-prism": 1000
+   },
+   "result": {
+    "ship_goliath-plus_design_goliath-plus-neon": 1
+   }
+  },
+  "recipe_blueprint-season-orcus-neon": {
+   "usage": "USABLE_ONCE",
+   "visibility": "ON_SCHEDULE",
+   "max_count": 1,
+   "scale": 1.0,
+   "stackable": false,
+   "duration_sec": 5,
+   "level": 0,
+   "parts": {
+    "resource_collectable_neon-prism": 1000
+   },
+   "result": {
+    "ship_orcus_design_orcus-neon": 1
+   }
+  },
+  "recipe_blueprint-season-pusat-plus-neon": {
+   "usage": "USABLE_ONCE",
+   "visibility": "ON_SCHEDULE",
+   "max_count": 1,
+   "scale": 1.0,
+   "stackable": false,
+   "duration_sec": 5,
+   "level": 0,
+   "parts": {
+    "resource_collectable_neon-prism": 1000
+   },
+   "result": {
+    "ship_pusat-plus_design_pusat-plus-neon": 1
+   }
+  },
+  "recipe_blueprint-season-solace-plus-neon": {
+   "usage": "USABLE_ONCE",
+   "visibility": "ON_SCHEDULE",
+   "max_count": 1,
+   "scale": 1.0,
+   "stackable": false,
+   "duration_sec": 5,
+   "level": 0,
+   "parts": {
+    "resource_collectable_neon-prism": 1000
+   },
+   "result": {
+    "ship_solace-plus_design_solace-plus-neon": 1
+   }
+  },
+  "recipe_blueprint-season-solaris-plus-neon": {
+   "usage": "USABLE_ONCE",
+   "visibility": "ON_SCHEDULE",
+   "max_count": 1,
+   "scale": 1.0,
+   "stackable": false,
+   "duration_sec": 5,
+   "level": 0,
+   "parts": {
+    "resource_collectable_neon-prism": 1000
+   },
+   "result": {
+    "ship_solaris-plus_design_solaris-plus-neon": 1
+   }
   }
  }
 }

@@ -397,7 +397,7 @@ def data():
     uid = set()
     for q in new_:
         v = SUFFIXES['quests'][q]
-        assert v['source'] in ('darkorbitwiki', 'client 1.1.119') or v['source'].startswith('official Turkish forum'), q   # + Prometheus storyline; the forum's old event missions
+        assert v['source'] in ('darkorbitwiki', 'client 1.1.119', 'client 1.1.120') or v['source'].startswith('official Turkish forum'), q   # + Prometheus storyline; the forum's old event missions
         for c in G.conditions(v['root']):
             assert c['id'] // 100 == int(q) and c['id'] not in uid, (q, c['id'])
             uid.add(c['id'])

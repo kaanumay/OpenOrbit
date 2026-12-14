@@ -21,6 +21,22 @@
    "extra": 1,
    "ship": null
   },
+  "equipment_weapon_cannon_c-midas": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "c",
+   "order": 0,
+   "base": 4980,
+   "extra": 1,
+   "ship": null,
+   "immobilize": {
+    "chance": 0,
+    "pve_sec": 0,
+    "pvp_sec": 0,
+    "immunity_sec": 0
+   }
+  },
   "equipment_weapon_cannon_c-nidhogg": {
    "type": "nidhogg",
    "element": "corrosive",
@@ -50,6 +66,22 @@
    "base": 8817,
    "extra": 3,
    "ship": null
+  },
+  "equipment_weapon_cannon_ep-midas": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ep",
+   "order": 3,
+   "base": 13944,
+   "extra": 3,
+   "ship": null,
+   "immobilize": {
+    "chance": 0.12,
+    "pve_sec": 3,
+    "pvp_sec": 2,
+    "immunity_sec": 9
+   }
   },
   "equipment_weapon_cannon_ep-nidhogg": {
    "type": "nidhogg",
@@ -81,6 +113,22 @@
    "extra": 4,
    "ship": null
   },
+  "equipment_weapon_cannon_leg-midas": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "leg",
+   "order": 5,
+   "base": 35856,
+   "extra": 4,
+   "ship": null,
+   "immobilize": {
+    "chance": 0.27,
+    "pve_sec": 3,
+    "pvp_sec": 2,
+    "immunity_sec": 18
+   }
+  },
   "equipment_weapon_cannon_leg-nidhogg": {
    "type": "nidhogg",
    "element": "corrosive",
@@ -110,6 +158,22 @@
    "base": 11222,
    "extra": 3,
    "ship": null
+  },
+  "equipment_weapon_cannon_ma-midas": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ma",
+   "order": 4,
+   "base": 23904,
+   "extra": 3,
+   "ship": null,
+   "immobilize": {
+    "chance": 0.18,
+    "pve_sec": 3,
+    "pvp_sec": 2,
+    "immunity_sec": 12
+   }
   },
   "equipment_weapon_cannon_ma-nidhogg": {
    "type": "nidhogg",
@@ -141,6 +205,22 @@
    "extra": 2,
    "ship": null
   },
+  "equipment_weapon_cannon_r-midas": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "r",
+   "order": 2,
+   "base": 11952,
+   "extra": 2,
+   "ship": null,
+   "immobilize": {
+    "chance": 0,
+    "pve_sec": 0,
+    "pvp_sec": 0,
+    "immunity_sec": 0
+   }
+  },
   "equipment_weapon_cannon_r-nidhogg": {
    "type": "nidhogg",
    "element": "corrosive",
@@ -170,6 +250,22 @@
    "base": 2672,
    "extra": 2,
    "ship": null
+  },
+  "equipment_weapon_cannon_uc-midas": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "uc",
+   "order": 1,
+   "base": 9960,
+   "extra": 2,
+   "ship": null,
+   "immobilize": {
+    "chance": 0,
+    "pve_sec": 0,
+    "pvp_sec": 0,
+    "immunity_sec": 0
+   }
   },
   "equipment_weapon_cannon_uc-nidhogg": {
    "type": "nidhogg",
@@ -501,6 +597,262 @@
    "extra": 4,
    "ship": "ship_venom"
   },
+  "equipment_weapon_cannon_ul-midas": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": null,
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-citadel-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_citadel-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-cyborg": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_cyborg",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-diminisher": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_diminisher",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-goliath-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_goliath-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-hammerclaw-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_hammerclaw-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-hyperion": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_hyperion",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-orcus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_orcus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-paladin": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_paladin",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-pusat-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_pusat-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-retiarus-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_retiarus-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-solace-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_solace-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-solaris-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_solaris-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-spearhead-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_spearhead-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-spectrum-plus": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_spectrum-plus",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
+  "equipment_weapon_cannon_ul-midas-venom": {
+   "type": "midas",
+   "element": "aurum",
+   "cannonType": 3,
+   "quality": "ul",
+   "order": 6,
+   "base": 49800,
+   "extra": 4,
+   "ship": "ship_venom",
+   "immobilize": {
+    "chance": 0.4,
+    "pve_sec": 5,
+    "pvp_sec": 3,
+    "immunity_sec": 25
+   }
+  },
   "equipment_weapon_cannon_ul-nidhogg": {
    "type": "nidhogg",
    "element": "corrosive",
@@ -702,6 +1054,48 @@
   "_adaptation": "a ship-specific UL cannon's base damage on its own ship x1.25 (FAQ: \"substantial boost\"); chain jump radius 400; abrasion weakness applies to all of the player's damage"
  },
  "breakers": {
+  "equipment_cannon_shield_mr-a01": {
+   "element": "aurum",
+   "order": 0,
+   "defense": 80,
+   "extra": 1,
+   "immobilize_resist": 0
+  },
+  "equipment_cannon_shield_mr-a02": {
+   "element": "aurum",
+   "order": 1,
+   "defense": 240,
+   "extra": 2,
+   "immobilize_resist": 0
+  },
+  "equipment_cannon_shield_mr-a03": {
+   "element": "aurum",
+   "order": 2,
+   "defense": 480,
+   "extra": 2,
+   "immobilize_resist": 0
+  },
+  "equipment_cannon_shield_mr-a04": {
+   "element": "aurum",
+   "order": 3,
+   "defense": 960,
+   "extra": 3,
+   "immobilize_resist": 0.01
+  },
+  "equipment_cannon_shield_mr-a05": {
+   "element": "aurum",
+   "order": 4,
+   "defense": 1120,
+   "extra": 3,
+   "immobilize_resist": 0.015
+  },
+  "equipment_cannon_shield_mr-a06": {
+   "element": "aurum",
+   "order": 5,
+   "defense": 1280,
+   "extra": 4,
+   "immobilize_resist": 0.025
+  },
   "equipment_cannon_shield_mr-c01": {
    "element": "corrosive",
    "order": 0,
@@ -858,6 +1252,22 @@
   },
   "ammunition_slug_ths-d01": {
    "element": "thermal",
+   "multiplier": 1
+  },
+  "ammunition_slug_aus-a04": {
+   "element": "aurum",
+   "multiplier": 4
+  },
+  "ammunition_slug_aus-b03": {
+   "element": "aurum",
+   "multiplier": 3
+  },
+  "ammunition_slug_aus-c02": {
+   "element": "aurum",
+   "multiplier": 2
+  },
+  "ammunition_slug_aus-d01": {
+   "element": "aurum",
    "multiplier": 1
   }
  },
@@ -1688,6 +2098,248 @@
       6.0
      ]
     ]
+   },
+   "aurum": {
+    "cannon_damage_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      1.83,
+      4.5
+     ],
+     [
+      2.67,
+      6.0
+     ],
+     [
+      3.5,
+      7.5
+     ],
+     [
+      4.33,
+      9.0
+     ],
+     [
+      5.17,
+      10.5
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_npc_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      1.83,
+      4.5
+     ],
+     [
+      2.67,
+      6.0
+     ],
+     [
+      3.5,
+      7.5
+     ],
+     [
+      4.33,
+      9.0
+     ],
+     [
+      5.17,
+      10.5
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_pvp_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      1.83,
+      4.5
+     ],
+     [
+      2.67,
+      6.0
+     ],
+     [
+      3.5,
+      7.5
+     ],
+     [
+      4.33,
+      9.0
+     ],
+     [
+      5.17,
+      10.5
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_factions_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      1.83,
+      4.5
+     ],
+     [
+      2.67,
+      6.0
+     ],
+     [
+      3.5,
+      7.5
+     ],
+     [
+      4.33,
+      9.0
+     ],
+     [
+      5.17,
+      10.5
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_strike_aurum": [
+     [
+      1.0,
+      2.0
+     ],
+     [
+      1.33,
+      2.67
+     ],
+     [
+      1.67,
+      3.33
+     ],
+     [
+      2.0,
+      4.0
+     ],
+     [
+      2.33,
+      4.67
+     ],
+     [
+      2.67,
+      5.33
+     ],
+     [
+      3.0,
+      6.0
+     ]
+    ],
+    "cannon_strike_damage_aurum": [
+     [
+      2.0,
+      5.0
+     ],
+     [
+      3.33,
+      7.5
+     ],
+     [
+      4.67,
+      10.0
+     ],
+     [
+      6.0,
+      12.5
+     ],
+     [
+      7.33,
+      15.0
+     ],
+     [
+      8.67,
+      17.5
+     ],
+     [
+      10.0,
+      20.0
+     ]
+    ],
+    "cannon_ignore_def_aurum": [
+     [
+      10.0,
+      30.0
+     ],
+     [
+      18.33,
+      50.0
+     ],
+     [
+      26.67,
+      70.0
+     ],
+     [
+      35.0,
+      90.0
+     ],
+     [
+      43.33,
+      110.0
+     ],
+     [
+      51.67,
+      130.0
+     ],
+     [
+      60.0,
+      150.0
+     ]
+    ],
+    "cannon_hit_chance_aurum": [
+     [
+      1.0,
+      2.0
+     ],
+     [
+      1.33,
+      2.67
+     ],
+     [
+      1.67,
+      3.33
+     ],
+     [
+      2.0,
+      4.0
+     ],
+     [
+      2.33,
+      4.67
+     ],
+     [
+      2.67,
+      5.33
+     ],
+     [
+      3.0,
+      6.0
+     ]
+    ]
    }
   },
   "breaker": {
@@ -1979,6 +2631,58 @@
      ]
     ],
     "cannon_damage_npc_electro": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_pvp_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_npc_aurum": [
      [
       1.0,
       3.0
@@ -2317,6 +3021,58 @@
       6.0,
       12.0
      ]
+    ],
+    "cannon_damage_pvp_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_npc_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
     ]
    },
    "electro": {
@@ -2607,6 +3363,424 @@
      ]
     ],
     "cannon_damage_npc_electro": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_pvp_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_npc_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ]
+   },
+   "aurum": {
+    "cannon_def_bonus_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_evasion_aurum": [
+     [
+      1.0,
+      2.0
+     ],
+     [
+      1.4,
+      2.8
+     ],
+     [
+      1.8,
+      3.6
+     ],
+     [
+      2.2,
+      4.4
+     ],
+     [
+      2.6,
+      5.2
+     ],
+     [
+      3.0,
+      6.0
+     ]
+    ],
+    "cannon_strike_anti_aurum": [
+     [
+      1.0,
+      2.0
+     ],
+     [
+      1.4,
+      2.8
+     ],
+     [
+      1.8,
+      3.6
+     ],
+     [
+      2.2,
+      4.4
+     ],
+     [
+      2.6,
+      5.2
+     ],
+     [
+      3.0,
+      6.0
+     ]
+    ],
+    "hitpoints": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "experience": [
+     [
+      1.0,
+      2.0
+     ],
+     [
+      1.4,
+      2.6
+     ],
+     [
+      1.8,
+      3.2
+     ],
+     [
+      2.2,
+      3.8
+     ],
+     [
+      2.6,
+      4.4
+     ],
+     [
+      3.0,
+      5.0
+     ]
+    ],
+    "honour": [
+     [
+      1.0,
+      2.0
+     ],
+     [
+      1.4,
+      2.6
+     ],
+     [
+      1.8,
+      3.2
+     ],
+     [
+      2.2,
+      3.8
+     ],
+     [
+      2.6,
+      4.4
+     ],
+     [
+      3.0,
+      5.0
+     ]
+    ],
+    "cannon_damage_pvp_thermal": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_npc_thermal": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_pvp_corrosive": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_npc_corrosive": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_pvp_electro": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_npc_electro": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_pvp_aurum": [
+     [
+      1.0,
+      3.0
+     ],
+     [
+      2.0,
+      4.8
+     ],
+     [
+      3.0,
+      6.6
+     ],
+     [
+      4.0,
+      8.4
+     ],
+     [
+      5.0,
+      10.2
+     ],
+     [
+      6.0,
+      12.0
+     ]
+    ],
+    "cannon_damage_npc_aurum": [
      [
       1.0,
       3.0
@@ -3505,6 +4679,255 @@
     }
    },
    {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ep-midas",
+    "star": 0,
+    "ship": null,
+    "input": "equipment_weapon_cannon_r-midas",
+    "count": 5,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 1000
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ma-midas",
+    "star": 0,
+    "ship": null,
+    "input": "equipment_weapon_cannon_ep-midas",
+    "count": 5,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 2000
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_leg-midas",
+    "star": 0,
+    "ship": null,
+    "input": "equipment_weapon_cannon_ma-midas",
+    "count": 5,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 5000
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "star": 0,
+    "ship": "ship_citadel-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-citadel-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-cyborg",
+    "star": 0,
+    "ship": "ship_cyborg",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-cyborg": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-diminisher",
+    "star": 0,
+    "ship": "ship_diminisher",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-diminisher": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "star": 0,
+    "ship": "ship_goliath-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-goliath-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "star": 0,
+    "ship": "ship_hammerclaw-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-hammerclaw-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hyperion",
+    "star": 0,
+    "ship": "ship_hyperion",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-hyperion": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-orcus",
+    "star": 0,
+    "ship": "ship_orcus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-orcus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-paladin",
+    "star": 0,
+    "ship": "ship_paladin",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-paladin": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "star": 0,
+    "ship": "ship_pusat-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-pusat-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "star": 0,
+    "ship": "ship_retiarus-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-retiarus-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "star": 0,
+    "ship": "ship_solace-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-solace-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "star": 0,
+    "ship": "ship_solaris-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-solaris-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "star": 0,
+    "ship": "ship_spearhead-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-spearhead-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "star": 0,
+    "ship": "ship_spectrum-plus",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-spectrum-plus": 1
+    }
+   },
+   {
+    "group": "cannon",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-venom",
+    "star": 0,
+    "ship": "ship_venom",
+    "input": "equipment_weapon_cannon_leg-midas",
+    "count": 4,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000,
+     "resource_collectable_energy-midas-venom": 1
+    }
+   },
+   {
     "group": "star",
     "table": "table_1",
     "target": "equipment_weapon_cannon_ul-nidhogg-citadel-plus",
@@ -6423,6 +7846,981 @@
     "star": 5,
     "ship": "ship_venom",
     "input": "equipment_weapon_cannon_ul-indra-venom",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "star": 1,
+    "ship": "ship_citadel-plus",
+    "input": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "star": 2,
+    "ship": "ship_citadel-plus",
+    "input": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "star": 3,
+    "ship": "ship_citadel-plus",
+    "input": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "star": 4,
+    "ship": "ship_citadel-plus",
+    "input": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "star": 5,
+    "ship": "ship_citadel-plus",
+    "input": "equipment_weapon_cannon_ul-midas-citadel-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-cyborg",
+    "star": 1,
+    "ship": "ship_cyborg",
+    "input": "equipment_weapon_cannon_ul-midas-cyborg",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-cyborg",
+    "star": 2,
+    "ship": "ship_cyborg",
+    "input": "equipment_weapon_cannon_ul-midas-cyborg",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-cyborg",
+    "star": 3,
+    "ship": "ship_cyborg",
+    "input": "equipment_weapon_cannon_ul-midas-cyborg",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-cyborg",
+    "star": 4,
+    "ship": "ship_cyborg",
+    "input": "equipment_weapon_cannon_ul-midas-cyborg",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-cyborg",
+    "star": 5,
+    "ship": "ship_cyborg",
+    "input": "equipment_weapon_cannon_ul-midas-cyborg",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-diminisher",
+    "star": 1,
+    "ship": "ship_diminisher",
+    "input": "equipment_weapon_cannon_ul-midas-diminisher",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-diminisher",
+    "star": 2,
+    "ship": "ship_diminisher",
+    "input": "equipment_weapon_cannon_ul-midas-diminisher",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-diminisher",
+    "star": 3,
+    "ship": "ship_diminisher",
+    "input": "equipment_weapon_cannon_ul-midas-diminisher",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-diminisher",
+    "star": 4,
+    "ship": "ship_diminisher",
+    "input": "equipment_weapon_cannon_ul-midas-diminisher",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-diminisher",
+    "star": 5,
+    "ship": "ship_diminisher",
+    "input": "equipment_weapon_cannon_ul-midas-diminisher",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "star": 1,
+    "ship": "ship_goliath-plus",
+    "input": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "star": 2,
+    "ship": "ship_goliath-plus",
+    "input": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "star": 3,
+    "ship": "ship_goliath-plus",
+    "input": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "star": 4,
+    "ship": "ship_goliath-plus",
+    "input": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "star": 5,
+    "ship": "ship_goliath-plus",
+    "input": "equipment_weapon_cannon_ul-midas-goliath-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "star": 1,
+    "ship": "ship_hammerclaw-plus",
+    "input": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "star": 2,
+    "ship": "ship_hammerclaw-plus",
+    "input": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "star": 3,
+    "ship": "ship_hammerclaw-plus",
+    "input": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "star": 4,
+    "ship": "ship_hammerclaw-plus",
+    "input": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "star": 5,
+    "ship": "ship_hammerclaw-plus",
+    "input": "equipment_weapon_cannon_ul-midas-hammerclaw-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hyperion",
+    "star": 1,
+    "ship": "ship_hyperion",
+    "input": "equipment_weapon_cannon_ul-midas-hyperion",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hyperion",
+    "star": 2,
+    "ship": "ship_hyperion",
+    "input": "equipment_weapon_cannon_ul-midas-hyperion",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hyperion",
+    "star": 3,
+    "ship": "ship_hyperion",
+    "input": "equipment_weapon_cannon_ul-midas-hyperion",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hyperion",
+    "star": 4,
+    "ship": "ship_hyperion",
+    "input": "equipment_weapon_cannon_ul-midas-hyperion",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-hyperion",
+    "star": 5,
+    "ship": "ship_hyperion",
+    "input": "equipment_weapon_cannon_ul-midas-hyperion",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-orcus",
+    "star": 1,
+    "ship": "ship_orcus",
+    "input": "equipment_weapon_cannon_ul-midas-orcus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-orcus",
+    "star": 2,
+    "ship": "ship_orcus",
+    "input": "equipment_weapon_cannon_ul-midas-orcus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-orcus",
+    "star": 3,
+    "ship": "ship_orcus",
+    "input": "equipment_weapon_cannon_ul-midas-orcus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-orcus",
+    "star": 4,
+    "ship": "ship_orcus",
+    "input": "equipment_weapon_cannon_ul-midas-orcus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-orcus",
+    "star": 5,
+    "ship": "ship_orcus",
+    "input": "equipment_weapon_cannon_ul-midas-orcus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-paladin",
+    "star": 1,
+    "ship": "ship_paladin",
+    "input": "equipment_weapon_cannon_ul-midas-paladin",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-paladin",
+    "star": 2,
+    "ship": "ship_paladin",
+    "input": "equipment_weapon_cannon_ul-midas-paladin",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-paladin",
+    "star": 3,
+    "ship": "ship_paladin",
+    "input": "equipment_weapon_cannon_ul-midas-paladin",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-paladin",
+    "star": 4,
+    "ship": "ship_paladin",
+    "input": "equipment_weapon_cannon_ul-midas-paladin",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-paladin",
+    "star": 5,
+    "ship": "ship_paladin",
+    "input": "equipment_weapon_cannon_ul-midas-paladin",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "star": 1,
+    "ship": "ship_pusat-plus",
+    "input": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "star": 2,
+    "ship": "ship_pusat-plus",
+    "input": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "star": 3,
+    "ship": "ship_pusat-plus",
+    "input": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "star": 4,
+    "ship": "ship_pusat-plus",
+    "input": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "star": 5,
+    "ship": "ship_pusat-plus",
+    "input": "equipment_weapon_cannon_ul-midas-pusat-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "star": 1,
+    "ship": "ship_retiarus-plus",
+    "input": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "star": 2,
+    "ship": "ship_retiarus-plus",
+    "input": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "star": 3,
+    "ship": "ship_retiarus-plus",
+    "input": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "star": 4,
+    "ship": "ship_retiarus-plus",
+    "input": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "star": 5,
+    "ship": "ship_retiarus-plus",
+    "input": "equipment_weapon_cannon_ul-midas-retiarus-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "star": 1,
+    "ship": "ship_solace-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "star": 2,
+    "ship": "ship_solace-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "star": 3,
+    "ship": "ship_solace-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "star": 4,
+    "ship": "ship_solace-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "star": 5,
+    "ship": "ship_solace-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solace-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "star": 1,
+    "ship": "ship_solaris-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "star": 2,
+    "ship": "ship_solaris-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "star": 3,
+    "ship": "ship_solaris-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "star": 4,
+    "ship": "ship_solaris-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "star": 5,
+    "ship": "ship_solaris-plus",
+    "input": "equipment_weapon_cannon_ul-midas-solaris-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "star": 1,
+    "ship": "ship_spearhead-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "star": 2,
+    "ship": "ship_spearhead-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "star": 3,
+    "ship": "ship_spearhead-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "star": 4,
+    "ship": "ship_spearhead-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "star": 5,
+    "ship": "ship_spearhead-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spearhead-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "star": 1,
+    "ship": "ship_spectrum-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "star": 2,
+    "ship": "ship_spectrum-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "star": 3,
+    "ship": "ship_spectrum-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "star": 4,
+    "ship": "ship_spectrum-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "star": 5,
+    "ship": "ship_spectrum-plus",
+    "input": "equipment_weapon_cannon_ul-midas-spectrum-plus",
+    "count": 2,
+    "input_star": 4,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-venom",
+    "star": 1,
+    "ship": "ship_venom",
+    "input": "equipment_weapon_cannon_ul-midas-venom",
+    "count": 2,
+    "input_star": 0,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-venom",
+    "star": 2,
+    "ship": "ship_venom",
+    "input": "equipment_weapon_cannon_ul-midas-venom",
+    "count": 2,
+    "input_star": 1,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-venom",
+    "star": 3,
+    "ship": "ship_venom",
+    "input": "equipment_weapon_cannon_ul-midas-venom",
+    "count": 2,
+    "input_star": 2,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-venom",
+    "star": 4,
+    "ship": "ship_venom",
+    "input": "equipment_weapon_cannon_ul-midas-venom",
+    "count": 2,
+    "input_star": 3,
+    "charge": {
+     "currency_uridium": 10000
+    }
+   },
+   {
+    "group": "star",
+    "table": "table_4",
+    "target": "equipment_weapon_cannon_ul-midas-venom",
+    "star": 5,
+    "ship": "ship_venom",
+    "input": "equipment_weapon_cannon_ul-midas-venom",
     "count": 2,
     "input_star": 4,
     "charge": {
@@ -6492,6 +8890,6 @@
    "ship_venom": 67
   },
   "refund": 0.5,
-  "_adaptation": "group and table names from the client's translations (Synthesis_table_1 Nidhogg, _2 Helios, _3 Indra, Synthesis_drive_1/2); UL ship cannon 4 LEG (wiki; FAQ says 5 for two ships); drive/lens recipes 5 units + 1,000 U (darkorbitwiki intensify-synthesis, recording)"
+  "_adaptation": "group and table names from the client's translations (Synthesis_table_1 Nidhogg, _2 Helios, _3 Indra, _4 Midas (1.1.120 synthesis_table_4_select_title), Synthesis_drive_1/2); UL ship cannon 4 LEG (wiki; FAQ says 5 for two ships); drive/lens recipes 5 units + 1,000 U (darkorbitwiki intensify-synthesis, recording)"
  }
 }

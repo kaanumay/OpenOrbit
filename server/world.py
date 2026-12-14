@@ -3513,12 +3513,14 @@ class World:
         """Status effect on an alien. Frozen and slow: cuts the ongoing movement at that moment (so the client recomputes with the new speed)."""
         now = time.time()
         e = n.effect.add(kind, sec, value, source, now, **extra)
-        if kind in ('frozen', 'slow') and n.mover.t1 > now:
+        if kind in ('frozen', 'immobile', 'slow') and n.mover.t1 > now:
             x, y = n.mover.pos(now)
             n.mover = Mover(x, y)
             n.next_think = now if kind == 'slow' else now + sec
             if n.id in self.visible:
                 self.send([('MoveCommand', dict(userId=n.id, x=int(x), y=int(y), timeToTarget=0))])
+        if kind == 'immobile':
+            n.next_think = max(n.next_think, now + sec)          # a standing alien does not set off to wander while held either
         return e
 
     # ------------------------------------------------------------ alien behavior hooks (npc.json "davranis")
@@ -4488,7 +4490,7 @@ class World:
         hero_safe = zoned or hidden                 # reasons to let go of the chase; no cloaking: an attacking alien does not give up until EMP-01 (player report)
         spared = hero_safe or cloaked               # reasons to start a new attack
         if n.route:                                   # rover: does not chase, continues on its route; fires at a player in range
-            if now >= n.next_think and not n.effect.frozen(now):
+            if now >= n.next_think and not n.effect.frozen(now) and not n.effect.immobile(now):
                 tx, ty, until = n.route
                 left = math.hypot(tx - nx, ty - ny)
                 if left > 50:
@@ -4556,7 +4558,7 @@ class World:
             near = min(450, (ring or n.keep) + 150) * k_range   # shorter firing range: close in so the alien can still shoot
             circle = bool(post) and dist <= near
             off = bool(ring) and abs(dist - keep) > RING_SLACK and n.mover.t1 <= now      # stopped off the ring (not still on its way)
-            if (dist > near or post or off) and now >= n.next_think and n.speed() > 0:
+            if (dist > near or post or off) and now >= n.next_think and n.speed() > 0 and not n.effect.immobile(now):
                 a = math.atan2(ny - hy, nx - hx) + (random.choice((-1, 1)) * random.uniform(0.6, 1.3) if circle else 0.0 if off and dist <= near else n.spread)
                 tx, ty = spot or (hx + math.cos(a) * keep, hy + math.sin(a) * keep)
                 # within the map: so an alien does not leave the map while the player is at the edge or outside the boundary (radiation)

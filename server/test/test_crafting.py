@@ -128,7 +128,7 @@ def shop(pr):
 # ------------------------------------------------------------------ data
 def data_checks():
     T = ASM.T
-    assert len(T) == 650 and sum(1 for r in T.values() if "recorded" in r) == 186          # + C-Strike/C-Aegis Resonator (1.1.119); + Season XV Helios (game.xml 1.1.116); official server recording 2026-10-25
+    assert len(T) == 657 and sum(1 for r in T.values() if "recorded" in r) == 186          # + 7 Neon designs (1.1.120); + C-Strike/C-Aegis Resonator (1.1.119); + Season XV Helios (game.xml 1.1.116); official server recording 2026-10-25
     assert T['recipe_blueprint-booty-key-silver']['parts'] == {'resource_collectable_darksilver-coin': 25}
     assert len(DSP.R) == 21 and DSP.R['1']['code'] == 'A-01' and DSP.R['1']['fee'] == {'currency_credits': 200000}
     S = SKY.S

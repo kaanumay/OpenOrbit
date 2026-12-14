@@ -127,7 +127,7 @@ def data_checks():
     assert {'area_damage', 'reload', 'target_freeze', 'chain_damage', 'undying', 'last_stand', 'rage_hp', 'mirror', 'absorb_hp',
             'area_slow', 'target_slow', 'reverse', 'cargo', 'target_shield_off', 'shield_melt', 'triangle_blast'} <= keys
     assert len(GM.M) == 145 and GM.slots('ship_citadel') == 3 and GM.slots('ship_citadel-plus') == 4
-    assert len(PETM.DESIGNS) == 124 and PETM.DESIGNS['pet_designs_pet-cyborg'] == 191 and PETM.DESIGNS['pet_designs_frozen'] == 160
+    assert len(PETM.DESIGNS) == 125 and PETM.DESIGNS['pet_designs_pet-centurion-neon'] == 402 and PETM.DESIGNS['pet_designs_pet-cyborg'] == 191 and PETM.DESIGNS['pet_designs_frozen'] == 160
     assert PETM.DESIGNS['pet_designs_pet-a-elite-dusklight'] == 401                                       # 1.1.115
     assert [r['threshold'] for r in PETM.HEAT_ROWS] == [0, 75, 150, 225, 300, 375]       # recording: at level 0 the bar's maximum is 75 (ESYA2)
     assert PETM.heat_bonus(5) == {'npc': 0.2, 'hp': 0.2, 'shield_penetration': 0.05, 'pvp_damage': 0.2, 'evasion': 0.05, 'laser_hit_chance': 0.1}

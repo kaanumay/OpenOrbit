@@ -309,8 +309,8 @@ def ship_passives():
     assert pr.ship_mods()['hp_flat'] == 60000
     T = E['designs']
     with_bonus = [k for k, v in T.items() if 'bonus' in v or 'per_module' in v]
-    assert 'ship_centurion_design_centurion-tyrannos' in with_bonus and len(with_bonus) == 47       # + the 46 design bonuses of Black Light (ITEMS1)
-    assert all(k.startswith('ship_centurion_design_centurion-') for k in with_bonus)
+    assert 'ship_centurion_design_centurion-tyrannos' in with_bonus and len(with_bonus) == 54       # + the 46 design bonuses of Black Light (ITEMS1); + 7 Neon (Fiesta Gate Dec 2026)
+    assert all(k.startswith('ship_centurion_design_centurion-') or T[k].get('bonus_until') == '2026-12-31' for k in with_bonus)
     # Orcus: module attributes x1.75 (the negatives too)
     import ship_module as GM
     old = GM.mods

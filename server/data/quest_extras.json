@@ -65483,7 +65483,254 @@
      5
     ]
    ]
+  },
+  "506950": {
+   "name": "Birthday Gate Daily Exploration",
+   "level": 6,
+   "priority": 0,
+   "kinds": [
+    5
+   ],
+   "icon": 0,
+   "portrait": "",
+   "previous": [],
+   "source": "client 1.1.120",
+   "event": [
+    "fiesta"
+   ],
+   "repeat": "daily",
+   "pvp": false,
+   "root": {
+    "_": "QuestCaseModule",
+    "id": 50695000,
+    "active": false,
+    "mandatory": true,
+    "ordered": false,
+    "mandatoryCount": 4,
+    "modifier": [
+     {
+      "_": "QuestElementModule",
+      "questCase": {
+       "_": "QuestCaseModule",
+       "id": 0,
+       "active": false,
+       "mandatory": false,
+       "ordered": false,
+       "mandatoryCount": 0,
+       "modifier": []
+      },
+      "condition": {
+       "_": "QuestConditionModule",
+       "id": 50695001,
+       "matches": [],
+       "type": 3,
+       "displayType": 3,
+       "targetValue": 1800000,
+       "mandatory": true,
+       "state": {
+        "_": "QuestConditionStateModule",
+        "currentValue": 0,
+        "active": true,
+        "completed": false
+       },
+       "subConditions": [
+        {
+         "_": "QuestConditionModule",
+         "id": 0,
+         "matches": [
+          "@Fiesta Gate (Standard)",
+          "@Fiesta Gate (Fierce)",
+          "@Fiesta Gate (Savage)",
+          "@Fiesta Gate (Mythic)"
+         ],
+         "type": 77,
+         "displayType": 77,
+         "targetValue": 0,
+         "mandatory": true,
+         "state": {
+          "_": "QuestConditionStateModule",
+          "currentValue": 0,
+          "active": false,
+          "completed": false
+         },
+         "subConditions": []
+        }
+       ]
+      }
+     },
+     {
+      "_": "QuestElementModule",
+      "questCase": {
+       "_": "QuestCaseModule",
+       "id": 0,
+       "active": false,
+       "mandatory": false,
+       "ordered": false,
+       "mandatoryCount": 0,
+       "modifier": []
+      },
+      "condition": {
+       "_": "QuestConditionModule",
+       "id": 50695002,
+       "matches": [
+        "512"
+       ],
+       "type": 6,
+       "displayType": 6,
+       "targetValue": 10,
+       "mandatory": true,
+       "state": {
+        "_": "QuestConditionStateModule",
+        "currentValue": 0,
+        "active": true,
+        "completed": false
+       },
+       "subConditions": [
+        {
+         "_": "QuestConditionModule",
+         "id": 0,
+         "matches": [
+          "@Fiesta Gate (Tranquil)",
+          "@Fiesta Gate (Standard)",
+          "@Fiesta Gate (Fierce)",
+          "@Fiesta Gate (Savage)",
+          "@Fiesta Gate (Mythic)"
+         ],
+         "type": 77,
+         "displayType": 77,
+         "targetValue": 0,
+         "mandatory": true,
+         "state": {
+          "_": "QuestConditionStateModule",
+          "currentValue": 0,
+          "active": false,
+          "completed": false
+         },
+         "subConditions": []
+        }
+       ]
+      }
+     },
+     {
+      "_": "QuestElementModule",
+      "questCase": {
+       "_": "QuestCaseModule",
+       "id": 0,
+       "active": false,
+       "mandatory": false,
+       "ordered": false,
+       "mandatoryCount": 0,
+       "modifier": []
+      },
+      "condition": {
+       "_": "QuestConditionModule",
+       "id": 50695003,
+       "matches": [
+        "514"
+       ],
+       "type": 6,
+       "displayType": 6,
+       "targetValue": 10,
+       "mandatory": true,
+       "state": {
+        "_": "QuestConditionStateModule",
+        "currentValue": 0,
+        "active": true,
+        "completed": false
+       },
+       "subConditions": [
+        {
+         "_": "QuestConditionModule",
+         "id": 0,
+         "matches": [
+          "@Fiesta Gate (Tranquil)",
+          "@Fiesta Gate (Standard)",
+          "@Fiesta Gate (Fierce)",
+          "@Fiesta Gate (Savage)",
+          "@Fiesta Gate (Mythic)"
+         ],
+         "type": 77,
+         "displayType": 77,
+         "targetValue": 0,
+         "mandatory": true,
+         "state": {
+          "_": "QuestConditionStateModule",
+          "currentValue": 0,
+          "active": false,
+          "completed": false
+         },
+         "subConditions": []
+        }
+       ]
+      }
+     },
+     {
+      "_": "QuestElementModule",
+      "questCase": {
+       "_": "QuestCaseModule",
+       "id": 0,
+       "active": false,
+       "mandatory": false,
+       "ordered": false,
+       "mandatoryCount": 0,
+       "modifier": []
+      },
+      "condition": {
+       "_": "QuestConditionModule",
+       "id": 50695004,
+       "matches": [
+        "510"
+       ],
+       "type": 6,
+       "displayType": 6,
+       "targetValue": 10,
+       "mandatory": true,
+       "state": {
+        "_": "QuestConditionStateModule",
+        "currentValue": 0,
+        "active": true,
+        "completed": false
+       },
+       "subConditions": [
+        {
+         "_": "QuestConditionModule",
+         "id": 0,
+         "matches": [
+          "@Fiesta Gate (Tranquil)",
+          "@Fiesta Gate (Standard)",
+          "@Fiesta Gate (Fierce)",
+          "@Fiesta Gate (Savage)",
+          "@Fiesta Gate (Mythic)"
+         ],
+         "type": 77,
+         "displayType": 77,
+         "targetValue": 0,
+         "mandatory": true,
+         "state": {
+          "_": "QuestConditionStateModule",
+          "currentValue": 0,
+          "active": false,
+          "completed": false
+         },
+         "subConditions": []
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "rewards": [
+    [
+     "resource_collectable_neon-prism",
+     60
+    ],
+    [
+     "resource_collectable_galaxy-coupon",
+     2
+    ]
+   ]
   }
  },
- "_prometheus_2026": "Quests 506900-506917 (client 1.1.119 titles and texts; no FAQ yet): six steps per company during Prometheus Days. Objectives from the texts (jamming on X-5/X-6, Saimon smuggling Endurium, intercepting at the drop site X-7, Sibelon buyers, the auction site X-8, back home), counts and rewards an adaptation on the scale of the winter storyline; the last step gives 5 Prometheus booty keys (the box holds the Prometheus designs); tools/version_119.py"
+ "_prometheus_2026": "Quests 506900-506917 (client 1.1.119 titles and texts; no FAQ yet): six steps per company during Prometheus Days. Objectives from the texts (jamming on X-5/X-6, Saimon smuggling Endurium, intercepting at the drop site X-7, Sibelon buyers, the auction site X-8, back home), counts and rewards an adaptation on the scale of the winter storyline; the last step gives 5 Prometheus booty keys (the box holds the Prometheus designs); tools/version_119.py",
+ "_fiesta_2026": "Quest 506950 (client 1.1.120 text; board-en 981822, darkorbitwiki fiesta-gate): daily during the Fiesta Gate, 30 minutes on the Fiesta maps except Tranquil, 10 Pyrospire / Vinespire / Chronospire there; 60 Neon Prism, 2 Galaxy Coupons; tools/version_120.py"
 }

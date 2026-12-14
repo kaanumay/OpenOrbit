@@ -6775,7 +6775,8 @@
    "pet_designs_pet-spectrum-poison": 188,
    "pet_designs_pet-spectrum-seraph": 339,
    "pet_designs_red": 161,
-   "pet_designs_spectrum-eostra": 301
+   "pet_designs_spectrum-eostra": 301,
+   "pet_designs_pet-centurion-neon": 402
   },
   "_designs": "P.E.T. design -> appearance in space (game.xml class=\"pet\" types; tools/pet_designs.py). A fitted design replaces the level's appearance; those that cannot be mapped do not change the appearance.",
   "heat": {
@@ -9153,6 +9154,96 @@
     "_tool": "particle"
    },
    {
+    "lootId": "resource_collectable_energy-midas-citadel-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-cyborg",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-diminisher",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-goliath-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-hammerclaw-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-hyperion",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-orcus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-paladin",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-pusat-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-retiarus-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-solace-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-solaris-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-spearhead-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-spectrum-plus",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "resource_collectable_energy-midas-venom",
+    "uridium": 50000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "particle"
+   },
+   {
     "lootId": "resource_collectable_energy-nidhogg-citadel-plus",
     "uridium": 50000,
     "template": "resource_collectable_luminaflux-alloy",
@@ -9953,6 +10044,12 @@
    },
    {
     "lootId": "ammunition_slug_els-a04",
+    "uridium": 300,
+    "template": "ammunition_spool_gsp-150",
+    "_tool": "particle"
+   },
+   {
+    "lootId": "ammunition_slug_aus-a04",
     "uridium": 300,
     "template": "ammunition_spool_gsp-150",
     "_tool": "particle"
@@ -11862,6 +11959,42 @@
    {
     "lootId": "ship_hyperion_design_hyperion-empyrian",
     "uridium": 50000,
+    "template": "ship_pusat_design_pusat-expo2016",
+    "_tool": "cosmetic"
+   },
+   {
+    "lootId": "ship_basilisk_design_basilisk-frost",
+    "uridium": 100000,
+    "template": "ship_pusat_design_pusat-expo2016",
+    "_tool": "cosmetic"
+   },
+   {
+    "lootId": "ship_bigboy_design_bigboy-neon",
+    "uridium": 50000,
+    "template": "ship_pusat_design_pusat-expo2016",
+    "_tool": "cosmetic"
+   },
+   {
+    "lootId": "ship_citadel-plus_design_citadel-plus-blaze",
+    "uridium": 50000,
+    "template": "ship_pusat_design_pusat-expo2016",
+    "_tool": "cosmetic"
+   },
+   {
+    "lootId": "ship_hyperion_design_hyperion-frost",
+    "uridium": 100000,
+    "template": "ship_pusat_design_pusat-expo2016",
+    "_tool": "cosmetic"
+   },
+   {
+    "lootId": "ship_orcus_design_orcus-bdayriot",
+    "uridium": 50000,
+    "template": "ship_pusat_design_pusat-expo2016",
+    "_tool": "cosmetic"
+   },
+   {
+    "lootId": "ship_retiarus-plus_design_retiarus-plus-frost",
+    "uridium": 100000,
     "template": "ship_pusat_design_pusat-expo2016",
     "_tool": "cosmetic"
    }
@@ -13940,6 +14073,15 @@
  "_payment_packages_pass": "Season Pass / Monthly Deluxe packs (Stage 7): from the client's pack descriptions; the quantity of package_event-deal-season-point is not in the description (300, adaptation).",
  "_extra_shop_particle": "Stage 9b (tools/particle.py): items that come via payment/events, for uridium — Energy items 50,000, Pulse Core 50, OptiGrad Chip 200, Horizon Shard 500, Containment Node 2,000, SD/CGL Fragment 250, GSP-300 20, A04 slugs 300 (adaptation)",
  "designs": {
+  "ship_bigboy_design_bigboy-neon": {
+   "bonus": {
+    "laser": 0.1,
+    "rocket": 0.1,
+    "hp": 1.0,
+    "shield": 0.2
+   },
+   "bonus_until": "2026-12-31"
+  },
   "ship_centurion_design_centurion-ability1": {
    "bonus": {
     "evasion": -0.15
@@ -14274,6 +14416,24 @@
     "hit": 0.1
    }
   },
+  "ship_citadel-plus_design_citadel-plus-neon": {
+   "bonus": {
+    "laser": 0.1,
+    "rocket": 0.1,
+    "hp": 1.0,
+    "shield": 0.2
+   },
+   "bonus_until": "2026-12-31"
+  },
+  "ship_goliath-plus_design_goliath-plus-neon": {
+   "bonus": {
+    "laser": 0.1,
+    "rocket": 0.1,
+    "hp": 1.0,
+    "shield": 0.2
+   },
+   "bonus_until": "2026-12-31"
+  },
   "ship_holo_design_holo-epion": {
    "hp": 350000
   },
@@ -14285,9 +14445,45 @@
   },
   "ship_holo_design_holo-smite": {
    "hp": 350000
+  },
+  "ship_orcus_design_orcus-neon": {
+   "bonus": {
+    "laser": 0.1,
+    "rocket": 0.1,
+    "hp": 1.0,
+    "shield": 0.2
+   },
+   "bonus_until": "2026-12-31"
+  },
+  "ship_pusat-plus_design_pusat-plus-neon": {
+   "bonus": {
+    "laser": 0.1,
+    "rocket": 0.1,
+    "hp": 1.0,
+    "shield": 0.2
+   },
+   "bonus_until": "2026-12-31"
+  },
+  "ship_solace-plus_design_solace-plus-neon": {
+   "bonus": {
+    "laser": 0.1,
+    "rocket": 0.1,
+    "hp": 1.0,
+    "shield": 0.2
+   },
+   "bonus_until": "2026-12-31"
+  },
+  "ship_solaris-plus_design_solaris-plus-neon": {
+   "bonus": {
+    "laser": 0.1,
+    "rocket": 0.1,
+    "hp": 1.0,
+    "shield": 0.2
+   },
+   "bonus_until": "2026-12-31"
   }
  },
- "_designs": "the worn design's own values (tools/design_values.py; profile.ship_row): hp, base_speed and slots from the client's ship data (if different from the base ship), bonus from the wiki ships.md (added to the base ship's bonus), per_module/module_max per installed ship module",
+ "_designs": "the worn design's own values (tools/design_values.py; profile.ship_row): hp, base_speed and slots from the client's ship data (if different from the base ship), bonus from the wiki ships.md (added to the base ship's bonus), per_module/module_max per installed ship module; bonus_until: the bonus ends after that day (Neon series)",
  "_extra_shop_e4": "E4 (2026-10-22 missing-items scan): ships with no source in single-player (Disruptor, Tempest, Holo, Retiarus, N-Diplomat, N-Envoy; the client says \"Battle Pass Key exchange\" for Holo), Epion/Osiris/Prometheus/Smite Holo, 40 ship modules (no source text in the client), PIR-100, BDR-1212, AGL-M01, RC-100, Repair Robot S, Explosive Charging Blob and boosters that have an effect, for uridium; prices are an adaptation (ships: V-Lightning; modules 50,000 each / XU-XW-XOF 100,000). Modules are on the generator tab: the extras tab is at the 255-item limit (SHOP_MAX; that the client shows another type in this tab was not verified live). RC-B01 and RM-B01, which have no effect point, are not sold (KNOWN ISSUES Ö6); DROPCH-B01 and RWRDDBL-B01 are sold with Permafrost Fissure because the Proxium effect arrives in KAPI2 (rollover: 3 hours 10,000 U, Ultimate Proxium Booster both 4 hours each 24,000 U; the wiki gives no price, adaptation)",
  "_extra_shop_item2": "ESYA2 (2026-10-26 wiki scan): AGL-M01 250 U (darkorbitwiki events/agatus-breach event shop; it was 100 U in E4); AGT-500 125 U only while Agatus Breach runs (calendar agatus; same page). The AGT-500 page has \"Damage: 25.000 / Agatus: 125.000\" (items.json rockets). Also: Champion America/Argentina/Brazil/Mexico drone designs 200,000 U (Goal Rush shop, calendar goal_rush); SBP-01 Super Booster Pack (deal_50-cent-boosterPack: DMG-B02 + SHD-B02 + HP-B02, 10 h; wiki 0.99 USD, price per the market balance's pack rule); Ghostifier 15 U and the 10-piece Ghostifier Pack XL 130 U (the wiki only says \"Payment\", prices are an adaptation: cosmetic consumable like WIZ-X); SG3N-P01 10,000 U and SG3N-PX01 30,000 U (adaptation; wiki shop payments), P.E.T. Equipment Bundle S (1 LF-P01 + 1 SG3N-P01, 17,000 U). Bundle M and L contain AI-HP4 (level 4 protocol); there is no level in the pack contents, so it was not added. These rows are \"fixed\": true (price from the source; tools/market_balance.py does not balance them). Event key and part packs (KUTULAR-36; contents from tools/payment_packages.py KEY, from the client's description): Prosperous (cny*), Empyrian, Spring Sabotage (Lucent, calendar spring), Perseus, Summons of Athena (Laurel), Galaxy Trek (FTL) and Treacherous Domain (Infiltrator Fragment) packs on the extras tab, while the event runs; price per the market balance's pack rule (key 5,000 U). Astral Booty Key packs have contents but no row: there is no Astral Ascension event in the calendar (events.json)",
  "shop_discount": {

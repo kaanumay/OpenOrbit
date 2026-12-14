@@ -789,7 +789,7 @@ class Abilities:
         stops on arrival and regenerates shield/HP ('park'; does not fire, does not retaliate when hit, regenerates while not hit);
         normal AI once regenerated to return_ratio. -> 'kac' | 'park' | None (world.think)."""
         st = n.ab.get('flee')
-        if n.effect.frozen(now):
+        if n.effect.frozen(now) or n.effect.immobile(now):         # held in place: keeps its phase, does not move
             return st['state'] if st else None
         if st is None:
             fr = n.behavior.get('flee_repair')

@@ -31,6 +31,7 @@ REQUESTS = {'SynthesisInventoryRequest', 'SynthesisItemRequest'}
 SOURCES = {r['input'] for r in D['recipes']} | RS.INPUTS \
     | {l for r in EXTRA_D['recipes'] for l in r['inputs'] if l.startswith(INSTANCE)}   # + Ö6: resonators, AA-1/AAP-1
 TABLE_KEY = 'Synthesis_%s'                                  # table_1 -> Synthesis_table_1 (Nidhogg), drive_1 -> Synthesis_drive_1 …
+TABLE_KEYS = {'table_4': 'synthesis_table_4'}                # client 1.1.120: the Midas tab's keys are lowercase (Synthesis_table_4_select_title is the resonator's)
 ACTION_KEY = {'star': 'synthesis_cannon_star_promote'}     # action button; the others "Synthesis"
 
 
@@ -51,7 +52,7 @@ class Synthesis:
         costs = [mod('SynthesisCostLootCommand', lootId=r['input'], amount=1, star=r['input_star'], certain=True)] * r['count']
         costs += [mod('SynthesisCostLootCommand', lootId=k, amount=v, star=0, certain=False) for k, v in r['charge'].items()]
         ship = D['ship_ids'].get(r['ship'], 0) if r['ship'] else 0
-        return mod('SynthesisModuleCommand', star=r['star'], moduleGroupType=TABLE_KEY % r['table'], lootId=r['target'], costs=costs,
+        return mod('SynthesisModuleCommand', star=r['star'], moduleGroupType=TABLE_KEYS.get(r['table'], TABLE_KEY % r['table']), lootId=r['target'], costs=costs,
                    affectedShip=ship)
 
     def extra_module(self, r):
@@ -71,7 +72,7 @@ class Synthesis:
         # the client translates the top tab's name from 'group', the left buttons' names from moduleListGroupType, and the action button below from 'button'
         # (all translation keys); at first the tabs and buttons looked empty (live test H52, tried through the control channel)
         out = [mod('SynthesisGroupCommand', button=ACTION_KEY.get(g, 'Synthesis_button'), group=D['buttons'][g], moduleList=[
-            mod('SynthesisModuleListCommand', moduleListGroupType=TABLE_KEY % t, modules=[self.module(r) for r in rs])
+            mod('SynthesisModuleListCommand', moduleListGroupType=TABLE_KEYS.get(t, TABLE_KEY % t), modules=[self.module(r) for r in rs])
             for t, rs in sorted(tables.items())]) for g, tables in groups.items()]
         out.append(RS.synthesis_group())                    # client 1.1.119: Resonator tab (Intensify, resonator.Xeno)
         out.append(mod('SynthesisGroupCommand', button='Synthesis_button', group=EXTRA_D['group'], moduleList=[

@@ -4,6 +4,7 @@ alien abilities use them (world.py applies them).
 Types (meaning of the value):
   slow         speed multiplier drop (0.3 = 30% slower); if several, the strongest
   frozen       cannot move or fire
+  immobile     cannot move, still fires and uses its abilities (Aurum cannon)
   hit          accuracy drop (0.4 = 40% less accuracy); added up, at most 1
   shield_damage_taken damage multiplier to the shield (1.5 = the share the shield absorbs melts 1.5 times as fast, the hull share the same; Diminisher Weaken Shields);
                if several, the largest
@@ -63,6 +64,10 @@ class Effects:
     def frozen(self, now=None):
         return bool(self.get('frozen', now))
 
+    def immobile(self, now=None):
+        """Held in place without being frozen (Aurum cannon): no movement, but it still fires and uses its abilities."""
+        return bool(self.get('immobile', now))
+
     def accuracy_loss(self, now=None):
         return min(1.0, sum(e['value'] for e in self.get('hit', now)))
 
@@ -83,7 +88,7 @@ class Effects:
         return next((e['value'][key] for e in self.get('skill', now) if key in e['value']), None)
 
     def speed_factor(self, now=None):
-        return 0.0 if self.frozen(now) else 1.0 - self.slow(now)
+        return 0.0 if self.frozen(now) or self.immobile(now) else 1.0 - self.slow(now)
 
     def poison_due(self, now=None):
         """Poison hits whose time has come -> [damage]; after a hit the next time, increase and remainder are updated."""
@@ -106,7 +111,7 @@ class Effects:
             out.update(laser=0.1, rocket=0.1, hp_multiplier=0.85)
         if self.slow(now):
             out['speed'] = -self.slow(now)
-        if self.frozen(now):
+        if self.frozen(now) or self.immobile(now):
             out['fixed_speed'] = 0
         if self.accuracy_loss(now):
             out['hit'] = -self.accuracy_loss(now)

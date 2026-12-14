@@ -12,9 +12,12 @@ Client (menu item birthday_2025, UI19thBirthdayGateSystem and UI19thGateTipsSyst
 Rules (official FAQ): from X-1 with a Galaxy Coupon; difficulties open in order (Tranquil 1 coupon / 5 AP ... Mythic 23 / 160); single life;
 on failure the coupon is lost, the player returns to X-1; when the gate ends AP; AP fills the 50-level reward line.
 The gates are in the event gate engine (event_gate.py): each difficulty is a gate (fiesta_1..5, maps 494-498); registered here.
-In the profile: fiesta {ap, claimed [level], on (highest open difficulty)}.
+Editions: the January / August runs are the Electro edition (the base data); the December 2026 run (20th anniversary, 'editions') is
+the Aurum one: its own AP (5/30/60/150/300), per-run drop tables (Midas, MR-A, AUS added) and 50-level track. A new edition starts
+the track and its claims over (adaptation).
+In the profile: fiesta {ap, claimed [level], on (highest open difficulty), edition}.
 """
-import os
+import os, time
 
 import game_data as DATA
 import event_gate as EKP
@@ -42,6 +45,27 @@ def active(now=None):
     return EVENT in CAL.active(now)
 
 
+def edition(now=None):
+    """The running edition's data (December: Aurum) or None for the base (Electro) edition."""
+    day = time.strftime('%m-%d', time.localtime(now))
+    return next((e for e in D.get('editions', []) if any(a <= day <= b for a, b in e['periods'])), None)
+
+
+def track(now=None):
+    e = edition(now)
+    return e['track'] if e else D.get('track', [])
+
+
+def ap(z, now=None):
+    e = edition(now)
+    return e['ap'][z['order'] - 1] if e else z['ap']
+
+
+def reward(z, now=None):
+    e = edition(now)
+    return e['rewards'][z['gate']] if e else D['gates'][z['gate']]['reward']
+
+
 def mod(name, **f):
     f['_'] = name
     return f
@@ -61,24 +85,29 @@ class Fiesta:
         d = self.p.d.setdefault('fiesta', {})
         for k, v in (('ap', 0), ('claimed', []), ('on', 1)):
             d.setdefault(k, v)
+        key = (edition() or {}).get('key', 'electro')
+        if d.setdefault('edition', key) != key:           # another edition: its own track
+            d.update(edition=key, ap=0, claimed=[])
+            self.p.dirty = True
         return d
 
     # ------------------------------------------------------------ reward line
     def level(self):
         """(level reached, points in the next level, the next level's points)."""
         ap, lv = self.st['ap'], 0
-        for row in D.get('track', []):
+        rows = track()
+        for row in rows:
             if ap < row['ap']:
                 return lv, ap, row['ap']
             ap -= row['ap']
             lv += 1
-        last = D['track'][-1]['ap'] if D.get('track') else 1
+        last = rows[-1]['ap'] if rows else 1
         return lv, last, last
 
     def point_cmd(self, open_window):
         lv, cur, need = self.level()
         shows = [mod('EventLootShowCommand', lootId=r['items'][0][0] if r['items'] else '', bg='',
-                     lootAmount=r['items'][0][1] if r['items'] else 0) for r in D.get('track', [])]
+                     lootAmount=r['items'][0][1] if r['items'] else 0) for r in track()]
         return ('Birthday2025PointRewardCommand', dict(openWindow=bool(open_window), curRewardLevel=lv, curPoints=cur,
                                                        curLevelPoints=need, lootShowCommandList=shows,
                                                        claimedIndexes=sorted(self.st['claimed'])))
@@ -89,7 +118,7 @@ class Fiesta:
             ([level] if 1 <= level <= lv and level not in self.st['claimed'] else [])
         msgs = []
         for l in todo:
-            row = D['track'][l - 1]
+            row = track()[l - 1]
             with self.p.lock:
                 self.st['claimed'].append(l)
                 self.p.dirty = True
@@ -103,8 +132,7 @@ class Fiesta:
     def gate_cmd(self):
         cmds = []
         for z in D.get('difficulties', []):
-            g = D['gates'][z['gate']]
-            o = g['reward']
+            o = reward(z)
             probs = [mod('LootProbabilityModule', lootId=l, minLootAmount=n, maxLootAmount=n, probabilityPercentage=round(c * 100, 3))
                      for l, n, c in o.get('chance', [])]
             shows = [mod('EventLootShowCommand', lootId=l, lootAmount=n, bg='') for l, n in o.get('items', [])]
@@ -136,6 +164,7 @@ class Fiesta:
             return [self.gate_cmd()]
         if z['level'] > self.st['on']:
             return [self.gate_cmd(), screen('Clear the previous difficulty first.')]
+        EKP.GATES[z['gate']]['reward'] = reward(z)          # the edition's drop table (event_gate.finish reads the gate's reward)
         msgs = []
         if not self.k.running(z['gate']):           # a running gate (left between waves) continues without a second payment
             if self.p.resource(COUPON) < z['voucher']:
@@ -154,15 +183,16 @@ class Fiesta:
         if not z:
             return []
         before = self.level()[0]
+        got = ap(z)
         with self.p.lock:
-            self.st['ap'] += z['ap']
+            self.st['ap'] += got
             nxt = z['level'] * 2
             if nxt in BY_LEVEL and self.st['on'] < nxt:
                 self.st['on'] = nxt
             self.p.dirty = True
         lv = self.level()[0]
-        self.log('   Fiesta Gate %s ended: +%d AP (total %d, level %d)' % (z['name'], z['ap'], self.st['ap'], lv))
-        msgs = [screen('+%d Activity Points' % z['ap'], big=True)]
+        self.log('   Fiesta Gate %s ended: +%d AP (total %d, level %d)' % (z['name'], got, self.st['ap'], lv))
+        msgs = [screen('+%d Activity Points' % got, big=True)]
         if z['order'] == 1 and self.titles:          # wiki: "Epoch Lit: Complete the Tranquil level"
             msgs += self.titles(TITLE_TRANQUIL)
         if lv > before:

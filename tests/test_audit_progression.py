@@ -157,6 +157,7 @@ class PrestigeTitles(unittest.TestCase):
         self.hold(1, now - 3600, seen=now - 3000)       # held 10 min in the last session, logged out 50 min ago
         th = TH.TitleHunt(self.pr, self.sh, LOG)        # the next session
         self.hold(2, now - 60)                          # (taken in this session before the first tick: kept)
+        th.next_rival = now + 60                        # no virtual rival grabs the dropped title in this tick (8% each)
         th.tick(now)
         self.assertEqual(th.st['titles']['2']['owner'], 'player')
         self.assertEqual(self.th.st['titles']['1']['owner'], 'npc')
@@ -169,6 +170,7 @@ class PrestigeTitles(unittest.TestCase):
         self.th.was = True
         self.hold(1, now - TH.HOLD_MAX - 5)
         self.hold(2, now - 60)
+        self.th.next_rival = now + 60                   # no virtual rival in this tick
         self.th.tick(now)
         self.assertEqual(self.th.st['titles']['1']['owner'], 'npc')
         self.assertEqual(self.th.st['titles']['2']['owner'], 'player')

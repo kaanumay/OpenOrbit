@@ -365,12 +365,12 @@ def decorations():
     SET.configure(path=False)
     on = lambda t: [(f['type'], f['active'], [a['value'] for a in f['attributes']]) for n, f in CAL.mood_cmds(CAL.active(t))]
     assert (12, True, []) in on(ts(2026, 11, 28, 12)) and (14, True, []) in on(ts(2026, 4, 5, 12))     # Prometheus Days (PROPAGANDA_ASTEROIDS 12), Paskalya (EASTER2016 14): the client's enum ordinals
-    assert on(ts(2026, 12, 20, 12)) == [(10, True, [3])] and on(ts(2026, 10, 22, 12)) == []                # big icebergs in winter (ICEBERG 10)
+    assert on(ts(2026, 12, 20, 12)) == [(10, True, [3]), (13, True, [])] and on(ts(2026, 10, 22, 12)) == []   # big icebergs in winter (ICEBERG 10); the December Fiesta Gate's decoration (13)
     ch = [(f['type'], f['active']) for n, f in CAL.mood_cmds(CAL.active(ts(2026, 12, 3, 12)), CAL.active(ts(2026, 12, 2, 12)))]
     assert (12, False) in ch and not any(t == 10 for t, a in ch)                                             # Prometheus ends, winter continues
     for n, f in CAL.mood_cmds(CAL.active(ts(2026, 12, 20, 12))):
         mid, name, d, left, err = P.decode_message(P.encode_message(n, f))
-        assert not err and d['type'] == 10 and d['active'] and d['attributes'][0]['value'] == 3, d
+        assert not err and d['active'] and (d['type'], [a['value'] for a in d['attributes']]) in ((10, [3]), (13, [])), d
     pr = Profile(game.TEMPLATE.entry.get('seed'), os.path.join(TMP, 'sus.json'))
     only('winter')
     try:

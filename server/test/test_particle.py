@@ -3,7 +3,7 @@
 - items: extra attributes (count and range by quality), hangar hint fields, moving from the storage to the inventory, an item received as a reward;
 - hangar: cannon slots (one of each kind), breaker, drive and lens slots (the client's ship data);
 - flight: firing with a slug (CannonAttackCommand, AttackHitCommand CANNON), cooldown, range and safe zone, Helios splash, Nidhogg
-  corrosion and weakness, Indra chain, automatic firing with RG-SL; drives (GSP use, set multiplier, area, visuals, AGS-X);
+  corrosion and weakness, Indra chain, Midas hold (moves no more, still fires; immunity), automatic firing with RG-SL; drives (GSP use, set multiplier, area, visuals, AGS-X);
 - Restabilize: cannons/breakers in the list, renewal with OptiGrad Chip, going back to the old one, recycling (UL included); the sub-attributes of a drive/lens
   (unlocking with level, locked renewal, costs), effects on the ship;
 - Synthesis: list, inventory, Intensify (refund of an upgraded input), UL ship cannon, Star Up, drive;
@@ -110,12 +110,17 @@ class Session:
 # ------------------------------------------------------------------ data
 def data():
     D = PC.D
-    assert len(PC.CANNONS) == 66 and len(PC.SHIELDS) == 18 and len(PC.SLUGS) == 12 and len(PC.GSP) == 4
+    assert len(PC.CANNONS) == 88 and len(PC.SHIELDS) == 24 and len(PC.SLUGS) == 16 and len(PC.GSP) == 4
     assert PC.CANNONS['equipment_weapon_cannon_ul-nidhogg-venom'] == {'type': 'nidhogg', 'element': 'corrosive', 'cannonType': 1, 'quality': 'ul',
                                                                        'order': 6, 'base': 32406, 'extra': 4, 'ship': 'ship_venom'}
     assert PC.SHIELDS['equipment_cannon_shield_mr-e06']['defense'] == 160 and PC.SLUGS['ammunition_slug_els-a04']['multiplier'] == 4
     assert PC.DRIVES['equipment_weapon_drive_igd-p']['damage'] == 150 and PC.GSP['ammunition_spool_gsp-300'] == 4
-    assert PC.slots('ship_liberator', 'cannon') == 3 and PC.slots('ship_liberator', 'cannonShield') == 6
+    assert PC.CANNONS['equipment_weapon_cannon_ul-midas']['immobilize'] == {'chance': 0.4, 'pve_sec': 5, 'pvp_sec': 3, 'immunity_sec': 25}
+    assert PC.CANNONS['equipment_weapon_cannon_ep-midas']['cannonType'] == 3 and PC.CANNONS['equipment_weapon_cannon_ep-midas']['base'] == 13944
+    assert PC.CANNONS['equipment_weapon_cannon_r-midas']['immobilize']['chance'] == 0
+    assert PC.SHIELDS['equipment_cannon_shield_mr-a06'] == {'element': 'aurum', 'order': 5, 'defense': 1280, 'extra': 4, 'immobilize_resist': 0.025}
+    assert PC.SLUGS['ammunition_slug_aus-a04'] == {'element': 'aurum', 'multiplier': 4}
+    assert PC.slots('ship_liberator', 'cannon') == 4 and PC.slots('ship_liberator', 'cannonShield') == 6      # client 1.1.120: a 4th cannon
     assert PC.slots('ship_liberator', 'drive') == 3 and PC.slots('ship_liberator', 'lens') == 5
     for e, pool in D['attributes']['top'].items():
         assert len(pool) == 8 and all(len(r) == 7 and r[0][0] <= r[-1][0] for r in pool.values())
@@ -126,7 +131,10 @@ def data():
     assert SY.RECIPES[('equipment_weapon_cannon_ul-indra-venom', 3)]['input_star'] == 2
     r = SY.RECIPES[('equipment_weapon_cannon_ul-indra-venom', 0)]                  # O6: 4 LEG-Indra + Energy-Indra (the client's text)
     assert r['input'] == 'equipment_weapon_cannon_leg-indra' and r['count'] == 4 and r['charge']['resource_collectable_energy-indra-venom'] == 1
-    assert SY.RECIPES[('equipment_lens_gl-omega', 0)]['table'] == 'drive_2' and len(rs) == 282
+    r = SY.RECIPES[('equipment_weapon_cannon_ul-midas-venom', 0)]                  # Midas: 4 LEG-Midas + Energy Midas (Intensify, Dec 2026)
+    assert r['table'] == 'table_4' and r['input'] == 'equipment_weapon_cannon_leg-midas' and r['charge']['resource_collectable_energy-midas-venom'] == 1
+    assert SY.RECIPES[('equipment_weapon_cannon_ep-midas', 0)]['input'] == 'equipment_weapon_cannon_r-midas'
+    assert SY.RECIPES[('equipment_lens_gl-omega', 0)]['table'] == 'drive_2' and len(rs) == 375
     ES = SHP.ITEMS
     assert ES['combat_items']['on_off']['equipment_extra_cpu_rg-sl'] == 'auto_cannon' and ES['extras']['equipment_extra_cpu_ags-x']['auto_drive']
     m = SHP.Shop(new_profile('data'), game.TEMPLATE.replies, lambda *a: None)
@@ -313,6 +321,65 @@ def cannons():
     print('cannons: ok')
 
 
+def aurum():
+    """Midas (Aurum): a hit may hold the target in place for the PvE time; it does not move but still fires; immune afterwards."""
+    pr = new_profile('aurum')
+    o = Session(pr)
+    try:
+        iid = PC.create(pr, 'equipment_weapon_cannon_ul-midas')
+        PC.state(pr, iid)['attribute'] = []
+        o.equip([iid])
+        assert iid in pr.config(1)['cannon']
+        pr.add_ammo('ammunition_slug_aus-d01', 10)
+        w = o.w
+        with w.lock:
+            n = next(m for m in w.npcs.values() if m.alive and m.speed() > 0 and not m.bot)
+            place(o, n)
+            n.mover.go(n.mover.x1 + 2000, n.mover.y1, n.speed(), time.time())        # on its way
+        assert wait_for(lambda: n.id in w.visible)                     # the client knows it: its stop is sent
+        held, tries = False, 0
+        while not held and tries < 40:                                   # 40% per hit, after hit chance
+            pr.d.setdefault(CIT.TIMERS, {})[str(PC.COOLDOWN_CANNON)] = [0, 0]
+            i = o.mark()
+            with w.lock:
+                assert w.particle.fire_cannon(n, time.time(), 'ammunition_slug_aus-d01')
+            held = n.id in w.particle.held
+            tries += 1
+        assert held, 'never held in %d shots' % tries
+        assert o.sock.last(i, 'CannonAttackCommand')['cannonType'] == 3
+        vm = o.sock.last(i, 'VisualModifierCommand')
+        assert vm['modifier'] == PC.VM_AURUM == 163 and vm['activated'] is True and vm['userId'] == n.id
+        now = time.time()
+        end, immune = w.particle.held[n.id]
+        assert 4.9 <= end - now <= 5.1 and 24.9 <= immune - now <= 25.1        # UL: 5 s PvE, 25 s immunity
+        assert n.effect.immobile(now) and not n.effect.frozen(now) and n.effect.speed_factor(now) == 0
+        assert n.mover.t1 <= now                                        # its movement was cut where it stood
+        stop = o.sock.last(i, 'MoveCommand')
+        assert stop and stop['userId'] == n.id and stop['timeToTarget'] == 0
+        # immune: another hit does not hold it again, nor restart the hold
+        with w.lock:
+            assert w.particle.immobilize(n, PC.CANNONS['equipment_weapon_cannon_ul-midas'], time.time(), rng=type('R', (), {'random': lambda s: 0.0})()) is False
+        assert w.particle.held[n.id] == (end, immune)
+        # C/UC/R Midas never hold
+        with w.lock:
+            m = next(x for x in w.npcs.values() if x.alive and x.speed() > 0 and x.id != n.id and not x.bot)
+            assert w.particle.immobilize(m, PC.CANNONS['equipment_weapon_cannon_r-midas'], time.time(), rng=type('R', (), {'random': lambda s: 0.0})()) is False
+        # the hold ends: the client drops the visual; the immunity stays until its own end
+        with w.lock:
+            w.particle.held[n.id] = (time.time() - 0.1, immune)
+            i = o.mark()
+            w.particle.tick(time.time())
+        vm = o.sock.last(i, 'VisualModifierCommand')
+        assert vm['modifier'] == PC.VM_AURUM and vm['activated'] is False and w.particle.held[n.id][0] == 0
+        with w.lock:
+            w.particle.held[n.id] = (0, time.time() - 0.1)
+            w.particle.tick(time.time())
+        assert n.id not in w.particle.held
+    finally:
+        o.stop()
+    print('aurum: ok')
+
+
 # ------------------------------------------------------------------ flight: drives
 def drives():
     pr = new_profile('drive')
@@ -475,7 +542,7 @@ def synthesis():
                                          'xeno_resonator', 'title_assembly'}      # + O6 (Xeno Resonator, 1.1.119)
         cg = next(g for g in lst if g['group'] == 'Synthesis_cannon_button')
         assert cg['button'] == 'Synthesis_button' and [x['moduleListGroupType'] for x in cg['moduleList']] == [
-            'Synthesis_table_1', 'Synthesis_table_2', 'Synthesis_table_3']
+            'Synthesis_table_1', 'Synthesis_table_2', 'Synthesis_table_3', 'synthesis_table_4']     # 1.1.120: Midas tab, lowercase key
         sg = next(g for g in lst if g['group'] == 'synthesis_cannon_star_promote')
         assert sg['button'] == 'synthesis_cannon_star_promote'
         ul = next(x for g in lst for t in g['moduleList'] for x in t['modules'] if x['lootId'] == 'equipment_weapon_cannon_ul-helios-cyborg'
@@ -553,6 +620,7 @@ def main():
     data()
     items()
     cannons()
+    aurum()
     drives()
     refine()
     synthesis()
