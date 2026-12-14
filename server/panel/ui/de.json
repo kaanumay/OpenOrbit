@@ -3596,5 +3596,13 @@
 "{0} bots edited; {1} skipped (not in the game yet).": "{0} Bots bearbeitet; {1} übersprungen (noch nicht im Spiel).",
 "{0} bots reset.": "{0} Bots zurückgesetzt.",
 "{0} bots reset; {1} had no progress yet.": "{0} Bots zurückgesetzt; {1} hatten noch keinen Fortschritt.",
-"{0} fields will change": "{0} Felder werden geändert"
+"{0} fields will change": "{0} Felder werden geändert",
+"3D view": "3D-Ansicht",
+"With design": "Mit Design",
+"Without design": "Ohne Design",
+"Drag to turn, scroll to zoom.": "Ziehen zum Drehen, Mausrad zum Zoomen.",
+"Drag to turn": "Ziehen zum Drehen",
+"The game client has no 3D model for this ship.": "Der Spielclient hat kein 3D-Modell für dieses Schiff.",
+"This window can't show 3D graphics (WebGL 2 is off).": "Dieses Fenster kann keine 3D-Grafik zeigen (WebGL 2 ist aus).",
+"The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.": "Die 3D-Modelle werden beim Start aus dem Spielclient gelesen. Starte das Spiel einmal aus dem Panel und versuche es dann erneut."
 }

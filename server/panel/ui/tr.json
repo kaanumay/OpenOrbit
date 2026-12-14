@@ -3596,5 +3596,13 @@
 "{0} bots edited; {1} skipped (not in the game yet).": "{0} bot düzenlendi; {1} atlandı (henüz oyunda değil).",
 "{0} bots reset.": "{0} bot sıfırlandı.",
 "{0} bots reset; {1} had no progress yet.": "{0} bot sıfırlandı; {1} botun henüz ilerlemesi yoktu.",
-"{0} fields will change": "{0} alan değişecek"
+"{0} fields will change": "{0} alan değişecek",
+"3D view": "3B görünüm",
+"With design": "Tasarımlı",
+"Without design": "Tasarımsız",
+"Drag to turn, scroll to zoom.": "Çevirmek için sürükle, yakınlaştırmak için kaydır.",
+"Drag to turn": "Çevirmek için sürükle",
+"The game client has no 3D model for this ship.": "Oyun istemcisinde bu geminin 3B modeli yok.",
+"This window can't show 3D graphics (WebGL 2 is off).": "Bu pencere 3B grafik gösteremiyor (WebGL 2 kapalı).",
+"The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.": "3B modeller oyun istemcisinden, istemci açılırken okunur. Oyunu panelden bir kez başlatıp yeniden dene."
 }

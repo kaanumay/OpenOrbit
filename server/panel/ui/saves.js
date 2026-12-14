@@ -18,6 +18,7 @@ Object.assign(ICONS, {
 });
 
 const COMPANY_TAG = { 1: 'MMO', 2: 'EIC', 3: 'VRU' };
+const SE_EDGE = { mmo: [1, 0.4, 0.35], eic: [0.35, 0.65, 1], vru: [0.4, 1, 0.55] };      // the 3D ship's edge light (shipStage): the company colour
 const companyLower = f => (typeof f === 'number' ? COMPANY_TAG[f] : f || '').toLowerCase();
 const fmtShort = n => { try { return new Intl.NumberFormat(LOC(), { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0); } catch (e) { return fmtN(n); } };
 const seEmpty = (size, iconEl) => h('span', { class: 'sprite vacant', style: { width: size + 'px', height: size + 'px' } }, icon(iconEl));
@@ -105,7 +106,7 @@ function saveScene(k) {
   const currency = (name, n, tag) => h('div', { class: 'se-currency-card' }, art('source_' + name, 'se-currency-icon'), h('div', null, h('span', null, tag), h('b', null, fmtN(n))));
   const meta = (iconEl, tag, value) => h('div', { class: 'se-meta' }, icon(iconEl), h('span', null, tag), h('b', null, value));
   return h('div', { class: 'card se-scene f-' + f },
-    h('div', { class: 'se-scene-ship' }, shipImage(k.ship_appearance, 250, f),
+    h('div', { class: 'se-scene-ship' }, shipStage(k.ship_appearance, shipImage(k.ship_appearance, 250, f), SE_EDGE[f], 'save'),
       h('div', { class: 'se-scene-ship-name' }, k.ship_appearance ? itemName(k.ship_appearance) : k.ship)),
     h('div', { class: 'se-scene-body' },
       h('div', { class: 'row wrap', style: { gap: '8px' } }, badge(T('ACTIVE SAVE'), 'info'), ...statusBadges(k)),
@@ -313,7 +314,7 @@ function seIdentity(v) {
   const sell = (name, n, tag) => h('div', { class: 'se-wallet-row' }, art('source_' + name, 'se-currency-icon'), h('span', null, tag), h('b', null, fmtN(n)));
   const value = (sp, iconEl, n, m) => h('div', { class: 'se-value', title: m != null ? fmtN(n) + ' / ' + fmtN(m) : fmtN(n) }, spr(sp, 20, iconEl), h('b', null, fmtShort(n)));
   return h('div', { class: 'card se-identity f-' + f },
-    h('div', { class: 'se-identity-scene' }, h('div', { class: 'se-ring' }), shipImage(g.appearance, 170, f)),
+    h('div', { class: 'se-identity-scene' }, h('div', { class: 'se-ring' }), shipStage(g.appearance || g.lootId, shipImage(g.appearance, 170, f), SE_EDGE[f], 'identity')),
     h('div', { class: 'se-identity-head' }, portrait(p.company, 'se-portrait lowercase', 84),
       h('div', { style: { minWidth: 0 } }, h('div', { class: 'se-identity-name' }, p.name), h('div', { class: 'se-pilot small' }, p.clan ? h('span', { class: 'se-clan' }, '[' + p.clan + ']') : null,
         badge(COMPANY_TAG[p.company] || '?', firmaCls(COMPANY_TAG[p.company])), p.premium ? badge('Premium', 'orange') : null))),
@@ -689,7 +690,7 @@ function seHangar(v) {
   return h('div', { class: 'stack' },
     h('div', { class: 'card se-card' }, strip),
     h('div', { class: 'card se-ship-card f-' + f },
-      h('div', { class: 'se-ship-scene' }, shipImage(g.appearance, 230, f)),
+      h('div', { class: 'se-ship-scene' }, shipStage(g.appearance || g.lootId, shipImage(g.appearance, 230, f), SE_EDGE[f])),
       h('div', { class: 'se-ship-info' },
         h('div', { class: 'row wrap', style: { gap: '8px' } }, h('h2', { class: 'se-ship-title' }, itemName(g.lootId)),
           g.active ? badge(T('Active ship'), 'ok') : null, g.favorite ? badge(T('Favorite'), 'orange') : null),
