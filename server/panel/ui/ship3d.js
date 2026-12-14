@@ -1,6 +1,6 @@
 /* OpenOrbit panel — 3D ships (ship_models.py, /api/ship3d, /game_models/). The meshes and textures are the client's own, dumped by the plugin
    (plugin/ShipModels.cs) when the game starts; lib_ships.xml says which mesh and textures a ship or a design uses.
-   shipStage(): the Save editor's hangar scene. The ship turns slowly on its vertical axis like a globe, over the hangar pad, in the look it wears
+   shipStage(): the Save editor's hangar scene (and the P.E.T. tab's: the P.E.T.'s model of its level, pet-basic-<level>). The ship turns slowly on its vertical axis like a globe, over the hangar pad, in the look it wears
    (the design's own mesh and textures); a small switch shows it without the design. The 2D picture stays until the model is loaded and when
    there is no model (no dump yet, NPC hulls, no WebGL 2). One canvas is kept for the whole page: the editor rebuilds its DOM on every action and
    the canvas is moved into the new scene, so the GPU buffers and textures are loaded once.
@@ -225,6 +225,7 @@ const S3D_PLACES = {
   hangar: { pitch: 0.9, fit: 1.12, choose: true },       // Save editor > Hangar: the selected ship
   save: { pitch: 0.95, fit: 1.15 },                       // Saves page: the active save's card
   identity: { pitch: 0.85, fit: 1.1 },                    // Save editor: the card above the pilot's name
+  pet: { pitch: 0.8, fit: 1.12 },                         // Save editor > P.E.T.: the P.E.T. of its level
 };
 function s3dInfo(lootId) {
   if (!S3D.info.has(lootId)) S3D.info.set(lootId, api('/api/ship3d?loot=' + encodeURIComponent(lootId)).catch(e => { S3D.info.delete(lootId); throw e; }));

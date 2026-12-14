@@ -3,8 +3,9 @@
 // the repo). What is written:
 //   lib_ships.xml           the client's ship list (Assets/Bundles/XML/data/lib_ships.xml): lootId -> geometry, texture, diffuse, glow, scale. The panel
 //                           resolves a lootId (ship_sentinel_design_sentinel-lava) with it (panel/ship_models.py).
-//   <prefab>.bin            the mesh of Assets/Res/Prefabs/Ships/**/<prefab>_3D.prefab (ship_assets_all.bundle), all its MeshRenderers merged in
-//                           the prefab's space: float32 positions (3), normals (3), uv (2) per vertex, then uint32 triangle indices.
+//   <prefab>.bin            the mesh of Assets/Res/Prefabs/Ships/**/<prefab>_3D.prefab (ship_assets_all.bundle) and of the P.E.T.'s
+//                           Assets/Res/Prefabs/Pets/pet_<n>_3D.prefab (pet_assets_all.bundle; one mesh per level group, not the P.E.T. designs),
+//                           all its MeshRenderers merged in the prefab's space: float32 positions (3), normals (3), uv (2) per vertex, then uint32 triangle indices.
 //   tex/<name>_<kind>.jpg   the 512 (otherwise 256) diffuse and glow textures of Assets/Res/Textures/3DTexture (3dtexture_assets_bundle_pack_*.bundle) whose
 //                           name appears in lib_ships.xml.
 //   index.json              written last: {"surum", "models": {prefab: [vertices, indices, minX, minY, minZ, maxX, maxY, maxZ]}, "textures": [...]}.
@@ -29,17 +30,17 @@ public class ShipModelDump : MonoBehaviour
 {
     public ShipModelDump(IntPtr p) : base(p) { }
 
-    const string FORMAT = "model1";
+    const string FORMAT = "model2";
     const string SHIPS = "Assets/Res/Prefabs/Ships/";
+    const string PETS = "Assets/Res/Prefabs/Pets/";
     const string TEXTURES = "Assets/Res/Textures/3DTexture/";
     const string LOADED = "loaded:";      // a texture source that is a bundle the game has loaded, not a file
 
     internal static BepInEx.Logging.ManualLogSource Log;
     static string folder, version, bundles;
     static int state;                   // 0 waiting, 1 meshes, 2 finding textures, 3 writing textures, 4 done
-    static AssetBundle ships;
-    static bool shipsOurs;
-    static readonly Queue<string> prefabs = new();
+    static readonly List<(AssetBundle bundle, bool ours)> opened = new();
+    static readonly Queue<(AssetBundle bundle, string asset)> prefabs = new();
     static readonly Queue<string> packs = new();
     static readonly HashSet<string> wanted = new();
     static readonly Dictionary<string, (int size, string asset, string pack)> found = new();     // name_kind -> best texture
@@ -61,9 +62,10 @@ public class ShipModelDump : MonoBehaviour
                     Model(prefabs.Dequeue());
                 else
                 {
-                    if (shipsOurs)
-                        ships.Unload(false);
-                    ships = null;
+                    foreach (var (b, ours) in opened)
+                        if (ours)
+                            b.Unload(false);
+                    opened.Clear();
                     state = 2;
                 }
             }
@@ -113,10 +115,9 @@ public class ShipModelDump : MonoBehaviour
         foreach (Match m in Regex.Matches(text, @"[A-Za-z0-9_\-]+"))
             wanted.Add(m.Value.ToLowerInvariant());
 
-        ships = Open("ship_assets_all", SHIPS + "Goliath/ship_goliath_3D.prefab", out shipsOurs);
-        foreach (var n in ships.GetAllAssetNames())
-            if (n.StartsWith(SHIPS, StringComparison.OrdinalIgnoreCase) && n.EndsWith("_3D.prefab", StringComparison.OrdinalIgnoreCase))
-                prefabs.Enqueue(n);
+        Prefabs("ship_assets_all", SHIPS + "Goliath/ship_goliath_3D.prefab", n => n.StartsWith(SHIPS, StringComparison.OrdinalIgnoreCase));
+        // the P.E.T.'s level meshes (pet_1 .. pet_15); its designs (pet_goliath_x, pet_chimera ...) are left out
+        Prefabs("pet_assets_all", PETS + "pet_1_3D.prefab", n => Regex.IsMatch(n, "^" + Regex.Escape(PETS) + @"pet_\d+_3d\.prefab$", RegexOptions.IgnoreCase));
         foreach (var f in Directory.GetFiles(bundles, "3dtexture_assets_bundle_pack_*.bundle"))
             packs.Enqueue(f);
         // the packs the game has already loaded (AssetBundle.LoadFromFile refuses them): their textures from the loaded bundle
@@ -125,6 +126,15 @@ public class ShipModelDump : MonoBehaviour
                 Names(b, null);
         Log.LogInfo($"model dökümü: {prefabs.Count} gemi, {packs.Count} doku paketi -> {folder}");
         state = 1;
+    }
+
+    static void Prefabs(string bundle, string probe, Func<string, bool> take)
+    {
+        var b = Open(bundle, probe, out bool ours);
+        opened.Add((b, ours));
+        foreach (var n in b.GetAllAssetNames())
+            if (n.EndsWith("_3D.prefab", StringComparison.OrdinalIgnoreCase) && take(n))
+                prefabs.Enqueue((b, n));
     }
 
     static AssetBundle Open(string name, string asset, out bool ours)
@@ -141,9 +151,10 @@ public class ShipModelDump : MonoBehaviour
 
     // ---------------------------------------------------------------- meshes
 
-    static void Model(string asset)
+    static void Model((AssetBundle bundle, string asset) job)
     {
-        var go = ships.LoadAsset(asset, Il2CppType.Of<GameObject>())?.Cast<GameObject>();
+        string asset = job.asset;
+        var go = job.bundle.LoadAsset(asset, Il2CppType.Of<GameObject>())?.Cast<GameObject>();
         if (go == null)
             return;
         string name = Path.GetFileName(asset);

@@ -10,7 +10,9 @@ which model and textures a ship or a design uses.
   <prefab>.bin           mesh: float32 xyz, normal xyz, uv per vertex, then uint32 triangle indices (index.json: counts and bounds)
   tex/<name>_diffuse.jpg, tex/<name>_glow.jpg
 The mesh's geometry name -> prefab: ship_ + the name with '-' as '_' (goliath-sentinel -> ship_goliath_sentinel, ship_cyborg-frost -> ship_cyborg_frost),
-as the client's Assets/Res/Prefabs/Ships/**/ship_*_3D.prefab are named. NPC geometries have no ship prefab: no preview."""
+as the client's Assets/Res/Prefabs/Ships/**/ship_*_3D.prefab are named. NPC geometries have no ship prefab: no preview.
+The P.E.T.: lib_ships.xml's pet-basic-1 .. pet-basic-20 (one asset per level) use the geometries pet-1 .. pet-15 (levels 16-20 keep pet-15) and
+the texture pet; their prefabs are Assets/Res/Prefabs/Pets/pet_<n>_3D.prefab, dumped as pet_<n>."""
 import json, os, re
 import xml.etree.ElementTree as ET
 
@@ -113,7 +115,7 @@ class Library:
             return None
         m = self.mesh(e)
         geo = (m.get('geometry') or '').lower().replace('-', '_')
-        model = geo if geo.startswith('ship_') else 'ship_' + geo
+        model = geo if geo.startswith(('ship_', 'pet_')) else 'ship_' + geo
         info = self.models.get(model)
         if not geo or not info:
             return None

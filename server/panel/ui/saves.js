@@ -45,6 +45,9 @@ const droneImage = (lid, lv, size) => {
   el.dataset.loot = lid;
   return el;
 };
+// the client's P.E.T. asset of a level in lib_ships.xml (its 3D model in shipStage): pet-basic-1 .. pet-basic-20, each level its own mesh up to 15;
+// level 0 looks like level 1
+const petLoot = lv => 'pet-basic-' + Math.min(20, Math.max(1, lv || 0));
 const petImage = (lv, size) => spr(GI.index?.sprite['pet10-' + (lv || 0) + '_top'] ? 'pet10-' + (lv || 0) + '_top' : 'pet10_100x100', size, 'paw');
 const itemIcon = (lid, size, firma) => gameIcon(lid, size, firma || companyLower(SE.v?.pilot.company), 'box');
 // the company's character portrait in the game (CommonUI eic_char), otherwise the panel's crest
@@ -791,7 +794,7 @@ function sePet(v) {
   const name = h('input', { class: 'input', value: p.name || '', maxlength: 24, disabled: ro, onchange: e => e.target.value.trim() && e.target.value.trim() !== p.name && op({ name: e.target.value }) });
   return h('div', { class: 'stack' },
     h('div', { class: 'card se-pet' },
-      h('div', { class: 'se-pet-scene' }, h('div', { class: 'se-ring' }), petImage(p.level, 190)),
+      h('div', { class: 'se-pet-scene' }, h('div', { class: 'se-ring' }), shipStage(petLoot(p.level), petImage(p.level, 190), SE_EDGE[companyLower(v.pilot.company)], 'pet')),
       h('div', { class: 'se-pet-body stack', style: { gap: '14px' } },
         h('div', { class: 'row wrap', style: { gap: '8px' } }, h('h2', { class: 'se-ship-title' }, p.name || 'P.E.T.'), p.destroyed ? badge(T('Destroyed'), 'err') : badge(T('Ready'), 'ok'),
           p.heat ? badge('HEAT ' + p.heat, 'orange') : null),
