@@ -179,7 +179,8 @@ def factor(loot, level, kind):
 def client_overrides():
     """The world's extra upgrade levels for the client plugin (UpgradeLevels.cs), sent at login: the client keeps the upgrade recipes (one cost row
     per level) in its own data and lets the player pick only levels it has rows for. '0|OOU|reset' drops the rows added for another world, then
-    '0|OOU|set|<class>|<level>|<seconds>|<loot>:<n>,...|<loot>:<n>,...' (time, cost, skip cost) per extra level."""
+    '0|OOU|set|<class>|<level>|<seconds>|<loot>:<n>,...|<loot>:<n>,...' (time, cost, skip cost) per extra level, and the items' changed bonus per
+    level ('0|OOU|bonus|...')."""
     from legacy_protocol import legacy
     pairs = lambda d: ','.join('%s:%d' % x for x in d.items())
     out = [legacy('0|OOU|reset')]
@@ -191,6 +192,13 @@ def client_overrides():
             # the Upgrade window also stops at the item's own highest level (UpgradableTrait.Levels, 16 or 20; UpgradeViewSystem.ShowCollect):
             # '0|OOU|items|<highest level as the client shows it>|<loot>,...' raises it for the class's items
             out.append(legacy('0|OOU|items|%d|%s' % (len(c['levels']) + 1, ','.join(c['items']))))
+    # the world's bonus per level: the client shows the item's own percent (UpgradableTrait.BonusPerLevel) in the Upgrade window and tooltip,
+    # '0|OOU|bonus|<loot>|<upgrade type>|<percent>' sets it to the value factor() applies
+    for loot in sorted(BONUS):
+        for kind in sorted(BONUS[loot]):
+            pct = percent(loot, kind)
+            if pct is not None:
+                out.append(legacy('0|OOU|bonus|%s|%s|%r' % (loot, kind, pct)))
     return out
 
 
