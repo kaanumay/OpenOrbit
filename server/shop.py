@@ -863,6 +863,10 @@ class Shop:
         t['itemList'] = [it for it in t['itemList'] if not self.owned_unique(it['lootId'])]
         # those with no counterpart on the server (Assembly parts, keys, packages with undefined contents ...) are not shown
         t['itemList'] = [it for it in t['itemList'] if self.contents(it['lootId'], 1) is not None and self.gate_ok(it['lootId'])]
+        # the ship-bound particle energies (Energy <element> <ship>: 4 elements x 15 ships) only for the ships in the hangar, as the designs:
+        # the extras tab is over SHOP_MAX and they pushed the other products out (Energy Midas and the Voyagers token unreachable, 2026-12-14)
+        owned = {s['lootId'] for s in self.p.d['ships'].values()}
+        t['itemList'] = [it for it in t['itemList'] if not self.ship_energy(it['lootId']) or self.ship_energy(it['lootId']) in owned]
         if category == 'shipdesign':
             # the extra shop's ship designs (the sourceless designs of E4 and E11, ~270) do not fit in the tab (SHOP_MAX): only those of the ships
             # in the hangar, the current ship's designs first (the excess is cut from the end; those in the save always stay)
@@ -961,10 +965,17 @@ class Shop:
             # the list counter is one byte (the client's reading): the excess cannot be encoded, the tab would never open; those at the end (extra products) are not shown.
             # Event rows (extra_shop calendar) are not cut: so that the event's keys and packages are not lost when the tab is full
             self.log('   shop: %s tab has %d products, showing the first %d' % (category, len(t['itemList']), SHOP_MAX))
-            evt = lambda it: bool((self.extra_entry.get(it['lootId']) or {}).get('calendar'))
+            # (nor the energies of the ships in the hangar: the Synthesis of their particle cannons needs them)
+            evt = lambda it: bool((self.extra_entry.get(it['lootId']) or {}).get('calendar')) or bool(self.ship_energy(it['lootId']))
             rest = {id(it) for it in [it for it in t['itemList'] if not evt(it)][:max(0, SHOP_MAX - sum(map(evt, t['itemList'])))]}
             t['itemList'] = [it for it in t['itemList'] if evt(it) or id(it) in rest][:SHOP_MAX]
         return ('ShopItemListCommand', t)
+
+    @staticmethod
+    def ship_energy(loot):
+        """resource_collectable_energy-<element>-<ship> -> the ship's lootId (the energy is exclusive to it), otherwise None."""
+        parts = loot.split('-', 2) if loot.startswith('resource_collectable_energy-') else ()
+        return 'ship_' + parts[2] if len(parts) == 3 and 'ship_' + parts[2] in ITEMS['ships'] else None
 
     def feature(self, category, loot, sec=15.0):
         """This product comes first in the next lists (sec seconds) of this category."""

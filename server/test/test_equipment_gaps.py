@@ -354,6 +354,8 @@ def boosters():
 def shop_test():
     pr = new_profile('shop')
     m = shop(pr)
+    import stores as STO
+    STO.Stores(pr, m, lambda s: None)            # as in the game: event rows only while their event runs (shop_gate)
     for cat in m.lists:
         assert len(m.shop_list(cat)[1]['itemList']) <= SHP.SHOP_MAX, cat      # the tab is capped at 255: the excess was not shown
     shown = {it['lootId'] for cat in m.lists for it in m.shop_list(cat)[1]['itemList']}

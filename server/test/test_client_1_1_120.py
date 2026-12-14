@@ -3,6 +3,8 @@
 - ships: a 4th particle cannon slot; the Midas (Aurum) cannons, MR-Aurum breakers and AUS slugs in the shop data;
 - the new ship designs have a way to be earned (event_appearances), the Neon designs an Assembly recipe during the Fiesta Gate and
   their event bonus until 31 December 2026; the Birthday Gate daily quest;
+- the shop deals of the client's package texts (Frost bundles with the 2026 Winter Battle Pass, Energy Midas, resonator and Neon Prism
+  coupons with the Fiesta Gate);
 - the client's new texts (Ambient Occlusion setting, Omni resonator, the Midas Synthesis tab).
 No real profile is used.
 
@@ -23,6 +25,8 @@ import map_links as H         # noqa: E402
 import mimesis as MM          # noqa: E402
 import particle as PC         # noqa: E402
 import synthesis as SY        # noqa: E402
+import shop as SHP            # noqa: E402
+import galaxy_gates as GALAXY  # noqa: E402
 
 DATA = os.path.join(SERVER, 'data')
 NEW_DESIGNS = ['ship_basilisk_design_basilisk-frost', 'ship_bigboy_design_bigboy-neon', 'ship_citadel-plus_design_citadel-plus-blaze',
@@ -87,6 +91,47 @@ def designs():
     print('designs: OK')
 
 
+def shop():
+    ts = lambda m, d: time.mktime((2026, m, d, 12, 0, 0, 0, 0, -1))
+    CAL.configure(['x'])
+    assert CAL.is_active('labyrinth', ts(12, 20)) and not CAL.is_active('labyrinth', ts(12, 14))     # Winter Battle Pass 16-30 Dec 2026
+    assert CAL.is_active('fiesta', ts(12, 14)) and not CAL.is_active('fiesta', ts(12, 28))
+    pp, ex = SHP.ITEMS['payment_packages'], {r['lootId']: r for r in SHP.ITEMS['extra_shop']['extras']}
+    frost = ['package_event-deal-frostdec2026-fullpack', 'package_event-deal-retiarus-p-frost', 'package_event-deal-hyperion-frost']
+    fiesta = ['package_event-deal-%s' % s for s in ('sa-resonator-leg', 'a-resonator-ma', 's-resonator-ma', 'np-coupon-s', 'np-coupon-m',
+                                                   'np-coupon-l')]
+    assert 'package_event-deal-s-m-orcus' not in pp           # one Energy Midas each: the extra shop sells every Energy Midas already
+    assert all(ex[x]['calendar'] == 'labyrinth' for x in frost) and all(ex[x]['calendar'] == 'fiesta' for x in fiesta)
+    # contents as in the client's texts
+    assert pp['package_event-deal-frostdec2026-fullpack'] == [['ship_hyperion_design_hyperion-frost', 1],
+                                                              ['ship_retiarus-plus_design_retiarus-plus-frost', 1],
+                                                              ['ammunition_laser_rsb-75', 6000], ['ammunition_laser_ucb-100', 3000],
+                                                              ['ammunition_spool_gsp-300', 1000]]
+    assert pp['package_event-deal-sa-resonator-leg'][:2] == [['equipment_xenoresonator_leg-strike-resonator', 1],
+                                                              ['equipment_xenoresonator_leg-aegis-resonator', 1]]
+    assert [pp['package_event-deal-np-coupon-%s' % s][0][1] for s in 'sml'] == [30, 300, 1000]
+    # sold during the event and the contents arrive
+    pr = PP.Profile(game.TEMPLATE.entry.get('seed'), os.path.join(TMP, 'shop.json'))
+    m = SHP.Shop(pr, game.TEMPLATE.replies, lambda s: None)
+    m.gates = GALAXY.Gates(pr, lambda s: None)
+    assert all(x in m.catalog for x in frost + fiesta)
+    m.shop_gate = None
+    pr.d['pilot']['uridium'] = 10 ** 7
+    m.buy('package_event-deal-np-coupon-m', 1, 'extras')
+    m.buy('resource_collectable_energy-midas-orcus', 1, 'extras')
+    assert pr.resource('resource_collectable_neon-prism') == 300 and pr.resource('resource_collectable_energy-midas-orcus') == 1
+    assert 10 ** 7 - pr.d['pilot']['uridium'] == round(63500 * (1 - m.discount()))       # 13,500 + 50,000; the Premium discount applies
+    # the ship-bound energies are listed for the ships in the hangar only, and kept when the full extras tab is cut (SHOP_MAX)
+    sid = next(iter(pr.d['ships']))
+    pr.d['ships'][sid]['lootId'] = 'ship_orcus'
+    import stores as STO
+    STO.Stores(pr, m, lambda s: None)            # as in the game: event rows only while their event runs (shop_gate)
+    rows = [it['lootId'] for it in m.shop_list('extras')[1]['itemList']]
+    assert 'resource_collectable_energy-midas-orcus' in rows and 'resource_collectable_energy-midas-venom' not in rows
+    assert 'resource_collectable_voyagers-oath-token' in rows and len(rows) <= SHP.SHOP_MAX
+    print('shop: OK')
+
+
 def texts():
     keys = set(load('flashres_keys.json')['keys'])
     assert {'setting_ambient_occlusion', 'synthesis_resonator_omni', 'synthesis_table_4_select_title',
@@ -99,4 +144,5 @@ if __name__ == '__main__':
     maps()
     ships()
     designs()
+    shop()
     texts()

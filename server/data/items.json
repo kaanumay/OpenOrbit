@@ -262,7 +262,16 @@
    "package_event-deal-bfnov2026-set-all": 280000,
    "package_event-deal-cmnov2026-levelup-s": 20000,
    "package_event-deal-cmnov2026-levelup-m": 45000,
-   "package_event-deal-cmnov2026-levelup-l": 105000
+   "package_event-deal-cmnov2026-levelup-l": 105000,
+   "package_event-deal-frostdec2026-fullpack": 100000,
+   "package_event-deal-retiarus-p-frost": 60000,
+   "package_event-deal-hyperion-frost": 60000,
+   "package_event-deal-sa-resonator-leg": 650000,
+   "package_event-deal-a-resonator-ma": 60000,
+   "package_event-deal-s-resonator-ma": 60000,
+   "package_event-deal-np-coupon-s": 1500,
+   "package_event-deal-np-coupon-m": 13500,
+   "package_event-deal-np-coupon-l": 40000
   }
  },
  "payment_packages": {
@@ -3535,6 +3544,120 @@
    [
     "resource_collectable_containment-node",
     300
+   ]
+  ],
+  "package_event-deal-frostdec2026-fullpack": [
+   [
+    "ship_hyperion_design_hyperion-frost",
+    1
+   ],
+   [
+    "ship_retiarus-plus_design_retiarus-plus-frost",
+    1
+   ],
+   [
+    "ammunition_laser_rsb-75",
+    6000
+   ],
+   [
+    "ammunition_laser_ucb-100",
+    3000
+   ],
+   [
+    "ammunition_spool_gsp-300",
+    1000
+   ]
+  ],
+  "package_event-deal-retiarus-p-frost": [
+   [
+    "ship_retiarus-plus_design_retiarus-plus-frost",
+    1
+   ],
+   [
+    "ammunition_laser_rsb-75",
+    6000
+   ],
+   [
+    "ammunition_laser_ucb-100",
+    3000
+   ],
+   [
+    "ammunition_spool_gsp-300",
+    500
+   ]
+  ],
+  "package_event-deal-hyperion-frost": [
+   [
+    "ship_hyperion_design_hyperion-frost",
+    1
+   ],
+   [
+    "ammunition_laser_rsb-75",
+    6000
+   ],
+   [
+    "ammunition_laser_ucb-100",
+    3000
+   ],
+   [
+    "ammunition_spool_gsp-300",
+    500
+   ]
+  ],
+  "package_event-deal-sa-resonator-leg": [
+   [
+    "equipment_xenoresonator_leg-strike-resonator",
+    1
+   ],
+   [
+    "equipment_xenoresonator_leg-aegis-resonator",
+    1
+   ],
+   [
+    "ammunition_spool_gsp-150",
+    3000
+   ],
+   [
+    "ammunition_spool_gsp-300",
+    3000
+   ]
+  ],
+  "package_event-deal-a-resonator-ma": [
+   [
+    "equipment_xenoresonator_ma-aegis-resonator",
+    1
+   ],
+   [
+    "ammunition_spool_gsp-300",
+    500
+   ]
+  ],
+  "package_event-deal-s-resonator-ma": [
+   [
+    "equipment_xenoresonator_ma-strike-resonator",
+    1
+   ],
+   [
+    "ammunition_spool_gsp-300",
+    500
+   ]
+  ],
+  "package_event-deal-np-coupon-s": [
+   [
+    "resource_collectable_neon-prism",
+    30
+   ]
+  ],
+  "package_event-deal-np-coupon-m": [
+   [
+    "resource_collectable_neon-prism",
+    300
+   ]
+  ],
+  "package_event-deal-np-coupon-l": [
+   [
+    "resource_collectable_neon-prism",
+    1000
    ]
   ]
  },
@@ -9802,6 +9925,69 @@
     "uridium": 50,
     "template": "resource_collectable_luminaflux-alloy",
     "_tool": "tools/version_119.py"
+   },
+   {
+    "lootId": "package_event-deal-frostdec2026-fullpack",
+    "uridium": 100000,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "labyrinth",
+    "_tool": "tools/version_120.py"
+   },
+   {
+    "lootId": "package_event-deal-retiarus-p-frost",
+    "uridium": 60000,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "labyrinth",
+    "_tool": "tools/version_120.py"
+   },
+   {
+    "lootId": "package_event-deal-hyperion-frost",
+    "uridium": 60000,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "labyrinth",
+    "_tool": "tools/version_120.py"
+   },
+   {
+    "lootId": "package_event-deal-sa-resonator-leg",
+    "uridium": 650000,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "fiesta",
+    "_tool": "tools/version_120.py"
+   },
+   {
+    "lootId": "package_event-deal-a-resonator-ma",
+    "uridium": 60000,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "fiesta",
+    "_tool": "tools/version_120.py"
+   },
+   {
+    "lootId": "package_event-deal-s-resonator-ma",
+    "uridium": 60000,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "fiesta",
+    "_tool": "tools/version_120.py"
+   },
+   {
+    "lootId": "package_event-deal-np-coupon-s",
+    "uridium": 1500,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "fiesta",
+    "_tool": "tools/version_120.py"
+   },
+   {
+    "lootId": "package_event-deal-np-coupon-m",
+    "uridium": 13500,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "fiesta",
+    "_tool": "tools/version_120.py"
+   },
+   {
+    "lootId": "package_event-deal-np-coupon-l",
+    "uridium": 40000,
+    "template": "package_event-deal-stellar2022-1",
+    "calendar": "fiesta",
+    "_tool": "tools/version_120.py"
    }
   ],
   "ammunition": [
