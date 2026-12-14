@@ -2,7 +2,7 @@
 
 Regenerates the protocol from the new version's GameAssembly.dll (protocol.py -> protocol.json, read_spec.py -> protocol_read.json;
 client folder via OO_CLIENT), puts it in the version folder (server/data/protocols/<version>/), compares it with the active protocol, reports
-the differences (belgeler/istemci/protokol_farki_<version>.md) and applies on request (the active files are backed up, the new ones go to server/data/;
+the differences (server/data/protocols/<version>/protocol_diff_<version>.md) and applies on request (the active files are backed up, the new ones go to server/data/;
 the active version is in server/data/protocols/version.txt, which the panel compares the client version with).
 
 Report: added / deleted messages, ones whose id changed, ones whose fields changed (added, deleted, order or type changed), ones whose
@@ -25,7 +25,7 @@ DATA = os.path.join(SERVER, 'data')
 VDIR = os.path.join(DATA, 'protocols')
 VERSION = os.path.join(VDIR, 'version.txt')
 FILES = ('protocol.json', 'protocol_read.json')
-DEFAULT_VERSION = '1.1.119'
+DEFAULT_VERSION = '1.1.120'
 
 
 def active_version():
@@ -162,7 +162,7 @@ def run(folder, do_apply=False, log=print):
     generate(folder, out, log)
     fixed, left = normalize(out)
     d = compare(DATA, out)
-    rep = os.path.join(ROOT, 'belgeler', 'istemci', 'protocol_diff_%s.md' % give)
+    rep = os.path.join(out, 'protocol_diff_%s.md' % give)
     write_report(give, d, fixed, left, server_names(), rep)
     summary = {k: len(v) for k, v in d.items()}
     summary.update(duzeltilen=len(fixed), ambiguous=len(left), version=give, report=rep)
