@@ -87,6 +87,12 @@ public class Plugin : BasePlugin
             MemoryGuard.Setup(Config);
             AddComponent<MemoryGuard>();
         });
+        Apply("frame watch", () =>
+        {
+            FrameWatch.Log = Log;
+            FrameWatch.Setup(Config);
+            AddComponent<FrameWatch>();
+        });
         Apply("background frame rate", () =>
         {
             BackgroundFps.Log = Log;
