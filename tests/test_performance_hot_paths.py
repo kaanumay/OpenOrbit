@@ -21,14 +21,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools' / 'perf'))
-import hotpaths as HP          # noqa: E402  (temp save/log folders and game.py's log folder before any server module)
+import local_only              # noqa: E402
+if not local_only.missing('tools/perf/hotpaths.py'):
+    import hotpaths as HP      # noqa: E402  (temp save/log folders and game.py's log folder before any server module)
 
 
 def tearDownModule():
+    if 'HP' not in globals():
+        return
     import settings as SET
     SET.configure(path=False)
 
 
+@local_only.needs('tools/perf/hotpaths.py', why='needs the local hot-path measurements')
 class WorldStep(unittest.TestCase):
     """One busy map: 270 aliens (map 5 with the panel's alien count x6, the audit's case), all attacking the hero; 45 aliens (x1) for
     the growth check. Steps run as World.loop runs them (world lock, one batch per step) on a virtual 0.1 s clock."""
@@ -83,6 +88,7 @@ class WorldStep(unittest.TestCase):
         self.assertLess(best, world.Metrics.SLOW_MS, best)
 
 
+@local_only.needs('tools/perf/hotpaths.py', why='needs the local hot-path measurements')
 class WorldWithBots(unittest.TestCase):
     """The world loop with a bot pack: 300 Normal-mode bots online, 40 of them ships on the map (max_concrete), the rest abstract.
     The world thread must never wait on the bot lock (a 1500-bot tick holds it up to ~1 s: the 2026-11-06 freezes, SW5-07)."""
@@ -133,6 +139,7 @@ class WorldWithBots(unittest.TestCase):
         self.assertLess(r, 11, (r, ms, cal))
 
 
+@local_only.needs('tools/perf/hotpaths.py', why='needs the local hot-path measurements')
 class PacketPath(unittest.TestCase):
     """Packets: encode + frame and decode of the world's real batched messages (laser runs, misses, moves, hits of a 270-alien fight),
     and the client's most frequent request (MoveRequest) through Session.run: framing, decode, packet lock, on_packet with its log line."""
@@ -196,6 +203,7 @@ class PacketPath(unittest.TestCase):
         self.assertLessEqual(opens[0], 1)
 
 
+@local_only.needs('tools/perf/hotpaths.py', why='needs the local hot-path measurements')
 class Saves(unittest.TestCase):
     """The profile save (every 10 s, a ~350 KB profile like the user's) and the bot pack save (every minute, 1500 bots, 3 MB): the
     pack save holds the bot lock only in Manager.SAVE_CHUNK slices, so the world loop is not blocked while it runs."""
@@ -245,6 +253,7 @@ class Saves(unittest.TestCase):
         self.assertLess(r, 65, (r, ms, cal))
 
 
+@local_only.needs('tools/perf/hotpaths.py', why='needs the local hot-path measurements')
 class PanelPolls(unittest.TestCase):
     """The panel's request handlers called directly (no HTTP): /api/status (polled every 0.5 s while the game runs) warm and with its
     poll caches cleared (A1-P01/X1), the settings page, the live card (a live_status.json written by live_status.snapshot of a busy world

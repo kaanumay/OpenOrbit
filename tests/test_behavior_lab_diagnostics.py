@@ -11,7 +11,9 @@ sys.path.insert(0, str(ROOT / 'tools' / 'behavior_lab'))
 os.environ.setdefault('OO_SAVE_DIR', tempfile.mkdtemp())
 import event_calendar as CAL_
 CAL_.configure(['x', '--event=none'])
-import judge as J
+import local_only              # noqa: E402
+if not local_only.missing('tools/behavior_lab/judge.py'):
+    import judge as J          # noqa: E402
 from bot import personality as PS
 from bot import playstyle as PL
 from bot import brain as B
@@ -54,6 +56,7 @@ class Y:
         pass
 
 
+@local_only.needs('tools/behavior_lab/judge.py', why='needs the local behavior lab')
 class LowLevelMaps(unittest.TestCase):
     def test_own_x1_pays_less_at_a_higher_level(self):
         """npc.json x1_reward: the kill reward on one's own X-1 drops from level 7 (0.4 at 11); the map choice ignored it."""
@@ -72,6 +75,7 @@ class LowLevelMaps(unittest.TestCase):
         self.assertEqual(QG.pick_map(b, [3, 4], [], Y({3: set(range(5))})), 3)       # a visit: the nearest, crowd or not
 
 
+@local_only.needs('tools/behavior_lab/judge.py', why='needs the local behavior lab')
 class Loadout(unittest.TestCase):
     def test_lf3_flat_alien_extra_counts(self):
         """items.json: LF-3 does 175 + 15 flat against aliens (lasers.flat_extra, after the ammo); the bots weighed it at 175."""
@@ -86,6 +90,7 @@ def snap(t, lv, m, lz=None, gs=None, on=1, goal='grinding'):
     return dict(t=t, on=on, lv=lv, map=m, goal=goal, route=0, dead=0, lz=lz, gs=gs)
 
 
+@local_only.needs('tools/behavior_lab/judge.py', why='needs the local behavior lab')
 class Diagnostics(unittest.TestCase):
     def trace(self):
         gear = dict(ship='ship_phoenix', laser={}, shield={'x': 1}, speed={'y': 1}, drone={})

@@ -45,7 +45,8 @@ def new_profile(name):
 
 def protocol():
     assert P.CLIENT_HASH == '0d0ffeaada6f418a48a1e5553fced0c1'      # 1.1.120 (same messages, reshuffled ids)
-    assert open(os.path.join(DATA, 'protocols', 'version.txt'), encoding='utf8').read().strip() == '1.1.120'
+    if os.path.exists(os.path.join(DATA, 'protocols', 'version.txt')):       # written by the first protocol activation (git-ignored)
+        assert open(os.path.join(DATA, 'protocols', 'version.txt'), encoding='utf8').read().strip() == '1.1.120'
     slot = {'_': 'XenoResonatorSlotModule', 'slotId': 1, 'type': 1, 'itemId': 77, 'enabled': True}
     for name, f in (('XenoResonatorInventoryResult', {'status': 1, 'batchIndex': 0, 'batchCount': 1, 'items': []}),
                     ('XenoResonatorEffectResult', {'status': 1, 'operation': 3, 'itemId': 77, 'effect': 4, 'effectLevel': 2})):

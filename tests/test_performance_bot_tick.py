@@ -13,9 +13,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools' / 'perf'))
-import hotpaths as HP          # noqa: E402
+import local_only              # noqa: E402
+if not local_only.missing('tools/perf/hotpaths.py'):
+    import hotpaths as HP      # noqa: E402
 
 
+@local_only.needs('tools/perf/hotpaths.py', why='needs the local hot-path measurements')
 class BotPackTick(unittest.TestCase):
     SIZES = (500, 1500)
 
