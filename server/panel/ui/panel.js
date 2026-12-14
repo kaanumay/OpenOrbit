@@ -1285,6 +1285,17 @@ async function seasonPicker() {
 }
 const setEvents = (body, note) => act(() => api('/api/events', body), note ? T('Updated.') : null).then(x => x && renderEvents(x));
 
+// Days each run of a yearly event lasts (panel.py set_events 'durations'; event_calendar._event_spans): a run still starts on its calendar
+// day; empty = the calendar's own length (stock_days is the current or next run's)
+function eventDuration(e) {
+  const set = v => setEvents({ durations: { [e.key]: v } });
+  const num = h('input', { class: 'input num', type: 'number', min: 1, max: 365, step: 1, value: e.duration_days ?? '',
+    placeholder: e.stock_days ?? '', title: T('Empty: as long as the calendar says'),
+    onchange: ev => { const v = Math.round(+ev.target.value); set(ev.target.value.trim() === '' || !(v >= 1) ? null : Math.min(365, v)); } });
+  return h('div', { class: 'when ev-dur' + (e.duration_days != null ? ' set' : '') }, icon('clock'), h('span', null, T('Each run lasts')), num, h('span', null, T('days')),
+    e.duration_days != null ? btn('', () => set(null), 'sm ghost icon', 'undo', { title: e.stock_days != null ? T('Back to the calendar ({0} days)', e.stock_days) : T('Back to the calendar') }) : null);
+}
+
 function drawEventList() {
   const box = $('#ev-list'); if (!box || !EVF.data) return;
   const q = EVF.q.trim().toLocaleLowerCase(LOC());
@@ -1306,6 +1317,7 @@ function drawEventList() {
       e.description ? h('p', { class: 'ev-desc' }, e.description) : null,
       h('div', { class: 'when' }, icon('calendar'), h('span', null, e.time)),
       clash.length ? h('div', { class: 'when' }, icon('alert'), h('span', null, T('Cannot run together with: {0}', clash.join(', ')))) : null,
+      e.type === 'yearly' ? eventDuration(e) : null,
       h('div', { class: 'ev-foot' }, h('span', { class: 'muted small' }, cal),
         h('div', { class: 'seg' }, [['calendar', T('By calendar'), 'info'], ['on', T('On'), 'ok'], ['off', T('Off'), 'err']].map(([k, t, c]) =>
           h('button', { class: ((e.state || 'calendar') === k ? 'on ' : '') + c, onclick: () => setEvents({ changes: { [e.key]: k === 'calendar' ? null : k } }) }, t)))));

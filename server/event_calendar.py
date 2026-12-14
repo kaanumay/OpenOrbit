@@ -28,7 +28,9 @@ Active events:
   - achievements (achievement.ACTIVE_EVENTS): the event's 'achievement' groups
   - systems: Upgrade Hour, Dispatch Day, gate energy discount, Kronos day, gold box, map events, Battle Pass ...
 The player's choice: the admin panel's Events page (settings.py event_state: for each event on / off / by calendar;
-all yearly and weekly events; reported at login) comes first. Game server option: --event name1,name2 opens them
+all yearly and weekly events; reported at login) comes first. The same page can set how many days each run of a yearly event lasts
+(settings.py event_duration): every run still starts on its calendar day and then lasts that many days (start day included), longer
+or shorter than the stock run; the daily hours of a period stay. Game server option: --event name1,name2 opens them
 regardless of date (weekly ones too); --event all opens all yearly events, --event none opens no yearly event (weekly ones continue).
 """
 import datetime, functools, json, os, sys, time
@@ -275,10 +277,44 @@ def _hours(t, hours, first=None, last=None):
 
 
 def _span_at(entries, t):
-    for s, e, h in _spans(entries, t):
+    return _pick(_spans(entries, t), t)
+
+
+def _pick(spans, t):
+    for s, e, h in spans:
         if s <= t < e:
             return _hours(t, h[0], s, e) if h else (s, e)
     return None
+
+
+_RESIZED = {}                                   # event -> (stock spans, days, resized spans): the stock list is cached per year (_spans)
+DURATIONS = [None]                              # the panel's {event: days} (the active save's settings file; the game server reads its own)
+
+
+def use_durations(d):
+    """The panel process: the event durations of the active save's settings (settings.py is not bound to it there); None: settings.py."""
+    DURATIONS[0] = None if d is None else dict(d)
+
+
+def duration(key):
+    """Days each run of the event lasts by the Events page, or None (the calendar's own length)."""
+    d = DURATIONS[0]
+    return SET.event_duration(key) if d is None else d.get(key)
+
+
+def _event_spans(key, t, stock=False):
+    """The yearly event's runs that may contain t (as _spans); with a duration set on the Events page (settings.py event_duration) each
+    run keeps its start day and lasts that many days. stock: the calendar's own lengths."""
+    spans = _spans(EVENTS[key]['periods'], t)
+    days = None if stock else duration(key)
+    if not days:
+        return spans
+    c = _RESIZED.get(key)
+    if c and c[0] is spans and c[1] == days:
+        return c[2]
+    out = [(s, s.replace(hour=0, minute=0, second=0, microsecond=0) + DAY * days, h) for s, e, h in spans]
+    _RESIZED[key] = (spans, days, out)
+    return out
 
 
 def _week_day(e, d):
@@ -306,7 +342,7 @@ def period(key, now=None):
     if e.get('together') and not any(_on(k, now) for k in e['together']):       # only while one of these events runs (Fever)
         return None
     if 'periods' in e:
-        p = _span_at(e['periods'], t)
+        p = _pick(_event_spans(key, t), t)
     else:
         p = _hours(t, lambda d: e.get('hours', [[0, 24]]) if _week_day(e, d) else [])
     if p:
@@ -326,13 +362,14 @@ def window(s, now=None):
     return _hours(t, lambda d: s.get('hours_weekend', s['hours']) if d.weekday() >= 5 else s['hours']) is not None
 
 
-def upcoming(key, now=None, days=366):
-    """The event's periods within the next 'days' days from now [(start, end)] (datetime; excluding daily hours; panel)."""
+def upcoming(key, now=None, days=366, stock=False):
+    """The event's periods within the next 'days' days from now [(start, end)] (datetime; excluding daily hours; panel). stock: the
+    calendar's own lengths, without the Events page's duration."""
     e, t = EVENTS[key], _dt(now)
     if 'periods' not in e:
         return []
     end = t + DAY * days
-    found = {(s, f) for x in (t, t + DAY * (days // 2), end) for s, f, h in _spans(e['periods'], x) if f > t and s < end}
+    found = {(s, f) for x in (t, t + DAY * (days // 2), end) for s, f, h in _event_spans(key, x, stock) if f > t and s < end}
     return sorted(found)
 
 
@@ -379,11 +416,13 @@ def _daily(a, b, hours):
                         a, b))
 
 
-def _span_windows(entries, a, b):
-    """The open intervals of the period list within [a, b) (same rule as _span_at; for a period with hours, the daily hours)."""
+def _span_windows(entries, a, b, spans=None):
+    """The open intervals of the period list within [a, b) (same rule as _span_at; for a period with hours, the daily hours).
+    spans: t -> runs, in place of _spans(entries, t) (an event's resized runs: _event_spans)."""
     found, t = {}, a - DAY * 7
+    spans = spans or (lambda x: _spans(entries, x))
     while True:                                   # _spans looks at t's year and 52-week cycle: sampled across the interval
-        for s, e, h in _spans(entries, t):
+        for s, e, h in spans(t):
             found[(s, e, json.dumps(h))] = h
         if t >= b:
             break
@@ -401,7 +440,7 @@ def intervals(key, a, b):
     the panel's manual choice and --event do not count ('together': intersection with the calendar intervals of those events)."""
     e = EVENTS[key]
     if 'periods' in e:
-        iv = _span_windows(e['periods'], a, b)
+        iv = _span_windows(e['periods'], a, b, lambda x: _event_spans(key, x))
     else:
         iv = _daily(a, b, lambda d: e.get('hours', [[0, 24]]) if _week_day(e, d) else [])
     iv = _merge(iv + [x for k in COUNTED_AS.get(key, ()) for x in intervals(k, a, b)])      # 'counts_as': the events that count in its place
@@ -490,8 +529,9 @@ _ACTIVE = [None, None]                  # (key, result): for the same moment (ev
 def active(now=None):
     key = None
     if now is not None:
-        key = (now, MODE, frozenset(FORCED), tuple(sorted(PASS_RUNS.items())),
-               tuple(sorted((SET._current().get('events') or {}).items())))
+        cur = SET._current()
+        key = (now, MODE, frozenset(FORCED), tuple(sorted(PASS_RUNS.items())), tuple(sorted((cur.get('events') or {}).items())),
+               tuple(sorted(((cur.get('event_durations') if DURATIONS[0] is None else DURATIONS[0]) or {}).items())))
         if _ACTIVE[0] == key:
             return set(_ACTIVE[1])
     on = {k for k in EVENTS if _on(k, now)}

@@ -1,7 +1,7 @@
 """Game settings (admin panel, panel/): multipliers, event selection, auction rivals, server options.
 
 The single definition of the settings is SCHEMA: the panel UI is built from it, the server reads values with get(). Values are in save/settings.json
-({key: value, 'events': {event: 'on' | 'off'}}); a key missing from the file is the default, unknown ones are ignored,
+({key: value, 'events': {event: 'on' | 'off'}, 'event_durations': {event: days}}); a key missing from the file is the default, unknown ones are ignored,
 numbers are clamped to the limits, a corrupt file falls back to the defaults.
 Limits (2026-10-19, user request: "I can't set the uridium multiplier above 50"): 'min'..'max' is the recommended range of the panel's slider;
 any value up to `limit` can be typed by hand into the number box (UPPER_LIMIT if missing). `limit` is for safety only: overflow of values that
@@ -355,6 +355,7 @@ SUB = {(s['parent'], s['source']): s['key'] for s in SCHEMA if s.get('parent')}
 BY_KEY = {s['key']: s for s in SCHEMA}
 DEFAULTS = {s['key']: s['default'] for s in SCHEMA}
 EVENT_STATES = ('on', 'off')         # otherwise by the calendar
+EVENT_DAYS = (1, 365)                # an event run's length set on the Events page (event_duration): days, start day included
 
 # presets (the panel's "Presets" list): only the changed keys, the others are default
 PRESETS = {
@@ -412,7 +413,23 @@ def clean(raw):
     ev = raw.get('events')
     if isinstance(ev, dict):
         out['events'] = {str(k): v for k, v in ev.items() if v in EVENT_STATES}
+    dur = raw.get('event_durations')
+    if isinstance(dur, dict):
+        out['event_durations'] = {k: n for k, n in ((str(k), _days(v)) for k, v in dur.items()) if n}
     return out
+
+
+def _days(v):
+    """An event duration from the file -> whole days within EVENT_DAYS, or None (not a number: by the calendar)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float, str)):
+        return None
+    try:
+        v = float(v)
+    except ValueError:
+        return None
+    if v != v:                                    # NaN
+        return None
+    return int(round(min(EVENT_DAYS[1], max(EVENT_DAYS[0], v))))
 
 
 def read(path):
@@ -535,6 +552,11 @@ def chance(key, p, source=None):
 def event_state(key):
     """The player's event choice: 'on', 'off' or None (by the calendar)."""
     return (_current().get('events') or {}).get(key)
+
+
+def event_duration(key):
+    """The length of the event's runs chosen on the Events page in days (start day included), or None (the calendar's own length)."""
+    return (_current().get('event_durations') or {}).get(key)
 
 
 def full_name(s, name=lambda x: x):

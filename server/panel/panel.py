@@ -445,12 +445,19 @@ def _event_list():
     t = datetime.datetime.fromtimestamp(now)
     vals = game_settings()
     sel = vals.get('events') or {}
+    durations = vals.get('event_durations') or {}
+    CAL.use_durations(durations)                        # the active save's run lengths (the panel does not bind settings.py)
     run = running_pass(vals, sel, now)
     out = []
     for key, e in CAL.EVENTS.items():
         yearly = 'periods' in e
+        stock_days = None
         if yearly:                                      # the periods of the coming year (event_calendar.upcoming; end day included)
             spans = CAL.upcoming(key, now)
+            stock = CAL.upcoming(key, now, stock=True)  # the length of the current or next run by the calendar (the duration field's hint)
+            if stock:
+                a, b = stock[0]
+                stock_days = -(-(b - a.replace(hour=0, minute=0, second=0, microsecond=0)) // datetime.timedelta(days=1))
             when = ', '.join(_period_text(a, b - datetime.timedelta(days=1), lang) for a, b in spans[:4]) + (
                 ' …' if len(spans) > 4 else '') or _('No upcoming dates')
         else:
@@ -479,6 +486,7 @@ def _event_list():
                     'category': category, 'features': features,
                     'in_calendar': per is not None, 'time_left_sec': int(per[1] - now) if per else None, 'next_day': nxt,
                     'state': st, 'enabled': (st == 'on') if st else per is not None or kept,
+                    'duration_days': durations.get(key) if yearly else None, 'stock_days': stock_days,
                     'pass_left_sec': int(run[1] - now) if kept and st != 'on' else None,
                     'description': _(EVENT_DESCRIPTIONS.get(key, '')),
                     'conflicting': sorted(_(CAL.EVENTS[j].get('name', j)) for j in CAL.CONFLICTS[key])})
@@ -610,6 +618,7 @@ SESSION_NAMES = {'vortex': 'Vortex session', 'world_boss': 'Boss fight', 'krista
 
 def api_calendar(q):
     """Event calendar (event_schedule.py): the calendar and active ranges within [bas, bit), sessions, the current or next period."""
+    import event_calendar as CAL
     import event_schedule as CC
     now = time.time()
     try:
@@ -618,8 +627,10 @@ def api_calendar(q):
         raise Error(_('Invalid date range.'))
     if not 0 < b - a <= 62 * 86400:
         raise Error(_('Invalid date range.'))
-    hep = bool(game_settings().get('session_always_open'))
+    vals = game_settings()
+    hep = bool(vals.get('session_always_open'))
     evs = event_list()
+    CAL.use_durations(vals.get('event_durations') or {})     # the active save's run lengths (event_list may come from its cache)
     c = CC.schedule(a, b, hep, {e['key']: e['state'] for e in evs})
     out = []
     for e in evs:
@@ -680,7 +691,19 @@ def _set_events(body):
             for j in CAL.CONFLICTS[k]:
                 if ev.get(j) == 'on':
                     ev.pop(j)
+    dur = dict(vals.get('event_durations') or {})
+    for k, v in (body.get('durations') or {}).items():     # days each run of a yearly event lasts; None: the calendar's length
+        if k not in CAL.EVENTS or 'periods' not in CAL.EVENTS[k]:
+            continue
+        n = SET.clean({'event_durations': {k: v}}).get('event_durations', {}).get(k) if v is not None else None
+        if n:
+            dur[k] = n
+        else:
+            dur.pop(k, None)
+    if body.get('reset_durations'):
+        dur.clear()
     vals['events'] = ev
+    vals['event_durations'] = dur
     SET.write(f, vals)
     _EVENTS.clear()
     return event_list()
