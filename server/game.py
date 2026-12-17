@@ -36,6 +36,7 @@ import names as NAMES       # noqa: E402
 import paths as PTH       # noqa: E402
 import game_data as GD         # noqa: E402
 from player_profile import Profile  # noqa: E402
+import player_profile as PP  # noqa: E402
 from world import World    # noqa: E402
 from shop import Shop  # noqa: E402
 import shop as SHP  # noqa: E402
@@ -435,6 +436,7 @@ class Session:
         self.bank_sent = None         # the Uridium Bank accumulation the client last saw
         self.cal_sent, self.cal_next = None, 0.0                            # calendar: the active events last reported
         self.win_sent = {}                                                  # the last reported visibility of the event windows
+        self.hidden_sent = None                                             # the menu buttons hidden in the client (settings.hidden_buttons)
         ACV.set_events(achievement_groups())
         self.bank_next = 0.0
         self.achievement = Achievements(self.profile, log)                               # achievements and titles
@@ -678,8 +680,20 @@ class Session:
         return [(n, dict(f, **{k: v for k, v in dict(bio, **rank).items() if k in f})) if n == 'InternalPilotBioUserProfileCommand'
                 else (n, f) for n, f in resp]
 
+    def hidden_tick(self):
+        """Menu buttons hidden or shown again on the panel while the game runs (settings.hidden_buttons, re-read within a second): the
+        changed buttons' WindowItemCommand. A shown one gets its own visibility back (P.E.T., event and mode windows: profile '@arayuz')."""
+        hidden = PP.hidden_buttons()
+        if hidden == self.hidden_sent:
+            return
+        if self.hidden_sent is not None:            # the first look after login: the login's UILayoutCommand already had them
+            msgs = [('WindowItemCommand', dict(it, maximized=False)) for it in map(self.profile.window_item, sorted(hidden ^ self.hidden_sent)) if it]
+            if msgs:
+                self.send(msgs, 'menu buttons')
+        self.hidden_sent = hidden
+
     def send(self, msgs, note=None, quiet=False):
-        msgs = INV.client_filter(msgs)                # item updates that break the client's inventory index (H134)
+        msgs = PP.hide_buttons(INV.client_filter(msgs))   # menu buttons the player hid (whichever system sends their item)                # item updates that break the client's inventory index (H134)
         shop = getattr(self, 'shop', None)
         if shop is not None and shop.window_closed('hangar') and any(n == 'InventoryItemPack' for n, f in msgs):
             # the hangar grid's pack alone only while the hangar is open: with the hangar closed (after Assembly's Craft/Collect, rewards) the
@@ -887,6 +901,7 @@ class Session:
                 self.win_sent = {f['itemId']: f['visible'] for n, f in items}
                 self.cal_sent = cur
                 ACV.set_events(achievement_groups(now))
+        self.hidden_tick()
         if self.achievement.held and self.achievement.ready():
             self.send(self.achievement.flush(), 'achievement (held)')     # one held by another thread right as the map became ready
         self.quest.tick(now)                          # timed quests
