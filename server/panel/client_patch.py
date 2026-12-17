@@ -49,6 +49,8 @@ STARTED = 'BepInEx/ErrorLog.log'                # BepInEx writes it at startup (
 INTEROP_FILES = 101                              # files of the interop folder (be.788, 1.1.115: 99 assemblies and 2 .db)
 WARMING = []                                     # the warm-up client while warm_up runs (stop_warm_up)
 IMAGES = 'BepInEx/openorbit/images'             # the plugin's image dump (plugin/Images.cs); its dizin.json is written last
+MODELS = 'BepInEx/openorbit/models'             # the plugin's ship model dump (plugin/ShipModels.cs, ship_models.py); its index.json is written last
+MODEL_WAIT_SEC = 90                             # after the images, how long the dump run waits for the models (they take about half a minute more)
 IMAGE_RUN = ['-batchmode']                       # windowless start for the dump: with the graphics device (Graphics.Blit), unlike WARMUP
 
 
@@ -186,6 +188,11 @@ def images_ready(folder):
     return bool(folder) and os.path.isfile(route(folder, IMAGES + '/dizin.json'))
 
 
+def models_ready(folder):
+    """Has the plugin dumped the ships' 3D models (index.json is written last)?"""
+    return bool(folder) and os.path.isfile(route(folder, MODELS + '/index.json'))
+
+
 def image_progress(folder, start, seen):
     """Image dump progress -> {'kind': 'images', 'stage': 0 client starting, 1 images being written, 2 done; 'percent', 'elapsed_sec'}.
     The page count is not known before the dump: the percentage advances slowing down with time (like progress())."""
@@ -204,7 +211,15 @@ def image_progress(folder, start, seen):
 def dump_images(folder, cmd, env, logs, notify=None, duration=240, stop=None):
     """Have the plugin dump the game images (the panel's character editor, in-game pages, World Editor) in a separate start without a window,
     without playing -> are they there. cmd, env: client.command with the BepInEx arguments and ready interops (warm_up first)."""
-    _hidden(folder, cmd + IMAGE_RUN, env, logs, lambda: images_ready(folder), image_progress, notify, duration, stop)
+    since = []
+
+    def done():                                    # the images, then the ship models (bounded: a dump that failed does not hold the run)
+        if not images_ready(folder):
+            return False
+        if not since:
+            since.append(time.time())
+        return models_ready(folder) or time.time() - since[0] > MODEL_WAIT_SEC
+    _hidden(folder, cmd + IMAGE_RUN, env, logs, done, image_progress, notify, duration + MODEL_WAIT_SEC, stop)
     return images_ready(folder)
 
 

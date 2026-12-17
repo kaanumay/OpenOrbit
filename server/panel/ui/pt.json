@@ -3603,5 +3603,13 @@
 "Empty: as long as the calendar says": "Vazio: o tempo que o calendário indicar",
 "Back to the calendar ({0} days)": "Voltar ao calendário ({0} dias)",
 "Back to the calendar": "Voltar ao calendário",
-"Some of its aliens and boxes have their own dates: they may not appear on the added days.": "Alguns de seus aliens e caixas têm datas próprias: podem não aparecer nos dias adicionados."
+"Some of its aliens and boxes have their own dates: they may not appear on the added days.": "Alguns de seus aliens e caixas têm datas próprias: podem não aparecer nos dias adicionados.",
+"3D view": "Vista 3D",
+"With design": "Com design",
+"Without design": "Sem design",
+"Drag to turn, scroll to zoom.": "Arraste para girar, role para ampliar.",
+"Drag to turn": "Arraste para girar",
+"The game client has no 3D model for this ship.": "O cliente do jogo não tem modelo 3D para esta nave.",
+"This window can't show 3D graphics (WebGL 2 is off).": "Esta janela não consegue mostrar gráficos 3D (WebGL 2 está desligado).",
+"The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.": "Os modelos 3D são lidos do cliente do jogo quando ele inicia. Inicie o jogo uma vez pelo painel e tente de novo."
 }

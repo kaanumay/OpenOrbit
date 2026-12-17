@@ -2590,7 +2590,7 @@ async function renderHangar() {
         : T('Equipment can only be changed at a station (a little after combat).')) : null,
       h('div', { class: 'row between wrap', style: { gap: '10px' } },
         h('div', { class: 'row', style: { gap: '12px' } }, iconName(ship.design || ship.lootId, 64), h('div', null, h('h2', { style: { margin: 0 } }, itemName(ship.lootId)),
-          ship.active ? h('span', { class: 'lbl' }, T('Active ship')) : null)),
+          ship.active ? h('span', { class: 'lbl' }, T('Active ship')) : null), ship3dButton(ship.design || ship.lootId, itemName(ship.lootId))),
         h('div', { class: 'seg' }, Object.keys(v.configs).map(c => h('button', { class: c === HG.config ? 'on info' : '', onclick: () => { HG.config = c; renderHangar(); } },
           T('Config {0}', c), ship.active && c === v.active_config ? ' •' : '')))),
       tools, appearance,

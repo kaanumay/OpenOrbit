@@ -36,6 +36,7 @@ import platform_compat                   # noqa: E402
 platform_compat.certificates()           # macOS: if python.org Python's root certificate is missing, the system's bundle (before HTTPS; the servers inherit it)
 import paths as PTH          # noqa: E402
 import save_migration as SM  # noqa: E402
+import ship_models as SHM     # noqa: E402
 import settings as SET             # noqa: E402
 import lang as D               # noqa: E402
 from lang import t as _        # noqa: E402
@@ -1994,6 +1995,8 @@ def h_get(path, q):
         return bot_get(path, q)
     if path.startswith('/api/world'):               # World Editor (worlds.py)
         return world_get(path, q)
+    if path == '/api/ship3d':                       # 3D ship preview: the design's and the plain ship's model (ship_models.py)
+        return SHM.preview(client_folder(), q.get('loot'))
     if path == '/api/supporters':                 # the sliding supporters strip in the sidebar
         return {'names': supporters()}
     if path == '/api/status':
@@ -2565,6 +2568,12 @@ class Handler(BaseHTTPRequestHandler):
             if not p:
                 return self._send(404, b'none', 'text/plain')
             return self._send(200, open(p, 'rb').read(), 'image/jpeg', {'Cache-Control': 'max-age=3600'})
+        if u.path.startswith('/game_models/'):     # the plugin's model dump (ship_models.py): meshes and textures, cached like the atlas pages
+            p = SHM.file(client_folder(), u.path[len('/game_models/'):])
+            if not p:
+                return self._send(404, b'none', 'text/plain')
+            return self._send(200, open(p, 'rb').read(), 'image/jpeg' if p.endswith('.jpg') else 'application/octet-stream',
+                              {'Cache-Control': 'max-age=3600'})
         if u.path.startswith('/game_images/'):
             p = game_image(u.path[len('/game_images/'):])
             if not p:

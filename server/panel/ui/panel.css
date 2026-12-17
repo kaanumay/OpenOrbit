@@ -1044,3 +1044,24 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
   color: var(--dim); cursor: pointer; }
 .hg-tool svg { width: 13px; height: 13px; }
 .hg-tool:hover { color: var(--accent); border-color: var(--accent); }
+
+/* 3D ship preview (ship3d.js) */
+.s3d-stage { position: relative; height: min(58vh, 520px); border-radius: var(--radius); border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 40%, rgba(40, 70, 120, .35), rgba(3, 7, 15, .9) 70%); overflow: hidden; }
+.s3d-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.s3d-canvas:active { cursor: grabbing; }
+.s3d-caption { position: absolute; left: 14px; bottom: 10px; font: 600 15px/1.2 var(--display); letter-spacing: .03em; color: var(--text); text-shadow: 0 1px 4px #000; pointer-events: none; }
+.btn.s3d-open { gap: 5px; padding: 5px 9px; font-size: 12px; }
+/* inline stage (Save editor hangar): the 2D picture until the model is drawn, then the canvas fades in over the hangar pad */
+.s3d-inline { position: absolute; inset: 0; display: grid; place-items: center; }
+.s3d-fallback { display: grid; place-items: center; transition: opacity .45s ease, transform .45s ease; }
+.s3d-fallback > .sprite { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .7)); animation: ke-suzul 7s ease-in-out infinite; }
+.s3d-inline-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .45s ease; cursor: grab; touch-action: pan-y; }
+.s3d-inline-canvas.held { cursor: grabbing; }
+.s3d-shadow { position: absolute; left: 50%; top: 54%; width: 58%; height: 26%; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .62), rgba(0, 0, 0, .28) 55%, transparent); transition: opacity .6s ease; pointer-events: none; }
+.s3d-inline.ready .s3d-fallback { opacity: 0; transform: scale(.94); }
+.s3d-inline.ready .s3d-inline-canvas, .s3d-inline.ready .s3d-shadow { opacity: 1; }
+.s3d-switch { position: absolute; left: 10px; bottom: 10px; z-index: 1; opacity: .55; transition: opacity .2s; }
+.s3d-switch button { padding: 4px 9px; font-size: 11.5px; }
+.se-ship-scene:hover .s3d-switch, .s3d-switch:focus-within { opacity: 1; }

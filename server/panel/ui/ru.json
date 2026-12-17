@@ -3603,5 +3603,13 @@
 "Empty: as long as the calendar says": "Пусто: столько, сколько по календарю",
 "Back to the calendar ({0} days)": "Вернуть по календарю ({0} дн.)",
 "Back to the calendar": "Вернуть по календарю",
-"Some of its aliens and boxes have their own dates: they may not appear on the added days.": "У некоторых пришельцев и ящиков события свои даты: в добавленные дни они могут не появиться."
+"Some of its aliens and boxes have their own dates: they may not appear on the added days.": "У некоторых пришельцев и ящиков события свои даты: в добавленные дни они могут не появиться.",
+"3D view": "3D-вид",
+"With design": "С дизайном",
+"Without design": "Без дизайна",
+"Drag to turn, scroll to zoom.": "Тяните, чтобы повернуть, колесо — масштаб.",
+"Drag to turn": "Тяните, чтобы повернуть",
+"The game client has no 3D model for this ship.": "В клиенте игры нет 3D-модели этого корабля.",
+"This window can't show 3D graphics (WebGL 2 is off).": "Это окно не может показать 3D-графику (WebGL 2 выключен).",
+"The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.": "3D-модели считываются из клиента игры при его запуске. Запустите игру один раз из панели и попробуйте снова."
 }

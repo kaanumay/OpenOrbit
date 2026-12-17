@@ -3603,5 +3603,13 @@
 "Empty: as long as the calendar says": "Boş: takvimdeki kadar",
 "Back to the calendar ({0} days)": "Takvime dön ({0} gün)",
 "Back to the calendar": "Takvime dön",
-"Some of its aliens and boxes have their own dates: they may not appear on the added days.": "Bazı uzaylı ve kutularının kendi tarihleri var: eklenen günlerde çıkmayabilirler."
+"Some of its aliens and boxes have their own dates: they may not appear on the added days.": "Bazı uzaylı ve kutularının kendi tarihleri var: eklenen günlerde çıkmayabilirler.",
+"3D view": "3B görünüm",
+"With design": "Tasarımlı",
+"Without design": "Tasarımsız",
+"Drag to turn, scroll to zoom.": "Çevirmek için sürükle, yakınlaştırmak için kaydır.",
+"Drag to turn": "Çevirmek için sürükle",
+"The game client has no 3D model for this ship.": "Oyun istemcisinde bu geminin 3B modeli yok.",
+"This window can't show 3D graphics (WebGL 2 is off).": "Bu pencere 3B grafik gösteremiyor (WebGL 2 kapalı).",
+"The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.": "3B modeller oyun istemcisinden, istemci açılırken okunur. Oyunu panelden bir kez başlatıp yeniden dene."
 }
