@@ -165,6 +165,67 @@ class SaveEditorTest(unittest.TestCase):
         with self.assertRaises(SAV.SaveError):                      # an attribute that is not in the cannon's pool
             self.k.editor_apply(self.base, [{'operation': 'rng', 'item': top['id'], 'attribute': [['damage', 5]]}])
 
+    def edit(self, *ops):
+        """The change summary of these operations, each made alone on the untouched save."""
+        self.k.editor_discard(self.base)
+        return self.k.editor_apply(self.base, list(ops))['diff']
+
+    def test_ship_designs_and_looks_count_as_changes(self):
+        """PR #67: with a design added or a look chosen the panel said "0 changes" and Save stayed off."""
+        ship, design = 'ship_goliath', 'ship_goliath_design_amber'
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [[ship, 1]]}])
+        sid = next(g['id'] for g in v['ships'] if g['lootId'] == ship)
+        self.k.editor_commit(self.base)
+        f = self.edit({'operation': 'give', 'items': [[design, 1]]})
+        self.assertEqual((f['added'], f['number']), ({design: 1}, 1))
+        f = self.edit({'operation': 'give', 'items': [[design, 1]]}, {'operation': 'design', 'ship': sid, 'lootId': design})
+        self.assertEqual((f['fields'], f['number']), ([['look', ship, design]], 2))
+        self.k.editor_commit(self.base)
+        self.assertEqual(self.profile()['ships'][sid]['design'], design)
+
+    def test_every_other_operation_counts_as_a_change(self):
+        """Changes without a value to show are counted too: the panel can save only when the number is not 0."""
+        p = self.profile()
+        sid = p['active_ship']
+        p.update(key_bindings=[], tips_shown=[1], ui={'featureBars': [], 'moved': 1}, settings={'x': 1}, logbook=[{'info': 'old'}])
+        p.setdefault('quests', {})['active'] = {'1': {}}
+        p['position']['x'] += 500
+        p['ship']['hitPoints'] = p['ship']['hitMax']
+        p['ship']['shield'] = 0
+        p['ship']['shieldMax'] = 1000
+        with open(self.k.profile(self.base), 'w', encoding='utf8', newline='\n') as fh:
+            json.dump(p, fh)
+        self.assertEqual(self.edit({'operation': 'ammunition', 'counts': {}})['number'], 0)      # nothing changed: nothing counted
+        config = 1 if p['ships'][sid]['active_config'] == 2 else 2
+        for key, op in (('favorite', {'operation': 'favorite', 'ship': sid, 'favorite': True}),
+                        ('config', {'operation': 'config', 'ship': sid, 'config': config}),
+                        ('position', {'operation': 'home_base'}),
+                        ('key_bindings', {'operation': 'keybinds'}),
+                        ('hints', {'operation': 'reset', 'sections': ['hints']}),
+                        ('ui', {'operation': 'reset', 'sections': ['ui']}),
+                        ('game_settings', {'operation': 'reset', 'sections': ['game_settings']}),
+                        ('active_quests', {'operation': 'reset', 'sections': ['active_quests']}),
+                        ('history', {'operation': 'reset', 'sections': ['history']})):
+            with self.subTest(key):
+                f = self.edit(op)
+                self.assertEqual((f['other'], f['number']), ([key], 1))
+        self.assertEqual([x[0] for x in self.edit({'operation': 'repair'})['fields']], ['shield'])
+        self.edit({'operation': 'keybinds'})
+        self.k.editor_commit(self.base)
+        self.assertTrue(self.profile()['key_bindings'])
+
+    def test_levels_and_undrawn_attributes_count_as_changes(self):
+        gear, cannon = 'equipment_petgear_g-al1', 'equipment_weapon_cannon_c-helios'
+        self.k.editor_apply(self.base, [{'operation': 'give', 'items': [[gear, 1], [cannon, 1]]}])
+        self.k.editor_commit(self.base)
+        p = self.profile()
+        p.pop('particle', None)                                         # an item whose attributes were never drawn
+        with open(self.k.profile(self.base), 'w', encoding='utf8', newline='\n') as fh:
+            json.dump(p, fh)
+        item = {l: i for i, l in p['items'].items()}
+        self.assertIn(gear, self.edit({'operation': 'item_level', 'item': item[gear], 'level': 3})['levels'])
+        self.assertIn(cannon, self.edit({'operation': 'rng', 'item': item[cannon], 'right': 1})['levels'])
+
     def test_item_info_for_tooltips(self):
         info = self.k.item_info()
         self.assertIn(['damage', 200, 'n'], info['equipment_weapon_laser_lf-4']['stats'])
