@@ -401,6 +401,7 @@ def main():
         req('PetRequest', petRequestType=PETM.LAUNCH)
         assert pet.active
         with w.lock:
+            w.boxes.clear()                                   # the map's random boxes: a nearer one was taken too and its credits counted
             c1 = pr.d['pilot']['credits']
             h = w.drop_box('BONUS_BOX', hx + 300, hy, ('credits', 777), None)
             i = len(sock.msgs)
