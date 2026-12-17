@@ -1,6 +1,8 @@
 // Dump of the ships' 3D models for the panel's 3D ship preview (Hangar / Save editor, with and without the design applied). Like ImageDump,
-// Unity does the work once when the client starts; the files go to <client>/BepInEx/openorbit/models/ (the game's copyrighted assets: not added to
-// the repo). What is written:
+// Unity does the work; the files go to <client>/BepInEx/openorbit/models/ (the game's copyrighted assets: not added to the repo).
+// It runs only in the panel's windowless preparation start (client_patch.dump_images: -batchmode with a graphics device), never while somebody
+// plays: it holds the game's ship bundle for seconds (the game then fails to load its ships), packs the game has loaded can't be opened (their
+// textures were missing from the dump) and reading a pack stops the main thread for up to a second. What is written:
 //   lib_ships.xml           the client's ship list (Assets/Bundles/XML/data/lib_ships.xml): lootId -> geometry, texture, diffuse, glow, scale. The panel
 //                           resolves a lootId (ship_sentinel_design_sentinel-lava) with it (panel/ship_models.py).
 //   <prefab>.bin            the mesh of Assets/Res/Prefabs/Ships/**/<prefab>_3D.prefab (ship_assets_all.bundle) and of the P.E.T.'s
@@ -8,7 +10,9 @@
 //                           all its MeshRenderers merged in the prefab's space: float32 positions (3), normals (3), uv (2) per vertex, then uint32 triangle indices.
 //   tex/<name>_<kind>.jpg   the 512 (otherwise 256) diffuse and glow textures of Assets/Res/Textures/3DTexture (3dtexture_assets_bundle_pack_*.bundle) whose
 //                           name appears in lib_ships.xml.
-//   index.json              written last: {"surum", "models": {prefab: [vertices, indices, minX, minY, minZ, maxX, maxY, maxZ]}, "textures": [...]}.
+//   index.json              written last, only when everything was read: {"version", "models": {prefab: [vertices, indices, minX, minY, minZ, maxX,
+//                           maxY, maxZ]}, "textures": [...]}. The version is the sizes of the bundles and the dump format (client_patch.models_ready).
+//   failed.txt              the error, if the dump stopped (the panel does not wait any longer).
 // The meshes are not readable on the CPU (Read/Write off in the build): their vertex and index buffers are read back from the GPU
 // (Mesh.GetVertexBufferImpl / GetIndexBufferImpl; the public GetVertexBuffer was stripped from the build). One prefab or one bundle per frame.
 using System;
@@ -30,7 +34,7 @@ public class ShipModelDump : MonoBehaviour
 {
     public ShipModelDump(IntPtr p) : base(p) { }
 
-    const string FORMAT = "model2";
+    const string FORMAT = "model3";        // client_patch.MODEL_FORMAT
     const string SHIPS = "Assets/Res/Prefabs/Ships/";
     const string PETS = "Assets/Res/Prefabs/Pets/";
     const string TEXTURES = "Assets/Res/Textures/3DTexture/";
@@ -38,10 +42,13 @@ public class ShipModelDump : MonoBehaviour
 
     internal static BepInEx.Logging.ManualLogSource Log;
     static string folder, version, bundles;
+    internal static bool Wanted => Application.isBatchMode && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+
     static int state;                   // 0 waiting, 1 meshes, 2 finding textures, 3 writing textures, 4 done
     static readonly List<(AssetBundle bundle, bool ours)> opened = new();
     static readonly Queue<(AssetBundle bundle, string asset)> prefabs = new();
     static readonly Queue<string> packs = new();
+    static int loaded;                  // texture packs the game had loaded at the start
     static readonly HashSet<string> wanted = new();
     static readonly Dictionary<string, (int size, string asset, string pack)> found = new();     // name_kind -> best texture
     static readonly Queue<(string pack, List<(string key, string asset)> items)> loads = new();
@@ -88,7 +95,9 @@ public class ShipModelDump : MonoBehaviour
         catch (Exception e)
         {
             state = 4;
-            Log.LogError("model dökümü: " + e);
+            Log.LogError("ship models: " + e);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "failed.txt"), e.ToString());
         }
     }
 
@@ -96,11 +105,9 @@ public class ShipModelDump : MonoBehaviour
     {
         folder = Path.Combine(Paths.BepInExRootPath, "openorbit", "models");
         bundles = Path.Combine(Application.streamingAssetsPath, "aa", "BuildTarget");
-        var fi = new FileInfo(Path.Combine(bundles, "ship_assets_all.bundle"));
-        var xi = new FileInfo(Path.Combine(bundles, "xml_assets_all.bundle"));
-        version = fi.Length + "-" + fi.LastWriteTimeUtc.Ticks + "-" + xi.Length + "-" + FORMAT;
+        version = string.Join("-", new[] { "ship", "pet", "xml" }.Select(n => new FileInfo(Path.Combine(bundles, n + "_assets_all.bundle")).Length)) + "-" + FORMAT;
         string d = Path.Combine(folder, "index.json");
-        if (File.Exists(d) && File.ReadAllText(d).Contains("\"surum\": \"" + version + "\""))
+        if (File.Exists(d) && File.ReadAllText(d).Contains("\"version\": \"" + version + "\""))
         {
             state = 4;
             return;
@@ -122,9 +129,9 @@ public class ShipModelDump : MonoBehaviour
             packs.Enqueue(f);
         // the packs the game has already loaded (AssetBundle.LoadFromFile refuses them): their textures from the loaded bundle
         foreach (var b in AssetBundle.GetAllLoadedAssetBundles_Native())
-            if (b != null)
-                Names(b, null);
-        Log.LogInfo($"model dökümü: {prefabs.Count} gemi, {packs.Count} doku paketi -> {folder}");
+            if (b != null && Names(b, null))
+                loaded++;
+        Log.LogInfo($"ship models: {prefabs.Count} models, {packs.Count} texture packs -> {folder}");
         state = 1;
     }
 
@@ -146,7 +153,7 @@ public class ShipModelDump : MonoBehaviour
                 return b;
             }
         ours = true;
-        return AssetBundle.LoadFromFile(Path.Combine(bundles, name + ".bundle")) ?? throw new FileLoadException("paket yüklenemedi: " + name);
+        return AssetBundle.LoadFromFile(Path.Combine(bundles, name + ".bundle")) ?? throw new FileLoadException("bundle not loaded: " + name);
     }
 
     // ---------------------------------------------------------------- meshes
@@ -182,7 +189,7 @@ public class ShipModelDump : MonoBehaviour
             }
             catch (Exception e)
             {
-                Log.LogWarning($"model dökümü: {name}/{r.name}: {e.Message}");
+                Log.LogWarning($"ship models: {name}/{r.name}: {e.Message}");
             }
         }
         if (idx.Count == 0)
@@ -339,8 +346,13 @@ public class ShipModelDump : MonoBehaviour
     static void Scan(string file)
     {
         var ab = AssetBundle.LoadFromFile(file);
-        if (ab == null)            // already loaded by the game: read from the loaded bundle in Begin
+        if (ab == null)
+        {
+            if (loaded == 0)       // refused and not among the game's own bundles read in Begin: a dump without it would stay incomplete
+                throw new FileLoadException("texture pack not loaded: " + file);
+            loaded--;
             return;
+        }
         try
         {
             Names(ab, file);
@@ -351,13 +363,15 @@ public class ShipModelDump : MonoBehaviour
         }
     }
 
-    // <name>_<kind>_<size>.png -> the largest size up to 512
-    static void Names(AssetBundle ab, string file)
+    // <name>_<kind>_<size>.png -> the largest size up to 512; is it a pack of ship textures
+    static bool Names(AssetBundle ab, string file)
     {
+        bool pack = false;
         foreach (var a in ab.GetAllAssetNames())
         {
             if (!a.StartsWith(TEXTURES, StringComparison.OrdinalIgnoreCase))
                 continue;
+            pack = true;
             var m = Regex.Match(a.Substring(TEXTURES.Length), @"^(.+)_(diffuse|glow)_(\d+)\.png$", RegexOptions.IgnoreCase);
             if (!m.Success || !wanted.Contains(m.Groups[1].Value.ToLowerInvariant()))
                 continue;
@@ -366,6 +380,7 @@ public class ShipModelDump : MonoBehaviour
             if (size <= 512 && (!found.TryGetValue(key, out var old) || old.size < size))
                 found[key] = (size, a, file ?? LOADED + ab.Pointer.ToInt64());
         }
+        return pack;
     }
 
     static void Load((string pack, List<(string key, string asset)> items) job)
@@ -379,14 +394,12 @@ public class ShipModelDump : MonoBehaviour
                 if (b != null && LOADED + b.Pointer.ToInt64() == job.pack)
                     ab = b;
         if (ab == null)
-            return;
+            throw new FileLoadException("texture pack not loaded: " + job.pack);
         try
         {
             foreach (var (key, asset) in job.items)
             {
-                var t = ab.LoadAsset(asset, Il2CppType.Of<Texture2D>())?.Cast<Texture2D>();
-                if (t == null)
-                    continue;
+                var t = ab.LoadAsset(asset, Il2CppType.Of<Texture2D>())?.Cast<Texture2D>() ?? throw new FileLoadException("texture not loaded: " + asset);
                 Write(t, Path.Combine(folder, "tex", key + ".jpg"));
                 textures.Add(key);
             }
@@ -417,14 +430,14 @@ public class ShipModelDump : MonoBehaviour
     {
         string d = Path.Combine(folder, "index.json");
         textures.Sort(StringComparer.Ordinal);
-        File.WriteAllText(d + ".tmp", "{\"surum\": \"" + version + "\",\n\"models\": {\n" + models + "\n},\n\"textures\": [\n"
+        File.WriteAllText(d + ".tmp", "{\"version\": \"" + version + "\",\n\"models\": {\n" + models + "\n},\n\"textures\": [\n"
             + string.Join(",\n", textures.Select(t => "  \"" + t + "\"")) + "\n]}\n");
         File.Move(d + ".tmp", d, true);
         models.Clear();
         found.Clear();
         Resources.UnloadUnusedAssets();
         state = 4;
-        Log.LogInfo($"model dökümü bitti: {textures.Count} doku");
+        Log.LogInfo($"ship models: done, {textures.Count} textures");
     }
 
     static string F(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);

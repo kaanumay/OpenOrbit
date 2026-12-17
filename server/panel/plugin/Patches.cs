@@ -113,7 +113,8 @@ public class Plugin : BasePlugin
         Apply("ship models", () =>
         {
             ShipModelDump.Log = Log;
-            AddComponent<ShipModelDump>();
+            if (ShipModelDump.Wanted)
+                AddComponent<ShipModelDump>();
         });
     }
 

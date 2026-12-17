@@ -3611,5 +3611,8 @@
 "Drag to turn": "Arrastra para girar",
 "The game client has no 3D model for this ship.": "El cliente del juego no tiene modelo 3D para esta nave.",
 "This window can't show 3D graphics (WebGL 2 is off).": "Esta ventana no puede mostrar gráficos 3D (WebGL 2 está desactivado).",
-"The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.": "Los modelos 3D se leen del cliente del juego al iniciarse. Inicia el juego una vez desde el panel y vuelve a intentarlo."
+"The 3D models are not prepared yet. Close the game and press \"Prepare the game images\" on the Play page.": "Los modelos 3D aún no están preparados. Cierra el juego y pulsa «Preparar las imágenes del juego» en la página Jugar.",
+"3D ship models": "Modelos 3D de naves",
+"Reading the 3D ship models": "Leyendo los modelos 3D de las naves",
+"The images are ready, but the ships' 3D models could not be read from the client: the panel shows the 2D pictures.": "Las imágenes están listas, pero no se pudieron leer los modelos 3D de las naves del cliente: el panel muestra las imágenes 2D."
 }

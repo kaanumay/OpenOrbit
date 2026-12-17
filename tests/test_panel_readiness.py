@@ -165,7 +165,8 @@ class TemplateApi(unittest.TestCase):
 
 
 # fake client (the real one is never started): the warm-up (-batchmode -nographics) writes the interop hash, the image start (-batchmode)
-# writes an atlas page and then dizin.json (OO_FAKE_IMAGES: ok | hang: never finishes | exit: closes at once)
+# writes an atlas page, dizin.json and then the ship models (OO_FAKE_IMAGES: ok | hang: never finishes | exit: closes at once | nomodels: the
+# model dump fails)
 FAKE = r"""
 import os, sys, time
 if sys.argv[-2:] == ['-batchmode', '-nographics']:
@@ -178,10 +179,18 @@ time.sleep(0.6)
 d = 'BepInEx/openorbit/images'
 os.makedirs(d, exist_ok=True)
 open(os.path.join(d, 'Items.png'), 'wb').write(b'png')
-if mode == 'ok':
+if mode in ('ok', 'nomodels'):
     time.sleep(0.6)
     open(os.path.join(d, 'dizin.json.tmp'), 'w').write('{"surum": "x", "pages": {}, "sprite": {}}')
     os.replace(os.path.join(d, 'dizin.json.tmp'), os.path.join(d, 'dizin.json'))
+    d = 'BepInEx/openorbit/models'
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, 'lib_ships.xml'), 'w').write('<a/>')
+    time.sleep(1.2)
+    if mode == 'ok':
+        open(os.path.join(d, 'index.json'), 'w').write('{"version": "4-3-2-model3", "models": {}, "textures": []}')
+    else:
+        open(os.path.join(d, 'failed.txt'), 'w').write('error')
 time.sleep(120)
 """
 
@@ -193,6 +202,11 @@ class Readiness(unittest.TestCase):
         self.folder = os.path.join(self.root, 'DarkOrbit_Version1.1.119')
         os.makedirs(os.path.join(self.folder, 'DarkOrbit_Data'))
         open(os.path.join(self.folder, 'DarkOrbit.exe'), 'wb').close()
+        self.bundles = os.path.join(self.folder, 'DarkOrbit_Data', 'StreamingAssets', 'aa', 'BuildTarget')
+        os.makedirs(self.bundles)
+        for name, size in (('ship', 4), ('pet', 3), ('xml', 2)):                  # the model dump's version: their sizes
+            with open(os.path.join(self.bundles, name + '_assets_all.bundle'), 'wb') as fh:
+                fh.write(b'x' * size)
         self.patch(PN, 'client_folder', lambda: self.folder)
         self.patch(PN.IST, 'running_clients', lambda exclude=(): [])
         self.patch(PN.IST, 'command', lambda cfg, folder, log, *a, **k: ([sys.executable, '-c', FAKE], None))
@@ -228,18 +242,39 @@ class Readiness(unittest.TestCase):
         return PN.STATE['play']
 
     def test_state_from_files(self):
-        self.assertEqual(PN.readiness(os.path.join(self.root, 'missing')), {'client': False, 'plugin': False, 'images': False})
-        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': False, 'images': False})
+        self.assertEqual(PN.readiness(os.path.join(self.root, 'missing')), {'client': False, 'plugin': False, 'images': False, 'models': False})
+        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': False, 'images': False, 'models': False})
         self.fake_install(self.folder)
-        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': False})
+        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': False, 'models': False})
         d = os.path.join(self.folder, *PATCH.IMAGES.split('/'))
         os.makedirs(d)
         open(os.path.join(d, 'Items.png'), 'wb').close()                          # pages without the index: not ready
         self.assertFalse(PN.readiness(self.folder)['images'])
         with open(os.path.join(d, 'dizin.json'), 'w') as fh:
             fh.write('{}')
-        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': True})
-        self.assertEqual(PN.status()['readiness'], {'client': True, 'plugin': True, 'images': True})
+        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': True, 'models': False})
+        d = os.path.join(self.folder, *PATCH.MODELS.split('/'))
+        os.makedirs(d)
+        with open(os.path.join(d, 'index.json'), 'w') as fh:
+            fh.write('{"version": "4-3-2-%s", "models": {}, "textures": []}' % PATCH.MODEL_FORMAT)
+        self.assertEqual(PN.status()['readiness'], {'client': True, 'plugin': True, 'images': True, 'models': True})
+        with open(os.path.join(self.bundles, 'ship_assets_all.bundle'), 'ab') as fh:
+            fh.write(b'x')                                                         # another client version: the models are read again
+        self.assertFalse(PN.readiness(self.folder)['models'])
+        source = (PANEL_DIR / 'plugin' / 'ShipModels.cs').read_text(encoding='utf8')
+        self.assertIn('FORMAT = "%s"' % PATCH.MODEL_FORMAT, source)
+
+    def test_images_without_models(self):
+        """The images of an older version are there: only the models are missing; a failed model dump ends the run at once and says so."""
+        os.environ['OO_FAKE_IMAGES'] = 'nomodels'
+        t = time.time()
+        o = self.run_prepare()
+        self.assertLess(time.time() - t, 20)
+        self.assertEqual(o['error'], PN._("The images are ready, but the ships' 3D models could not be read from the client: the panel shows the 2D pictures."))
+        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': True, 'models': False})
+        os.environ['OO_FAKE_IMAGES'] = 'ok'
+        self.assertIsNone(self.run_prepare()['error'])
+        self.assertTrue(PN.readiness(self.folder)['models'])
 
     def test_whole_chain(self):
         o = self.run_prepare()
@@ -250,8 +285,8 @@ class Readiness(unittest.TestCase):
         self.assertIn(PN._('Preparing BepInEx for the first launch (about half a minute)'), texts)
         self.assertEqual(texts[-1], PN._('The game images are ready.'))
         dump = next(s for s in o['steps'] if s['text'] == PN._('Preparing the game images'))
-        self.assertEqual((dump['progress']['kind'], dump['progress']['stage'], dump['progress']['percent']), ('images', 2, 100))
-        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': True})
+        self.assertEqual((dump['progress']['kind'], dump['progress']['stage'], dump['progress']['percent']), ('images', 3, 100))
+        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': True, 'models': True})
         self.assertTrue(PATCH.ready(self.folder))
         self.assertEqual(PATCH.WARMING, [])
         o = self.run_prepare()                                   # already ready: nothing is started again
@@ -281,12 +316,12 @@ class Readiness(unittest.TestCase):
         self.install_ok = False
         o = self.run_prepare()
         self.assertTrue(o['error'].startswith(PN._('BepInEx could not be installed: %s', '')[:10]), o['error'])
-        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': False, 'images': False})
+        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': False, 'images': False, 'models': False})
         self.install_ok = True
         os.environ['OO_FAKE_IMAGES'] = 'exit'
         o = self.run_prepare()
         self.assertEqual(o['error'], PN._('The client closed or took too long before the images were written. They are also made at your next PLAY.'))
-        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': False})
+        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': False, 'models': False})
         self.assertEqual(PATCH.WARMING, [])
 
     def test_stop_during_the_dump(self):
@@ -306,7 +341,7 @@ class Readiness(unittest.TestCase):
         self.assertEqual(o['error'], PN._('Stopped: the game images were not prepared.'))
         self.assertIsNotNone(p.poll())                                              # the hidden client is closed
         self.assertEqual(PATCH.WARMING, [])
-        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': False})     # back to missing
+        self.assertEqual(PN.readiness(self.folder), {'client': True, 'plugin': True, 'images': False, 'models': False})     # back to missing
         os.environ['OO_FAKE_IMAGES'] = 'ok'                                         # and it can be started again
         self.assertIsNone(self.run_prepare()['error'])
         self.assertTrue(PN.readiness(self.folder)['images'])
@@ -369,8 +404,9 @@ vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx, { filename: 'pane
 ctx.out = {};
 vm.runInContext(`
   const st = (readiness, client) => ({ readiness, play: { running: false }, processes: { servers: { web: { state: 'on' }, game: { state: 'on' } }, client: { state: client } } });
-  out.ready_all = readyCard(st({ client: true, plugin: true, images: true }, 'off'));
+  out.ready_all = readyCard(st({ client: true, plugin: true, images: true, models: true }, 'off'));
   const card = readyCard(st({ client: true, plugin: true, images: false }, 'off'));
+  out.ready_models = !!readyCard(st({ client: true, plugin: true, images: true, models: false }, 'off'));
   out.ready_missing = !!card && card.text.includes('Prepare the game images');
   const btnOf = c => { const f = e => e.tagName === 'button' ? e : e.children.map(f).find(Boolean); return f(c); };
   out.ready_enabled = !btnOf(card).disabled;
@@ -416,6 +452,7 @@ class PanelJs(unittest.TestCase):
     def test_readiness_card(self):
         self.assertIsNone(self.out['ready_all'])
         self.assertTrue(self.out['ready_missing'])
+        self.assertTrue(self.out['ready_models'])
         self.assertTrue(self.out['ready_enabled'])
         self.assertTrue(self.out['ready_game_open'])                  # refused while the game runs: the button is off
 

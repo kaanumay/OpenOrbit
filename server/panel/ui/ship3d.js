@@ -1,5 +1,5 @@
 /* OpenOrbit panel — 3D ships (ship_models.py, /api/ship3d, /game_models/). The meshes and textures are the client's own, dumped by the plugin
-   (plugin/ShipModels.cs) when the game starts; lib_ships.xml says which mesh and textures a ship or a design uses.
+   (plugin/ShipModels.cs) in the panel's "Prepare the game images" start; lib_ships.xml says which mesh and textures a ship or a design uses.
    shipStage(): the Save editor's hangar scene (and the P.E.T. tab's: the P.E.T.'s model of its level, pet-basic-<level>). The ship turns slowly on its vertical axis like a globe, over the hangar pad, in the look it wears
    (the design's own mesh and textures); a small switch shows it without the design. The 2D picture stays until the model is loaded and when
    there is no model (no dump yet, NPC hulls, no WebGL 2). One canvas is kept for the whole page: the editor rebuilds its DOM on every action and
@@ -89,7 +89,7 @@ function s3dViewer(canvas, opts = {}) {
   const U = n => gl.getUniformLocation(prog, n);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cam = { yaw: -0.6, pitch: opts.pitch ?? 0.62, zoom: 1, spin: 0.32, held: 0 }, meshes = new Map(), textures = new Map();
-  let cur = null, raf = 0, last = 0, live = true, shownAt = 0, edge = [0.35, 0.65, 1];
+  let cur = null, asked = 0, raf = 0, last = 0, live = true, shownAt = 0, edge = [0.35, 0.65, 1];
 
   const mesh = async m => {
     if (meshes.has(m.bin)) return meshes.get(m.bin);
@@ -201,12 +201,14 @@ function s3dViewer(canvas, opts = {}) {
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
   if (opts.zoom) canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(0.6, Math.min(3, cam.zoom * Math.exp(-e.deltaY * 0.0015))); }, { passive: false });
+  canvas.addEventListener('webglcontextlost', () => { if (live) { live = false; opts.onlost?.(); } });    // the graphics driver restarted
   wake();
 
   return {
-    async set(m) {
+    async set(m) {                                            // the last one asked for wins, however long each takes to load
+      const turn = ++asked;
       const [ms, diffuse, glow] = await Promise.all([mesh(m), texture(m.diffuse), texture(m.glow)]);
-      if (!live) return;
+      if (!live || turn !== asked) return;
       if (cur?.m.lootId !== m.lootId) shownAt = performance.now();
       cur = { m, mesh: ms, diffuse, glow };
       wake();
@@ -218,7 +220,7 @@ function s3dViewer(canvas, opts = {}) {
   };
 }
 
-// /api/ship3d answers, once per lootId (the dump changes only when the client starts); one canvas and viewer per place (S3D_PLACES)
+// /api/ship3d answers, once per lootId (asked again while there is no dump: it is made while the panel is open); one canvas and viewer per place (S3D_PLACES)
 const S3D = { info: new Map(), places: {}, plain: new Set() };
 // where shipStage draws: camera height (pitch), framing (fit) and whether the With / Without design switch is shown
 const S3D_PLACES = {
@@ -228,7 +230,8 @@ const S3D_PLACES = {
   pet: { pitch: 0.8, fit: 1.12 },                         // Save editor > P.E.T.: the P.E.T. of its level
 };
 function s3dInfo(lootId) {
-  if (!S3D.info.has(lootId)) S3D.info.set(lootId, api('/api/ship3d?loot=' + encodeURIComponent(lootId)).catch(e => { S3D.info.delete(lootId); throw e; }));
+  if (!S3D.info.has(lootId)) S3D.info.set(lootId, api('/api/ship3d?loot=' + encodeURIComponent(lootId))
+    .then(d => { if (!d.ready) S3D.info.delete(lootId); return d; }, e => { S3D.info.delete(lootId); throw e; }));
   return S3D.info.get(lootId);
 }
 
@@ -242,7 +245,8 @@ function shipStage(lootId, fallback, edge, place = 'hangar') {
   let pl = S3D.places[place];
   if (!pl) {
     pl = S3D.places[place] = { canvas: h('canvas', { class: 's3d-inline-canvas', title: T('Drag to turn') }) };
-    try { pl.viewer = s3dViewer(pl.canvas, cfg); } catch (e) { pl.viewer = null; }
+    const onlost = () => { delete S3D.places[place]; pl.canvas.closest('.s3d-inline')?.classList.remove('ready'); };     // back to the 2D picture; the next draw starts a new one
+    try { pl.viewer = s3dViewer(pl.canvas, { ...cfg, onlost }); } catch (e) { pl.viewer = null; }
   }
   const viewer = pl.viewer;
   if (!viewer) return stage;
@@ -254,11 +258,10 @@ function shipStage(lootId, fallback, edge, place = 'hangar') {
     try { d = await s3dInfo(lootId); } catch (e) { return; }
     if (!d.ready || !stage.isConnected) return;
     const choices = [d.design && ['design', T('With design')], d.base && ['base', T('Without design')]].filter(Boolean);
-    if (!choices.length) return;
+    if (!choices.length || (!d.design && lootId.includes('_design_'))) return;       // a design without a 3D model: its 2D picture, not the plain ship
     const pick = () => (cfg.choose && S3D.plain.has(lootId) && d.base) || d.design || d.base;
     const show = async () => {
       const m = pick();
-      if (viewer.key() === m.lootId) return stage.classList.add('ready');
       try { await viewer.set(m); } catch (e) { return; }
       if (stage.isConnected) stage.classList.add('ready');
     };
@@ -282,7 +285,7 @@ async function ship3dOpen(lootId, title) {
   try { d = await s3dInfo(lootId); } catch (e) { return toast(e.message, 'err'); }
   if (!d.ready) {
     const m = modal({ title: T('3D view'), body: h('p', { class: 'desc' },
-      T('The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.')), foot: btn(T('Close'), () => m.close(), 'primary') });
+      T('The 3D models are not prepared yet. Close the game and press "Prepare the game images" on the Play page.')), foot: btn(T('Close'), () => m.close(), 'primary') });
     return;
   }
   if (!d.base && !d.design) return toast(T('The game client has no 3D model for this ship.'), 'info');

@@ -1,7 +1,7 @@
 """The 3D ship preview's data (panel): the models the plugin dumps from the client (plugin/ShipModels.cs) and the client's ship list that says
 which model and textures a ship or a design uses.
 
-<client>/BepInEx/openorbit/models/ (written by the plugin when the client starts, once per client version; index.json last):
+<client>/BepInEx/openorbit/models/ (written by the plugin in the panel's "Prepare the game images" start, once per client version; index.json last):
   lib_ships.xml          the client's Assets/Bundles/XML/data/lib_ships.xml. Every ship and design is an <asset id="<lootId>">; most take a
                          <template> through <reference selector="template WHERE id==...">, then change it with <replace selector="display3D>mesh"
                          attributes="glow,diffuse" values="..."> (a design is usually only another texture: ship_sentinel_design_sentinel-lava ->
@@ -120,8 +120,11 @@ class Library:
         if not geo or not info:
             return None
         tex = m.get('texture') or m.get('geometry')
+        diffuse = self._texture(m.get('diffuse') or tex, 'diffuse') or self._texture(tex, 'diffuse')
+        if not diffuse:                                     # the client has no texture for it: a white ship would be shown
+            return None
         return {'lootId': loot, 'model': model, 'bin': model + '.bin', 'vertices': info[0], 'indices': info[1], 'bounds': info[2:8],
-                'diffuse': self._texture(m.get('diffuse') or tex, 'diffuse') or self._texture(tex, 'diffuse'),
+                'diffuse': diffuse,
                 'glow': self._texture(m.get('glow') or tex, 'glow') or self._texture(tex, 'glow'),
                 'rim': m.get('_rim'), 'scale': float(m.get('scale') or 1)}
 

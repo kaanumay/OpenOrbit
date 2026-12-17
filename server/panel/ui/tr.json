@@ -3611,5 +3611,8 @@
 "Drag to turn": "Çevirmek için sürükle",
 "The game client has no 3D model for this ship.": "Oyun istemcisinde bu geminin 3B modeli yok.",
 "This window can't show 3D graphics (WebGL 2 is off).": "Bu pencere 3B grafik gösteremiyor (WebGL 2 kapalı).",
-"The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.": "3B modeller oyun istemcisinden, istemci açılırken okunur. Oyunu panelden bir kez başlatıp yeniden dene."
+"The 3D models are not prepared yet. Close the game and press \"Prepare the game images\" on the Play page.": "3B modeller henüz hazırlanmadı. Oyunu kapat ve Oyna sayfasında \"Oyun görsellerini hazırla\" düğmesine bas.",
+"3D ship models": "3B gemi modelleri",
+"Reading the 3D ship models": "3B gemi modelleri okunuyor",
+"The images are ready, but the ships' 3D models could not be read from the client: the panel shows the 2D pictures.": "Görseller hazır, ancak gemilerin 3B modelleri istemciden okunamadı: panel 2B resimleri gösterir."
 }

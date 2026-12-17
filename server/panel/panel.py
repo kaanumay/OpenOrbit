@@ -1032,9 +1032,10 @@ def start_launch(server_only=False, friend=False):
 
 def readiness(folder):
     """The Play page's readiness line: client present, BepInEx (the plugin) installed, the game images dumped (character editor, in-game pages,
-    World Editor)."""
+    World Editor) and the ships' 3D models (Saves, character editor, hangar)."""
     ok = IST.check(folder)['valid']
-    return {'client': ok, 'plugin': ok and PATCH.installed(folder), 'images': ok and PATCH.images_ready(folder)}
+    return {'client': ok, 'plugin': ok and PATCH.installed(folder), 'images': ok and PATCH.images_ready(folder),
+            'models': ok and PATCH.models_ready(folder)}
 
 
 def prepare_images():
@@ -1062,10 +1063,11 @@ def prepare_images():
         if not PATCH.ready(folder):
             _step(_('Preparing BepInEx for the first launch (about half a minute)'))
             check(PATCH.warm_up(folder, cmd, env, PTH.LOGS, lambda d: o['steps'][-1].update(progress=d), stop=stop), _("BepInEx couldn't be prepared"))
-        if not PATCH.images_ready(folder):
+        if not (PATCH.images_ready(folder) and PATCH.models_ready(folder)):
             _step(_('Preparing the game images'))
-            check(PATCH.dump_images(folder, cmd, env, PTH.LOGS, lambda d: o['steps'][-1].update(progress=d), stop=stop),
-                  _('The client closed or took too long before the images were written. They are also made at your next PLAY.'))
+            PATCH.dump_images(folder, cmd, env, PTH.LOGS, lambda d: o['steps'][-1].update(progress=d), stop=stop)
+            check(PATCH.images_ready(folder), _('The client closed or took too long before the images were written. They are also made at your next PLAY.'))
+            check(PATCH.models_ready(folder), _("The images are ready, but the ships' 3D models could not be read from the client: the panel shows the 2D pictures."))
         _step(_('The game images are ready.'), 'done')
         o['finished'] = time.time()
     except (Error, RuntimeError, OSError) as e:

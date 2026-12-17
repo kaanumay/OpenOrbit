@@ -50,7 +50,7 @@ INTEROP_FILES = 101                              # files of the interop folder (
 WARMING = []                                     # the warm-up client while warm_up runs (stop_warm_up)
 IMAGES = 'BepInEx/openorbit/images'             # the plugin's image dump (plugin/Images.cs); its dizin.json is written last
 MODELS = 'BepInEx/openorbit/models'             # the plugin's ship model dump (plugin/ShipModels.cs, ship_models.py); its index.json is written last
-MODEL_WAIT_SEC = 90                             # after the images, how long the dump run waits for the models (they take about half a minute more)
+MODEL_FORMAT = 'model3'                          # the dump format in index.json's version (ShipModelDump.FORMAT)
 IMAGE_RUN = ['-batchmode']                       # windowless start for the dump: with the graphics device (Graphics.Blit), unlike WARMUP
 
 
@@ -189,38 +189,48 @@ def images_ready(folder):
 
 
 def models_ready(folder):
-    """Has the plugin dumped the ships' 3D models (index.json is written last)?"""
-    return bool(folder) and os.path.isfile(route(folder, MODELS + '/index.json'))
+    """Has the plugin dumped this client's ship and P.E.T. 3D models (index.json is written last; its version: the bundles' sizes and the format)?"""
+    try:
+        with open(route(folder, MODELS + '/index.json'), encoding='utf8') as fh:
+            head = fh.read(200)
+        sizes = [str(os.path.getsize(route(folder, 'DarkOrbit_Data/StreamingAssets/aa/BuildTarget/%s_assets_all.bundle' % n))) for n in ('ship', 'pet', 'xml')]
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+    return '"version": "%s"' % '-'.join(sizes + [MODEL_FORMAT]) in head
 
 
 def image_progress(folder, start, seen):
-    """Image dump progress -> {'kind': 'images', 'stage': 0 client starting, 1 images being written, 2 done; 'percent', 'elapsed_sec'}.
-    The page count is not known before the dump: the percentage advances slowing down with time (like progress())."""
+    """Image dump progress -> {'kind': 'images', 'stage': 0 client starting, 1 images being written, 2 ship models being written, 3 done; 'percent',
+    'elapsed_sec'}. The page count is not known before the dump: the percentage advances slowing down with time (like progress())."""
     now = time.time()
     try:
         written = sum(1 for e in os.scandir(route(folder, IMAGES)) if e.stat().st_mtime >= start - 1)
     except OSError:
         written = 0
-    stage = 2 if images_ready(folder) else 1 if written else 0
+    try:
+        models = os.path.getmtime(route(folder, MODELS + '/lib_ships.xml')) >= start - 1        # the first file of the model dump
+    except OSError:
+        models = False
+    images = images_ready(folder)
+    stage = 3 if images and models_ready(folder) else 2 if images and (models or written) else 1 if written else 0
     t = now - seen.setdefault(stage, now)
-    percent = 100 if stage == 2 else 15 + 84 * (1 - math.exp(-t / 20)) if stage == 1 else 14 * (1 - math.exp(-t / 6))
+    low, high, pace = ((0, 14, 6), (15, 59, 15), (60, 99, 15), (100, 100, 1))[stage]
+    percent = low + (high - low) * (1 - math.exp(-t / pace))
     seen['percent'] = max(seen.get('percent', 0), int(percent))
     return {'kind': 'images', 'stage': stage, 'percent': seen['percent'], 'elapsed_sec': int(now - start)}
 
 
-def dump_images(folder, cmd, env, logs, notify=None, duration=240, stop=None):
-    """Have the plugin dump the game images (the panel's character editor, in-game pages, World Editor) in a separate start without a window,
-    without playing -> are they there. cmd, env: client.command with the BepInEx arguments and ready interops (warm_up first)."""
-    since = []
-
-    def done():                                    # the images, then the ship models (bounded: a dump that failed does not hold the run)
-        if not images_ready(folder):
-            return False
-        if not since:
-            since.append(time.time())
-        return models_ready(folder) or time.time() - since[0] > MODEL_WAIT_SEC
-    _hidden(folder, cmd + IMAGE_RUN, env, logs, done, image_progress, notify, duration + MODEL_WAIT_SEC, stop)
-    return images_ready(folder)
+def dump_images(folder, cmd, env, logs, notify=None, duration=300, stop=None):
+    """Have the plugin dump the game images (the panel's character editor, in-game pages, World Editor) and the ships' 3D models in a separate start
+    without a window, without playing (images_ready, models_ready say what is there afterwards). cmd, env: client.command with the BepInEx
+    arguments and ready interops (warm_up first)."""
+    failed = route(folder, MODELS + '/failed.txt')           # the plugin writes it when the model dump stops
+    try:
+        os.remove(failed)
+    except OSError:
+        pass
+    _hidden(folder, cmd + IMAGE_RUN, env, logs, lambda: images_ready(folder) and (models_ready(folder) or os.path.isfile(failed)), image_progress, notify,
+            duration, stop)
 
 
 def _hidden(folder, cmd, env, logs, done, report, notify, duration, stop=None):

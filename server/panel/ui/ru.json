@@ -3611,5 +3611,8 @@
 "Drag to turn": "Тяните, чтобы повернуть",
 "The game client has no 3D model for this ship.": "В клиенте игры нет 3D-модели этого корабля.",
 "This window can't show 3D graphics (WebGL 2 is off).": "Это окно не может показать 3D-графику (WebGL 2 выключен).",
-"The 3D models are read from the game client when it starts. Start the game once from the panel, then try again.": "3D-модели считываются из клиента игры при его запуске. Запустите игру один раз из панели и попробуйте снова."
+"The 3D models are not prepared yet. Close the game and press \"Prepare the game images\" on the Play page.": "3D-модели ещё не подготовлены. Закройте игру и нажмите «Подготовить изображения игры» на странице «Играть».",
+"3D ship models": "3D-модели кораблей",
+"Reading the 3D ship models": "Чтение 3D-моделей кораблей",
+"The images are ready, but the ships' 3D models could not be read from the client: the panel shows the 2D pictures.": "Изображения готовы, но 3D-модели кораблей не удалось прочитать из клиента: панель показывает 2D-картинки."
 }

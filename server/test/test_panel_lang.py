@@ -31,8 +31,8 @@ TR_LETTERS = re.compile('[çğıöşüÇĞİÖŞÜ]')
 
 
 def js_strings():
-    """The T('...') and N('...') texts in panel.js, world_editor.js (World Editor), saves.js (Saves, character editor), bots.js (Bots) and pilot.js (Auto Mode)."""
-    src = ''.join(open(os.path.join(PANEL, 'ui', f), encoding='utf8').read() for f in ('panel.js', 'world_editor.js', 'saves.js', 'bots.js', 'pilot.js'))
+    """The T('...') and N('...') texts in panel.js, ship3d.js (3D ships), world_editor.js (World Editor), saves.js (Saves, character editor), bots.js (Bots) and pilot.js (Auto Mode)."""
+    src = ''.join(open(os.path.join(PANEL, 'ui', f), encoding='utf8').read() for f in ('panel.js', 'ship3d.js', 'world_editor.js', 'saves.js', 'bots.js', 'pilot.js'))
     out = set()
     for m in re.finditer(r"""\b[TN]\(\s*(['"])((?:\\.|(?!\1).)*)\1""", src):
         out.add(re.sub(r'\\(.)', r'\1', m.group(2)))

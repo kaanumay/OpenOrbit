@@ -511,15 +511,15 @@ function multiCard(d) {
       : !c.setting ? null : h('div', { class: 'small muted' }, T('No other save to open.')));
 }
 
-// ---- readiness (panel.readiness): client, BepInEx plugin, the game images; only while something is missing. The images (the plugin's dump) feed the
+// ---- readiness (panel.readiness): client, BepInEx plugin, the game images and 3D models; only while something is missing. The images (the plugin's dump) feed the
 // character editor, the in-game pages and the World Editor; "Prepare the game images" makes them without playing (panel.prepare_images)
 function readyCard(d) {
   const r = d.readiness;
-  if (!r || (r.client && r.plugin && r.images)) return null;
+  if (!r || (r.client && r.plugin && r.images && r.models)) return null;
   const game = srvState(d).client === 'on', busy = d.play.running;
   const item = (ok, label) => h('span', { class: 'ready-item ' + (ok ? 'ok' : 'miss') }, icon(ok ? 'check' : 'x'), label);
   return h('div', { class: 'card ready-card' }, h('div', { class: 'row between wrap' },
-    h('div', { class: 'row wrap', style: { gap: '14px' } }, item(r.client, T('Game client')), item(r.plugin, T('BepInEx plugin')), item(r.images, T('Game images'))),
+    h('div', { class: 'row wrap', style: { gap: '14px' } }, item(r.client, T('Game client')), item(r.plugin, T('BepInEx plugin')), item(r.images, T('Game images')), item(r.models, T('3D ship models'))),
     btn(T('Prepare the game images'), () => prepareImages(), 'primary sm', 'zap', { disabled: !r.client || game || busy })),
     h('div', { class: 'small muted' }, !r.client ? T('Choose or download the game on the Client page first.') : game ? T('Close the game first: the images are made in a separate start of the client.')
       : T("The character editor, the in-game pages and the World Editor show the game's own icons. Preparing installs BepInEx if needed and starts the client once without a window; it closes by itself (about a minute).")));
@@ -663,7 +663,7 @@ const stepList = list => h('div', { class: 'steps' }, list.map(s => [h('div', { 
 
 // BepInEx's first-start preparation (client_patch.warm_up/progress): the game window is not visible yet, so the player does not think the game failed to open
 const PREP_STAGE = [N('Starting the client'), N('Generating bridge assemblies'), N('Writing files')];
-const IMAGE_STAGE = [N('Starting the client'), N('Writing the game images')];       // client_patch.image_progress
+const IMAGE_STAGE = [N('Starting the client'), N('Writing the game images'), N('Reading the 3D ship models')];       // client_patch.image_progress
 function prepBox(p) {
   const images = p.kind === 'images', alone = S.state?.play?.images;       // alone: "Prepare the game images", no game opens afterwards
   return h('div', { class: 'prep' },
