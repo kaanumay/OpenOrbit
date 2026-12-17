@@ -3596,5 +3596,9 @@
 "{0} bots edited; {1} skipped (not in the game yet).": "Изменено ботов: {0}; пропущено {1} (ещё не в игре).",
 "{0} bots reset.": "Сброшено ботов: {0}.",
 "{0} bots reset; {1} had no progress yet.": "Сброшено ботов: {0}; у {1} ещё не было прогресса.",
-"{0} fields will change": "Изменится полей: {0}"
+"{0} fields will change": "Изменится полей: {0}",
+"Each run lasts": "Каждый запуск длится",
+"Empty: as long as the calendar says": "Пусто: столько, сколько по календарю",
+"Back to the calendar ({0} days)": "Вернуть по календарю ({0} дн.)",
+"Back to the calendar": "Вернуть по календарю"
 }

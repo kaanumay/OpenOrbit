@@ -3596,5 +3596,9 @@
 "{0} bots edited; {1} skipped (not in the game yet).": "{0} bot düzenlendi; {1} atlandı (henüz oyunda değil).",
 "{0} bots reset.": "{0} bot sıfırlandı.",
 "{0} bots reset; {1} had no progress yet.": "{0} bot sıfırlandı; {1} botun henüz ilerlemesi yoktu.",
-"{0} fields will change": "{0} alan değişecek"
+"{0} fields will change": "{0} alan değişecek",
+"Each run lasts": "Her dönem sürer",
+"Empty: as long as the calendar says": "Boş: takvimdeki kadar",
+"Back to the calendar ({0} days)": "Takvime dön ({0} gün)",
+"Back to the calendar": "Takvime dön"
 }

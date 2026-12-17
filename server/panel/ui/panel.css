@@ -587,6 +587,9 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
 .ev-card .ev-desc { margin: 0; color: var(--muted); font-size: 12.5px; }
 .ev-card .when { display: flex; gap: 6px; align-items: flex-start; color: var(--dim); font-size: 12px; }
 .ev-card .when svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+.ev-card .ev-dur { align-items: center; }
+.ev-card .ev-dur .input.num { width: 64px; padding: 3px 6px; }
+.ev-card .ev-dur.set { color: var(--amber); }
 .ev-card .ev-foot { margin-top: auto; padding-top: 4px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* Season Pass seasons (seasonPicker): one tile per season, its colour from the season's number (--h) */
 .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 12px; }

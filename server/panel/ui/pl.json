@@ -3596,5 +3596,9 @@
 "{0} bots edited; {1} skipped (not in the game yet).": "Edytowano botów: {0}; pominięto {1} (jeszcze nie w grze).",
 "{0} bots reset.": "Zresetowano botów: {0}.",
 "{0} bots reset; {1} had no progress yet.": "Zresetowano botów: {0}; {1} nie miało jeszcze postępu.",
-"{0} fields will change": "Pola do zmiany: {0}"
+"{0} fields will change": "Pola do zmiany: {0}",
+"Each run lasts": "Każda edycja trwa",
+"Empty: as long as the calendar says": "Puste: tyle, ile mówi kalendarz",
+"Back to the calendar ({0} days)": "Powrót do kalendarza ({0} dni)",
+"Back to the calendar": "Powrót do kalendarza"
 }
