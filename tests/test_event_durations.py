@@ -99,6 +99,16 @@ class Calendar(CalendarCase):
         self.assertIn('halloween', CAL.active(D(2026, 11, 10).timestamp()))
         self.assertFalse(on('halloween', D(2026, 11, 13)))
 
+    def test_run_ends_when_the_next_one_starts(self):
+        for key, n in (('title_hunt', 15), ('chromin', 45)):               # runs 10 and 27 to 35 days apart
+            use_settings()
+            starts = [s for s, e in CAL.upcoming(key, D(2027, 2, 1).timestamp())]
+            use_settings(event_durations={key: n})
+            for s in starts:                                              # each run opens on its own day, not when the last one is over
+                t = s + datetime.timedelta(hours=1)
+                if t > D(2027, 2, 1):
+                    self.assertEqual(CAL.period(key, t.timestamp())[0], s.timestamp(), (key, s))
+
     def test_upcoming_and_stock(self):
         use_settings(event_durations={'halloween': 5})
         now = D(2026, 10, 1).timestamp()
@@ -165,6 +175,11 @@ class Panel(unittest.TestCase):
         self.assertEqual(vals['event_durations'], {'halloween': 6})
         self.assertEqual(vals['events']['halloween'], 'on')
 
+    def test_own_dates(self):
+        rows = self.rows(self.PN.event_list())
+        self.assertTrue(rows['winter']['own_dates'])                       # Santa and the Ice Meteoroids
+        self.assertFalse(rows['fiesta']['own_dates'])
+
     def test_http_route(self):
         r = self.PN.h_post('/api/events', {'durations': {'halloween': 4}})
         self.assertEqual(self.rows(r['events'])['halloween']['duration_days'], 4)
@@ -177,7 +192,7 @@ class Panel(unittest.TestCase):
             row = self.rows(PN.event_list())['halloween']
         run = CAL.upcoming('halloween', now.timestamp())[0]
         self.assertLessEqual(run[0], now)
-        self.assertEqual(run[1] - run[0].replace(hour=0, minute=0), 365 * DAY)
+        self.assertGreater(run[1] - run[0], 360 * DAY)                    # until the next run: its day moves with the weekday
         self.assertTrue(row['in_calendar'])
         self.assertEqual(row['duration_days'], 365)
         self.assertGreater(row['time_left_sec'], 0)
@@ -185,7 +200,8 @@ class Panel(unittest.TestCase):
 
 
 class Ui(unittest.TestCase):
-    TEXTS = ('Each run lasts', 'Empty: as long as the calendar says', 'Back to the calendar ({0} days)', 'Back to the calendar', 'days')
+    TEXTS = ('Each run lasts', 'Empty: as long as the calendar says', 'Back to the calendar ({0} days)', 'Back to the calendar', 'days',
+             'Some of its aliens and boxes have their own dates: they may not appear on the added days.')
 
     def test_field_on_yearly_cards(self):
         src = (ROOT / 'server' / 'panel' / 'ui' / 'panel.js').read_text(encoding='utf8')
@@ -193,6 +209,11 @@ class Ui(unittest.TestCase):
         self.assertRegex(src, re.escape('setEvents({ durations: { [e.key]: v } })'))
         for t in self.TEXTS:
             self.assertIn("T('%s'" % t.replace("'", "\\'"), src)
+
+    def test_all_by_calendar_clears_durations(self):
+        src = (ROOT / 'server' / 'panel' / 'ui' / 'panel.js').read_text(encoding='utf8')
+        self.assertIn("setEvents({ all: 'calendar', reset_durations: true }, true)", src)
+        self.assertIn('durations: v ? {} : to', src)
 
     def test_texts_in_every_language(self):
         for f in sorted((ROOT / 'server' / 'panel' / 'ui').glob('*.json')):

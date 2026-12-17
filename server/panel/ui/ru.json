@@ -3600,5 +3600,6 @@
 "Each run lasts": "Каждый запуск длится",
 "Empty: as long as the calendar says": "Пусто: столько, сколько по календарю",
 "Back to the calendar ({0} days)": "Вернуть по календарю ({0} дн.)",
-"Back to the calendar": "Вернуть по календарю"
+"Back to the calendar": "Вернуть по календарю",
+"Some of its aliens and boxes have their own dates: they may not appear on the added days.": "У некоторых пришельцев и ящиков события свои даты: в добавленные дни они могут не появиться."
 }

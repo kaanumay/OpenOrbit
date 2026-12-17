@@ -487,6 +487,8 @@ def _event_list():
                     'in_calendar': per is not None, 'time_left_sec': int(per[1] - now) if per else None, 'next_day': nxt,
                     'state': st, 'enabled': (st == 'on') if st else per is not None or kept,
                     'duration_days': durations.get(key) if yearly else None, 'stock_days': stock_days,
+                    # map content with its own dates (Santa, the Ice Meteoroids): a longer run does not stretch it
+                    'own_dates': any('periods' in s for s in [e.get('map') or {}, *e.get('map_extra', [])]),
                     'pass_left_sec': int(run[1] - now) if kept and st != 'on' else None,
                     'description': _(EVENT_DESCRIPTIONS.get(key, '')),
                     'conflicting': sorted(_(CAL.EVENTS[j].get('name', j)) for j in CAL.CONFLICTS[key])})

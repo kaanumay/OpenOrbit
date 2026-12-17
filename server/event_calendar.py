@@ -30,7 +30,7 @@ Active events:
 The player's choice: the admin panel's Events page (settings.py event_state: for each event on / off / by calendar;
 all yearly and weekly events; reported at login) comes first. The same page can set how many days each run of a yearly event lasts
 (settings.py event_duration): every run still starts on its calendar day and then lasts that many days (start day included), longer
-or shorter than the stock run; the daily hours of a period stay. Game server option: --event name1,name2 opens them
+or shorter than the stock run, at most until its next run; the daily hours of a period stay. Game server option: --event name1,name2 opens them
 regardless of date (weekly ones too); --event all opens all yearly events, --event none opens no yearly event (weekly ones continue).
 """
 import datetime, functools, json, os, sys, time
@@ -304,7 +304,8 @@ def duration(key):
 
 def _event_spans(key, t, stock=False):
     """The yearly event's runs that may contain t (as _spans); with a duration set on the Events page (settings.py event_duration) each
-    run keeps its start day and lasts that many days. stock: the calendar's own lengths."""
+    run keeps its start day and lasts that many days, at most until the event's next run starts (overlapping runs opened the next one
+    late: its first days counted for the old run). stock: the calendar's own lengths."""
     spans = _spans(EVENTS[key]['periods'], t)
     days = None if stock else duration(key)
     if not days:
@@ -312,7 +313,9 @@ def _event_spans(key, t, stock=False):
     c = _RESIZED.get(key)
     if c and c[0] is spans and c[1] == days:
         return c[2]
-    out = [(s, s.replace(hour=0, minute=0, second=0, microsecond=0) + DAY * days, h) for s, e, h in spans]
+    starts = [s for s, e, h in spans]
+    out = [(s, min([s.replace(hour=0, minute=0, second=0, microsecond=0) + DAY * days] + [x for x in starts if x > s]), h)
+           for s, e, h in spans]
     _RESIZED[key] = (spans, days, out)
     return out
 
