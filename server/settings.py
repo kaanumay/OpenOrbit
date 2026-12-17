@@ -64,6 +64,9 @@ HIDEABLE_BUTTONS = (
     ('auction', 'Auction'), ('nova', 'Captain'), ('message', 'Messages'), ('new_shop', 'Shop'), ('logbook', 'Logbook'),
     ('armoryUnlock', 'Armory'), ('synthesis', 'Synthesis'), ('monthly_deluxe', 'Monthly Deluxe'), ('uridium_bank', 'Uridium bank'),
     ('seasonPass', 'Season Pass'), ('command_center', 'Command Center'), ('assistant', 'Assistant'), ('help', 'Help'))
+# the whole top left row of the menu (featureBarType 1): one of them has to stay (Profile.hidden_buttons)
+TOP_ROW = ('user', 'ship', 'ship_warp', 'chat', 'group', 'minimap', 'spacemap', 'quests', 'refinement', 'assembly', 'log', 'pet', 'contacts',
+           'booster', 'dispatch', 'ggBuilder', 'rankings')
 
 SCHEMA = [
     # ---------------------------------------------------------------- ship
@@ -295,8 +298,8 @@ SCHEMA = [
                                              'them from the menus).', apply_mode='login'),
     dict(key='hidden_buttons', name='Hidden menu buttons', group='ui', type='list', default=[],
          ids=[i for i, _ in HIDEABLE_BUTTONS], options=[n for _, n in HIDEABLE_BUTTONS], apply_mode='instant',
-         description='Menu buttons you do not use are taken off the game screen and their windows close. Turn a button back on to use '
-                     'its window again. Also changes while the game is running.'),
+         description='Menu buttons you do not use are taken off the game screen and their windows close. Turn a button back on to '
+                     'bring it back. Also changes while the game is running. If the whole top row is hidden, User stays.'),
     # ---------------------------------------------------------------- admin (admin_mode.py)
     _b('admin_mode', 'Admin mode', 'manager', 'You become an administrator in the game: an admin badge (yellow A) before your name, and you are '
                                               'left out of the rank system, the Hall of Fame rankings and the company ranking. Bots know you as an '

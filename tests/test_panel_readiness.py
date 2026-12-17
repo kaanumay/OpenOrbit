@@ -63,7 +63,7 @@ class TemplateCode(unittest.TestCase):
         full = {}
         for s in SET.SCHEMA:                                  # every setting away from its default
             full[s['key']] = (not s['default'] if s['type'] == 'bool' else len(s['options']) - 1 if s['type'] == 'level'
-                              else s['max'] if s['type'] == 'number' else round(s['max'] * 0.73, 2))
+                              else s['max'] if s['type'] == 'number' else list(s['ids']) if s['type'] == 'list' else round(s['max'] * 0.73, 2))
         code = PN.template_code('Everything changed', full)
         self.assertEqual(PN.read_template_code(code)['values'], SET.clean(full))
         self.assertLess(len(code), 2000, len(code))            # Discord's message limit

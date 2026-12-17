@@ -683,7 +683,7 @@ class Session:
     def hidden_tick(self):
         """Menu buttons hidden or shown again on the panel while the game runs (settings.hidden_buttons, re-read within a second): the
         changed buttons' WindowItemCommand. A shown one gets its own visibility back (P.E.T., event and mode windows: profile '@arayuz')."""
-        hidden = PP.hidden_buttons()
+        hidden = self.profile.hidden_buttons()
         if hidden == self.hidden_sent:
             return
         if self.hidden_sent is not None:            # the first look after login: the login's UILayoutCommand already had them
@@ -693,7 +693,9 @@ class Session:
         self.hidden_sent = hidden
 
     def send(self, msgs, note=None, quiet=False):
-        msgs = PP.hide_buttons(INV.client_filter(msgs))   # menu buttons the player hid (whichever system sends their item)                # item updates that break the client's inventory index (H134)
+        msgs = INV.client_filter(msgs)                # item updates that break the client's inventory index (H134)
+        if self.profile is not None:                  # None until the login (VersionCommand)
+            msgs = PP.hide_buttons(msgs, self.profile.hidden_buttons())
         shop = getattr(self, 'shop', None)
         if shop is not None and shop.window_closed('hangar') and any(n == 'InventoryItemPack' for n, f in msgs):
             # the hangar grid's pack alone only while the hangar is open: with the hangar closed (after Assembly's Craft/Collect, rewards) the

@@ -1147,11 +1147,11 @@ function settingRow(s, v, def) {
   } else if (s.type === 'list') {
     // several choices (settings.py type 'list': ids and their names in options); a lit button is in the list (hidden_buttons: a hidden menu button)
     let cur = [...v];
-    const paint = () => grid.querySelectorAll('button').forEach((b, i) => { const on = cur.includes(s.ids[i]); b.classList.toggle('on', on); b.classList.toggle('err', on); });
-    const grid = h('div', { class: 'seg pick-list' }, s.options.map((name, i) => h('button', { type: 'button', 'aria-pressed': String(cur.includes(s.ids[i])), onclick: e => {
+    const paint = () => grid.querySelectorAll('button').forEach((b, i) => { const on = cur.includes(s.ids[i]); b.classList.toggle('on', on); b.classList.toggle('err', on); b.setAttribute('aria-pressed', String(on)); });
+    const grid = h('div', { class: 'seg pick-list' }, s.options.map((name, i) => h('button', { type: 'button', onclick: () => {
       const id = s.ids[i];
       cur = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
-      e.currentTarget.setAttribute('aria-pressed', String(cur.includes(id))); paint(); queueSave(s.key, s.ids.filter(x => cur.includes(x)));
+      paint(); queueSave(s.key, s.ids.filter(x => cur.includes(x)));
     } }, name)));
     const reset = btn('', () => { cur = [...def]; paint(); queueSave(s.key, cur); }, 'ghost sm icon', 'undo', { title: T('Default') });
     paint();

@@ -3616,7 +3616,7 @@
 "Reading the 3D ship models": "Чтение 3D-моделей кораблей",
 "The images are ready, but the ships' 3D models could not be read from the client: the panel shows the 2D pictures.": "Изображения готовы, но 3D-модели кораблей не удалось прочитать из клиента: панель показывает 2D-картинки.",
 "Hidden menu buttons": "Скрытые кнопки меню",
-"Menu buttons you do not use are taken off the game screen and their windows close. Turn a button back on to use its window again. Also changes while the game is running.": "Неиспользуемые кнопки меню убираются с игрового экрана, а их окна закрываются. Включите кнопку снова, чтобы снова пользоваться её окном. Меняется и во время игры.",
+"Menu buttons you do not use are taken off the game screen and their windows close. Turn a button back on to bring it back. Also changes while the game is running. If the whole top row is hidden, User stays.": "Неиспользуемые кнопки меню убираются с экрана игры, а их окна закрываются. Включите кнопку снова, чтобы вернуть её. Меняется и во время игры. Если скрыт весь верхний ряд, кнопка «Пользователь» остаётся.",
 "User": "Пользователь",
 "Minimap": "Миникарта",
 "Space map": "Космическая карта",

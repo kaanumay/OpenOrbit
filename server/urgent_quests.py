@@ -18,6 +18,7 @@ built, the icon of a visible item is created, that of an invisible one is only h
 was created in the session (icon): if created, the quest is shown at once; otherwise the quest waits, the item is reported visible and it is shown
 at the next map load (ReadyRequest; the menu is rebuilt); its time starts when it is shown. When the quest ends the item is hidden;
 the icon stays until the next build: if opened with no quest, the window is closed with WindowItemCommand and a short explanation appears.
+With the plugin (panel/plugin/MenuButtons.cs) the icon always exists and follows the item at once; the above is for a client without it.
 (Not DiminishingQuestRemoveQuestCommand: when the client's handler removes the quest it closes the window and calls SetQuestInfo with an empty
 quest, NullReferenceException; it also happens when a quest ends, harmless, a client defect.)
 In the profile: urgent_quest {quest (definition), state, shown, end_time (when shown), value, rewards, counter (kills since the last quest), last}.

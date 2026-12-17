@@ -69,6 +69,11 @@ public class Plugin : BasePlugin
             UpgradeLevels.Log = Log;
             UpgradeLevels.Apply(h);
         });
+        Apply("menu buttons", () =>
+        {
+            MenuButtons.Log = Log;
+            MenuButtons.Apply(h);
+        });
         Apply("GM konsolu", () =>
         {
             GmConsole.Log = Log;

@@ -132,15 +132,24 @@ def hidden_buttons(path, seed):
         assert {k: v['visible'] for k, v in now.items() if k not in ('quests', 'rankings')} == \
             {k: v['visible'] for k, v in shown.items() if k not in ('quests', 'rankings')}
         roundtrip(pr.generate('@arayuz'))
-        out = PP.hide_buttons([('WindowItemCommand', dict(shown['quests'], visible=True, maximized=True)),
-                               ('WindowItemCommand', dict(shown['chat'], visible=True)), ('LegacyModule', {'message': '0|x'})])
-        assert [(f.get('visible'), f.get('maximized')) for n, f in out] == [(False, False), (True, shown['chat'].get('maximized')), (None, None)]
+        out = PP.hide_buttons([('WindowItemCommand', dict(shown['quests'], visible=True, maximized=True)),        # opened on purpose: stays open
+                               ('WindowItemCommand', dict(shown['chat'], visible=True)), ('LegacyModule', {'message': '0|x'})], pr.hidden_buttons())
+        assert [(f.get('visible'), f.get('maximized')) for n, f in out] == [(False, True), (True, shown['chat'].get('maximized')), (None, None)]
         assert pr.window_item('quests')['visible'] is False
+        top = next(b for b in pr.generate('@arayuz')[1]['featureBars'] if b['featureBarType'] == 1)['featureBarItems']
+        assert {it['itemId'] for it in top if it['itemId'] in s['ids'] or it['visible']} == set(SET.TOP_ROW)
+        pet = pr.d.pop('pet', None)
+        for hide, left in ((s['ids'], {'user'}), ([i for i in s['ids'] if i != 'pet'], {'user'}), ([i for i in s['ids'] if i != 'log'], {'log'})):
+            SET.write(cfg, {'hidden_buttons': hide})                  # the client's menu needs one button in the top row
+            SET.configure(path=cfg)
+            assert {i for i in SET.TOP_ROW if items()[i]['visible']} == left, (left, hide)
+        if pet:
+            pr.d['pet'] = pet
     finally:
         SET.configure(path=False)
         os.remove(cfg)
     assert pr.window_item('quests')['visible'] == shown['quests']['visible']
-    assert PP.hide_buttons([('WindowItemCommand', {'itemId': 'quests', 'visible': True})])[0][1]['visible'] is True
+    assert PP.hide_buttons([('WindowItemCommand', {'itemId': 'quests', 'visible': True})], pr.hidden_buttons())[0][1]['visible'] is True
 
 
 def settings_tab(seed):

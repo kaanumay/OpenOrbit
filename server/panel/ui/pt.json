@@ -3616,7 +3616,7 @@
 "Reading the 3D ship models": "Lendo os modelos 3D das naves",
 "The images are ready, but the ships' 3D models could not be read from the client: the panel shows the 2D pictures.": "As imagens estão prontas, mas os modelos 3D das naves não puderam ser lidos do cliente: o painel mostra as imagens 2D.",
 "Hidden menu buttons": "Botões de menu ocultos",
-"Menu buttons you do not use are taken off the game screen and their windows close. Turn a button back on to use its window again. Also changes while the game is running.": "Os botões de menu que você não usa saem da tela do jogo e as janelas deles fecham. Ative um botão de novo para voltar a usar a janela dele. Também muda com o jogo aberto.",
+"Menu buttons you do not use are taken off the game screen and their windows close. Turn a button back on to bring it back. Also changes while the game is running. If the whole top row is hidden, User stays.": "Os botões do menu que você não usa saem da tela do jogo e suas janelas se fecham. Ative um botão de novo para trazê-lo de volta. Também muda com o jogo aberto. Se toda a fileira de cima for ocultada, Usuário permanece.",
 "User": "Usuário",
 "Minimap": "Minimapa",
 "Space map": "Mapa espacial",

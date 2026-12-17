@@ -45,20 +45,12 @@ INDICATOR_WINDOWS = {'AgatusEventInfoCommand': 'agatus_event', 'NpcEventInfoComm
 HIDDEN_WINDOWS = ('rzone',)
 
 
-def hidden_buttons():
-    """The menu buttons the player hid on the panel (settings.hidden_buttons; settings.HIDEABLE_BUTTONS says which can be)."""
-    import settings as SET
-    return set(SET.get('hidden_buttons'))
-
-
-def hide_buttons(msgs):
-    """Outgoing messages: a WindowItemCommand of a hidden button goes invisible and closed, whichever system sends it (calendar, modes, the
-    jump panel opening the space map ...)."""
-    hidden = hidden_buttons()
+def hide_buttons(msgs, hidden):
+    """Outgoing messages: a WindowItemCommand of a hidden button (Profile.hidden_buttons) goes invisible, whichever system sends it (calendar,
+    modes ...). One that opens the window (maximized: the Advanced Jump CPU's space map) still opens it: plugin/MenuButtons.cs."""
     if not hidden:
         return msgs
-    return [(n, dict(f, visible=False, maximized=False)) if n == 'WindowItemCommand' and f.get('itemId') in hidden else (n, f)
-            for n, f in msgs]
+    return [(n, dict(f, visible=False)) if n == 'WindowItemCommand' and f.get('itemId') in hidden else (n, f) for n, f in msgs]
 
 
 def window_events(item_id):
@@ -583,7 +575,7 @@ class Profile:
         if marker == '@arayuz':
             # the P.E.T. window's bar item is visible if there is a P.E.T. (the account in the recording had no P.E.T.: visible false)
             ui = json.loads(json.dumps(self.d['ui']))
-            hidden = hidden_buttons()
+            hidden = self.hidden_buttons()
             for bar in ui.get('featureBars', []):
                 for it in bar.get('featureBarItems', []):
                     if it.get('itemId') == 'pet':
@@ -628,6 +620,16 @@ class Profile:
     def bar_layout(self):
         """Positions of the bars dragged in the interface configuration (WindowSettingsRequest -> settings.windowSettingsModule)."""
         return self.d.get('settings', {}).get('windowSettingsModule') or {}
+
+    def hidden_buttons(self):
+        """The menu buttons the player hid on the panel (settings.hidden_buttons; settings.HIDEABLE_BUTTONS says which can be). With no button
+        left in the top row a client without the plugin cannot build its menu (FeatureBar.RefreshMenuItems: KeyNotFound; Settings and Log out
+        are gone too): User stays."""
+        import settings as SET
+        hidden = set(SET.get('hidden_buttons'))
+        if not set(SET.TOP_ROW) - hidden - (set() if self.d.get('pet') else {'pet'}):
+            hidden.discard('user')
+        return hidden
 
     def window_item(self, item_id):
         """The menu item's current state (WindowItemCommand fields) or None."""
