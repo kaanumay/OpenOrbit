@@ -191,7 +191,7 @@ const SE_RESET = [['hints', N('Show tips again (closed and already shown ones, e
   ['ui', N('Reset menu bars and window positions')], ['game_settings', N("Reset the game's Settings window (graphics, sound, gameplay)")],
   ['active_quests', N('Drop accepted missions (finished ones stay)')], ['history', N('Clear the logbook and account history')]];
 const SE_FIELD = { name: N('Pilot name'), company: N('Company'), level: N('Level'), ep: N('Experience (EP)'), credits: N('Credits'), uridium: N('Uridium'), honor: N('Honor'),
-  premium: 'Premium', active_ship: N('Active ship'), map: N('Map'), hp: N('Ship hit points') };
+  premium: 'Premium', active_ship: N('Active ship'), look: N('Look'), map: N('Map'), hp: N('Ship hit points') };
 
 function seOpen(k) {
   Object.assign(SE, { slot: k.id, name: k.name, v: null, tab: 'pilot', ship: null, config: null });
@@ -1130,7 +1130,7 @@ function seStats(v) {
 // ---- summary of changes, save, discard
 function seChanges() {
   const f = SE.v.diff, ro = SE.v.read_only;
-  const value = (k, x) => x == null ? '—' : k === 'company' ? COMPANY_TAG[x] || x : k === 'active_ship' ? itemName(x) : k === 'premium' ? (x ? T('On') : T('Off'))
+  const value = (k, x) => x == null ? '—' : k === 'company' ? COMPANY_TAG[x] || x : k === 'active_ship' || k === 'look' ? itemName(x) : k === 'premium' ? (x ? T('On') : T('Off'))
     : typeof x === 'number' ? fmtN(x) : String(x);
   const section = (title, ...contents) => contents.flat().filter(Boolean).length ? h('div', { class: 'se-diff' }, h('div', { class: 'lbl' }, title), ...contents) : null;
   const items = (o, cls) => Object.keys(o).length ? h('div', { class: 'se-diff-items' }, Object.entries(o).map(([l, n]) => h('div', { class: 'se-diff-item ' + cls },
