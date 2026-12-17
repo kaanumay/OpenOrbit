@@ -2595,10 +2595,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         origin = self.headers.get('Origin')         # a browser sends it on every POST: another site's page may not use the token-free routes either
+        n = int(self.headers.get('Content-Length') or 0)
         if not self._host_ok() or (origin and origin != 'http://' + self.headers.get('Host')):
+            self.rfile.read(max(0, min(n, 1 << 16)))         # closing with the body unread resets the connection on Windows: the 403 could get lost
             return self._send(403, {'error': 'host'})
         u = urlparse(self.path)
-        n = int(self.headers.get('Content-Length') or 0)
         raw = self.rfile.read(n) if n else b''
         if u.path == '/api/show':                  # second launch: reopen the window
             threading.Thread(target=open_window, args=('http://127.0.0.1:%d/' % PORT,), daemon=True).start()
