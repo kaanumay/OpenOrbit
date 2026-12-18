@@ -22,6 +22,8 @@ PORT = 443
 INTERVAL_SEC = 2.0              # retries of the same click (TLS) count as one
 WINDOW_SEC = 600             # if the last opened window is older than this the product is not guessed
 OWN_OPEN_SEC = 1.0           # the cart opens the shop itself within this time after its payment request (game.payment_click)
+HELLO_SEC = 2.0              # a connection must start its TLS ClientHello within this time to count as a click
+IGNORED_LOG_SEC = 60.0       # connections that are not a payment request are logged at most once in this time
 
 # window (menu item) -> (product name, lootIds in the shop: the price is that of the first one sold)
 PRODUCTS = {
@@ -140,14 +142,38 @@ def connecting_pid(addr, port):
     return None
 
 
+def client_hello(data):
+    """Do the first bytes of a connection start a TLS ClientHello (record type handshake 0x16, version 3.x, message type client_hello 0x01)?
+    The client's payment request is HTTPS, so it always does; a program that only probes the port (connects and closes, or speaks plain
+    HTTP) does not, and must not open the shop (Linux player, 2026-12: the shop opened by itself)."""
+    return len(data) >= 6 and data[0] == 0x16 and data[1] == 0x03 and data[5] == 0x01
+
+
+def first_bytes(c, n=6, timeout=None):
+    """Up to n bytes the connection sends first (fewer if it closes or stays silent for timeout seconds, HELLO_SEC by default)."""
+    data, end = b'', time.time() + (HELLO_SEC if timeout is None else timeout)
+    try:
+        while len(data) < n and time.time() < end:
+            c.settimeout(max(0.01, end - time.time()))
+            chunk = c.recv(n - len(data))
+            if not chunk:
+                break
+            data += chunk
+    except OSError:
+        pass
+    return data
+
+
 class Listener:
     """127.0.0.1:443: when the client's payment request (TLS) connects on_click(address) is called and the connection is closed (retries of the same
-    click count as one). on_click is called while the connection is open: the clicking client's process is visible in the TCP table (connecting_pid). On macOS
+    click count as one). Only a connection that starts a TLS ClientHello is a click (client_hello); others are closed and logged. on_click is called
+    while the connection is open: the clicking client's process is visible in the TCP table (connecting_pid). On macOS
     0.0.0.0:443, only connections coming from this computer (platform_compat.listen_address)."""
 
     def __init__(self, on_click, log=print, port=PORT):
         self.on_click, self.log, self.port = on_click, log, port
         self.last = 0.0
+        self.ignored = 0.0
         self.sock = None
         self.filtered = False
 
@@ -173,8 +199,13 @@ class Listener:
             if self.filtered and not CP.is_local(addr[0]):
                 c.close()
                 continue
+            data = first_bytes(c)
             now = time.time()
-            if now - self.last >= INTERVAL_SEC:
+            if not client_hello(data):
+                if now - self.ignored >= IGNORED_LOG_SEC:
+                    self.ignored = now
+                    self.log('   443: ignored a connection that is not a payment request (%s:%s, first bytes %r)' % (addr[0], addr[1], data))
+            elif now - self.last >= INTERVAL_SEC:
                 self.last = now
                 try:
                     self.on_click(addr)

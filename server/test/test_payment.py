@@ -1,6 +1,7 @@
 """Payment buttons -> in-game shop test (user 2026-10-18; no client, payment.py):
 - when the client's payment request (127.0.0.1:443) connects the listener closes the connection and reports the click once (TLS attempts count as one);
-  the connecting process is found in the report (payment.connecting_pid);
+  the connecting process is found in the report (payment.connecting_pid); a connection that does not start a TLS ClientHello (a program probing the port,
+  plain HTTP, silence) is not a click;
 - the session opens the shop on Extras (ExpeditionBuyTicketCommand result False) and writes the product of the last opened window with its price
   (Battle Pass 200,000 U, Voyagers VIP ...); a generic text for an unknown window;
 - the "Buy now" requests of the O7 windows also open the shop.
@@ -92,12 +93,32 @@ def texts():
 def listener():
     got = []
     # the click is reported while the connection is open: the connecting process (this process here) is found in the TCP table (which session in a multi-client setup)
-    d = PAY.Listener(lambda addr: got.append((time.time(), PAY.connecting_pid(addr, d.sock.getsockname()[1]))), lambda s: None, port=0)
+    logs = []
+    d = PAY.Listener(lambda addr: got.append((time.time(), PAY.connecting_pid(addr, d.sock.getsockname()[1]))), logs.append, port=0)
     assert d.start() is d
     port = d.sock.getsockname()[1]
+    hello = b'\x16\x03\x01\x00\xc8\x01\x00\x00\xc4\x03\x03'  # TLS record header (handshake, 3.1, length) + ClientHello header
+    # other local programs that only probe the port are not a click: the shop opened by itself (Linux player, 2026-12)
+    PAY.HELLO_SEC, hello_sec = 0.3, PAY.HELLO_SEC
+    try:
+        socket.create_connection(('127.0.0.1', port), timeout=2).close()                  # connects and closes
+        c = socket.create_connection(('127.0.0.1', port), timeout=2)
+        c.sendall(b'GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n')                            # plain HTTP
+        c.close()
+        c = socket.create_connection(('127.0.0.1', port), timeout=2)                      # stays silent
+        time.sleep(0.6)
+        c.close()
+        c = socket.create_connection(('127.0.0.1', port), timeout=2)
+        c.sendall(b'\x16\x03\x01\x00\x05\x02\x00\x00\x01\x00')                            # a TLS record, but not a ClientHello
+        c.close()
+        time.sleep(0.5)
+    finally:
+        PAY.HELLO_SEC = hello_sec
+    assert got == [] and len(logs) == 1 and 'not a payment request' in logs[0], (got, logs)
+    assert PAY.client_hello(hello) and not PAY.client_hello(hello[:5]) and not PAY.client_hello(b'GET / HTTP/1.1')
     for _ in range(3):                                       # TLS attempts of the same click
         c = socket.create_connection(('127.0.0.1', port), timeout=2)
-        c.sendall(b'\x16\x03\x01\x00\x05hello')              # start of ClientHello
+        c.sendall(hello)                                     # start of ClientHello
         c.close()
     end = time.time() + 2
     while not got and time.time() < end:
@@ -105,7 +126,9 @@ def listener():
     time.sleep(0.2)
     assert len(got) == 1 and (os.name != 'nt' or got[0][1] == os.getpid()), got
     d.last = 0                                               # the next click
-    socket.create_connection(('127.0.0.1', port), timeout=2).close()
+    c = socket.create_connection(('127.0.0.1', port), timeout=2)
+    c.sendall(hello)
+    c.close()
     end = time.time() + 2
     while len(got) < 2 and time.time() < end:
         time.sleep(0.02)
