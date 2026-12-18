@@ -1,14 +1,14 @@
 """Payment buttons -> in-game shop test (user 2026-10-18; no client, payment.py):
 - when the client's payment request (127.0.0.1:443) connects the listener closes the connection and reports the click once (TLS attempts count as one);
-  the connecting process is found in the report (payment.connecting_pid); a connection that does not start a TLS ClientHello (a program probing the port,
-  plain HTTP, silence) is not a click;
+  the connecting process is found in the report (payment.connecting_pid); a connection of another program (probing the port, plain HTTP, silence,
+  TLS for a host name or none) is not a click, and a silent one does not hold up a click;
 - the session opens the shop on Extras (ExpeditionBuyTicketCommand result False) and writes the product of the last opened window with its price
   (Battle Pass 200,000 U, Voyagers VIP ...); a generic text for an unknown window;
 - the "Buy now" requests of the O7 windows also open the shop.
 The commands sent are encoded with protocol.py. The real profile is not used.
 Usage: python -I test_payment.py
 """
-import json, os, socket, sys, tempfile, time
+import json, os, socket, ssl, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.join(HERE, '..')
@@ -90,6 +90,18 @@ def texts():
     print('texts: ok')
 
 
+def tls_hello(name):
+    """The ClientHello of Python's own TLS client for a server name (None: without one)."""
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    out = ssl.MemoryBIO()
+    try:
+        ctx.wrap_bio(ssl.MemoryBIO(), out, server_hostname=name).do_handshake()
+    except ssl.SSLWantReadError:
+        pass
+    return out.read()
+
+
 def listener():
     got = []
     # the click is reported while the connection is open: the connecting process (this process here) is found in the TCP table (which session in a multi-client setup)
@@ -97,7 +109,8 @@ def listener():
     d = PAY.Listener(lambda addr: got.append((time.time(), PAY.connecting_pid(addr, d.sock.getsockname()[1]))), logs.append, port=0)
     assert d.start() is d
     port = d.sock.getsockname()[1]
-    hello = b'\x16\x03\x01\x00\xc8\x01\x00\x00\xc4\x03\x03'  # TLS record header (handshake, 3.1, length) + ClientHello header
+    web = tls_hello('localhost')                                 # what a browser sends for https://localhost
+    hello = web.replace(b'localhost', b'127.0.0.1')               # the client names the address (captured live, 2026-12-18)
     # other local programs that only probe the port are not a click: the shop opened by itself (Linux player, 2026-12)
     PAY.HELLO_SEC, hello_sec = 0.3, PAY.HELLO_SEC
     try:
@@ -111,11 +124,16 @@ def listener():
         c = socket.create_connection(('127.0.0.1', port), timeout=2)
         c.sendall(b'\x16\x03\x01\x00\x05\x02\x00\x00\x01\x00')                            # a TLS record, but not a ClientHello
         c.close()
+        for other in (web, tls_hello(None), hello[:40]):                                  # TLS for a host name, for none, cut off
+            c = socket.create_connection(('127.0.0.1', port), timeout=2)
+            c.sendall(other)
+            c.close()
         time.sleep(0.5)
     finally:
         PAY.HELLO_SEC = hello_sec
     assert got == [] and len(logs) == 1 and 'not a payment request' in logs[0], (got, logs)
-    assert PAY.client_hello(hello) and not PAY.client_hello(hello[:5]) and not PAY.client_hello(b'GET / HTTP/1.1')
+    assert [PAY.server_name(x) for x in (hello, web, tls_hello(None), hello[:40], b'GET / HTTP/1.1', b'')] == ['127.0.0.1', 'localhost', '', None, None, None]
+    silent = [socket.create_connection(('127.0.0.1', port), timeout=2) for _ in range(3)]      # held open: the click below does not wait for them
     for _ in range(3):                                       # TLS attempts of the same click
         c = socket.create_connection(('127.0.0.1', port), timeout=2)
         c.sendall(hello)                                     # start of ClientHello
@@ -124,6 +142,8 @@ def listener():
     while not got and time.time() < end:
         time.sleep(0.02)
     time.sleep(0.2)
+    for c in silent:
+        c.close()
     assert len(got) == 1 and (os.name != 'nt' or got[0][1] == os.getpid()), got
     d.last = 0                                               # the next click
     c = socket.create_connection(('127.0.0.1', port), timeout=2)

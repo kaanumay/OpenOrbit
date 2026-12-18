@@ -10,11 +10,12 @@ UIWindowUpdateRequest maximized); opening the shop is harmless, so even if the g
 The command that opens the shop is ExpeditionBuyTicketCommand {result False}: the client's handler opens the shop on Extras ("extras,
 resource_key_access-dse"; this also happens when there is not enough uridium for an Echoes ticket). In the shop's product list paid products are bought with uridium (shop.py).
 Since the server does not send MileageMarketBuyCommand, VIPMerchantExchangeBuyCommand, ReturneeLoginBundleBuyCommand, UridiumBankClaimCommand
-(the client opens a payment request with these too), every connection to 443 is the player pressing a payment button; the coupon code and image
-upload also go to 443, and they are told apart by the last opened window (CEVRIMDISI).
+(the client opens a payment request with these too), every request of the client to 443 is the player pressing a payment button; the coupon code and
+image upload also go to 443, and they are told apart by the last opened window (CEVRIMDISI). Other local programs connect to 443 too (a Linux
+player's shop opened by itself, 2026-12): only the client's own TLS request counts (is_click).
 With several clients (multiple clients, friend server) the client that clicked is found by the connecting process's id (connecting_pid).
 """
-import os, socket, threading, time
+import ipaddress, os, socket, threading, time
 
 import platform_compat as CP
 
@@ -22,7 +23,7 @@ PORT = 443
 INTERVAL_SEC = 2.0              # retries of the same click (TLS) count as one
 WINDOW_SEC = 600             # if the last opened window is older than this the product is not guessed
 OWN_OPEN_SEC = 1.0           # the cart opens the shop itself within this time after its payment request (game.payment_click)
-HELLO_SEC = 2.0              # a connection must start its TLS ClientHello within this time to count as a click
+HELLO_SEC = 2.0              # a connection must send its TLS ClientHello within this time to count as a click
 IGNORED_LOG_SEC = 60.0       # connections that are not a payment request are logged at most once in this time
 
 # window (menu item) -> (product name, lootIds in the shop: the price is that of the first one sold)
@@ -142,16 +143,10 @@ def connecting_pid(addr, port):
     return None
 
 
-def client_hello(data):
-    """Do the first bytes of a connection start a TLS ClientHello (record type handshake 0x16, version 3.x, message type client_hello 0x01)?
-    The client's payment request is HTTPS, so it always does; a program that only probes the port (connects and closes, or speaks plain
-    HTTP) does not, and must not open the shop (Linux player, 2026-12: the shop opened by itself)."""
-    return len(data) >= 6 and data[0] == 0x16 and data[1] == 0x03 and data[5] == 0x01
-
-
-def first_bytes(c, n=6, timeout=None):
-    """Up to n bytes the connection sends first (fewer if it closes or stays silent for timeout seconds, HELLO_SEC by default)."""
-    data, end = b'', time.time() + (HELLO_SEC if timeout is None else timeout)
+def client_hello(c, timeout=None):
+    """The first TLS record the connection sends, or the bytes before it closes, speaks something else or stays silent for timeout seconds
+    (HELLO_SEC by default)."""
+    data, n, end = b'', 5, time.time() + (HELLO_SEC if timeout is None else timeout)
     try:
         while len(data) < n and time.time() < end:
             c.settimeout(max(0.01, end - time.time()))
@@ -159,21 +154,54 @@ def first_bytes(c, n=6, timeout=None):
             if not chunk:
                 break
             data += chunk
+            if len(data) == 5 and data[:2] == b'\x16\x03':          # handshake record, version 3.x: the whole record
+                n += int.from_bytes(data[3:5], 'big')
     except OSError:
         pass
     return data
 
 
+def server_name(data):
+    """The server name a TLS ClientHello record asks for ('' without one), None if the data is not a whole ClientHello."""
+    if len(data) < 6 or data[:2] != b'\x16\x03' or data[5] != 1 or len(data) < 5 + int.from_bytes(data[3:5], 'big'):
+        return None
+    try:
+        i = 5 + 4 + 2 + 32                                      # record and handshake header, version, random
+        i += 1 + data[i]                                        # session id
+        i += 2 + int.from_bytes(data[i:i + 2], 'big')           # cipher suites
+        i += 1 + data[i]                                        # compression methods
+        i += 2                                                  # length of the extensions
+        while i + 4 <= len(data):
+            kind, n = int.from_bytes(data[i:i + 2], 'big'), int.from_bytes(data[i + 2:i + 4], 'big')
+            if kind == 0:                                       # server_name: list length, name type, name length, name
+                return data[i + 9:i + 4 + n].decode('latin-1')
+            i += 4 + n
+    except IndexError:
+        return None
+    return ''
+
+
+def is_click(name):
+    """Is it the client's request? Unity's TLS library puts the address it connects to (127.0.0.1) in the server name; the TLS standard
+    allows only host names there (RFC 6066), so browsers and other programs never send an IP address (compared live, 2026-12-18)."""
+    try:
+        return bool(ipaddress.ip_address(name or ''))
+    except ValueError:
+        return False
+
+
 class Listener:
     """127.0.0.1:443: when the client's payment request (TLS) connects on_click(address) is called and the connection is closed (retries of the same
-    click count as one). Only a connection that starts a TLS ClientHello is a click (client_hello); others are closed and logged. on_click is called
-    while the connection is open: the clicking client's process is visible in the TCP table (connecting_pid). On macOS
+    click count as one). Only the client's own request is a click (is_click); other connections are closed and logged. Each connection has its own
+    thread: a silent one does not hold up a click. on_click is called while the connection is open: the clicking client's process is visible in
+    the TCP table (connecting_pid). On macOS
     0.0.0.0:443, only connections coming from this computer (platform_compat.listen_address)."""
 
     def __init__(self, on_click, log=print, port=PORT):
         self.on_click, self.log, self.port = on_click, log, port
         self.last = 0.0
-        self.ignored = 0.0
+        self.ignored = -IGNORED_LOG_SEC
+        self.lock = threading.Lock()
         self.sock = None
         self.filtered = False
 
@@ -199,22 +227,30 @@ class Listener:
             if self.filtered and not CP.is_local(addr[0]):
                 c.close()
                 continue
-            data = first_bytes(c)
-            now = time.time()
-            if not client_hello(data):
-                if now - self.ignored >= IGNORED_LOG_SEC:
-                    self.ignored = now
-                    self.log('   443: ignored a connection that is not a payment request (%s:%s, first bytes %r)' % (addr[0], addr[1], data))
-            elif now - self.last >= INTERVAL_SEC:
+            threading.Thread(target=self.connection, args=(c, addr), daemon=True).start()
+
+    def connection(self, c, addr):
+        data = client_hello(c)
+        name, now = server_name(data), time.time()
+        click = is_click(name)
+        with self.lock:
+            report = now - (self.last if click else self.ignored) >= (INTERVAL_SEC if click else IGNORED_LOG_SEC)
+            if report and click:
                 self.last = now
-                try:
-                    self.on_click(addr)
-                except Exception as e:                  # noqa: BLE001 (so the listener does not die)
-                    self.log('   payment button error: %s' % e)
-            try:
-                c.close()
-            except OSError:
-                pass
+            elif report:
+                self.ignored = now
+        try:
+            if report and click:
+                self.on_click(addr)
+            elif report:
+                self.log('   443: ignored a connection that is not a payment request (%s:%s, %s)' % (
+                    addr[0], addr[1], 'first bytes %r' % data[:16] if name is None else 'TLS for %r' % name))
+        except Exception as e:                  # noqa: BLE001 (a thread error would only go to the console)
+            self.log('   payment button error: %s' % e)
+        try:
+            c.close()
+        except OSError:
+            pass
 
     def stop(self):
         if self.sock:
