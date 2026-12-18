@@ -6,18 +6,19 @@ profile backup, log rotation, web and game servers, the original client.
 - Profile backup: <slot>/backups/auto_YYYYmmdd_HHMMSS.json (in the old layout save/backups/profile_...); the newest BACKUP_COUNT are kept.
 - Log rotation: logs/gs.log, http.log, client.log, if large, shift to .1, .2, .3 (skipped if a running server holds the file).
 - Servers: if 8081 (game) and 8090 (web) are already being listened on, they are not restarted, those are used and not shut down at the end.
-- Client: DarkOrbit_Version1.1.120\\DarkOrbit.exe only with a launch argument (it does not connect to the official servers, files are not changed).
+- Client: the folder set on the panel's Client page (save/panel.json), otherwise the panel's automatic search (client.py resolve). If none is
+  found, nothing is started. It does not connect to the official servers, files are not changed. If the client cannot be started, the servers
+  this launcher opened are shut down again.
   When the client closes, the servers this launcher opened close. If the client closes immediately (it opened another window), the servers stay open.
 Usage: python -I launcher.py [game server options: --no-popups, --invulnerable ...]
 """
-import glob, os, shutil, socket, subprocess, sys, time
+import glob, json, os, shutil, socket, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import paths as PTH  # noqa: E402
 LOGS = os.path.join(HERE, 'logs')
 SAVE = os.path.join(HERE, 'save')
-CLIENT = os.path.join(HERE, '..', 'DarkOrbit_Version1.1.120', 'DarkOrbit.exe')
 CLIENT_ARGS = ['http://127.0.0.1:8090/#darkorbit://', '-screen-fullscreen', '0', '-screen-width', '1440', '-screen-height', '900']
 BACKUP_COUNT = 10
 LOG_SIZE_LIMIT = 5 * 1024 * 1024
@@ -64,6 +65,21 @@ def listening(port, host='127.0.0.1'):
         return s.connect_ex((host, port)) == 0
 
 
+def client_exe():
+    """The client's DarkOrbit.exe: the panel's client folder (save/panel.json) if set, otherwise the panel's automatic search -> the path or None."""
+    folder = None
+    try:
+        with open(PTH.PANEL, encoding='utf8') as fh:
+            folder = json.load(fh).get('client_folder')
+    except (OSError, ValueError, AttributeError):
+        pass
+    sys.path.insert(0, os.path.join(HERE, 'panel'))
+    import client as IST  # noqa: E402  (the panel's client module: same folder rules as PLAY)
+    folder = folder or IST.resolve(None)
+    exe = os.path.join(folder, 'DarkOrbit.exe') if folder else None
+    return exe if exe and os.path.isfile(exe) else None
+
+
 def start_servers(extra, profile=None):
     """Start the servers that are not being listened on -> the started processes."""
     procs = []
@@ -89,6 +105,10 @@ def start_servers(extra, profile=None):
 
 def main():
     extra = [a for a in sys.argv[1:] if a.startswith('--')]
+    exe = client_exe()
+    if not exe:
+        print('No DarkOrbit client found (DarkOrbit.exe + DarkOrbit_Data). Set the client folder on the panel\'s Client page; nothing was started.')
+        return 1
     prof = PTH.profile_path()
     slot = PTH.active_slot()
     b = backup_profile(os.path.dirname(prof), prefix='auto' if slot else 'profile')
@@ -100,7 +120,13 @@ def main():
     procs = start_servers(extra, prof)
     print('servers: %s' % ('started' if procs else 'already running, using those'))
     t0 = time.time()
-    client = subprocess.Popen([CLIENT] + CLIENT_ARGS + ['-logFile', os.path.join(LOGS, 'client.log')], cwd=os.path.dirname(CLIENT))
+    try:
+        client = subprocess.Popen([exe] + CLIENT_ARGS + ['-logFile', os.path.join(LOGS, 'client.log')], cwd=os.path.dirname(exe))
+    except OSError as e:
+        print('The client could not be started (%s); shutting down the servers this launcher opened.' % e)
+        for p in procs:
+            p.terminate()
+        return 1
     client.wait()
     if time.time() - t0 < EARLY_EXIT_SEC:
         print('The client closed immediately; the servers stay open (close their windows to shut them down).')
@@ -112,4 +138,4 @@ def main():
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    main()
+    sys.exit(main())

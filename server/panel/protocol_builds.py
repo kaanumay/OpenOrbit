@@ -62,6 +62,8 @@ class Adapter:
             if code:
                 with self.lock:
                     self.d['error'] = _('The tool failed (exit %d); see the last lines.', code)
+                    tail = self.d['lines'][-10:]
+                self.log('protocol tool exit %d, last lines:\n%s' % (code, '\n'.join(tail)))     # kept in the log: the panel's lines are lost on restart
         except Exception as e:
             with self.lock:
                 self.d['error'] = repr(e)
