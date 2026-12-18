@@ -3,9 +3,9 @@
 // and checks affordability against it (TargetItemRecipeModel.CollectSteps / GetIngredients: RecipeAttributes.Costs[level].Parts;
 // recipes are built in DarkOrbit.Upgrade.Initialize).
 // On PLAY and when settings are saved, the panel writes the server's costs (yukseltme.eski_tablo) to <client>/BepInEx/openorbit/eski_yukseltme.json:
-// {"upgrade_upgrade-class1": [level 1's U., level 2's U., ...]}; {} when off. E1: once recipes are built, once the recipe model is
+// {"upgrade_upgrade-class1": [level 1's U., level 2's U., ...]}; {} when off (then the client's own lists are left alone). E1: once recipes are built, once the recipe model is
 // built and before the cost is calculated, the recipe's Parts list is replaced with the uridium from the table (0: free, an empty list); a recipe not in the table returns to the client's
-// own ingredients (a new list each time). The skip cost (Isochronate) does not change. The file is checked once a second (OldUpgradeWatcher), and when it changes
+// own ingredient list. The skip cost (Isochronate) does not change. The file is checked once a second (OldUpgradeWatcher), and when it changes
 // all recipes are adapted at once. The recipe model builds the ingredient rows (Ingredients) in its constructor from the recipe's ingredients at that moment; afterwards
 // if the ingredient type changes GetIngredients throws NullReferenceException, the window stays at the old cost (live 2026-11-01: on the switch
 // from on to off uridium stayed). So when the setting changes the server resends the recipe list (after 2 s) (yukseltme.Yukseltme.tick):
@@ -18,6 +18,7 @@ using System.Text.Json;
 using BepInEx;
 using DarkOrbit;
 using HarmonyLib;
+using Parts = Il2CppSystem.Collections.Generic.List<DarkOrbit.BuildPart>;
 
 namespace OpenOrbit;
 
@@ -25,7 +26,7 @@ static class OldUpgrade
 {
     const string URIDIUM = "currency_uridium";
     static readonly Dictionary<string, int[]> table = new();
-    static readonly Dictionary<IntPtr, (string, int)[]> original = new();       // RecipeCosts -> its own ingredients (a new list is built each time)
+    static readonly Dictionary<IntPtr, (RecipeCosts row, Parts own)> original = new();      // the changed RecipeCosts -> its own ingredient list (both kept alive)
     static readonly Dictionary<IntPtr, int> applied = new();                                          // RecipeAttributes -> version
     static readonly Dictionary<string, RecipeAttributes> known = new();   // Upgrade.Initialize's recipes: all at once when the file changes
     static string route;
@@ -74,28 +75,26 @@ static class OldUpgrade
         table.TryGetValue(loot ?? "", out var cost);
         foreach (var c in a.Costs)
         {
-            if (!original.TryGetValue(c.Pointer, out var own))
-            {
-                own = new (string, int)[c.Parts.Count];
-                for (int j = 0; j < own.Length; j++)
-                    own[j] = (c.Parts[j].LootID, c.Parts[j].Ammount);
-                original[c.Pointer] = own;
-            }
             int i = c.Level - 1;
-            var new_ = new Il2CppSystem.Collections.Generic.List<BuildPart>();
             if (cost == null || i < 0 || i >= cost.Length)
-                foreach (var (l, n) in own)
-                    new_.Add(Part(l, n));
-            else if (cost[i] > 0)
-                new_.Add(Part(URIDIUM, cost[i]));
-            c.Parts = new_;
+            {
+                if (original.Remove(c.Pointer, out var o))
+                    GameField.Set(c, nameof(RecipeCosts.Parts), o.own);
+                continue;
+            }
+            if (!original.ContainsKey(c.Pointer))
+                original[c.Pointer] = (c, c.Parts);
+            var parts = new Parts();
+            if (cost[i] > 0)
+                parts.Add(Part(URIDIUM, cost[i]));
+            GameField.Set(c, nameof(RecipeCosts.Parts), parts);
         }
     }
 
-    static BuildPart Part(string loot, int n)
+    internal static BuildPart Part(string loot, int n)
     {
         var p = new BuildPart();
-        p.LootID = loot;
+        GameField.Set(p, nameof(BuildPart.LootID), loot);
         p.Ammount = n;
         return p;
     }

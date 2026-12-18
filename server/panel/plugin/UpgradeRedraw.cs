@@ -9,7 +9,8 @@
 // times in a row after a jump. ItemChangeUpdate carries no data, so the client cannot tell which item changed.
 //   R1: a redraw caused by an item change waits until the changes stop for QUIET seconds (at most MAX_WAIT) and runs once, with the
 //       client's own DisplayState(view, true); a redraw for another reason (a recipe's state, the selected item) runs as before and makes
-//       a waiting one unnecessary. Ammo counters (ammunition_*) cause none: nothing in the Upgrade tab uses ammo.
+//       a waiting one unnecessary. UpdateGridList scrolls the list to the top; the waiting redraw puts the player's
+//       place back. Ammo counters (ammunition_*) cause none: nothing in the Upgrade tab uses ammo.
 //   R2: when ShowBuild draws the item it drew last, the target level typed in the box is put back if it is above the level ShowBuild
 //       wrote (HandleBuildAmountChanged -> UpdateCraftingState caps it at the item's highest level); another item starts at its next level
 //       as before (the same idea as AssemblyAmount for the Build tab).
@@ -31,7 +32,7 @@ static class UpgradeRedraw
     internal static UpgradeView Pending;
     internal static float Due, Deadline;
 
-    static string shown;                // the item (recipe|item id) the target level box belongs to: the one ShowBuild drew last
+    static string shown;                // the item (its id) the target level box belongs to: the one ShowBuild drew last
     static string level;                // the box's text when ShowBuild starts
     static MethodInfo amountChanged;
 
@@ -95,6 +96,9 @@ static class UpgradeRedraw
         Pending = null;
         if (view == null || !view.IsShow)
             return;                       // a closed tab is drawn again when it is shown (UpgradeViewSystem.Show)
+        var list = view.View?.UpMiddleScrollScrollRect?.content;
+        var type = view._selectedUpgradeTypeVo;
+        Vector2 place = list == null ? default : list.anchoredPosition;
         running = true;
         try
         {
@@ -104,15 +108,15 @@ static class UpgradeRedraw
         {
             running = false;
         }
+        if (list != null && type != null && view._selectedUpgradeTypeVo?.Pointer == type.Pointer)
+            list.anchoredPosition = place;
     }
 
     // R2
     static string Key(UpgradeView self)
     {
-        var t = self._selectedTarget;
-        var item = t?.Item;
-        var recipe = t?.Recipe;
-        return item == null || recipe == null ? null : recipe.LootId + "|" + item.ID;
+        var item = self._target?.Item;      // (_target.Recipe is set only while the item is being upgraded)
+        return item == null ? null : item.ID.ToString();
     }
 
     static void BuildStart(UpgradeView self) => level = self.View?.UpLabelTMPInputField?.text;

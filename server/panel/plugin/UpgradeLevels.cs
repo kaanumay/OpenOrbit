@@ -73,10 +73,7 @@ static class UpgradeLevels
         foreach (var pair in text.Split(','))
         {
             var p = pair.Split(':');
-            var part = new BuildPart();
-            part.LootID = p[0];
-            part.Ammount = int.Parse(p[1]);
-            list.Add(part);
+            list.Add(OldUpgrade.Part(p[0], int.Parse(p[1])));
         }
         return list;
     }
@@ -100,15 +97,15 @@ static class UpgradeLevels
                 if (!mine.Exists(x => x.Pointer == c.Pointer))
                     return;                                       // the client's own level
                 c.BuildTimeSec = seconds;
-                c.Parts = parts;
+                GameField.Set(c, nameof(RecipeCosts.Parts), parts);
                 return;
             }
         var last = a.Costs[a.Costs.Count - 1];
         var cost = new RecipeCosts();
         cost.Level = level;
         cost.BuildTimeSec = seconds;
-        cost.Parts = parts;
-        cost.SkipCosts = last.SkipCosts;                   // the skip cost of an extra level is the last level's (upgrades.extra_rows)
+        GameField.Set(cost, nameof(RecipeCosts.Parts), parts);
+        GameField.Set(cost, nameof(RecipeCosts.SkipCosts), last.SkipCosts);                   // the skip cost of an extra level is the last level's (upgrades.extra_rows)
         a.Costs.Add(cost);
         mine.Add(cost);
         Log?.LogInfo("upgrade levels: " + key + " level " + level);
