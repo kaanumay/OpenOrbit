@@ -68,8 +68,8 @@ static class EngineSound
                 return;
             engineOn = __3;
             // nextPulse is kept as it is: EngineLoop starts a copy at once only if the last one is PulseSeconds old. Steering by hand
-            // (holding the mouse button) stops and restarts the movement every few hundred ms; starting a copy on each restart stacked
-            // several of them on top of the ones still playing. A click on the minimap is one long move and never showed it.
+            // (holding the mouse button) stops and restarts the movement on almost every frame; starting a copy on each restart asked for
+            // up to 71 of them within half a second (live 2026-12-17). A click on the minimap is one long move and never showed it.
             if (__3)
                 Note(6, "start, next copy in " + Math.Max(0f, nextPulse - Time.realtimeSinceStartup).ToString("0.00") + " s");
         }
