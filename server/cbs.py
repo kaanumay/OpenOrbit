@@ -576,6 +576,11 @@ class Cbs:
         """Refreshes the window's inventory (the client takes the list in UiInitialization only the first time; live round Ö5)."""
         return ('AvailableModulesCommand', {'modules': self.available_cmd()['modules']})
 
+    def inventory_changed(self):
+        """A module was gained or its level changed outside the window (Assembly): the list again while the window can be open (at a station);
+        otherwise the next click/approach brings it (ui_msgs). Before, the window showed the old list until map jumps (player report)."""
+        return [self.available_msg()] if self.near and self.clan() else []
+
     def equipped(self, aid, now=None):
         a = self.ast(aid)
         return mod('EquippedModulesModule', modules=[self.module_cmd(y['iid'], aid, int(s), now) for s, y in sorted(a['slots'].items(),
@@ -700,9 +705,10 @@ class Cbs:
             return []
         if a['state'] == 'building':
             return [self.building_state(aid)]
+        # the list also as AvailableModulesCommand: the client keeps the one of its first UiInitialization (modules gained or upgraded since)
         if a['state'] == 'built':
-            return [self.management_ui(aid)] if self.mine(a) else []        # another clan's station
-        return [self.building_ui(aid)]
+            return [self.management_ui(aid), self.available_msg()] if self.mine(a) else []        # another clan's station
+        return [self.building_ui(aid), self.available_msg()]
 
     def error(self, kind):
         return [('BattleStationErrorCommand', {'type': E[kind]})]
