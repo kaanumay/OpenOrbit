@@ -358,10 +358,6 @@ class Assembly:
             TECH.add(self.p, loot, n)
             return INV.update_msgs(self.m, self.p, [loot])
         if self.m:
-            import cbs as CB
-            cbs = getattr(self.m, 'cbs', None)
-            if cbs and loot in CB.MODS:                       # a Clan Battle Station module: into the station window's list too
-                return self.m.reward(loot, n, level=PET_LEVEL) + cbs.inventory_changed()
             return self.m.reward(loot, n, level=PET_LEVEL)
         self.p.add_resource(loot, n)
         return []
@@ -373,6 +369,8 @@ class Assembly:
         for c in f.get('allRequests') or []:
             g = dict(recipeLootId=c.get('lootId') or c.get('recipeLootId', ''), targetItemId=c.get('targetId') or c.get('targetItemId', 0))
             msgs += self.up.collect(g) if g['recipeLootId'] in UPG.UP else self.collect(g)
+        lists = [x for x in msgs if x[0] == 'AvailableModulesCommand']       # every station module brought the whole module list: the last is enough
+        msgs = [x for x in msgs if x[0] != 'AvailableModulesCommand'] + lists[-1:]
         return msgs + ([self.content()] if self.up_state() != before else [])        # H61
 
     def skip(self, f):

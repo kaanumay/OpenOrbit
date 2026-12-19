@@ -1350,7 +1350,13 @@ class Shop:
         return self.reward(loot, n) if n > 0 else []
 
     def reward(self, loot, n, level=1):
+        import cbs as CB
+        cbs = getattr(self, 'cbs', None) if loot in CB.MODS else None
+        had = set(cbs.st['modules']) if cbs else ()
         msgs = self._reward(loot, n, level)
+        if cbs:         # Clan Battle Station module: to Assembly's Upgrade tab (it came only at the next login) and to the station window's list
+            new = [self.module_item(iid, m) for iid, m in cbs.st['modules'].items() if iid not in had]
+            msgs = list(msgs or []) + new + cbs.inventory_changed()
         if loot in (GM.SHARD, GM.CHIP) or PC.restabilizable(loot):
             # the Restabilize tab takes its cost counters and the list from this command (in the save it comes again when the inventory changes);
             # when an OptiGrad Chip / Unstable Shard arrived the tab showed 0 and kept the button disabled (live test H70)

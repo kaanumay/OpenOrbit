@@ -493,11 +493,22 @@ def assembly_claim():
         out = rts(asm.handle('AssemblyCollectRequest', {'recipeLootId': key, 'targetItemId': 0}))
         laser = by_loot(c, 'module_ltm-lr')
         assert len(laser) == 1 and laser[0] in listed(out), names(out)
+        items = [f['item'] for n, f in out if n == 'InventoryItemUpdatedCommand' and f['item']['lootId'] == 'module_ltm-lr']
+        assert [x['itemId'] for x in items] == laser, items                      # in Assembly's Upgrade tab too, without a new login
         # upgraded: the new level is in the list
         up = 'upgrade_upgrade-class3-cbs'
         asm.up.st['%s|%d' % (up, laser[0])] = dict(level=3, end_time=0)
         out = rts(asm.handle('AssemblyCollectRequest', {'recipeLootId': up, 'targetItemId': laser[0]}))
         assert c.module(laser[0])['level'] == 3 and listed(out)[laser[0]] == 3, out
+        # Claim All: every module is in the Upgrade tab, the station's list comes once and has them all
+        keys = [key, 'recipe_blueprint-module-lasermr']
+        for k in keys:
+            asm.st['production'][k] = dict(count=2, end_time=0, previous=0)
+        had = set(c.st['modules'])
+        out = rts(asm.handle('AssemblyCollectAllRequest', {'allRequests': [{'lootId': k, 'targetId': 0} for k in keys]}))
+        new = {int(i) for i in c.st['modules'] if i not in had}
+        assert len(new) == 4 and names(out).count('AvailableModulesCommand') == 1 and new <= set(listed(out)), names(out)
+        assert {f['item']['itemId'] for n, f in out if n == 'InventoryItemUpdatedCommand'} >= new, names(out)
         # clicking the station again also brings the current list
         out = rts(c.handle('MapAssetActivationRequest', {'mapAssetId': CBS.asset_id(aid)}))
         assert listed(out)[laser[0]] == 3, names(out)
