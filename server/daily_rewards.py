@@ -173,9 +173,8 @@ class DailyReward:
         return self.reward(l, n) + [self.deluxe_day_msg()]
 
     def deluxe_roll(self):
-        """The next month in storage in place of the expired subscription."""
-        st = self.p.d.get('monthly_deluxe')
-        if st and self.deluxe_day() < 0 and self.p.resource(DELUXE_ITEM) > 0:
+        """The next month in storage in place of the expired subscription (or the first one: the save editor puts it in storage)."""
+        if self.deluxe_day() < 0 and self.p.resource(DELUXE_ITEM) > 0:
             self.p.add_resource(DELUXE_ITEM, -1)
             with self.p.lock:
                 self.p.d['monthly_deluxe'] = {'start': today().isoformat(), 'claimed': []}
