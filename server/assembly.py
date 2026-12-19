@@ -297,11 +297,16 @@ class Assembly:
                mod('AssemblyRecipeRegularTypeModule'))
         return mod('AssemblyRecipeModule', recipeLootId=key, targetItemId=0, type=typ, status=self.status(key, now))
 
-    def content(self):
-        """The recipe list at login (in place of the command in the save)."""
+    def content(self, claimed=()):
+        """The recipe list at login (in place of the command in the save). claimed: status updates (update) whose rows are added if the list does
+        not have them: the client keeps the state of a row that is not in the list, so a collected upgrade would stay ready to collect."""
         keys = self.visible()
-        self.shown = set(keys)
-        return ('AssemblyRecipeContentModule', {'recipes': [self.recipe(k) for k in keys] + self.up.recipes()})
+        self.shown = (self.shown or set()) | set(keys)        # ones that dropped off are still in the client: tick removes them
+        rows = [self.recipe(k) for k in keys] + self.up.recipes()
+        have = {(r['recipeLootId'], r['targetItemId']) for r in rows}
+        rows += [mod('AssemblyRecipeModule', recipeLootId=f['lootId'], targetItemId=f['targetItemId'], type=mod('AssemblyRecipeRegularTypeModule'),
+                     status=f['status']) for f in claimed if (f['lootId'], f['targetItemId']) not in have]
+        return ('AssemblyRecipeContentModule', {'recipes': rows})
 
     def login_msgs(self):
         """At login: the recipe list, two empty lists and the filters (the official server's order)."""
@@ -395,15 +400,18 @@ class Assembly:
         return []
 
     def collect_all(self, f):
-        """AssemblyCollectAllRequest.allRequests: AssemblyRecipeKeyModule {lootId, targetId}."""
+        """AssemblyCollectAllRequest.allRequests: AssemblyRecipeKeyModule {lootId, targetId}. The new states go in one recipe list, which also redraws
+        the Upgrade panel (H61): the client goes through its whole recipe list for every AssemblyRecipeStatusUpdateCommand, so 50 claimed upgrades
+        froze it for 2-4 s with the Upgrade tab open (live test H330)."""
         msgs = []
-        before = self.up_state()
         for c in f.get('allRequests') or []:
             g = dict(recipeLootId=c.get('lootId') or c.get('recipeLootId', ''), targetItemId=c.get('targetId') or c.get('targetItemId', 0))
             msgs += self.up.collect(g) if g['recipeLootId'] in UPG.UP else self.collect(g)
         lists = [x for x in msgs if x[0] == 'AvailableModulesCommand']       # every station module brought the whole module list: the last is enough
         msgs = [x for x in msgs if x[0] != 'AvailableModulesCommand'] + lists[-1:]
-        return merge_hangar(msgs) + ([self.content()] if self.up_state() != before else [])        # H61
+        claimed = [f for n, f in msgs if n == 'AssemblyRecipeStatusUpdateCommand']
+        msgs = merge_hangar([x for x in msgs if x[0] != 'AssemblyRecipeStatusUpdateCommand'])
+        return msgs + ([self.content(claimed)] if claimed else [])
 
     def skip(self, f):
         key = f.get('recipeLootId', '')

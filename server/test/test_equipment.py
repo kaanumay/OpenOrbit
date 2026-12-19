@@ -924,7 +924,8 @@ def transfer():
 
 def claim_all():
     """Assembly Claim All of many finished upgrades on fitted lasers (player report: the more items claimed at once, the longer the game froze):
-    each item's inventory update and recipe row, but the ship's equipment and the hangar grid pack once, carrying every item's new level."""
+    each item's inventory update, but the ship's equipment and the hangar grid pack once, carrying every item's new level,
+    and the recipes' new states in one recipe list."""
     pr = new_profile('claim_all')
     m = shop(pr)
     a = ASM.Assembly(pr, lambda s: None)
@@ -940,12 +941,24 @@ def claim_all():
     enc(msgs)
     names = [k for k, f in msgs]
     assert all(UPG.item_level(pr, iid) == 1 for iid in ids)
-    assert names.count('InventoryItemUpdatedCommand') == n and names.count('AssemblyRecipeStatusUpdateCommand') == n
+    assert names.count('InventoryItemUpdatedCommand') == n and 'AssemblyRecipeStatusUpdateCommand' not in names
     assert names.count('HangarShipEquipmentCommand') == 1 and names.count('InventoryItemPack') == 1, names
     pk = first(msgs, 'InventoryItemPack')['items']
     assert sorted(it['itemid'] for it in pk) == sorted(ids) and all(it['level'] == 1 for it in pk)
     assert names.index('InventoryItemPack') > max(i for i, k in enumerate(names) if k == 'InventoryItemUpdatedCommand')
-    assert names[-1] == 'AssemblyRecipeContentModule'
+    assert names[-1] == 'AssemblyRecipeContentModule' and names.count(names[-1]) == 1
+    # the collected rows are in the list as available: without them the client keeps showing the items as ready to collect
+    rows = {r['targetItemId']: r['status']['_'] for r in msgs[-1][1]['recipes'] if r['recipeLootId'] == key}
+    assert all(rows.get(iid) == 'AssemblyRecipeAvailableStatusModule' for iid in ids), rows
+    # crafted recipes the same way; one that drops off the list with the claim (its event ended) is still removed from the client
+    made = 'recipe_blueprint-module-laserlr'
+    a.st['production'][made] = dict(count=1, end_time=0, previous=0)
+    a.visible = lambda v=a.visible: [k for k in v() if k != made]
+    a.shown = {made}
+    msgs = a.handle('AssemblyCollectAllRequest', {'allRequests': [{'lootId': made, 'targetId': 0}]})
+    enc(msgs)
+    row = next(r for r in msgs[-1][1]['recipes'] if r['recipeLootId'] == made)
+    assert row['status']['_'] != 'AssemblyRecipeReadyToCollectStatusModule' and made in a.shown, row
 
 
 def main():
