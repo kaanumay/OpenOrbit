@@ -358,6 +358,10 @@ class Assembly:
             TECH.add(self.p, loot, n)
             return INV.update_msgs(self.m, self.p, [loot])
         if self.m:
+            import cbs as CB
+            cbs = getattr(self.m, 'cbs', None)
+            if cbs and loot in CB.MODS:                       # a Clan Battle Station module: into the station window's list too
+                return self.m.reward(loot, n, level=PET_LEVEL) + cbs.inventory_changed()
             return self.m.reward(loot, n, level=PET_LEVEL)
         self.p.add_resource(loot, n)
         return []

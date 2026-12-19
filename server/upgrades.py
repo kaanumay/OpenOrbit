@@ -370,7 +370,7 @@ class Upgrade:
         if kind == 'drone':
             return [self.m.drone_item(ref), self.m.equipment_cmd()] + self.m.apply_stats()     # its level in Assembly too
         if kind == 'module':
-            return [self.m.module_item(*ref)]
+            return [self.m.module_item(*ref)] + (self.m.cbs.inventory_changed() if getattr(self.m, 'cbs', None) else [])      # the station window's list too
         hm = self.p.hangar_map()
         msgs = [self.m.inv_item(ref, loot, 1, hm.get(ref, 0)), self.m.pack([self.m.hangar_item(ref, loot, 1, hm.get(ref, 0))])]
         import particle as PC

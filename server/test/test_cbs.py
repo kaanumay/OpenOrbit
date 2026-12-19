@@ -170,7 +170,7 @@ def cbs1():
     assert kinds.count(CBS.BATTLESTATION) == 1 and kinds.count(CBS.SATELLITE) == 8 and 'msg_station_accomplished' in texts(out)
     satellite = next(f for n, f in out if n == 'AssetCreateCommand' and f['type']['typeValue'] == CBS.SATELLITE)
     assert satellite['designId'] in (3, 4, 5, 6, 7, 8, 9, 11) and satellite['clanTag'] == 'TST'
-    assert names(c.ui_msgs(aid)) == ['BattleStationManagementUiInitializationCommand']
+    assert names(c.ui_msgs(aid)) == ['BattleStationManagementUiInitializationCommand', 'AvailableModulesCommand']
     # galaxy map
     tpl = next(mm for mm in game.TEMPLATE.entry['entry'] if mm.get('_m') == 'StarmapStationCommand')
     rep_ = rts(c.login_replace('StarmapStationCommand', tpl))[0][1]
@@ -462,6 +462,50 @@ class FakeSock:
                 self.msgs.append((name, f))
 
 
+def assembly_claim():
+    """A module crafted or upgraded in Assembly is in the station window's inventory at once (player report: the window kept the old
+    list until several map jumps). The client takes availableModules from the window's UiInitialization only the first time, so the list
+    comes as an AvailableModulesCommand: after the collect while at the station, and on every click/approach."""
+    import assembly as ASM
+    aid = next(k for k, a in CBS.ASTEROIDS.items() if H.name(a['map']) == '2-3')
+    pr = new_profile('claim', map_id=CBS.ASTEROIDS[aid]['map'])
+    m = shop(pr)
+    c = CBS.Cbs(pr, m, lambda s: None)
+    m.cbs = c
+    pr.add_resource('module_hulm-1', 1)
+    w, _sent = world(pr, CBS.ASTEROIDS[aid]['map'])
+    try:
+        rts(c.attach(w))
+        at(w, aid, 100)
+        out = rts(c.tick(time.time()))
+        assert c.near == aid and 'AvailableModulesCommand' in names(out), names(out)
+        asm = ASM.Assembly(pr, lambda s: None)
+        asm.m = m
+
+        def listed(msgs):
+            lists = [f['modules'] for n, f in msgs if n == 'AvailableModulesCommand']
+            assert lists, names(msgs)
+            return {x['itemId']: x['upgradeLevel'] for x in lists[-1]}
+
+        # crafted: the recipe's module is in the list
+        key = 'recipe_blueprint-module-laserlr'
+        asm.st['production'][key] = dict(count=1, end_time=0, previous=0)
+        out = rts(asm.handle('AssemblyCollectRequest', {'recipeLootId': key, 'targetItemId': 0}))
+        laser = by_loot(c, 'module_ltm-lr')
+        assert len(laser) == 1 and laser[0] in listed(out), names(out)
+        # upgraded: the new level is in the list
+        up = 'upgrade_upgrade-class3-cbs'
+        asm.up.st['%s|%d' % (up, laser[0])] = dict(level=3, end_time=0)
+        out = rts(asm.handle('AssemblyCollectRequest', {'recipeLootId': up, 'targetItemId': laser[0]}))
+        assert c.module(laser[0])['level'] == 3 and listed(out)[laser[0]] == 3, out
+        # clicking the station again also brings the current list
+        out = rts(c.handle('MapAssetActivationRequest', {'mapAssetId': CBS.asset_id(aid)}))
+        assert listed(out)[laser[0]] == 3, names(out)
+    finally:
+        w.stop()
+    print('Assembly claim: OK')
+
+
 def session():
     """Session: requests to CBS, the clan tab, the galaxy map at login."""
     aid = next(k for k, a in CBS.ASTEROIDS.items() if H.name(a['map']) == '2-5')
@@ -501,7 +545,8 @@ if __name__ == '__main__':
     cbs2(pr, m, c, aid)
     cbs3(pr, m, c, aid)
     cbs4(pr, m, c)
+    assembly_claim()
     session()
-    print('OK: CBS-1 build, CBS-2 management, CBS-3 alien raids, CBS-4 virtual rivals, clan tab, GM console, session')
+    print('OK: CBS-1 build, CBS-2 management, CBS-3 alien raids, CBS-4 virtual rivals, Assembly claim, clan tab, GM console, session')
     sys.stdout.flush()
     os._exit(0)
