@@ -110,6 +110,7 @@ class Mod:
     level = 1
     time_limit = None          # the run's maximum duration (s; timed modes)
     tip = 'run'
+    crowd = None               # at most this share of the online pilots in there at once (behaviour; None: no limit)
 
     def is_open(self, now):
         return True
@@ -124,6 +125,18 @@ class Mod:
         """Can the entry cost be paid now (without spending): for candidate selection."""
         return True
 
+    def wants(self, bot, now, y=None):
+        """Why the pilot would go there by itself (None: it would not). Most modes: the value decides."""
+        return 'value'
+
+    def inside(self, y):
+        return [b for b in y.bots if b.online and b.target is not None and b.target.name == 'mod' and b.plan.get('mod') == self.uid
+                and not b.plan.get('finished')] if y is not None else []
+
+    def full(self, bot, y):
+        """Enough pilots are in there already."""
+        return bool(self.crowd) and y is not None and len(self.inside(y)) >= max(1, int(self.crowd * sum(1 for b in y.bots if b.online)))
+
     def waves(self, bot):
         return []
 
@@ -131,7 +144,12 @@ class Mod:
         pass
 
     def save(self, bot, reached, total):
-        state(bot, self.uid).update(last=time.time(), day=day(), number=state(bot, self.uid).get('number', 0) + 1)
+        st = state(bot, self.uid)
+        st.update(last=time.time(), today=self.runs_today(bot) + 1, day=day(), number=st.get('number', 0) + 1)
+
+    def runs_today(self, bot):
+        st = state(bot, self.uid)
+        return st.get('today', 1) if st.get('day') == day() else 0
 
 
 def _stock(bot):
@@ -168,7 +186,11 @@ def _spend_or_take(bot, loot, uridium=None):
 
 class EventGate(Mod):
     """data/event_gates.json kapilar.<key>: event, rule (daily+group, yearly, period, cooldown_sec, level,
-    max_level, company, once, cpu, quest), can, waves (aliens), reward."""
+    max_level, company, once, cpu, quest), can, waves (aliens), reward.
+
+    A gate without an entry limit (The Breach) can be run again and again: by value alone a third of the online pilots did only that.
+    There a pilot feels like it or not (wants: its taste, less with each run of the day) and only so many are in at once (crowd)."""
+    LIMITS = ('daily', 'yearly', 'once', 'cooldown_sec', 'cpu', 'quest')
 
     def __init__(self, k, g):
         self.uid, self.g = 'egate_' + k, g
@@ -177,6 +199,20 @@ class EventGate(Mod):
         self.hp = min(int(g.get('hp', 1)), 50)
         self.rule = g.get('rule') or {}
         self.level = self.rule.get('level', 1)
+        self.unlimited = not any(self.rule.get(k) for k in self.LIMITS)
+        if self.unlimited:
+            self.crowd = 0.08
+
+    def wants(self, bot, now, y=None):
+        if not self.unlimited:
+            return 'value'
+        if self.full(bot, y):
+            return None
+        from . import playstyle as PL
+        p = min(0.7, (0.2 + 0.4 * bot.o('ambition')) * PL.like(bot, 'gate')) * (1 - 0.5 * bot.mood['fatigue']) * 0.5 ** self.runs_today(bot)
+        # one draw per pilot and hour: asked again every few minutes it does not give in
+        u = random.Random('%s|%s|%s' % (bot.name, self.uid, time.strftime('%Y-%m-%d %H', time.localtime(now)))).random()
+        return 'value' if u < p else None
 
     def is_open(self, now):
         e = self.g.get('event')
@@ -554,31 +590,69 @@ class Apotheosis(Mod):
 
 
 class Labyrinth(Mod):
+    """Frozen Labyrinth: a run clears the zones of an ATLAS start map, the easiest first. Who goes (wants) is a matter of taste and
+    company, not of value alone: its meteoroids pay more than any other mode, so by value every strong pilot would be in there.
+    The weights below are behaviour, not game values."""
     uid, name = 'labyrinth', 'Frozen Labyrinth'
     L = EVG['labyrinth']
-    game_map = (L['start'] if isinstance(L.get('start'), int) else (list(L['maps'])[0] if L.get('maps') else 0))
     level = 12
+    time_limit = min([2] + [b - a for a, b in L['hours'] + L['hours_weekend']]) * 3600      # a run fits in the shortest gate slot (2 h at most)
+    crowd = 0.08
+    WISH_MAX = 0.6                                        # even the keenest pilot skips some slots
+
+    @property
+    def game_map(self):
+        return random.choice(self.L['start'])             # the X-1 portal leads to ATLAS A, B or C (event_gate.entry_portals)
 
     def is_open(self, now):
-        if not _tech().is_active(self.L['event'], now):
-            return False
-        hours = self.L['hours_weekend'] if time.localtime(now).tm_wday >= 5 else self.L['hours']
-        return time.localtime(now).tm_hour in (hours or range(24))
+        """The hours of the key gates, as for the player (labyrinth.open_hours)."""
+        CAL = _tech()
+        return CAL.is_active(self.L['event'], now) and (CAL.forced(self.L['event']) or CAL.window(self.L, now))
 
     def can_enter(self, bot, now):
         return bot.level >= self.level and now - state(bot, self.uid).get('last', 0) > 3600
 
+    def draws(self, bot, y):
+        """What draws the pilot to the maze -> {reason: weight}."""
+        return {'farming': 0.45 * bot.o('ambition') * bot.o('patience'),                  # its aliens pay well, the zones take long
+                'challenge': 0.35 * bot.o('rivalry') * bot.o('risk'),
+                'friends': 0.25 * bot.o('sociability') * min(2, _mates(bot, self.inside(y))),
+                'curiosity': 0.0 if state(bot, self.uid).get('number') else 0.12 * bot.o('risk')}
+
+    def wants(self, bot, now, y=None):
+        """The reason it goes in this gate slot, or None. One draw per pilot and slot: asked again every few minutes it does not give in."""
+        if bot.mood['fatigue'] > 0.7 or self.full(bot, y):
+            return None
+        from . import playstyle as PL
+        why = self.draws(bot, y)
+        p = min(self.WISH_MAX, sum(why.values()) * PL.like(bot, 'gate')) * (1 - 0.5 * bot.mood['fatigue'])
+        if state(bot, self.uid).get('day') == day():
+            p *= 0.4                                      # was in there today already
+        t = time.localtime(now)
+        slots = self.L['hours_weekend'] if t.tm_wday >= 5 else self.L['hours']
+        slot = next((a + (t.tm_hour - a) // 4 * 4 for a, b in slots if a <= t.tm_hour < b), t.tm_hour)      # a long slot: every 4 hours
+        u = random.Random('%s|labyrinth|%s|%s' % (bot.name, time.strftime('%Y-%m-%d', t), slot)).random()
+        return max(why, key=why.get) if u < p else None
+
+    def zones(self):
+        """The populations of a start map's four zones, the easiest first: [[[alien type, count], ...], ...]."""
+        z = [[['lab_' + n.lower().replace(' ', '_'), c] for n, c in x['population']] for x in self.L['maps'][str(self.L['start'][0])]['zones'].values()]
+        return sorted(z, key=lambda g: wave([g], table=self.L['alien_spawns'])[0])
+
     def waves(self, bot):
-        aliens = self.L['alien_spawns']
-        aliens = aliens if isinstance(aliens, list) else [dict(v, type=k) for k, v in aliens.items()]
-        return [wave([[[str(u.get('type')), u.get('count', 5)] for u in aliens]]) for _ in range(4)]
+        # a zone is wide: its aliens are fought kind by kind, not all at once (like Astral's groups)
+        return [_combined([wave([[x]], table=self.L['alien_spawns']) for x in g]) for g in self.zones()]
 
     def finish(self, bot, reached, total, duration, rng):
-        aliens = self.L['alien_spawns']
-        aliens = aliens if isinstance(aliens, list) else list(aliens.values())
-        key = sum((u.get('key') or 0) * u.get('count', 5) * 0.3 for u in aliens if isinstance(u.get('key'), (int, float)))
-        if key:
-            grant_list(bot, [['resource_key_labyrinth', int(key * reached)]], rng)
+        """The Labyrinth Keys its kills dropped (alien 'key': [probability, count]), less the one each further zone cost."""
+        n = 0
+        for g in self.zones()[:reached]:
+            for tip, count in g:
+                p, k = self.L['alien_spawns'][tip].get('key') or (0, 0)
+                n += sum(k for _ in range(count) if rng.random() < p)
+        n -= self.L.get('key_cost', 1) * max(0, reached - 1)
+        if n > 0:
+            grant_list(bot, [['resource_key_access-flb', n]], rng)
 
 
 def _combined(waves):

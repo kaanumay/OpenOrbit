@@ -19,7 +19,9 @@ class ModeRun(Goal):
         if b.now < bot.__dict__.get('_mode_next_check', 0):
             return bool(bot.__dict__.get('_mode_candidate'))
         bot._mode_next_check = b.now + 300                     # checks the mode list once every 5 minutes
-        a = MD.candidates(bot, b.now)
+        a = {m: m.wants(bot, b.now, b.y) for m in MD.candidates(bot, b.now)}
+        own = [m for m, why in a.items() if why and why != 'value']       # a reason of its own comes before the best pay
+        a = own or [m for m, why in a.items() if why]
         bot._mode_candidate = max(a, key=lambda m: MD.value(bot, m)) if a else None
         return bot._mode_candidate is not None
 
@@ -28,18 +30,22 @@ class ModeRun(Goal):
 
     def start(self, bot, b):
         m = bot.__dict__.get('_mode_candidate')
-        if m is None or not m.cost(bot):
+        if m is None or m.full(bot, b.y) or not m.cost(bot):
             bot.plan['finished'] = True
             bot._mode_candidate, bot._mode_next_check = None, b.now + 1800   # could not enter: looks at other things for half an hour (so it does not idle)
             return
+        why = m.wants(bot, b.now, b.y) or 'asked'          # 'asked': a tool or an order sent it (brain.force)
         ul, top, duration, reward = MD.run(bot, m, bot.r)
-        bot.plan.update(mod=m.uid, ul=ul, top=top, duration=duration, reward=reward, end_time=b.now + duration)
+        bot.plan.update(mod=m.uid, why=why, ul=ul, top=top, duration=duration, reward=reward, end_time=b.now + duration)
         bot.k['mode_run'] = dict(bot.plan)                      # paid for: a restart mid-run settles it on load (settle), not lost
         bot._mode_candidate = None
         bot._mode_next_check = 0
-        if m.game_map:
-            S.jump_to(bot, m.game_map, b.y)                 # the mode's map: leaves your map
+        game_map = m.game_map
+        if game_map:
+            S.jump_to(bot, game_map, b.y)                 # the mode's map: leaves your map
         bot.event('entered_mode', mod=m.name)
+        if why != 'value' and b.y is not None:
+            b.y.log('   bots: %s enters %s (%s)' % (bot.name, m.name, why))
 
     def abstract(self, bot, dt, y):
         if bot.plan.get('finished') or y.now < bot.plan.get('end_time', 0):
