@@ -30,6 +30,9 @@
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.AssetBundleModule.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.Physics2DModule.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.ImageConversionModule.dll" Private="false" />
   </ItemGroup>
   <Target Name="Kopyala" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">

@@ -8,13 +8,13 @@ In the client (Ghidra: UnitFactory.InitMyUnit, GmComponentSystem, GmComponentSys
     and "quest" (args 'accept' list) commands.
   - Commands are CCommandRequest {name, attributes: [CCRequestAttributeModule {name, value (CCIntValueModule / CCStringValueModule /
     CCItemValueModule / CCBooleanValueModule / CCQuestValueModule), subAttributes}]}:
-      jump      map {x, y}                   teleport to the map
+      jump      map {x, y}                   teleport to the map (x, y as the minimap shows them, or in world units: map_point)
       kill      range N | viewport | target | unselected | almost | me     kill aliens (with their rewards), set HP to 1, oneself
       quest     accept|finish|fail|cancel <id>, finishAll
       book      item {amount, level, overheatPetGear} | package {amount}     give an item or package
       spawn     npcType {amount}             spawn an alien (the client's game.xml npcId: spawn_type)
       box       spawn {boxType, amount}      drop a box; collect {boxType, amount}: collect the nearest boxes
-      god       toggle invulnerability
+      god       toggle invulnerability (kept across maps until switched off or the session ends)
       cooldown  resetAll                     reset ability and item cooldowns
       pet       petLevel/lv                  P.E.T. level
       galaxyGates bookGGReward <name> | setup <name> {lifes, wave, lastWave}
@@ -110,11 +110,20 @@ def spawn_type(want):
     return STAND_IN, kind, name
 
 
+def map_point(x, y, w, h):
+    """The typed jump coordinates -> world position. The game shows world units / 100 (minimap "200/0"), so a pair that fits the map on
+    that scale is taken as what the player reads on the screen; a larger one is in world units (the client's own example: 2,500,500)."""
+    if x * 100 <= w and y * 100 <= h:
+        x, y = x * 100, y * 100
+    return max(0, min(w, x)), max(0, min(h, y))
+
+
 class Console:
     """The session's GM console (game.Session binds: s)."""
 
     def __init__(self, session, log=print):
         self.s, self.log = session, log
+        self.god = False              # the console's invulnerability: every map has a new World (game.start_world)
 
     @property
     def w(self):
@@ -130,7 +139,7 @@ class Console:
     def handle(self, name, f):
         if not enabled(self.s.profile):
             self.log('   GM console off (panel: Developer > GM console): %s' % name)
-            return []
+            return self.say('the console is disabled for this account', 'konsol bu hesapta kapalı')
         if name == 'CCInitRequest':
             return [self.init_cmd()]
         cmd = (f.get('name') or '').strip()
@@ -174,8 +183,7 @@ class Console:
         if not x and not y:
             pos = None
         else:
-            w, h = H.map_size(dest)
-            pos = (max(0, min(w, x)), max(0, min(h, y)))
+            pos = map_point(x, y, *H.map_size(dest))
         self.log('   GM: teleport %s %s' % (dest, pos))
         self.s.change_map(dest, None, pos=pos)
         return []
@@ -313,7 +321,7 @@ class Console:
         w = self.w
         if not w:
             return []
-        w.invulnerable = not w._invulnerable
+        self.god = w.invulnerable = not w._invulnerable
         return self.say('invulnerability %s' % ('on' if w._invulnerable else 'off'), 'dokunulmazlık %s' % ('açık' if w._invulnerable else 'kapalı'))
 
     def cmd_cooldown(self, rows, d):

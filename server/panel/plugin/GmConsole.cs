@@ -11,6 +11,8 @@ using BepInEx.Logging;
 using DarkOrbit;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
 
 namespace OpenOrbit;
 
@@ -48,6 +50,12 @@ static class GmConsole
             Log?.LogWarning("GM konsolu: UIComponent bulunamadı (oyun henüz açılmadı mı?)");
             return;
         }
+        // Not an admin: the server answers the request with a message saying that the console is disabled (gm_console.Console.handle).
+        if (!Hero.Admin)
+        {
+            SendInit(true);
+            return;
+        }
         if (UIComponentSystem.IsWindowVisible(ui, WindowId.WindowIDAdminTools))
         {
             UIComponentSystem.HideWindow(ui, WindowId.WindowIDAdminTools);
@@ -67,11 +75,22 @@ static class GmConsole
             return;
         }
         UIComponentSystem.RealShowWindow(ui, baseWindow, WindowId.WindowIDAdminTools, data);
+        BindIcon(ui);
         Log?.LogInfo("GM konsolu: pencere açıldı");
         Report("hemen");
     }
 
-    static void SendInit()
+    // The header's icon (top left) is a button in the prefab that the client never gives a handler: it closes the window, like the X (player
+    // report 2026-12-19; the window has no minimised state).
+    static void BindIcon(UIComponent ui)
+    {
+        var window = UIComponentSystem.GetUIBaseWindow(ui, WindowId.WindowIDAdminTools);
+        var icon = window.UITransform.Find("windowUI/_windowAni/header/windowIcon").GetComponent<Button>();
+        icon.onClick.RemoveAllListeners();
+        icon.onClick.AddListener((UnityAction)(() => UIComponentSystem.HideWindow(ui, WindowId.WindowIDAdminTools)));
+    }
+
+    static void SendInit(bool refused = false)
     {
         try
         {
@@ -90,6 +109,8 @@ static class GmConsole
             if (gm.IsInit)
                 return;
             GmComponentSystem.SendInitRequest(gm);
+            if (refused)
+                gm.IsInit = false;                // asked again at the next press, and for the lists once the console is on
             Log?.LogInfo("GM konsolu: CCInitRequest gönderildi");
         }
         catch (Exception e)

@@ -738,7 +738,7 @@ class Session:
         self.world.death = lambda: GR.died(TP.person(self.profile))
         if CO.is_open() and not shared:                                  # the player's own copy: the stored state is its own too
             self.world.cache_key = '%s:%s' % (map_id, self.profile.user_id)
-        self.world.invulnerable = '--invulnerable' in sys.argv
+        self.world.invulnerable = '--invulnerable' in sys.argv or self.gm.god
         self.world.dark = int(map_id) in EKP.DARK_MAPS           # Trial of Terrors: flashlight
         self.world.quick_buy = self.shop.quick_buy_msgs
         self.world.auto_buy = self.shop.auto_buy                  # auto-buy CPUs (extras.py)

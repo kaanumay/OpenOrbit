@@ -330,10 +330,11 @@ class Cbs:
         """Stations that the extra client (guest) builds in single player also become shared (like embed): the module in the slot onto an empty asteroid
         (with its owner, shared id), the station belongs to the player's clan. If the asteroid is taken in the shared record, no station is built and
         its modules stay in the inventory. At first only the server player's were shared: when the save was opened on the extra client it had no
-        stations of its own (player report 2026-10-30). Waits while clanless (until their clan is bound)."""
+        stations of its own (player report 2026-10-30). Waits while clanless (until their clan is bound). In a save that was the shared record of
+        its own server earlier the modules are already in the slots (they were dropped, an empty station was left); bot clans' stations stay."""
         own = self.p.d.get('cbs') or {}
         built = [aid for aid, a in own.get('asteroids', {}).items()
-                 if a.get('owner') != 'rival' and (a.get('slots') or a.get('state') in ('building', 'built'))]
+                 if a.get('owner') not in ('rival', 'bot') and (a.get('slots') or a.get('state') in ('building', 'built'))]
         k = self.clan() if built else None
         if not k:
             return
@@ -345,13 +346,16 @@ class Cbs:
                 there = shared.get(aid) or {}
                 if there.get('slots') or there.get('state', 'vacant') != 'vacant':
                     self.log('   CBS: %s taken in the shared record, modules of the %s station go to the inventory' % (aid, me))
+                    for y in a.get('slots', {}).values():
+                        self.give_back(y)
                     continue
                 slots = {}
                 for s, y in a.get('slots', {}).items():
-                    m = own.get('modules', {}).pop(str(y.get('iid')), None)
+                    m = y.get('module') or own.get('modules', {}).pop(str(y.get('iid')), None)
                     if m is not None:
                         d['shared_seq'] = int(d.get('shared_seq', 0)) + 1
-                        slots[s] = dict(y, iid=SHARED_ITEM + d['shared_seq'], module=m, owner=me, owner_name=name)
+                        slots[s] = dict(y, iid=SHARED_ITEM + d['shared_seq'], module=m, owner=y.get('owner', me),
+                                        owner_name=y.get('owner_name', name))
                 a.pop('rival', None)
                 a.pop('rival_progress', None)
                 shared[aid] = dict(a, slots=slots, clan=k['id'], version=there.get('version', 0) + 1)

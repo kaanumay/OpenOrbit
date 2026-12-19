@@ -163,7 +163,8 @@ def gm_console():
         i = o.mark()
         o.req('CCInitRequest')
         cc(o, 'god')
-        assert not o.sock.last(i, 'CCInitCommand') and 'GM:' not in o.sock.text(i)
+        assert not o.sock.last(i, 'CCInitCommand') and o.sock.text(i).count('GM: the console is disabled for this account') == 2
+        assert not o.w._invulnerable
     finally:
         o.stop()
     update(gm_console=True)
@@ -296,6 +297,20 @@ def gm_console():
         i = cc(o, 'jump', at('map', 1, at('x', 3000), at('y', 2000)))
         assert pr.d['position']['mapId'] == 1 and (pr.d['position']['x'], pr.d['position']['y']) == (3000, 2000)
         assert o.sock.last(i, 'JumpToServerCommand') is not None
+        # coordinates as the minimap shows them (world units / 100; player report 2026-12-19: 200, 0 landed at "2/0")
+        cc(o, 'jump', at('map', 1, at('x', 200), at('y', 0)))
+        assert (pr.d['position']['x'], pr.d['position']['y']) == (20000, 0)
+        # god mode stays on through map changes until it is switched off (player report 2026-12-19)
+        o.req('ReadyRequest', readyTypeStr='', readyType=1)
+        assert not o.w._invulnerable
+        cc(o, 'god')
+        cc(o, 'jump', at('map', 2))
+        o.req('ReadyRequest', readyTypeStr='', readyType=1)
+        assert pr.d['position']['mapId'] == 2 and o.w is not w and o.w._invulnerable
+        cc(o, 'god')
+        cc(o, 'jump', at('map', 1))
+        o.req('ReadyRequest', readyTypeStr='', readyType=1)
+        assert not o.w._invulnerable
         i = cc(o, 'jump', at('map', 987654))
         assert 'no map 987654' in o.sock.text(i)
         del u0

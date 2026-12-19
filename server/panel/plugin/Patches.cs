@@ -85,6 +85,11 @@ public class Plugin : BasePlugin
             GmConsole.Apply(h);
             AddComponent<GmWatcher>();
         });
+        Apply("click target", () =>
+        {
+            ClickTarget.Log = Log;
+            ClickTarget.Apply(h);
+        });
         Apply("engine sound", () =>
         {
             EngineSound.Log = Log;

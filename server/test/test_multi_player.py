@@ -279,7 +279,9 @@ def shared():
         get = YM.SET.get
         YM.SET.get = lambda k: True if k == 'gm_console' else get(k)
         try:
-            assert a.s.gm.handle('CCInitRequest', {}) and b.s.gm.handle('CCInitRequest', {}) == []
+            assert 'CCInitCommand' in str(a.s.gm.handle('CCInitRequest', {}))
+            refused = str(b.s.gm.handle('CCInitRequest', {}))
+            assert 'CCInitCommand' not in refused and 'console is disabled' in refused
             assert host.ship_init()['dailyRank'] == GMC.ADMIN_RANK != m.profile.ship_init()['dailyRank']
         finally:
             YM.SET.get = get

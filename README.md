@@ -242,7 +242,8 @@ off or check by hand.
 - 2D or 3D: *Settings › Display › Choose 2D version*, Save, OK; the game opens in that mode next time.
 - Missions are taken at Mission Control in the stations. Quit with the in-game logout button: it saves cleanly.
 - *Game Settings › Developer › GM console* turns on the game's hidden admin window (Ctrl, then Shift, then Z in the game):
-  teleport, spawn aliens and boxes, give items, finish missions, reset cooldowns.
+  teleport (map id, or map id and the minimap's coordinates: `2,100,60`), spawn aliens and boxes, give items, finish missions,
+  reset cooldowns.
 
 </details>
 

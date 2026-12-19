@@ -47,6 +47,27 @@ class GuestStations(unittest.TestCase):
         self.assertIn('157500001', self.guest.d['cbs']['modules'])
         self.assertIsNone(self.c.where(157500001))                       # can be attached again
 
+    def former_host(self):
+        """The guest's save was the shared record of its own server earlier (bots on): the modules are in the slots, with their owners."""
+        me, hull = KL.name(self.guest), dict(loot='module_hulm-1', level=3, hp=100, shield=50)
+        self.guest.d['cbs']['asteroids'] = {
+            '5': dict(state='built', owner='player', clan=CID, slots={
+                '0': dict(iid=cbs.SHARED_ITEM + 1, module=dict(hull), owner=me, owner_name='Misafir')}),
+            '7': dict(state='built', owner='bot', clan=42, slots={
+                '0': dict(iid=cbs.SHARED_ITEM + 2, module=dict(hull), owner='@klan:42', owner_name='BOT')})}
+
+    def test_modules_kept_in_the_slots_move_with_the_station(self):
+        self.former_host()
+        a = self.c.asteroids['5']
+        self.assertEqual((a['state'], a['slots']['0']['module']['level'], a['slots']['0']['owner']), ('built', 3, KL.name(self.guest)))
+        self.assertNotIn('7', self.c.asteroids)                          # a bot clan's station of the old server is not the player's
+
+    def test_modules_kept_in_the_slots_return_when_the_asteroid_is_taken(self):
+        self.former_host()
+        self.host.d['cbs']['asteroids']['5'] = dict(state='built', owner='player', clan=1, slots={'0': {'iid': cbs.SHARED_ITEM + 9}})
+        self.c.asteroids
+        self.assertEqual([m['level'] for m in self.guest.d['cbs']['modules'].values() if m['loot'] == 'module_hulm-1'], [3])
+
     def test_without_clan_the_station_waits(self):
         self.guest.d['pilot']['clanId'] = 0
         self.assertNotIn('5', self.c.asteroids)
