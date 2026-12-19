@@ -153,6 +153,38 @@ def mod(name, **f):
     return f
 
 
+def merge_hangar(msgs):
+    """Claim All: every collected item brought its own hangar grid pack, and every fitted item or drone the whole equipment of the ship
+    (HangarShipEquipmentCommand), so claiming many upgrades sent dozens of copies of the same state for the client to apply one by one
+    (player report: the more items claimed at once, the longer the game froze). Both carry the current state (a pack item's itemCount is
+    the new count), so the last equipment per ship (where the first copy was) and one pack item per item (where the last pack was, after the
+    item updates) are enough."""
+    import shop as SHP
+    equip, last, items = {}, None, {}
+    for i, (n, f) in enumerate(msgs):
+        if n == 'HangarShipEquipmentCommand':
+            equip[f.get('shipId')] = (n, f)
+        elif n == 'InventoryItemPack':
+            last = i
+            for it in f.get('items') or []:
+                items.pop((it.get('itemid'), it.get('lootId')), None)
+                items[(it.get('itemid'), it.get('lootId'))] = it
+    out = []
+    for i, (n, f) in enumerate(msgs):
+        if n == 'HangarShipEquipmentCommand':
+            if f.get('shipId') in equip:
+                out.append(equip.pop(f.get('shipId')))
+            continue
+        if n == 'InventoryItemPack':
+            if i != last:
+                continue
+            its = list(items.values())
+            out += [(n, {'items': its[k:k + SHP.PACK_MAX]}) for k in range(0, len(its), SHP.PACK_MAX)]
+            continue
+        out.append((n, f))
+    return out
+
+
 def today(now=None):
     return time.strftime('%Y-%m-%d', time.localtime(now or time.time()))
 
@@ -371,7 +403,7 @@ class Assembly:
             msgs += self.up.collect(g) if g['recipeLootId'] in UPG.UP else self.collect(g)
         lists = [x for x in msgs if x[0] == 'AvailableModulesCommand']       # every station module brought the whole module list: the last is enough
         msgs = [x for x in msgs if x[0] != 'AvailableModulesCommand'] + lists[-1:]
-        return msgs + ([self.content()] if self.up_state() != before else [])        # H61
+        return merge_hangar(msgs) + ([self.content()] if self.up_state() != before else [])        # H61
 
     def skip(self, f):
         key = f.get('recipeLootId', '')

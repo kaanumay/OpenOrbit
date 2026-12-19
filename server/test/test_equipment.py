@@ -922,9 +922,36 @@ def transfer():
           'transfer back, insufficient slot, AJP-01 on ship change: ok')
 
 
+def claim_all():
+    """Assembly Claim All of many finished upgrades on fitted lasers (player report: the more items claimed at once, the longer the game froze):
+    each item's inventory update and recipe row, but the ship's equipment and the hangar grid pack once, carrying every item's new level."""
+    pr = new_profile('claim_all')
+    m = shop(pr)
+    a = ASM.Assembly(pr, lambda s: None)
+    a.m = m
+    key, n = UPG.UP_OF[LF3], 20
+    ids = [pr.new_item(LF3) for _ in range(n)]
+    pr.config()['laser'] = list(ids)
+    pr.sync_equipment()
+    for iid in ids:
+        a.up.st['%s|%d' % (key, iid)] = dict(count=1, end_time=0, target=iid, level=1, paid={})
+    reqs = [{'_': 'AssemblyRecipeKeyModule', 'lootId': key, 'targetId': iid} for iid in ids]
+    msgs = a.handle('AssemblyCollectAllRequest', {'allRequests': reqs})
+    enc(msgs)
+    names = [k for k, f in msgs]
+    assert all(UPG.item_level(pr, iid) == 1 for iid in ids)
+    assert names.count('InventoryItemUpdatedCommand') == n and names.count('AssemblyRecipeStatusUpdateCommand') == n
+    assert names.count('HangarShipEquipmentCommand') == 1 and names.count('InventoryItemPack') == 1, names
+    pk = first(msgs, 'InventoryItemPack')['items']
+    assert sorted(it['itemid'] for it in pk) == sorted(ids) and all(it['level'] == 1 for it in pk)
+    assert names.index('InventoryItemPack') > max(i for i, k in enumerate(names) if k == 'InventoryItemUpdatedCommand')
+    assert names[-1] == 'AssemblyRecipeContentModule'
+
+
 def main():
     data_checks()
     upgrades()
+    claim_all()
     modules()
     drone_info()
     configs()
