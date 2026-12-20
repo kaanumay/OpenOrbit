@@ -866,6 +866,14 @@ class Pet:
         self.stop_heat(now)                      # the cooling delay starts
         msgs = self.abort_msgs() if self.shooting else []
         self.shooting = None
+        w = self.w
+        if w is not None and w.target == self.pid:
+            # the ship's selection of its own P.E.T. ends with the unit, as for a dead alien (world.kill): it kept the id, and after a repair
+            # the attack key fired again at the P.E.T. that no longer looked selected (player report: P.E.T. remains targeted after repair)
+            if w.attacking:
+                w.laser_stop()                   # the laser ends on the client too (AttackAbortLaserCommand)
+            w.target = None
+            msgs.append(('ShipDeselectionCommand', {}))
         if notify:
             # client: PetDeactivationCommand only hides the unit; the window looks "active" while the P.E.T. unit exists (UIPetSystem.RefPet).
             # The unit is removed with ShipRemoveCommand; then PetInitializationCommand refreshes the window (launch button; live test).

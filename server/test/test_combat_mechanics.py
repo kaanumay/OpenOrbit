@@ -601,6 +601,25 @@ def pet_drones():
     pet.owner_hit(5000)
     hit = since(i, 'AttackHitCommand')[-1]
     assert hit['victimId'] == pet.pid and hit['attackerId'] == w.hid and pet.d['shield'] < 1000 and pet.d['hp'] < pet.hp_max()
+    # the selection of the own P.E.T. ends when it is destroyed: after a repair the laser shortcut (and a stale id from the client) does not
+    # fire at it again (player report: P.E.T. remains targeted after repair, the client no longer showed it selected)
+    w.select({'targetId': pet.pid})
+    w.laser_start({'targetId': pet.pid})
+    assert w.target == pet.pid and w.attacking
+    i = len(SENT)
+    pet.owner_hit(10 ** 7)
+    assert pet.d['destroyed'] and w.target is None and not w.attacking and since(i, 'ShipDeselectionCommand')
+    pet.repair()
+    pet.active, pet.mover = True, world_module.Mover(*w.hero_pos())
+    i = len(SENT)
+    w.quickslot_start()
+    w.laser_start({'targetId': pet.pid})
+    assert not w.attacking and w.target is None and since(i, 'ShipDeselectionCommand')
+    w.select({'targetId': pet.pid})                  # selected again: it can be hit again
+    w.laser_start({'targetId': pet.pid})
+    assert w.attacking
+    w.laser_stop()
+    w.target = n.id
     w.remove_npc(n)
     # level 20: the next level's EP is the current EP; name 1-24 letters/digits
     pet.d.update(level=len(E['pet']['levels']) - 1, ep=162132989)

@@ -2047,6 +2047,9 @@ class World:
                 if denied:
                     self.send(denied)
                     return
+            if pet and self.target != self.pet.pid:        # its own P.E.T. only while selected: the selection ends when it is destroyed or
+                self.send([('ShipDeselectionCommand', {})])     # stopped (pet.deactivate), a stale id from the client does not fire at it
+                return
             if (not asset and not pet and not player and (not n or not n.alive or n.d.get('friendly'))) or self.hero_dead or self.jumping:
                 return                                      # friendly ship (Echoes, Mimesis escort): hit_npc refuses it, every salvo only spent ammo
             if asset:                                       # entity (double click: AttackLaserRequest) - cannot be hit while the deflector is on
