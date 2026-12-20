@@ -113,6 +113,51 @@ class OwnClan(Base):
         self.assertEqual(self.attack(), [cbs.legacy('0|A|STM|msg_station_not_atackable')])
 
 
+class ShieldedEnemyStation(Base):
+    """Player report: a newly built enemy station behind its deflector fired at the player, and attacking it said they "cannot attack
+    their own station"."""
+    def setUp(self):
+        super().setUp()
+        self.p.d['pilot']['factionId'] = 2
+        self.a['deflector'] = {'on': True, 'sec': 3600.0, 'closed_until': 0.0, 'last': time.time()}
+
+    def test_it_fires_and_its_deflector_not_ownership_refuses_the_attack(self):
+        self.assertTrue(self.fires())
+        self.assertEqual(self.attack(), [cbs.GALAXY.screen(cbs.DEFLECTOR_PROTECTS)])
+        self.assertNotIn('msg_station_not_atackable', str(self.attack()))
+
+
+class StationWithoutClan(Base):
+    """A station of the server player that has no clan in the shared record (built in single player after the record became shared, or
+    while they were clanless) was "own" for the members of every clan, had no clan name and was missing from its clan's stations."""
+    def setUp(self):
+        super().setUp()
+        self.a.pop('clan')
+        self.a['owner'] = 'player'
+        self.owner['members'][KL.name(self.host)] = {}
+        self.p.d['pilot']['factionId'] = 2
+        self.join()
+
+    def test_it_goes_to_the_server_players_clan_and_another_clan_sees_an_enemy(self):
+        self.host.d['pilot']['clanId'] = OWNER
+        version = self.a['version']
+        a = self.c.ast(2)
+        self.assertEqual((a['clan'], a['version']), (OWNER, version + 1))
+        self.assertFalse(self.c.mine(a))
+        self.assertEqual(self.attack(), [])
+        self.assertTrue(self.fires())
+        hub = self.c.map_assets(2)[0][2][1]
+        self.assertEqual((hub['clanId'], hub['clanTag'], hub['userName']), (OWNER, 'OWN', 'Owners'))
+        self.assertEqual(KL.stations(self.owner, self.p), ['%s (%s)' % (cbs.ASTEROIDS[2]['name'], cbs.H.name(cbs.ASTEROIDS[2]['map']))])
+
+    def test_while_the_server_player_is_clanless_it_is_nobodys_own(self):
+        a = self.c.ast(2)
+        self.assertNotIn('clan', a)
+        self.assertFalse(self.c.mine(a))
+        self.assertEqual(self.attack(), [])
+        self.assertEqual(self.c.diplomacy(a), 0)
+
+
 class AllCompanies(Base):
     def setUp(self):
         super().setUp()

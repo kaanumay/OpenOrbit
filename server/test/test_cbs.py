@@ -371,11 +371,11 @@ def cbs4(pr, m, c):
         rts(c.tick(time.time()))
     assert not logs and c.near == aid
     c.log = lambda s: None
-    # deflector open outside prime time: cannot be hit
+    # deflector open outside prime time: cannot be hit, and the warning names the deflector, not one's own station (player report)
     real_prime = CBS.prime_time
     CBS.prime_time = lambda now=None: False
     c.rival_tick(aid, a, time.time())
-    assert 'msg_station_not_atackable' in texts(c.hit_asset(CBS.asset_id(aid, 3), 1000))
+    assert c.hit_asset(CBS.asset_id(aid, 3), 1000) == [GALAXY.screen(CBS.DEFLECTOR_PROTECTS)]
     CBS.prime_time = lambda now=None: True
     c.rival_tick(aid, a, time.time())
     # the world's entity target (live: click ShipSelectRequest, double click AttackLaserRequest): select, laser, hit

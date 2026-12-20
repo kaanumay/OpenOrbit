@@ -66,6 +66,7 @@ SHARED = {'lock': threading.Lock(), 'next': 0.0}
 HULL_STANDIN = SHARED_ITEM - 100        # + asteroid: id of the 1 HP Hull left when a leaving member takes theirs (member_left)
 # a station of a clan of "All" companies fires only at those who shot it (official FAQ); how long it remembers is not published (adaptation)
 AGGRO_SEC = 60
+DEFLECTOR_PROTECTS = 'The deflector shield protects this Battle Station.'
 
 
 def with_bots():
@@ -309,8 +310,29 @@ class Cbs:
             self.embed(h, d)
         if self.p is not h:
             self.bring(h, d)
+        self.adopt(h, d)
         self.migrate_rival_stats(h, d)
         return self.unknown_aside(d, h)
+
+    @staticmethod
+    def adopt(h, d):
+        """Stations (and asteroids with modules fitted) of the server player in the shared record that have no clan go to their clan, as
+        embed does once: one built in single player after the record had become shared, or while the server player was clanless, kept no
+        clan. Such a station counted as their own for the members of every clan (mine), showed no clan name and was left out of the clan's
+        stations (player report: after the station reset a rival station "is my own station"). Waits while the server player is clanless."""
+        cid = int(h.d['pilot'].get('clanId', 0) or 0)
+        store = d.get('asteroids')
+        if not cid or cid not in KL.CLANS or not isinstance(store, dict):
+            return
+        loose = [a for a in store.values() if isinstance(a, dict) and not a.get('clan') and a.get('owner') not in ('rival', 'bot')
+                 and (a.get('slots') or a.get('state') in ('building', 'built'))]
+        if not loose:
+            return
+        with h.lock:
+            for a in loose:
+                a['clan'] = cid
+                a['version'] = a.get('version', 0) + 1
+            h.dirty = True
 
     def unknown_aside(self, d, owner):
         """Asteroid records whose id is not in data/cbs.json go aside to 'unknown_asteroids' (kept, not deleted): every tick, the bots' station
@@ -420,17 +442,21 @@ class Cbs:
         return int((k or {}).get('company') or self.p.d['pilot'].get('factionId', 0))
 
     def mine(self, a):
-        """Whether the station (or the asteroid being built) belongs to the player's clan: in single player, everything except the rival."""
+        """Whether the station (or the asteroid being built) belongs to the player's clan: in single player, everything except the rival and
+        a bot clan's. In the shared record only the clan's own; an asteroid without a clan is anyone's only while nothing is fitted on it."""
         if a.get('owner') == 'rival':
             return False
         if self.host is None:
-            return True
+            return a.get('owner') != 'bot'
         k = self.clan()
-        return bool(k) and a.get('clan') in (None, k['id'])
+        if not k:
+            return False
+        cid = a.get('clan')
+        return cid == k['id'] or (cid is None and a.get('state', 'vacant') == 'vacant' and not a.get('slots'))
 
     def st_clan(self, a):
         """The clan of the station on the asteroid (record) or None."""
-        if self.host is None:
+        if self.host is None and a.get('owner') != 'bot':
             return self.clan()
         return KL.CLANS.get(a.get('clan')) if a.get('clan') else None
 
@@ -1831,7 +1857,9 @@ class Cbs:
         return [self.info_cmd(aid, slot, m)]
 
     def asset_attackable(self, uid):
-        """[] if hittable; otherwise the client's warning (own clan's station, same company allegiance, deflector on)."""
+        """[] if hittable; otherwise the client's warning (own clan's station, same company allegiance) or, for an enemy station behind its
+        deflector, that the deflector protects it: the own-station warning made a hostile station that fired at the player look like
+        their own (player report: "cannot attack my own station"; data/flashres_keys.json has no deflector message)."""
         aid, slot = self.asset_slot(uid)
         if self.asset_module(uid):
             a = self.ast(aid)
@@ -1840,6 +1868,7 @@ class Cbs:
                 return [legacy('0|A|STM|' + denied)]
             if not self.shielded(a):
                 return []
+            return [GALAXY.screen(DEFLECTOR_PROTECTS)]
         return [legacy('0|A|STM|msg_station_not_atackable')]
 
     def asset_hit(self, uid, dmg):
