@@ -1,7 +1,7 @@
 """O2 - developer mode and single-player conveniences test (roadmap item O2, 2026-10-18; no client):
 - GM console: with the setting off dailyRank is the usual one and the requests get no reply; when on dailyRank is 6000, CCInitCommand (box and quest
   lists), commands spawn, kill, box, book (item and package), quest (accept/finish/cancel/finishAll), god, cooldown, pet,
-  galaxyGates (setup, bookGGReward), addEternalBlacklightPoints, battleStation, unknown command, jump;
+  galaxyGates (setup, bookGGReward), addEternalBlacklightPoints, battleStation (and its build time entry), unknown command, jump;
 - panel settings: infinite ammunition, level limits, cooldown multiplier, gate energy and parts, booster duration, cargo, P.E.T. fuel,
   ability cooldown;
 - cinematic camera: lock on the boss point, return, release on map change, none when the setting is off;
@@ -40,6 +40,7 @@ import live_status as CD      # noqa: E402
 import shop as SHP           # noqa: E402
 import quest as QU            # noqa: E402
 import pet as PETM            # noqa: E402
+import cbs as CBSM             # noqa: E402
 from player_profile import Profile     # noqa: E402
 
 SETTINGS = os.path.join(TMP, 'settings.json')
@@ -287,6 +288,27 @@ def gm_console():
         assert 'no EBL run' in o.sock.text(i)
         i = cc(o, 'battleStation')                                  # O5: cbs.gm (no options: usage)
         assert 'battleStation: modules' in o.sock.text(i)
+        # the console's build time entry sends its name in words (player report 2026-12-20: "unknown command battle station build time")
+        c = o.s.cbs
+        aid = sorted(CBSM.ASTEROIDS)[0]
+        a = c.ast(aid)
+        i = cc(o, 'battle station build time', at('minutes', 10))
+        assert 'unknown command' not in o.sock.text(i) and 'no station is being built' in o.sock.text(i), o.sock.text(i)[-300:]
+        now = time.time()
+        a.update(state='building', build_sec=900, build_end=now + 120, owner='player')     # 13 of 15 minutes built
+        c.near = aid
+        i = cc(o, 'battle station build time', at('minutes', 10))
+        assert 595 <= a['build_end'] - time.time() <= 600 and 1375 <= a['build_sec'] <= 1381, a      # 13 built + 10 left
+        assert o.sock.last(i, 'BattleStationBuildingStateCommand')['secondsLeft'] >= 595 and 'finished in 10 minutes' in o.sock.text(i)
+        i = cc(o, 'battle station build time', at('minutes', 'abc'))
+        assert 'build time abc is not valid' in o.sock.text(i) and '0-%d' % CBSM.D['build_min'][1] in o.sock.text(i)
+        i = cc(o, 'battle station build time', at('minutes', 999))
+        assert 'is not valid' in o.sock.text(i) and a['build_end'] > time.time() + 500
+        cc(o, 'battle station build time', at('minutes', 0))
+        assert a['build_end'] == 0
+        with c.lock:
+            a.update(state='vacant', build_sec=0, build_end=0, owner=None)
+        c.near = None
         i = cc(o, 'no_such')
         assert 'unknown command' in o.sock.text(0)
         assert ' error: ' not in o.sock.text(0), [t for t in o.sock.text(0).split('GM: ')[1:] if ' error: ' in t][:2]

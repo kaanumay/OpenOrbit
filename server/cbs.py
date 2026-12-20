@@ -2028,7 +2028,7 @@ class Cbs:
 
     # ------------------------------------------------------------ GM console
     def gm(self, rows, d):
-        """battleStation: buildTime (finish building / installations), modules (a set of modules), accept (build the asteroid next to you),
+        """battleStation: buildTime (finish building / installations; "build time <minutes>": gm_build_time), modules (a set of modules), accept (build the asteroid next to you),
         deflector (on/off), raid (raid), rival (build the rival station)."""
         what = str(d.get('option') or d.get('name') or (rows[0] if rows else '')).strip().lower()
         msgs = []
@@ -2039,6 +2039,11 @@ class Cbs:
             self.st
             msgs.append(GALAXY.screen('GM: module set added to the inventory'))
         aid = self.near
+        if 'time' in what:
+            given = [v for k, v in d.items() if k != 'option' and v not in (None, '')] + [k for k, v in d.items() if v is None and k.strip().isdigit()]
+            given += [x for x in what.split() if x.isdigit()]
+            if given:                       # build time <minutes>: the construction's remaining time (no value: finish it, as "build")
+                return self.gm_build_time(aid, given[0])
         if aid and ('build' in what or 'accept' in what):
             a = self.ast(aid)
             for y in a['slots'].values():
@@ -2067,7 +2072,35 @@ class Cbs:
                 a.update(rival=D['rival']['clans'][0], rival_progress=1.0, rival_company=1 if self.faction() != 1 else 2)
                 msgs += self.rival_build(aid, a, time.time())
         self.p.dirty = True
-        return msgs or [GALAXY.screen('GM battleStation: modules | build | accept | deflector | raid | rival')]
+        return msgs or [GALAXY.screen('GM battleStation: modules | build | build time <minutes> | accept | deflector | raid | rival')]
+
+    def gm_build_time(self, aid, value):
+        """GM battle station build time <minutes>: the construction of the station next to you ends in that many minutes (0: at once, its
+        module installations too), within 0 and the longest build time the station window offers (cbs.json build_min)."""
+        top = D['build_min'][1]
+        usage = 'GM: battle station build time <minutes>, 0-%d (0 finishes it at once)' % top
+        try:
+            minutes = float(str(value).strip().replace(',', '.'))
+        except ValueError:
+            minutes = None
+        if minutes is None or minutes != minutes or not 0 <= minutes <= top:
+            return [GALAXY.screen('GM: build time %s is not valid; %s' % (value, usage[4:]))]
+        a = self.ast(aid) if aid else None
+        if not a or a['state'] != 'building':
+            return [GALAXY.screen('GM: no station is being built at the asteroid next to you; %s' % usage[4:])]
+        now = time.time()
+        with self.lock:
+            if minutes:                     # the time already built stays: the window's progress bar goes on from where it was
+                done = max(0, a.get('build_sec', 0) - max(0, a.get('build_end', now) - now))
+                a.update(build_end=now + minutes * 60, build_sec=int(done + minutes * 60))
+            else:
+                a['build_end'] = 0
+                for y in a['slots'].values():
+                    y['install_end'] = 0
+            self.bump(a)
+            self.mark()
+        self.log('   CBS: GM build time %s: %g min' % (ASTEROIDS[aid]['name'], minutes))
+        return [self.building_state(aid, now), GALAXY.screen('GM: %s is finished in %g minutes' % (ASTEROIDS[aid]['name'], minutes))]
 
 
 # ------------------------------------------------------------ the bot clans' race (bot/clan_stations.py)
