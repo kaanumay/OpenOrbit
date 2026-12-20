@@ -15,7 +15,7 @@ In the profile: labyrinth {anahtar, synk: {map, region, spawn}, hunts, last_hunt
   - Iceterion (forum 158403): cannot be killed or targeted, drops IceMines (ammunition_mine_ice-01, the client's mine_21 ICE MINE; wiki: 95%
     of the hitpoints; items.json combat_items.mines) near the player, not near portals; its other values are adaptation (event_gates.json).
 """
-import math, random, time
+import datetime, math, random, time
 
 import settings as SET
 import map_links as H
@@ -121,6 +121,7 @@ class Labyrinth:
         self.log = log or world.log
         self.next_skoll = time.time() + L['skoll']['interval_sec']
         self.synk_id = None
+        self.sent_times = None                 # (gates open, will reopen, when that changes) as the client last got it (times_tick)
         world.gate_fee = self.pay
         now = time.time()
         for z in ZONES:                       # region population (the missing ones in a stored map state: pending spawns stayed in the old world)
@@ -206,6 +207,7 @@ class Labyrinth:
 
     # ------------------------------------------------------------ Skoll and Synk
     def tick(self, now):
+        self.times_tick(now)
         self.iceterion_tick(now)
         if now >= self.next_skoll:
             self.next_skoll = now + L['skoll']['interval_sec']
@@ -243,15 +245,51 @@ class Labyrinth:
             return                                   # forum 158403: IceMines do not appear near portals (not in their safe zone)
         self.w.items.alien_mine(cfg['type'], x, y, ice.id, now)
 
+    @staticmethod
+    def always_open():
+        return bool(SET.get('session_always_open') or not L.get('hours') or CAL.forced(L['event']))
+
     def open_hours(self, now):
         """Labyrinth gates are open at certain hours (forum 158403; weekday / weekend slots); always if the panel's 'session_always_open' setting is on or
         the event is forced open (--event)."""
-        import settings as SET
-        if SET.get('session_always_open') or not L.get('hours') or CAL.forced(L['event']):
+        if self.always_open():
             return True
         t = time.localtime(now)
         h = t.tm_hour + t.tm_min / 60.0
         return any(a <= h < b for a, b in (L['hours_weekend'] if t.tm_wday >= 5 else L['hours']))
+
+    def gate_times(self, now):
+        """(seconds until the gates close, seconds until they open again): the same hours as pay(). The client's window (1.1.120,
+        FrozenLabyrinthComponentSystem.UpdateTimer) shows "open" while the first is > 0, "closed" with the second, "ended" if both are 0."""
+        if not CAL.is_active(L['event'], now):
+            return 0, 0
+        left = int(max(0, CAL.time_left(L['event'], now)))
+        if self.always_open():
+            return left, 0
+        t = datetime.datetime.fromtimestamp(now)
+        day = t.replace(hour=0, minute=0, second=0, microsecond=0)
+        for a, b in CAL.section_intervals(L, day, day + datetime.timedelta(days=2)):
+            if a <= t < b:
+                return min(left, math.ceil((b - t).total_seconds())), 0
+            if t < a:
+                wait = math.ceil((a - t).total_seconds())
+                return 0, wait if wait < left else 0       # no more opening before the event ends: "ended"
+        return 0, 0
+
+    def time_info(self, now):
+        end, reopen = self.gate_times(now)
+        self.sent_times = (end > 0, reopen > 0, now + end + reopen)
+        return dict(_='FrozenLabyrinthTimeInfoCommand', timeToEndLabyrinth=end, timeToNextLabyrinth=reopen)
+
+    def times_tick(self, now):
+        """The gates opened or closed (or the hours setting changed): the window's status and countdown follow."""
+        end, reopen = self.gate_times(now)
+        was = self.sent_times
+        if was and was[:2] == (end > 0, reopen > 0) and (not end + reopen or abs(was[2] - (now + end + reopen)) < 5):
+            return
+        info = self.time_info(now)
+        info.pop('_')
+        self.w.send([('FrozenLabyrinthTimeInfoCommand', info)])
 
     def synk_state(self, now):
         s = state(self.p).get('synk')
@@ -316,6 +354,4 @@ class Labyrinth:
         now = time.time() if now is None else now
         top, me = self.ranking_rows(self.p)
         rank = dict(_='FrozenLabyrinthRankInfoCommand', myRank=me, topRankers=top)
-        left = int(max(0, CAL.time_left(L['event'], now)))
-        times = dict(_='FrozenLabyrinthTimeInfoCommand', timeToEndLabyrinth=left, timeToNextLabyrinth=0)
-        return [('FrozenLabyrinthInfoCommand', dict(rankInfo=rank, labyrinthKeys=keys(self.p), timeInfo=times)), self.synk_cmd(now)]
+        return [('FrozenLabyrinthInfoCommand', dict(rankInfo=rank, labyrinthKeys=keys(self.p), timeInfo=self.time_info(now))), self.synk_cmd(now)]
