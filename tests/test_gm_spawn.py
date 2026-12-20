@@ -46,6 +46,20 @@ class SpawnTest(unittest.TestCase):
         self.assertEqual((ufo.model, ufo.d['name']), ('ship_admin', '-=[ UFO ]=-'))
         self.assertNotEqual(world_module.CFG['types'][ufo.tip]['name'], ufo.d['name'])      # the type's shared dict does not change
 
+    def test_spawned_alien_does_not_respawn(self):
+        # player report: the GM's aliens came back after each kill in a Galaxy Gate (World.kill scheduled a map respawn for them)
+        n = self.spawn('1')
+        before = [p for p in self.w.pending if p[1] == 'npc']
+        with self.w.lock:
+            self.w.kill(n)
+        self.assertEqual([p for p in self.w.pending if p[1] == 'npc'], before)
+
+    def test_amount_over_the_limit_is_capped_and_said(self):
+        before = set(self.w.npcs)
+        msgs = self.k.cmd_spawn([], {'npcType': '1', 'amount': 500})
+        self.assertEqual(len(set(self.w.npcs) - before), GM.SPAWN_MAX)
+        self.assertIn('x%d of 500 (limit %d)' % (GM.SPAWN_MAX, GM.SPAWN_MAX), repr(msgs))
+
     def test_every_npc_of_the_client_list_spawns(self):
         missing = [i for i in GM.GM_NPC if not GM.spawn_type(i)[0]]
         self.assertEqual(missing, [])

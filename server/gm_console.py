@@ -33,6 +33,7 @@ GM_NPC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 DERIVED = ('gg_', 'event_', 'pm_', 'apo_', 'experiment_')      # gate, event, mode copies: the original type first for the same npc_id
 STAND_IN = '79'                                          # values of an NPC that has no counterpart on the server (Kristallon)
 BOOK_MAX = 100                                           # most single items per "book" (the console's own box amount range: init_cmd)
+SPAWN_MAX = 50                                           # most aliens per spawn command: each one runs its AI in the world loop
 
 
 def enabled(profile=None):
@@ -284,15 +285,25 @@ class Console:
         tip, model, name = spawn_type(want)
         if not tip:
             return self.say('no alien type: %s' % want, 'uzaylı türü yok: %s' % want)
-        n = max(1, min(50, num(d.get('amount'), 1)))
-        prep = (lambda x: setattr(x, 'd', dict(x.d, name=name))) if name else None
+        asked = max(1, num(d.get('amount'), 1))
+        n = min(SPAWN_MAX, asked)
+
+        def prep(x):
+            # one-shot: the world does not respawn it (World.kill). It used to schedule a map respawn, so in a Galaxy Gate (no
+            # population of its own) the GM's aliens kept coming back beside the waves (player report). Gate waves track their own.
+            x.summoned = True
+            if name:
+                x.d = dict(x.d, name=name)
         now = time.time()
         with w.lock:
             hx, hy = w.hero_pos(now)
             for k in range(n):
                 a = 2 * math.pi * k / n
                 w.spawn_npc_at(tip, hx + math.cos(a) * 600, hy + math.sin(a) * 600, model=model, prep=prep)
-        return self.say('%s x%d' % (name or world_types()[tip]['name'], n))
+        label = name or world_types()[tip]['name']
+        if n < asked:                                     # the clamp is said, not silent
+            return self.say('%s x%d of %d (limit %d)' % (label, n, asked, SPAWN_MAX), '%s x%d / %d (sınır %d)' % (label, n, asked, SPAWN_MAX))
+        return self.say('%s x%d' % (label, n))
 
     def cmd_box(self, rows, d):
         import world
