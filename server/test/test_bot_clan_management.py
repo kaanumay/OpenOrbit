@@ -212,6 +212,11 @@ def presence(y, pr, k, b, aid, asteroids, now):
         b.k['map'] = BK.ev(b.company)
     assert b.game_map != m and CBA.reachable(b, aid)
     b.k['intent'] = None
+    treasury, stock = k['treasury'], CBA.cbs(k)['stock']
+    k['treasury'], CBA.cbs(k)['stock'] = 0, []
+    CBA.race_step(y, b, k, pr, asteroids, now)
+    assert not b.k['intent'], 'it flew to the asteroid although the clan cannot pay for a module'
+    k['treasury'], CBA.cbs(k)['stock'] = treasury, stock
     CBA.race_step(y, b, k, pr, asteroids, now)
     assert not ((asteroids[str(aid)].get('race') or {}).get(str(k['id'])) or {}).get('modules'), 'a module was fitted from another map'
     n = b.k.get('intent') or {}

@@ -264,8 +264,28 @@ def to_stock(k, d):
         cbs(k)['stock'].extend(pending.values())
 
 
+def next_module(k, loot):
+    """The clan's module of this kind, ready to be fitted: from stock (one that was destroyed is repaired first) or bought into stock
+    -> None: the treasury cannot pay yet."""
+    stock = cbs(k)['stock']
+    m = next((x for x in stock if x['loot'] == loot), None)
+    if m is None:
+        if not _pay(k, 'cbs', price(loot)):
+            return None
+        m = _new_module(loot)
+        stock.append(m)
+    elif m['hp'] <= 0:                                  # a module that was destroyed and came back
+        if not _pay(k, 'cbs', int(price(loot) * setting()['repair_ratio'])):
+            return None
+        m.update(_new_module(loot), level=m['level'])
+        m['hp'] = CB.level_value(CB.MODS[loot]['hp'], m['level'])
+        m['shield'] = int(m['hp'] * CB.D['shield_ratio'])
+        m.pop('cbs', None)                               # base values: cbs.hp_sync scales them to the panel's CBS HP multiplier
+    return m
+
+
 def race_step(y, b, k, h, asteroids, now):
-    """One step at the target asteroid: fits the next module in stock if there is one (every 50 s), otherwise buys as the budget allows; builds at
+    """One step at the target asteroid: the next module from stock, or bought as the budget allows (next_module), is fitted every 50 s; builds at
     10/10 once the last module is installed. Fitting and building happen only at the asteroid (at_station), as for a player: elsewhere the bot
     flies there first."""
     s = cbs(k)
@@ -297,6 +317,9 @@ def race_step(y, b, k, h, asteroids, now):
             missing.remove(l)
     if now - r.get('t', 0) < CB.D['install_sec']:
         return                                           # the last module is still being installed (one at a time, like a player)
+    m = next_module(k, missing[0]) if missing else None
+    if missing and m is None:
+        return                                           # money accumulates (before the flight: no waiting at the asteroid with nothing to fit)
     if not at_station(b, aid, now):
         go_to_station(b, aid, now)
         return
@@ -306,22 +329,7 @@ def race_step(y, b, k, h, asteroids, now):
             s['target'] = None
             b.event('cbs_building', now, station=CB.ASTEROIDS[int(aid)]['name'])
         return
-    loot = missing[0]
-    m = next((x for x in s['stock'] if x['loot'] == loot), None)
-    if m is None:
-        if not _pay(k, 'cbs', price(loot)):
-            return                                       # money accumulates
-        m = _new_module(loot)
-    else:
-        s['stock'].remove(m)
-        if m['hp'] <= 0:                                # a module that was destroyed and came back: repaired first
-            if not _pay(k, 'cbs', int(price(loot) * setting()['repair_ratio'])):
-                s['stock'].append(m)
-                return
-            m.update(_new_module(loot), level=m['level'])
-            m['hp'] = CB.level_value(CB.MODS[loot]['hp'], m['level'])
-            m['shield'] = int(m['hp'] * CB.D['shield_ratio'])
-            m.pop('cbs', None)                           # base values: cbs.hp_sync scales them to the panel's CBS HP multiplier
+    s['stock'].remove(m)
     with h.lock:
         r = a.setdefault('race', {}).setdefault(str(k['id']), {'modules': [], 't': 0})
         r['modules'].append(m)
