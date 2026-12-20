@@ -19,7 +19,8 @@ In the client (Ghidra: UnitFactory.InitMyUnit, GmComponentSystem, GmComponentSys
       pet       petLevel/lv                  P.E.T. level
       galaxyGates bookGGReward <name> | setup <name> {lifes, wave, lastWave}
       addEternalBlacklightPoints <n>         points to the EBL run
-      battleStation                          Clan Battle Station (Ö5)
+      battleStation                          Clan Battle Station (Ö5); "battle station build time" {minutes}: a name in words is
+                                             the camelCase command and an option (Console.spaced)
     There is no response command (the protocol has no CCommand... response): the result is written to the screen.
   - The console's Ship Check, Switch Ship, Effects (playing effects and VisualModifiers), Show Assets pages have no server side.
 When the panel's "GM console" setting (gm_console, developer) is on, dailyRank 6000 is sent (the rank icon may appear blank) and the commands work.
@@ -143,15 +144,32 @@ class Console:
         if name == 'CCInitRequest':
             return [self.init_cmd()]
         cmd = (f.get('name') or '').strip()
-        fn = getattr(self, 'cmd_' + cmd, None)
+        fn, option = getattr(self, 'cmd_' + cmd, None), ''
+        if not fn:
+            fn, option = self.spaced(cmd)
         if not fn:
             return self.say('unknown command %s' % cmd, 'bilinmeyen komut %s' % cmd)
+        rows, d = values(f.get('attributes')), flat(f.get('attributes'))
+        if option:                                  # the rest of a spaced name is the command's option, with the first value given
+            rows = [(option, rows[0][1] if rows else None, [])] + rows
+            d.setdefault('option', option)
         try:
-            return fn(values(f.get('attributes')), flat(f.get('attributes')))
+            return fn(rows, d)
         except Exception as e:                      # the console must not crash the game
             import traceback
             self.log(traceback.format_exc())
             return self.say('%s error: %s' % (cmd, e), '%s hatası: %s' % (cmd, e))
+
+    def spaced(self, cmd):
+        """A command name written in words ("battle station build time": player report 2026-12-20, the console's battle station
+        build time entry) -> (the cmd_ method of the longest leading words in camelCase: battleStation, the remaining words)."""
+        words = cmd.split()
+        for i in range(len(words), 0, -1):
+            name = words[0].lower() + ''.join(x[:1].upper() + x[1:].lower() for x in words[1:i])
+            fn = getattr(self, 'cmd_' + name, None)
+            if fn:
+                return fn, ' '.join(words[i:])
+        return None, ''
 
     # ------------------------------------------------------------ opening lists
     def init_cmd(self):
