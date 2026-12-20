@@ -965,9 +965,17 @@ class Cbs:
                 continue
             star = star or (old or (0, 'vacant', 0))[1:] != v[1:]
             if int(ASTEROIDS[aid]['map']) == int(w.map_id):
+                # Another clan took the asteroid in front of the player (a bot clan won the race and started building, or its station
+                # was built): its entity is replaced under the window the player may have open. Close the window first the way leaving
+                # the range does, then offer the new one as on approach. Before, the build window was thrown away with the asteroid and
+                # the mouse stayed locked (no flying, no clicks; hotkeys still worked: player report).
+                reopen = self.near == aid and old is not None and old[1] != v[1] and not self.mine(a)
+                if reopen:
+                    msgs += [H.asset_available(asset_id(aid), 'ttip_cbs', False),
+                             ('OutOfBattleStationRangeCommand', {'battleStationId': asset_id(aid)})]
                 msgs += self.refresh_assets(aid)
                 if self.near == aid:
-                    msgs += self.ui_msgs(aid)
+                    msgs += ([H.asset_available(asset_id(aid), 'ttip_cbs', True)] if reopen else []) + self.ui_msgs(aid)
         return msgs + (self.starmap_msgs() if star else [])
 
     def tick_asteroid(self, aid, a, now):
