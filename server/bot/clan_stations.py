@@ -6,15 +6,20 @@ opened empty; the leaders of bot clans (and officers with the right to build) re
              modules are produced with Assembly). The team follows the leader's style: aggressive laser/rocket, ambitious and peaceful booster, cautious
              repair module
   race       one module per asteroid every 50 s (cbs.json install_sec); progress a['race'] (the "leading clan" in the window). The first to reach 10/10
-             builds (cbs.bot_build); if a player builds first or another clan wins, the modules go back to stock
+             builds (cbs.bot_build) once its last module is installed; if a player builds first or another clan wins, the modules go back to stock.
+             Like a player, the bot fits a module and starts the build only at the asteroid (at_station: its map and, for a ship on the player's
+             map, the station's range); otherwise it flies there first (goal 'assist' with the asteroid's point)
   growth     modules of a built station rise level by level (0-15), a destroyed satellite is repaired as the budget allows: every station is different
   defense    when a player attacks, the leader sends online members to the station (clan_orders 'git'), announcement and mass mail, grudge against the attacker
 The clan's record holds k['ksi'] = {target, plan, stock: [module], last_*}; the asteroid's record is in the shared profile (cbs.shared)."""
+import math
 import random
 
 import cbs as CB
 import map_links as H
 import clan as KL
+from . import brain as B
+from . import catalog as K
 from . import clan_management as CMG
 
 DEFAULTS = {'price': {}, 'level_multiplier': 0.35, 'repair_ratio': 0.4, 'upgrade_sec': 3600, 'build_min': [5, 30],
@@ -114,10 +119,11 @@ def summary(k):
 
 
 def set_target(k, name, b):
-    """The asteroid the agent chose (by name): if empty it becomes the target; modules of the previous target go back to stock."""
+    """The asteroid the agent chose (by name): if empty (and the bot can fly there) it becomes the target; modules of the previous target go
+    back to stock."""
     h, asteroids = _registry()
     aid = next((i for i, a in CB.ASTEROIDS.items() if a['name'].lower() == str(name or '').strip().lower()), None)
-    if asteroids is None or aid is None or (asteroids.get(str(aid)) or {}).get('state', 'vacant') != 'vacant':
+    if asteroids is None or aid is None or (asteroids.get(str(aid)) or {}).get('state', 'vacant') != 'vacant' or not reachable(b, aid):
         return False
     s = cbs(k)
     old = s.get('target')
@@ -130,6 +136,39 @@ def set_target(k, name, b):
             CB.refund_race(k['id'], r.get('modules'))
     s['target'] = aid
     s['plan'] = s.get('plan') or build_plan(b)
+    return True
+
+
+# ------------------------------------------------------------------------------------------------------------ presence
+def reachable(b, aid):
+    """Can the bot fly to the asteroid's map (level and portal route, as for any journey)?"""
+    m = int(CB.ASTEROIDS[int(aid)]['map'])
+    return int(b.game_map) == m or bool(K.can_enter(m, b.company, b.level) and K.route(b.game_map, m, b.company, b.level))
+
+
+def at_station(b, aid, now):
+    """Is the bot at the asteroid, as a player must be to fit a module or start the build (cbs.Cbs.in_range)? Online, alive, not jumping and on
+    the asteroid's map; a ship on the player's map (concrete) also within the station's range (cbs.json range). An abstract bot's position on
+    its map is not simulated, the map is what counts there."""
+    if not b.online or b.dead_until > now or b.en_route or int(b.game_map) != int(CB.ASTEROIDS[int(aid)]['map']):
+        return False
+    if b.body is None:
+        return True
+    x, y = CB.position(int(aid))
+    return math.hypot((b.k.get('x') or 0) - x, (b.k.get('y') or 0) - y) <= CB.D['range']
+
+
+def go_to_station(b, aid, now):
+    """Sends the bot to the asteroid (goal 'assist' with the asteroid's point: goals/assist.py flies a ship there and holds it in range).
+    -> whether it is on its way."""
+    n = b.k.get('intent') or {}
+    if n.get('target') == 'assist' and (n.get('plan') or {}).get('station') == int(aid) and n.get('end_time', 0) > now:
+        return True
+    if not reachable(b, aid):
+        return False
+    x, y = CB.position(int(aid))
+    B.force(b, 'assist', plan={'map': int(CB.ASTEROIDS[int(aid)]['map']), 'name': '', 'station': int(aid), 'x': x, 'y': y}, pay=1.6,
+            duration=1800, now=now)
     return True
 
 
@@ -167,9 +206,9 @@ def _new_module(loot):
     return {'loot': loot, 'level': 0, 'hp': hp, 'shield': int(hp * CB.D['shield_ratio'])}
 
 
-def pick_target(k, asteroids, now):
+def pick_target(k, asteroids, now, b=None):
     """New target: the most valuable empty asteroid if the clan's station limit is not reached; if the leading rival is past 6/10 and we have none,
-    that asteroid is skipped (we cannot catch up)."""
+    that asteroid is skipped (we cannot catch up), and so is one the bot cannot fly to."""
     s = cbs(k)
     limit = 1 + (len(k['members']) >= 20 and k['treasury'] > 40000000)
     if len(_mine(asteroids, k)) >= limit:
@@ -177,7 +216,7 @@ def pick_target(k, asteroids, now):
     candidate = []
     for aid in CB.ASTEROIDS:
         a = asteroids.get(str(aid)) or {}
-        if a.get('state', 'vacant') != 'vacant':
+        if a.get('state', 'vacant') != 'vacant' or (b is not None and not reachable(b, aid)):
             continue
         ours = len(((a.get('race') or {}).get(str(k['id'])) or {}).get('modules') or ())
         en = max([len(r.get('modules') or ()) for c, r in (a.get('race') or {}).items() if int(c) != k['id']] + [0])
@@ -226,7 +265,9 @@ def to_stock(k, d):
 
 
 def race_step(y, b, k, h, asteroids, now):
-    """One step at the target asteroid: fits the next module in stock if there is one (every 50 s), otherwise buys as the budget allows; builds at 10/10."""
+    """One step at the target asteroid: fits the next module in stock if there is one (every 50 s), otherwise buys as the budget allows; builds at
+    10/10 once the last module is installed. Fitting and building happen only at the asteroid (at_station), as for a player: elsewhere the bot
+    flies there first."""
     s = cbs(k)
     aid = s.get('target')
     if aid and str(aid) not in asteroids:
@@ -239,7 +280,7 @@ def race_step(y, b, k, h, asteroids, now):
         if aid:
             b.event('cbs_lost', now, station=CB.ASTEROIDS[int(aid)]['name'])
         s['target'] = None
-        aid = pick_target(k, asteroids, now)
+        aid = pick_target(k, asteroids, now, b)
         if aid is None:
             return
         with h.lock:
@@ -254,13 +295,16 @@ def race_step(y, b, k, h, asteroids, now):
     for l in equipped:
         if l in missing:
             missing.remove(l)
+    if now - r.get('t', 0) < CB.D['install_sec']:
+        return                                           # the last module is still being installed (one at a time, like a player)
+    if not at_station(b, aid, now):
+        go_to_station(b, aid, now)
+        return
     if not missing:
         minutes = b.r.randint(*setting()['build_min'])
         if CB.bot_build(int(aid), k, r['modules'], minutes, log=y.log):
             s['target'] = None
             b.event('cbs_building', now, station=CB.ASTEROIDS[int(aid)]['name'])
-        return
-    if now - r.get('t', 0) < CB.D['install_sec']:
         return
     loot = missing[0]
     m = next((x for x in s['stock'] if x['loot'] == loot), None)
