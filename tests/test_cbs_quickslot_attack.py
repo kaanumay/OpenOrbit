@@ -40,7 +40,7 @@ class ShortcutTargetCombat(unittest.TestCase):
         self.w.select({'targetId': uid})
         self.w.quickslot_start()
         self.assertFalse(self.w.attacking)
-        self.assertTrue(any('msg_station_not_atackable' in str(f) for n, f in self.sent))
+        self.assertIn(cbs.GALAXY.screen(cbs.DEFLECTOR_PROTECTS), self.sent)
 
     def test_shortcut_ignores_missing_dead_cross_map_assets_and_dead_hero(self):
         uid = self.rival()
