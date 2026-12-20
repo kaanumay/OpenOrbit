@@ -352,8 +352,8 @@ class Season:
                 self.p.dirty = True
             self.log('   Season Pass season %s: %s (%s, %d days)' % ('resumed' if resumed else 'started', sid, EG.season(sid)['name'],
                                                                  duration() // 86400))
-        if st.pop('begin', False):
-            msgs += self.activate_items()
+        st.pop('begin', None)
+        msgs += self.activate_items()                # also those put in the store by the save editor (they waited for the next season)
         ACTIVE.update(sid=st['period'], end_time=self.end())
         # quest ids that were removed from the pool (the pool was renewed per the wiki): the list is drawn again, old progress is deleted
         if any(q not in MISSIONS for q in st.get('daily', [])):
@@ -500,6 +500,10 @@ class Season:
         """The Gold / Extra Gold Pass in storage to this season (Extra only after Gold) -> messages."""
         msgs = []
         st = self.st
+        pts = self.p.resource(POINT_ITEM)
+        if pts > 0:
+            self.p.add_resource(POINT_ITEM, -pts)
+            msgs += self.add_points(pts, bought=True)
         if not st.get('gold') and self.p.resource(GOLD_ITEM) > 0:
             self.p.add_resource(GOLD_ITEM, -1)
             with self.p.lock:

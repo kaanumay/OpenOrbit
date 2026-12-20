@@ -1377,6 +1377,13 @@ class Shop:
                 msgs += self.reward(l, k)
             self.log('   reserve opened: %s x%d -> %s' % (loot, n, ', '.join('%s x%d' % x for x in got)))
             return msgs
+        if loot in ITEMS['payment_packages'] and self.contents(loot, n):     # a package given as an item (save editor): opened like a bought one;
+            got, skipped = self.package_fit(self.contents(loot, n), {s['lootId'] for s in self.p.d['ships'].values()})      # it lay unseen in the store
+            levels = ITEMS.get('package_levels', {}).get(loot, {})
+            for l, k in got:
+                msgs += self.reward(l, k, levels.get(l, 1))
+            self.log('   package opened: %s x%d -> %s' % (loot, n, ', '.join('%s x%d' % x for x in got) or 'all owned'))
+            return msgs + ([self.skipped_msg(skipped)] if skipped else [])
         if loot in PASS_ITEMS and self.tickets:                               # Season Pass points, Gold/Extra Gold, Battle Pass, Deluxe
             season, bp, go = self.tickets
             if loot == 'resource_battle-pass':
@@ -1550,6 +1557,8 @@ class Shop:
             elif loot in SE.RESERVES:
                 for l, k in SE.reserve(loot, n):
                     opened[l] = opened.get(l, 0) + k
+            elif loot in ITEMS['payment_packages'] and self.contents(loot, n):
+                opened[loot] = opened.get(loot, 0) + n        # opened below by the reward path
             else:
                 self.log('   WARNING: item in the store not visible in the inventory: %s x%d' % (loot, n))
                 continue
@@ -1557,6 +1566,10 @@ class Shop:
             moved.append((loot, n))
         for l, k in sorted(opened.items()):
             self.reward(l, k)
+        bp = self.tickets[1] if self.tickets else None        # a Battle Pass waiting in the store while one runs (save editor); the Season Pass
+        if bp and self.p.resource('resource_battle-pass') > 0 and bp.ensure() and not bp.st.get('purchased'):   # and Monthly Deluxe do it themselves
+            self.p.add_resource('resource_battle-pass', -1)
+            bp.grant_pass(1)
         if moved:
             self.log('   rescued from the store: %s%s' % (', '.join('%s x%d' % x for x in moved),
                                                     ' -> %s' % ', '.join('%s x%d' % x for x in sorted(opened.items())) if opened else ''))
