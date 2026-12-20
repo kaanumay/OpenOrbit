@@ -1110,8 +1110,8 @@ const SE_CBS_STATE = { built: N('Built'), building: N('Under construction'), vac
 function seCbsReset(v) {
   const ro = v.read_only, list = v.cbs_stations || [], here = list.filter(x => x.map === v.state.map);
   const owner = x => x.owner === 'rival' ? T('Rival clan {0}', x.clan || '') : x.owner === 'bot' ? T('Bot clan #{0}', x.clan)
-    : x.owner === 'clan' ? T('Clan #{0}', x.clan) : T('Your clan');
-  const line = x => [x.name, x.map_name || T('Unknown asteroid'), T(SE_CBS_STATE[x.state] || x.state), owner(x)].join(' · ')
+    : x.owner === 'clan' ? T('Clan #{0}', x.clan) : x.owner ? T('Your clan') : '';
+  const line = x => [x.name, x.map_name || T('Unknown asteroid'), T(SE_CBS_STATE[x.state] || x.state), owner(x)].filter(Boolean).join(' · ')
     + (x.modules ? ' · ' + T('{0} modules', x.modules) : '') + (x.race ? ' · ' + T('{0} race modules', x.race) : '');
   const reset = async (rows, title) => {
     if (!(await confirmBox(title, T("These stations become empty asteroids: owner, modules, building timers and deflector are cleared. Your modules go back to the inventory, other players' and bot clans' modules return to them at their next login."),

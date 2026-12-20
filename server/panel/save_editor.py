@@ -1110,7 +1110,7 @@ def _cbs_listed(a):
 def cbs_stations(p):
     """The Clan Battle Station records of the save (cbs.asteroids: the player's own in single player, the shared record in the server player's
     save on a multiplayer / bot server; cbs.unknown_asteroids: records whose asteroid is not in data/cbs.json) for the maintenance tab's reset:
-    [{key, name, map, map_name, state, owner (own | rival | bot | clan), clan, modules, race, deflector}]."""
+    [{key, name, map, map_name, state, owner (own | rival | bot | clan | '': nobody yet), clan, modules, race, deflector}]."""
     import cbs as CBS
     import map_links as H
     st = p.d.get('cbs') or {}
@@ -1124,8 +1124,9 @@ def cbs_stations(p):
             aid = int(k) if not unknown and str(k).isdigit() else None
             info = CBS.ASTEROIDS.get(aid) or {}
             owner = a.get('owner')
-            kind = 'rival' if owner == 'rival' else 'bot' if owner == 'bot' else 'own' if a.get('clan') in (None, own_clan) else 'clan'
             slots = a.get('slots') if isinstance(a.get('slots'), dict) else {}
+            kind = ('rival' if owner == 'rival' else 'bot' if owner == 'bot' else '' if not slots and a.get('state', 'vacant') == 'vacant'     # only a bot clan race: nobody's yet
+                    else 'own' if a.get('clan') in (None, own_clan) else 'clan')
             out.append(dict(key=('unknown:%s' if unknown else '%s') % k, name=info.get('name') or str(k), map=info.get('map'),
                             map_name=H.name(info['map']) if info.get('map') else '', state=a.get('state') or 'vacant', owner=kind,
                             clan=a.get('rival') if kind == 'rival' else a.get('clan'),

@@ -257,7 +257,7 @@ class SaveEditorTest(unittest.TestCase):
         self.assertEqual((listed[str(here)]['owner'], listed[str(here)]['modules'], listed[str(here)]['deflector']), ('own', 2, True))
         self.assertEqual((listed[str(other)]['owner'], listed[str(other)]['clan']), ('clan', 77))
         self.assertEqual((listed[str(rival)]['owner'], listed[str(rival)]['clan']), ('rival', 'Nemesis'))
-        self.assertEqual(listed[str(race)]['race'], 2)
+        self.assertEqual((listed[str(race)]['race'], listed[str(race)]['owner']), (2, ''))     # nobody's station yet, not the player's
         # the stations on the pilot's map only
         v = self.k.editor_apply(self.base, [{'operation': 'reset_cbs', 'stations': [x for x, s in listed.items() if s['map'] == p['position']['mapId']]}])
         self.assertEqual(v['notes'], [{'kind': 'reset_cbs', 'stations': 1, 'modules': 2, 'pending': 0}])
