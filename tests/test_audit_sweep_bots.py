@@ -458,6 +458,7 @@ class ModeRunSurvivesRestart(unittest.TestCase):
         m.cost = lambda bot: True
         from bot import brain as BR
         GOALS['mod'].start(b, BR.Context(b, y, T0))
+        GOALS['mod'].abstract(b, 5, y)                  # at its X-1 (the entry, issue 79): the run starts and is paid
         self.assertIn('mode_run', b.k)
         ep0 = b.k['ep']
         runs0 = b.k['stats'].get('mode_run', 0)

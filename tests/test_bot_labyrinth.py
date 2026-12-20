@@ -120,6 +120,11 @@ class Labyrinth(unittest.TestCase):
             g.start(b, NS(y=y, now=SAT_OPEN))
         inside = self.m.inside(y)
         self.assertEqual(len(inside), int(50 * self.m.crowd))
+        for b in inside:                                         # on their way to the entry map they already hold their places
+            for _ in range(40):
+                if b.plan['phase'] == 'travel':
+                    b.en_route_time = 0
+                    g.abstract(b, 5, y)
         self.assertTrue(all(b.game_map in (430, 431, 432) and b.plan['why'] for b in inside))
         self.assertEqual(sum('Frozen Labyrinth (' in x for x in lines), len(inside))        # the server log says who and why
 
