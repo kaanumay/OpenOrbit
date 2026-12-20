@@ -5,6 +5,8 @@
 - CBS: while bots exist the fake rival is cleared, bot clans take modules from the treasury and race, the first one builds 10/10 (the slots
   belong to the clan), the loser's modules return to stock; a built station is upgraded; it shoots the player, the player gets a reward for
   destroying it; members defend when it is attacked.
+- CBS rules like a player's (player report: bots built at once and from afar): a bot fits modules and starts the build only at the asteroid
+  (its map; a ship on the player's map within range), otherwise it flies there first; the build waits for the last module's installation.
 The real save is not used (temporary folder). Usage: python -I test_bot_clan_management.py
 """
 import os, random, sys, tempfile, time
@@ -21,6 +23,7 @@ from bot import personality as PS            # noqa: E402
 from bot import clan_stations as CBA            # noqa: E402
 from bot import clan_management as CMG       # noqa: E402
 from bot import society as TB             # noqa: E402
+from bot import catalog as BK             # noqa: E402
 from bot import manager as MGR           # noqa: E402
 
 DAY = 86400
@@ -164,13 +167,24 @@ def cbs(y, pr, k, k2):
             kamikaze_cfg['budget'] = {'cbs': 0.8, 'payment': 0.05, 'combat': 0.05}
         assert CBA.set_target(kamikaze_cfg, CBS.ASTEROIDS[aid]['name'], leader[kamikaze_cfg['id']])
     now = time.time()
+    presence(y, pr, k, leader[k['id']], aid, asteroids, now)
+    for kamikaze_cfg in (k, k2):                                     # both leaders at the asteroid (presence: away they only fly there)
+        leader[kamikaze_cfg['id']].k['map'] = int(CBS.ASTEROIDS[aid]['map'])
+    last_module_checked = False
     for i in range(14):
         for kamikaze_cfg in (k2, k):
             kl = CMG.kl_of(leader[kamikaze_cfg['id']])
             CBA.race_step(y, leader[kamikaze_cfg['id']], kamikaze_cfg, pr, asteroids, now)
+        r = (c.ast(aid).get('race') or {}).get(str(k['id'])) or {}
+        if len(r.get('modules') or ()) == CBS.SLOTS and not last_module_checked:
+            # like a player's build button: only once the last module's installation (install_sec) is over
+            CBA.race_step(y, leader[k['id']], k, pr, asteroids, r['t'] + 1)
+            assert c.ast(aid)['state'] == 'vacant', 'the bot built before its last module was installed'
+            last_module_checked = True
         now += CBS.D['install_sec'] + 1
         if c.ast(aid)['state'] != 'vacant':
             break
+    assert last_module_checked
     a = c.ast(aid)
     assert a['state'] == 'building' and a['owner'] == 'bot' and a['clan'] == k['id'] and len(a['slots']) == 10, a
     assert all(slot_info['owner'] == '@klan:%d' % k['id'] and slot_info['module'] for slot_info in a['slots'].values())
@@ -188,6 +202,32 @@ def cbs(y, pr, k, k2):
     assert sum(slot_info['module']['level'] for slot_info in a['slots'].values()) == s0 + 1
     print('CBS: fake rival removed, race, build, loser stock, upgrade: ok')
     return c, aid
+
+
+def presence(y, pr, k, b, aid, asteroids, now):
+    """A bot fits a module only at the asteroid, as a player must (cbs.Cbs.in_range; official CBS FAQ: the station is built at the
+    asteroid): away from its map nothing is fitted and the bot is sent there (goal 'assist' with the asteroid's point)."""
+    m = int(CBS.ASTEROIDS[aid]['map'])
+    if b.game_map == m:
+        b.k['map'] = BK.ev(b.company)
+    assert b.game_map != m and CBA.reachable(b, aid)
+    b.k['intent'] = None
+    CBA.race_step(y, b, k, pr, asteroids, now)
+    assert not ((asteroids[str(aid)].get('race') or {}).get(str(k['id'])) or {}).get('modules'), 'a module was fitted from another map'
+    n = b.k.get('intent') or {}
+    assert n.get('target') == 'assist' and n['plan']['map'] == m and n['plan']['station'] == aid, n
+    # on the map: an abstract bot is there; a ship on the player's map must also be within the station's range
+    b.k['map'] = m
+    assert CBA.at_station(b, aid, now)
+    x, yy = CBS.position(aid)
+    b.body = object()
+    b.k['x'], b.k['y'] = x + CBS.D['range'] * 3, yy
+    assert not CBA.at_station(b, aid, now)
+    b.k['x'], b.k['y'] = x + 100, yy
+    assert CBA.at_station(b, aid, now)
+    b.body = None
+    b.k['intent'] = None
+    print('CBS: a bot fits modules only at the asteroid, otherwise it flies there: ok')
 
 
 def combat(y, pr, k, c, aid):

@@ -1,5 +1,6 @@
 """Assist: on a help call in chat (or a request by whisper), go to that map and attack the enemies. Who goes is decided by
-yonetici (helpfulness, company, strength, relationship; in Advanced mode the LLM); this is chosen as a goal intent (beyin.zorla)."""
+yonetici (helpfulness, company, strength, relationship; in Advanced mode the LLM); this is chosen as a goal intent (beyin.zorla).
+A clan station's builder (clan_stations.go_to_station) uses it too: plan 'station' with the asteroid's point, where the ship flies and stays."""
 import math
 
 from ..brain import Goal, target
@@ -33,7 +34,16 @@ class Helping(Goal):
             S.farm(bot, dt * 0.5, y)
 
     def concrete(self, bot, g, w, now):
-        """If the one asking for help is this world's hero, go to them (fighting the enemy is in govde's PvP logic: as if hunting)."""
+        """If the one asking for help is this world's hero, go to them (fighting the enemy is in govde's PvP logic: as if hunting). A station
+        builder flies to the asteroid and stays within its range (cbs.json range)."""
+        if g.target is None and bot.plan.get('station') and 'x' in bot.plan:
+            import cbs as CB
+            nx, ny = g.mover.pos(now)
+            if math.hypot(bot.plan['x'] - nx, bot.plan['y'] - ny) > CB.D['range'] * 0.5:
+                from .. import ship as G
+                G._go_to(w, g, bot.plan['x'] + bot.r.uniform(-150, 150), bot.plan['y'] + bot.r.uniform(-150, 150), now)
+                return True
+            return False
         if g.target is not None or bot.plan.get('name', '').lower() != str(w.p.d['pilot'].get('userName', '')).lower():
             return False
         hx, hy = w.hero_pos(now)
