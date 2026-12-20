@@ -196,7 +196,7 @@ const SE_RESET = [['hints', N('Show tips again (closed and already shown ones, e
   ['active_quests', N('Drop accepted missions (finished ones stay)')], ['history', N('Clear the logbook and account history')]];
 const SE_FIELD = { name: N('Pilot name'), company: N('Company'), level: N('Level'), ep: N('Experience (EP)'), credits: N('Credits'), uridium: N('Uridium'), honor: N('Honor'),
   premium: 'Premium', active_ship: N('Active ship'), look: N('Look'), map: N('Map'), hp: N('Ship hit points'), shield: N('Ship shield') };
-const SE_OTHER = { favorite: N('Favorite'), config: N('Config in use'), position: N('Position'), key_bindings: N('Key bindings'), ...Object.fromEntries(SE_RESET) };   // changes without a value to show (save_editor._other)
+const SE_OTHER = { favorite: N('Favorite'), config: N('Config in use'), position: N('Position'), key_bindings: N('Key bindings'), cbs_stations: N('Clan Battle Stations reset'), ...Object.fromEntries(SE_RESET) };   // changes without a value to show (save_editor._other)
 
 function seOpen(k) {
   Object.assign(SE, { slot: k.id, name: k.name, v: null, tab: 'pilot', ship: null, config: null });
@@ -261,6 +261,8 @@ function seNotes(notes) {
     else if (n.kind === 'replace') toast(T('{0} items replaced.', n.count) + (n.refused ? ' ' + T("{0} couldn't be equipped in their old place: they are in the inventory.", n.refused) : ''),
       n.refused ? 'info' : 'ok', 7000);
     else if (n.kind === 'design_all') toast(T('{0} of {1} drones done.', n.done, n.drones) + (n.made ? ' ' + T('{0} added from the catalog.', n.made) : ''), n.done ? 'ok' : 'info');
+    else if (n.kind === 'reset_cbs') toast(T('{0} stations reset, {1} modules back in the inventory.', n.stations, n.modules)
+      + (n.pending ? ' ' + T('{0} modules return to their owners at their next login.', n.pending) : ''), n.stations ? 'ok' : 'info', 7000);
     else if (n.kind === 'level_many') toast(T('{0} items changed.', n.count), n.count ? 'ok' : 'info');
   }
 }
@@ -1098,7 +1100,31 @@ function seMaintenance(v) {
       if (!b.length) return toast(T('Pick something to reset.'), 'err');
       seApply({ operation: 'reset', sections: b });
     }, 'sm', 'refresh', { disabled: ro }))),
+    seCbsReset(v),
     h('div', { class: 'small dim' }, T('All changes stay in a draft first; pressing Save writes them to the save and backs up its previous state.')));
+}
+
+// Clan Battle Station reset (save_editor.cbs_stations / reset_cbs): the stations on the pilot's map or all of them become empty asteroids;
+// the confirmation lists what is reset, the draft (Cancel) is the undo and Save backs the save up first
+const SE_CBS_STATE = { built: N('Built'), building: N('Under construction'), vacant: N('Modules being installed') };
+function seCbsReset(v) {
+  const ro = v.read_only, list = v.cbs_stations || [], here = list.filter(x => x.map === v.state.map);
+  const owner = x => x.owner === 'rival' ? T('Rival clan {0}', x.clan || '') : x.owner === 'bot' ? T('Bot clan #{0}', x.clan)
+    : x.owner === 'clan' ? T('Clan #{0}', x.clan) : T('Your clan');
+  const line = x => [x.name, x.map_name || T('Unknown asteroid'), T(SE_CBS_STATE[x.state] || x.state), owner(x)].join(' · ')
+    + (x.modules ? ' · ' + T('{0} modules', x.modules) : '') + (x.race ? ' · ' + T('{0} race modules', x.race) : '');
+  const reset = async (rows, title) => {
+    if (!(await confirmBox(title, T("These stations become empty asteroids: owner, modules, building timers and deflector are cleared. Your modules go back to the inventory, other players' and bot clans' modules return to them at their next login."),
+      { ok: T('Reset'), danger: true, detail: h('ul', { class: 'small' }, rows.map(x => h('li', null, line(x)))) }))) return;
+    seApply({ operation: 'reset_cbs', stations: rows.map(x => x.key) });
+  };
+  return seCard(T('Clan Battle Stations'), 'shield',
+    list.length ? h('div', { class: 'stack', style: { gap: '4px' } }, list.map(x => h('div', { class: 'small' + (x.map === v.state.map ? '' : ' muted') }, line(x))))
+      : h('div', { class: 'small muted' }, T('No station records in this save.')),
+    h('div', { class: 'row wrap', style: { justifyContent: 'flex-end', gap: '8px', marginTop: '12px' } },
+      btn(T('Reset stations on {0} ({1})', v.state.map_name, here.length), () => reset(here, T('Reset the stations on {0}?', v.state.map_name)), 'sm', 'refresh',
+        { disabled: ro || !here.length }),
+      btn(T('Reset all stations ({0})', list.length), () => reset(list, T('Reset all Clan Battle Stations?')), 'sm danger', 'trash', { disabled: ro || !list.length })));
 }
 
 const SE_RENDER = { pilot: sePilot, hangar: seHangar, drones: seDrones, pet: sePet, inventory: seInventory, ammunition: seAmmo, sources: seResources,
