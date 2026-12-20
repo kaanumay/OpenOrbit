@@ -226,6 +226,63 @@ class SaveEditorTest(unittest.TestCase):
         self.assertIn(gear, self.edit({'operation': 'item_level', 'item': item[gear], 'level': 3})['levels'])
         self.assertIn(cannon, self.edit({'operation': 'rng', 'item': item[cannon], 'right': 1})['levels'])
 
+    def test_reset_clan_battle_stations(self):
+        """Maintenance > Clan Battle Stations (player request: stale station records were hard to recover from): the stations on the pilot's
+        map or all of them become empty asteroids; the player's modules come back to the inventory as they were, other owners' wait in
+        cbs.pending (cbs.Cbs.give_back), the rival's built-in modules go with its station."""
+        import cbs as CBS
+        here, other, rival, race, quiet = 1, 2, 3, 4, 5                  # asteroids 1 and 2 are on different maps (data/cbs.json)
+        self.assertNotEqual(CBS.ASTEROIDS[here]['map'], CBS.ASTEROIDS[other]['map'])
+        me = 'editorpilot'
+        mod = lambda hp=1000: {'loot': 'module_hulm-1', 'level': 2, 'hp': hp, 'shield': 10}
+        p = self.profile()
+        p['position']['mapId'] = CBS.ASTEROIDS[here]['map']
+        p['cbs'] = {'order': 2, 'modules': {'157500001': mod(), '157500002': mod(500)}, 'asteroids': {
+            # single player: the slots point at the modules in cbs.modules
+            str(here): {'state': 'built', 'slots': {'0': {'iid': 157500001}, '2': {'iid': 157500002}}, 'build_end': 1,
+                        'deflector': {'on': True, 'sec': 3600, 'closed_until': 0, 'last': 1}, 'version': 4},
+            # shared record: the modules sit in the slots with their owners
+            str(other): {'state': 'building', 'clan': 77, 'build_end': 9e9, 'slots': {
+                '0': {'iid': 158500001, 'module': mod(), 'owner': me}, '3': {'iid': 158500002, 'module': mod(), 'owner': 'friend'},
+                '4': {'iid': 158500003, 'module': mod(), 'owner': '@klan:9'}}},
+            str(rival): {'state': 'built', 'owner': 'rival', 'rival': 'Nemesis', 'rival_round': 2,
+                         'slots': {'0': {'loot': 'module_hulm-1', 'level': 1, 'hp': 5, 'shield': 0, 'maximum': 9}}},
+            str(race): {'state': 'vacant', 'slots': {}, 'race': {'9': {'modules': [mod(), mod()], 't': 1}}},
+            str(quiet): {'state': 'vacant', 'slots': {}, 'rival': 'Nemesis', 'rival_progress': 0.4}},    # the game's normal state: not listed
+            'unknown_asteroids': {'24': {'state': 'built', 'slots': {}}}}
+        with open(self.k.profile(self.base), 'w', encoding='utf8', newline='\n') as fh:
+            json.dump(p, fh)
+        listed = {x['key']: x for x in self.k.editor_open(self.base)['cbs_stations']}
+        self.assertEqual(set(listed), {str(here), str(other), str(rival), str(race), 'unknown:24'})
+        self.assertEqual((listed[str(here)]['owner'], listed[str(here)]['modules'], listed[str(here)]['deflector']), ('own', 2, True))
+        self.assertEqual((listed[str(other)]['owner'], listed[str(other)]['clan']), ('clan', 77))
+        self.assertEqual((listed[str(rival)]['owner'], listed[str(rival)]['clan']), ('rival', 'Nemesis'))
+        self.assertEqual(listed[str(race)]['race'], 2)
+        # the stations on the pilot's map only
+        v = self.k.editor_apply(self.base, [{'operation': 'reset_cbs', 'stations': [x for x, s in listed.items() if s['map'] == p['position']['mapId']]}])
+        self.assertEqual(v['notes'], [{'kind': 'reset_cbs', 'stations': 1, 'modules': 2, 'pending': 0}])
+        self.assertEqual((v['diff']['other'], v['diff']['number']), (['cbs_stations'], 1))     # Save is enabled
+        self.assertNotIn(str(here), {x['key'] for x in v['cbs_stations']})
+        self.assertEqual(sum(len(x['ids']) for x in v['cbs_modules']), 2)               # both are free in the inventory again
+        self.assertEqual(self.profile()['cbs']['asteroids'][str(here)]['state'], 'built')    # only the draft changed (Cancel = undo)
+        # everything
+        v = self.k.editor_apply(self.base, [{'operation': 'reset_cbs', 'stations': [x['key'] for x in v['cbs_stations']]}])
+        self.assertEqual(v['notes'], [{'kind': 'reset_cbs', 'stations': 4, 'modules': 1, 'pending': 4}])
+        self.assertEqual(v['cbs_stations'], [])
+        safety = self.k.editor_commit(self.base)
+        self.assertTrue(safety.startswith('before_'))                                    # the state before the reset is backed up
+        st = self.profile()['cbs']
+        for aid in (here, other, rival, race):
+            self.assertEqual((st['asteroids'][str(aid)]['state'], st['asteroids'][str(aid)]['slots']), ('vacant', {}))
+            self.assertNotIn('race', st['asteroids'][str(aid)])
+        self.assertNotIn('deflector', st['asteroids'][str(here)])
+        self.assertEqual(st['asteroids'][str(rival)]['rival_round'], 3)                  # a new rival next time, as after its destruction
+        self.assertEqual(st['asteroids'][str(quiet)]['rival_progress'], 0.4)             # not selected: untouched
+        self.assertEqual(st['unknown_asteroids'], {})
+        self.assertEqual(st['modules']['158500001'], mod())                              # the player's module, not destroyed
+        self.assertEqual(list(st['pending']['friend']), ['158500002'])
+        self.assertEqual(len(st['pending']['@klan:9']), 3)                               # its slot module and its two race modules
+
     def test_item_info_for_tooltips(self):
         info = self.k.item_info()
         self.assertIn(['damage', 200, 'n'], info['equipment_weapon_laser_lf-4']['stats'])

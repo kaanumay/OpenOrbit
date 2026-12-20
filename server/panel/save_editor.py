@@ -475,6 +475,7 @@ def appearance(pr, m, original=None):
         'inventory': inventory, 'ammunition': ammo, 'ores': ores,
         'sources': [[l, int(n)] for l, n in sorted(p.d.get('other_items', {}).items()) if isinstance(n, (int, float))],
         'cbs_modules': cbs_modules(p),
+        'cbs_stations': cbs_stations(p),
         'boosters': boosters,
         'quests': {'active': len(quests.get('active', {})), 'done': len(quests.get('done', []))},
         # CPUs that work with uses (Jump CPU, Cloak ...): lootId -> [remaining, uses of one refill]; uses per lootId (extras.py)
@@ -506,10 +507,12 @@ def _layout(d):
 
 
 def _other(a, b):
-    """Changes without a value to show: the ships' favourite mark and chosen config, a move within the same map, the maintenance tab's resets."""
+    """Changes without a value to show: the ships' favourite mark and chosen config, a move within the same map, the maintenance tab's resets
+    (Clan Battle Stations: the listed station records, cbs_stations)."""
     sa, sb = a.get('ships', {}), b.get('ships', {})
     both = [(sa[sid], s) for sid, s in sb.items() if sid in sa]
     qa, qb = a.get('quests', {}).get('active', {}), b.get('quests', {}).get('active', {})
+    stations = lambda d: {k: v for k, v in ((d.get('cbs') or {}).get('asteroids') or {}).items() if _cbs_listed(v)} or None
 
     def emptied(k):                                    # by its old entries: the operations of the draft write new ones (a granted item, uridium)
         old, new = a.get(k) or [], b.get(k) or []
@@ -523,7 +526,8 @@ def _other(a, b):
         'ui': a.get('ui') != b.get('ui'),
         'game_settings': a.get('settings') != b.get('settings'),
         'active_quests': bool(set(qa) - set(qb)),
-        'history': emptied('logbook') or emptied('account_history')}
+        'history': emptied('logbook') or emptied('account_history'),
+        'cbs_stations': stations(a) != stations(b) or len((a.get('cbs') or {}).get('unknown_asteroids') or {}) != len((b.get('cbs') or {}).get('unknown_asteroids') or {})}
     return [k for k, x in changed.items() if x]
 
 
@@ -1097,6 +1101,89 @@ def op_remove_cbs(pr, m, o):
     pr.dirty = True
 
 
+def _cbs_listed(a):
+    """A station record the reset can act on: built, being built, modules in its slots or a bot clan race on it (an empty asteroid with only
+    the virtual rival's progress is the game's normal state)."""
+    return isinstance(a, dict) and (a.get('state') in ('building', 'built') or bool(a.get('slots')) or bool(a.get('race')))
+
+
+def cbs_stations(p):
+    """The Clan Battle Station records of the save (cbs.asteroids: the player's own in single player, the shared record in the server player's
+    save on a multiplayer / bot server; cbs.unknown_asteroids: records whose asteroid is not in data/cbs.json) for the maintenance tab's reset:
+    [{key, name, map, map_name, state, owner (own | rival | bot | clan), clan, modules, race, deflector}]."""
+    import cbs as CBS
+    import map_links as H
+    st = p.d.get('cbs') or {}
+    own_clan = int(p.d['pilot'].get('clanId', 0) or 0)
+    out = []
+    for store, unknown in ((st.get('asteroids') or {}, False), (st.get('unknown_asteroids') or {}, True)):
+        for k, a in store.items():
+            if not unknown and not _cbs_listed(a):
+                continue
+            a = a if isinstance(a, dict) else {}
+            aid = int(k) if not unknown and str(k).isdigit() else None
+            info = CBS.ASTEROIDS.get(aid) or {}
+            owner = a.get('owner')
+            kind = 'rival' if owner == 'rival' else 'bot' if owner == 'bot' else 'own' if a.get('clan') in (None, own_clan) else 'clan'
+            slots = a.get('slots') if isinstance(a.get('slots'), dict) else {}
+            out.append(dict(key=('unknown:%s' if unknown else '%s') % k, name=info.get('name') or str(k), map=info.get('map'),
+                            map_name=H.name(info['map']) if info.get('map') else '', state=a.get('state') or 'vacant', owner=kind,
+                            clan=a.get('rival') if kind == 'rival' else a.get('clan'),
+                            modules=sum(1 for y in slots.values() if isinstance(y, dict) and not y.get('placeholder')),
+                            race=sum(len(r.get('modules') or ()) for r in (a.get('race') or {}).values() if isinstance(r, dict)),
+                            deflector=bool((a.get('deflector') or {}).get('on'))))
+    return sorted(out, key=lambda x: (x['map'] is None, x['map'] or 0, x['name']))
+
+
+def op_reset_cbs(pr, m, o):
+    """Reset Clan Battle Stations (player request: stale station records were hard to recover from): the listed records (keys of cbs_stations)
+    become empty asteroids, the way a destroyed station is emptied (cbs.Cbs.destroy): ownership, slots, building and installation timers,
+    deflector, rival and bot clan race are cleared. The modules are not destroyed (this is no defeat): the save's player's go back to the
+    inventory as they are, other players' and bot clans' wait in cbs.pending for their next login (cbs.Cbs.give_back, bot/clan_stations.py);
+    the virtual rival's built-in modules disappear with its station. Undo: the draft is discarded with Cancel; Save backs the save up first."""
+    import cbs as CBS
+    st = pr.d.setdefault('cbs', {})
+    mods = st.setdefault('modules', {})
+    me = CBS.KL.name(pr)
+    want = {str(k) for k in o.get('stations') or []}
+    done = back = pending = 0
+
+    def wait(owner, key, x):
+        st.setdefault('pending', {}).setdefault(owner, {})[key] = x
+
+    for store_key, unknown in (('asteroids', False), ('unknown_asteroids', True)):
+        store = st.get(store_key) or {}
+        for k in list(store):
+            if ('unknown:%s' if unknown else '%s') % k not in want or (not unknown and not _cbs_listed(store[k])):
+                continue
+            a = store[k] if isinstance(store[k], dict) else {}
+            rival = a.get('owner') == 'rival'
+            for y in (a.get('slots') or {}).values():
+                if rival or not isinstance(y, dict) or y.get('placeholder'):
+                    continue
+                x = y.get('module')
+                if x is None:                             # single player: the slot points at the module in cbs.modules, it just becomes free
+                    back += str(y.get('iid')) in mods
+                elif (y.get('owner') or me) == me:
+                    mods[str(y['iid'])] = x
+                    back += 1
+                else:
+                    wait(y['owner'], str(y['iid']), x)
+                    pending += 1
+            for cid, r in (a.get('race') or {}).items():           # a bot clan's modules raced onto the empty asteroid: to its stock
+                for n, x in enumerate((r or {}).get('modules') or ()):
+                    wait('@klan:%d' % int(cid), 'reset_%s_%s_%d' % (k, cid, n), x)
+                    pending += 1
+            if unknown:
+                store.pop(k)
+            else:
+                store[k] = {'state': 'vacant', 'slots': {}, 'rival_round': a.get('rival_round', 0) + (1 if rival else 0),
+                            'version': a.get('version', 0) + 1}
+            done += 1
+    NOTES.append({'kind': 'reset_cbs', 'stations': done, 'modules': back, 'pending': pending})
+    pr.dirty = True
+
+
 def op_remove(pr, m, o):
     """Delete the selected items (without selling); fitted ones are taken off first, everywhere."""
     ids = _slot_cpu_last(pr, _ids(pr, o))
@@ -1461,7 +1548,7 @@ OPS = {'pilot': op_pilot, 'give': op_give, 'carry': op_move, 'delete': op_delete
             'drone_delete': op_delete_drone, 'item_level': op_item_level, 'ammunition': op_ammo, 'ore': op_ore, 'source': op_resource,
             'booster': op_booster, 'pet': op_pet, 'repair': op_repair, 'home_base': op_home_base, 'keybinds': op_keybinds, 'reset': op_reset,
             'rng': op_rng, 'cpu_charges': op_cpu_charges, 'duplicate': op_duplicate, 'match': op_match, 'copy_config': op_copy_config,
-            'equip_many': op_equip_many, 'unequip_many': op_unequip_many, 'remove': op_remove, 'remove_cbs': op_remove_cbs, 'replace': op_replace, 'level_many': op_level_many,
+            'equip_many': op_equip_many, 'unequip_many': op_unequip_many, 'remove': op_remove, 'remove_cbs': op_remove_cbs, 'reset_cbs': op_reset_cbs, 'replace': op_replace, 'level_many': op_level_many,
             'duplicate_many': op_duplicate_many, 'trim': op_trim, 'design_all': op_design_all}
 
 
