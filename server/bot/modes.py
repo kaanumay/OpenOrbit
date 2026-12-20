@@ -97,8 +97,8 @@ def state(bot, mod):
     return bot.k.setdefault('modes', {}).setdefault(mod, {})
 
 
-def day():
-    return time.strftime('%Y-%m-%d')
+def day(now=None):
+    return time.strftime('%Y-%m-%d', time.localtime(now))
 
 
 # ------------------------------------------------------------------------------------------------------------ modes
@@ -143,13 +143,14 @@ class Mod:
     def finish(self, bot, reached, total, duration, rng):
         pass
 
-    def save(self, bot, reached, total):
+    def save(self, bot, reached, total, now=None):
+        """now: the bot's clock (its simulated past hours must not count as today's runs)."""
         st = state(bot, self.uid)
-        st.update(last=time.time(), today=self.runs_today(bot) + 1, day=day(), number=st.get('number', 0) + 1)
+        st.update(last=time.time(), today=self.runs_today(bot, now) + 1, day=day(now), number=st.get('number', 0) + 1)
 
-    def runs_today(self, bot):
+    def runs_today(self, bot, now=None):
         st = state(bot, self.uid)
-        return st.get('today', 1) if st.get('day') == day() else 0
+        return st.get('today', 1) if st.get('day') == day(now) else 0
 
 
 def _stock(bot):
@@ -209,7 +210,7 @@ class EventGate(Mod):
         if self.full(bot, y):
             return None
         from . import playstyle as PL
-        p = min(0.7, (0.2 + 0.4 * bot.o('ambition')) * PL.like(bot, 'gate')) * (1 - 0.5 * bot.mood['fatigue']) * 0.5 ** self.runs_today(bot)
+        p = min(0.7, (0.2 + 0.4 * bot.o('ambition')) * PL.like(bot, 'gate')) * (1 - 0.5 * bot.mood['fatigue']) * 0.5 ** self.runs_today(bot, now)
         # one draw per pilot and hour: asked again every few minutes it does not give in
         u = random.Random('%s|%s|%s' % (bot.name, self.uid, time.strftime('%Y-%m-%d %H', time.localtime(now)))).random()
         return 'value' if u < p else None
@@ -263,8 +264,8 @@ class EventGate(Mod):
         if reached >= total:
             grant_reward(bot, self.g.get('reward'), rng)
 
-    def save(self, bot, reached, total):
-        super().save(bot, reached, total)
+    def save(self, bot, reached, total, now=None):
+        super().save(bot, reached, total, now)
         k = self.rule
         if k.get('daily'):
             state(bot, 'group_' + (k.get('group') or self.uid))['day'] = day()
@@ -373,8 +374,8 @@ class Astral(Mod):
             out.append(_combined([wave(d['groups'], health, dmg) for d in s]))
         return out
 
-    def save(self, bot, reached, total):
-        super().save(bot, reached, total)
+    def save(self, bot, reached, total, now=None):
+        super().save(bot, reached, total, now)
         import monthly_rankings as MR
         MR.record_bot(bot, 'astral', reached)            # the month's Astral ranking (the player's competitors)
 
@@ -408,8 +409,8 @@ class Ebl(Mod):
             out += [wave(d['groups'], d.get('multiplier', 1) * k, d.get('multiplier', 1) * k) for d in self.E['waves']]
         return out
 
-    def save(self, bot, reached, total):
-        super().save(bot, reached, total)
+    def save(self, bot, reached, total, now=None):
+        super().save(bot, reached, total, now)
         import monthly_rankings as MR
         MR.record_bot(bot, 'ebl', reached)               # the month's Eternal Black Light ranking
 
@@ -626,7 +627,7 @@ class Labyrinth(Mod):
         from . import playstyle as PL
         why = self.draws(bot, y)
         p = min(self.WISH_MAX, sum(why.values()) * PL.like(bot, 'gate')) * (1 - 0.5 * bot.mood['fatigue'])
-        if state(bot, self.uid).get('day') == day():
+        if self.runs_today(bot, now):
             p *= 0.4                                      # was in there today already
         t = time.localtime(now)
         slots = self.L['hours_weekend'] if t.tm_wday >= 5 else self.L['hours']

@@ -507,7 +507,9 @@ def enter_mode(y, bot, mod=''):
     m = next((m for m in MD.candidates(bot, now) if s in (m.uid.lower(), str(m.name).lower())), None)
     if m is None:
         return _error('this mode cannot be entered right now')
-    bot._mode_candidate, bot._mode_next_check = m, (now or 0) + 300
+    if m.full(bot, y):
+        return _error('this mode is full right now')
+    bot._mode_candidate, bot._mode_next_check, bot._mode_why = m, (now or 0) + 300, None
     B.force(bot, 'mod', pay=1.2, duration=900, now=now)
     return _ok(m.name)
 

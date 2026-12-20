@@ -13,6 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server'))
 os.environ.setdefault('OO_SAVE_DIR', tempfile.mkdtemp())
 import event_calendar as CAL
+from bot import agent_tools as AT
 from bot import manager as MGR
 from bot import modes as MD
 from bot import personality as PS
@@ -140,12 +141,12 @@ class UnlimitedGates(unittest.TestCase):
         first = go()
         self.assertTrue(20 < first < 180, first)
         for b in pilots:
-            self.m.save(b, 3, 3)
-            self.m.save(b, 3, 3)
-        self.assertEqual(self.m.runs_today(pilots[0]), 2)
+            self.m.save(b, 3, 3, SAT_OPEN)
+            self.m.save(b, 3, 3, SAT_OPEN)
+        self.assertEqual(self.m.runs_today(pilots[0], SAT_OPEN), 2)
         self.assertLess(go(), first / 2)
         MD.state(pilots[0], self.m.uid)['day'] = '2026-01-01'             # a new day: fresh again
-        self.assertEqual(self.m.runs_today(pilots[0]), 0)
+        self.assertEqual(self.m.runs_today(pilots[0], SAT_OPEN), 0)
 
     def test_a_full_gate_takes_nobody_else(self):
         pilots = [pilot(i) for i in range(50)]
@@ -156,6 +157,39 @@ class UnlimitedGates(unittest.TestCase):
         self.assertFalse(any(self.m.wants(b, SAT_OPEN, y) for b in pilots))
         pilots[0].plan['finished'] = True
         self.assertFalse(self.m.full(pilots[9], y))
+
+    def test_a_gate_that_filled_up_does_not_close_the_other_modes(self):
+        pilots = [pilot(i) for i in range(50)]
+        y = NS(bots=pilots, now=SAT_OPEN)
+        for b in pilots[:4]:
+            b.target, b.plan = NS(name='mod'), {'mod': self.m.uid}
+        b = pilots[9]
+        b._mode_candidate, b.plan = self.m, {}
+        MR.ModeRun().start(b, NS(y=y, now=SAT_OPEN))
+        self.assertTrue(b.plan['finished'])
+        self.assertLessEqual(b._mode_next_check, SAT_OPEN)                # was: no mode at all for half an hour
+        with patch.object(MD, 'candidates', lambda bot, now: [self.m]):
+            self.assertFalse(AT.enter_mode(y, pilots[10], self.m.name)['ok'])       # was: ok, and the pilot stayed out
+            for o in pilots[:4]:
+                o.target = None
+            self.assertTrue(AT.enter_mode(y, pilots[10], self.m.name)['ok'])
+
+    def test_runs_of_simulated_hours_do_not_count_as_today(self):
+        b = pilot()
+        y = NS(now=SAT_OPEN - 86400, speed=lambda bot: 1.0)
+        MR.settle(b, dict(mod=self.m.uid, ul=3, top=3, duration=600, reward={}), y)
+        self.assertEqual(self.m.runs_today(b, SAT_OPEN - 86400), 1)
+        self.assertEqual(self.m.runs_today(b, SAT_OPEN), 0)
+
+    def test_the_log_gives_the_reason_the_pilot_was_chosen_for(self):
+        b, y = pilot(), NS(now=SAT_OPEN, bots=[], log=lambda s: None, map_changed=lambda b, old: None)
+        ctx = NS(y=y, now=SAT_OPEN)
+        with patch.object(MD, 'candidates', lambda bot, now: [self.m]), patch.object(MD.EventGate, 'wants', lambda *a: 'value'):
+            self.assertTrue(MR.ModeRun().eligible(b, ctx))
+        b.plan = {}
+        with patch.object(MD.EventGate, 'wants', lambda *a: None):        # the hour changed on the way: it was not 'asked'
+            MR.ModeRun().start(b, ctx)
+        self.assertEqual(b.plan['why'], 'value')
 
 
 if __name__ == '__main__':

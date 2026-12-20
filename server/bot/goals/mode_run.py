@@ -19,10 +19,11 @@ class ModeRun(Goal):
         if b.now < bot.__dict__.get('_mode_next_check', 0):
             return bool(bot.__dict__.get('_mode_candidate'))
         bot._mode_next_check = b.now + 300                     # checks the mode list once every 5 minutes
-        a = {m: m.wants(bot, b.now, b.y) for m in MD.candidates(bot, b.now)}
-        own = [m for m, why in a.items() if why and why != 'value']       # a reason of its own comes before the best pay
-        a = own or [m for m, why in a.items() if why]
+        why = {m: m.wants(bot, b.now, b.y) for m in MD.candidates(bot, b.now)}
+        own = [m for m, w in why.items() if w and w != 'value']       # a reason of its own comes before the best pay
+        a = own or [m for m, w in why.items() if w]
         bot._mode_candidate = max(a, key=lambda m: MD.value(bot, m)) if a else None
+        bot._mode_why = why.get(bot._mode_candidate)
         return bot._mode_candidate is not None
 
     def points(self, bot, b):
@@ -30,11 +31,15 @@ class ModeRun(Goal):
 
     def start(self, bot, b):
         m = bot.__dict__.get('_mode_candidate')
-        if m is None or m.full(bot, b.y) or not m.cost(bot):
+        if m is not None and m.full(bot, b.y):                 # filled up since it was chosen: another mode may do (nothing was paid)
+            bot.plan['finished'] = True
+            bot._mode_candidate, bot._mode_next_check = None, 0
+            return
+        if m is None or not m.cost(bot):
             bot.plan['finished'] = True
             bot._mode_candidate, bot._mode_next_check = None, b.now + 1800   # could not enter: looks at other things for half an hour (so it does not idle)
             return
-        why = m.wants(bot, b.now, b.y) or 'asked'          # 'asked': a tool or an order sent it (brain.force)
+        why = bot.__dict__.get('_mode_why') or 'asked'      # 'asked': the enter_mode tool sent it
         ul, top, duration, reward = MD.run(bot, m, bot.r)
         bot.plan.update(mod=m.uid, why=why, ul=ul, top=top, duration=duration, reward=reward, end_time=b.now + duration)
         bot.k['mode_run'] = dict(bot.plan)                      # paid for: a restart mid-run settles it on load (settle), not lost
@@ -72,6 +77,6 @@ def settle(bot, plan, y):
     o = plan.get('reward') or {}
     bot.reward('npc', y.speed(bot), ep=o.get('ep', 0), credits=o.get('credits', 0), uridium=o.get('uridium', 0), honor=o.get('honor', 0))
     m.finish(bot, plan['ul'], plan['top'], plan['duration'], bot.r)
-    m.save(bot, plan['ul'], plan['top'])
+    m.save(bot, plan['ul'], plan['top'], y.now)
     bot.ist('mode_run')
     bot.event('mode_done', mod=m.name, progress='%d/%d' % (plan['ul'], plan['top']))
