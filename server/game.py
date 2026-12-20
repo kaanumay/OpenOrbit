@@ -291,11 +291,12 @@ POPUP_MSGS = {'DisplayOfferCommand', 'HintWindowAddComand', 'HintWindowListInitC
               'MonthlyDeluxeInfoCommand', 'CommandCenterDontShowInfoCommand', 'SeasonPassStatusCommand',
               'SeasonPassMissionInfoCommand', 'SeasonPassRewardInfoCommand'}
 # the Season Pass data does not open the window, only SeasonPassStatusCommand.showTips does (SeasonPassEventModel.SeasonPassStatus ->
-# UIMainCenterNewSystem.InitWindows): with pop-ups hidden the data still goes with showTips off, else the window opened from the menu stayed empty
-SEASON_DATA = {'SeasonPassStatusCommand', 'SeasonPassMissionInfoCommand', 'SeasonPassRewardInfoCommand'}
+# UIMainCenterNewSystem.InitWindows): with pop-ups hidden the data still goes with showTips off, else the window opened from the menu stayed empty.
+# MonthlyDeluxeInfoCommand only writes the data too (without it an active Monthly Deluxe showed BUY NOW and could not be claimed)
+WINDOW_DATA = {'SeasonPassStatusCommand', 'SeasonPassMissionInfoCommand', 'SeasonPassRewardInfoCommand', 'MonthlyDeluxeInfoCommand'}
 # windows whose data does not open the window, that open from the layout (maximized) at login: Mini Client reward (MiniClientRewardInfoCommandHandler
 # only writes the data). When the data was filtered the window opened empty (H155): the data always goes, the window goes closed
-POPUP_WINDOWS = {'miniclient_reward'}
+POPUP_WINDOWS = {'miniclient_reward', 'monthly_deluxe'}
 NO_POPUPS = '--no-popups' in sys.argv
 # always: real-money shopping windows (useless in single player)
 #   EventPaymentActorCommand: "%400 Helix Blitz" uridium campaign; DisplayOfferCommand: package offer window
@@ -306,7 +307,7 @@ def no_popups(msgs):
     """Filters out the windows that open on their own at login. Command Center: if the client's CommandCenterDontShowInfoCommand.inspected
     comes false it opens the window (CommandCenterDontShowInfoCommandHandler); true is always sent, it can still be opened from the menu."""
     popups = NO_POPUPS or SET.get('no_ads')                                                  # option or the panel's setting
-    drop = PAYMENT_POPUPS | ((POPUP_MSGS - SEASON_DATA) if popups else set())
+    drop = PAYMENT_POPUPS | ((POPUP_MSGS - WINDOW_DATA) if popups else set())
     out = []
     for n, f in msgs:
         if n in drop and n != 'CommandCenterDontShowInfoCommand':

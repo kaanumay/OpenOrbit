@@ -11,6 +11,7 @@ sys.path.insert(0, HERE)
 import test_reward_paths as T       # noqa: E402
 import event_calendar as CAL        # noqa: E402
 import shop as MZ                   # noqa: E402
+import game                         # noqa: E402
 
 DELUXE, GOLD = 'package_event-deal-month-deluxe', 'package_event-deal-goldpass'
 
@@ -51,10 +52,31 @@ def main():
             if not loot.startswith('_') and s.shop.contents(loot, 1):
                 s.shop.reward(loot, 1)
                 assert pr.resource(loot) == 0, loot
+                if any(s.shop.unique_loot(g) for g, n in s.shop.contents(loot, 1)):
+                    assert s.shop.package_done(loot), loot             # not sold again
         lost = [k for k, n in pr.d['other_items'].items() if n and MZ.hidden(k)]
         assert not lost, lost
     finally:
         s.world.stop()
+    # a waiting Gold Pass in a save whose finished quest is gone from the pool
+    pr = T.new_profile('stale_quest')
+    s = T.session(pr)
+    try:
+        s.season.ensure()
+        pr.d['season'].update(daily=[999999], done=[999999])
+        pr.add_resource('resource_gold-pass', 1)
+        s.season.ensure()
+        assert pr.d['season']['gold'] and 999999 not in pr.d['season']['daily']
+    finally:
+        s.world.stop()
+    # login pop-ups hidden: the Monthly Deluxe data still goes (its window showed BUY NOW), the window stays closed
+    old, game.NO_POPUPS = game.NO_POPUPS, True
+    try:
+        item = {'itemId': 'monthly_deluxe', 'maximized': True}
+        out = dict(game.no_popups([('MonthlyDeluxeInfoCommand', {}), ('UILayoutCommand', {'featureBars': [{'featureBarItems': [item]}]})]))
+        assert 'MonthlyDeluxeInfoCommand' in out and not item['maximized'], out
+    finally:
+        game.NO_POPUPS = old
     print('OK: stored passes and packages are opened and activated')
 
 

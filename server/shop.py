@@ -760,6 +760,15 @@ class Shop:
             return False
         return loot in self.p.d.get('unique_packages', []) or all(self.owned_unique(g) for g in unique)
 
+    def mark_package(self, loot):
+        """Records a unique package the player got (bought or given), so the shop stops selling it (package_done)."""
+        if any(self.unique_loot(g) for g, n in self.contents(loot, 1) or []):
+            with self.p.lock:
+                got = self.p.d.setdefault('unique_packages', [])
+                if loot not in got:
+                    got.append(loot)
+                    self.p.dirty = True
+
     def package_fit(self, grants, owned):
         """What can be given now from a package's contents: an owned ship, P.E.T. and formation are skipped, drones are given as many as there is room
         -> (to be given, [(lootId, skipped count, error key)])."""
@@ -1299,10 +1308,8 @@ class Shop:
         if skipped:
             self.log('   not given from the package (already owned): %s' % ', '.join('%s x%d' % (g, n) for g, n, key in skipped))
             msgs.append(self.skipped_msg(skipped))
-        if pkg and any(self.unique_loot(g) for g, n in self.contents(loot, 1) or []):
-            with self.p.lock:
-                self.p.d.setdefault('unique_packages', []).append(loot)      # bought once (package_done)
-                self.p.dirty = True
+        if pkg:
+            self.mark_package(loot)
         for cb in self.on_bought:                      # Ö7 shops (stores.py)
             msgs += cb(loot, amount) or []
         for g, n in grants:                            # hint (once): second ship -> ship warp, first equipment -> fit in the hangar
@@ -1382,6 +1389,7 @@ class Shop:
             levels = ITEMS.get('package_levels', {}).get(loot, {})
             for l, k in got:
                 msgs += self.reward(l, k, levels.get(l, 1))
+            self.mark_package(loot)
             self.log('   package opened: %s x%d -> %s' % (loot, n, ', '.join('%s x%d' % x for x in got) or 'all owned'))
             return msgs + ([self.skipped_msg(skipped)] if skipped else [])
         if loot in PASS_ITEMS and self.tickets:                               # Season Pass points, Gold/Extra Gold, Battle Pass, Deluxe

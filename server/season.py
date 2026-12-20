@@ -509,7 +509,7 @@ class Season:
             with self.p.lock:
                 st['gold'] = True
                 self.p.dirty = True
-            pend = [q for q in self.missions() if MISSIONS[q]['gold'] and q in st['done']]
+            pend = [q for q in self.missions() if q in MISSIONS and MISSIONS[q]['gold'] and q in st['done']]     # an old save can hold ids gone from the pool
             for q in pend:                                          # points of Gold quests finished before the Gold Pass (bonus and multiplier as on completion)
                 msgs += self.add_points(self.quest_points(q))
             self.log('   Gold Pass active (%s)%s' % (st['period'], ', points of %d quests' % len(pend) if pend else ''))

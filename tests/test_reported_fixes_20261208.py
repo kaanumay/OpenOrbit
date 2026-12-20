@@ -100,7 +100,7 @@ class PopupFilter(unittest.TestCase):
 
     def test_map_change_still_leaves_season_pass_out(self):
         names = [n for n, f in game.login_batch('entry', first=False, profile=profile('popups'))]
-        for n in game.SEASON_DATA:
+        for n in game.WINDOW_DATA:
             self.assertNotIn(n, names)
 
     def test_only_show_tips_is_cleared(self):
