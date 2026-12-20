@@ -1,10 +1,24 @@
 """Mode run: event-specific and PvE modes (bot/modes.py). With the bot on, it picks the mode with the highest expected value among those it
-can enter and pass, pays the cost (ticket, key, CPU), moves to the mode's map (leaving your map); when time is up it gets a reward
+can enter and pass, flies to the mode's entry map (an event gate's X-n, otherwise its X-1), pays the cost (ticket, key, CPU) there and moves to the
+mode's map (leaving your map; it does not vanish from another map or mid-fight: issue 79); when time is up it gets a reward
 according to how far it got, then returns to base."""
 from ..brain import Goal, target
 from .. import catalog as K
 from .. import modes as MD
 from .. import abstract_sim as S
+from . import gate_run as GR
+
+
+def entry_map(bot, m):
+    """The map a mode is entered from: an event gate's own entry (data/event_gates.json "entry": X-1, X-4, X-7, X-8) in the bot's company;
+    the other modes from its base X-1 (adaptation: their data names no entry map)."""
+    e = (getattr(m, 'g', None) or {}).get('entry')
+    if isinstance(e, str) and e.startswith('X-'):
+        ids = {v: k for k, v in K.H.NAMES.items()}
+        x = ids.get('%d-%s' % (bot.company, e[2:]))
+        if x in K.MAPS:
+            return x
+    return K.ev(bot.company)
 
 
 @target
@@ -28,21 +42,41 @@ class ModeRun(Goal):
 
     def start(self, bot, b):
         m = bot.__dict__.get('_mode_candidate')
-        if m is None or not m.cost(bot):
+        entry = entry_map(bot, m) if m is not None else None
+        if m is None or not m.affordable(bot) or K.route(bot.game_map, entry, bot.company, bot.level) is None:
             bot.plan['finished'] = True
             bot._mode_candidate, bot._mode_next_check = None, b.now + 1800   # could not enter: looks at other things for half an hour (so it does not idle)
             return
-        ul, top, duration, reward = MD.run(bot, m, bot.r)
-        bot.plan.update(mod=m.uid, ul=ul, top=top, duration=duration, reward=reward, end_time=b.now + duration)
-        bot.k['mode_run'] = dict(bot.plan)                      # paid for: a restart mid-run settles it on load (settle), not lost
+        bot.plan.update(mod=m.uid, phase='travel', entry=entry)
         bot._mode_candidate = None
         bot._mode_next_check = 0
+        if not m.game_map:
+            self.enter(bot, b.y, b.now)
+        else:
+            S.go(bot, entry, b.y, b.now)                     # to the mode's entry map first (gate_run.travel)
+
+    def enter(self, bot, y, now):
+        """At the entry: pays the cost (ticket, key, CPU) and the run starts (the mode's map: leaves your map)."""
+        m = next((x for x in MD.modes() if x.uid == bot.plan.get('mod')), None)
+        if m is None or not m.cost(bot):
+            bot.plan['finished'] = True
+            bot._mode_next_check = now + 1800
+            return
+        ul, top, duration, reward = MD.run(bot, m, bot.r)
+        bot.plan.update(phase='run', ul=ul, top=top, duration=duration, reward=reward, end_time=now + duration)
+        bot.k['mode_run'] = dict(bot.plan)                      # paid for: a restart mid-run settles it on load (settle), not lost
         if m.game_map:
-            S.jump_to(bot, m.game_map, b.y)                 # the mode's map: leaves your map
+            S.jump_to(bot, m.game_map, y, now)              # the mode's map: leaves your map
         bot.event('entered_mode', mod=m.name)
 
     def abstract(self, bot, dt, y):
-        if bot.plan.get('finished') or y.now < bot.plan.get('end_time', 0):
+        if bot.plan.get('finished'):
+            return
+        if bot.plan.get('phase') == 'travel':
+            if GR.travel(bot, y, y.now):
+                self.enter(bot, y, y.now)
+            return
+        if y.now < bot.plan.get('end_time', 0):
             return
         settle(bot, bot.plan, y)
         if bot.game_map not in K.MAPS:
@@ -50,7 +84,7 @@ class ModeRun(Goal):
         bot.plan['finished'] = True
 
     def concrete(self, bot, g, w, now):
-        return False
+        return GR.concrete_entry(self, bot, g, w, now)
 
     def finished(self, bot, b):
         return bot.plan.get('finished', False)

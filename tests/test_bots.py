@@ -1195,6 +1195,9 @@ class EventModes(unittest.TestCase):
         b._mode_candidate, b._mode_next_check = MD.Voyagers(), T0 + 999
         ctx = NS(y=y, now=T0)
         g.start(b, ctx)
+        self.assertEqual(b.plan['phase'], 'travel')                         # to its X-1 first (issue 79): it is already there
+        y.now = T0
+        g.abstract(b, 5, y)
         self.assertEqual(b.game_map, MD.Voyagers.game_map)                   # off your map during the run
         self.assertEqual(MD.state(b, 'voyagers')['free'], MD.day())   # the free daily entry was used
         y.now = b.plan['end_time'] + 1
