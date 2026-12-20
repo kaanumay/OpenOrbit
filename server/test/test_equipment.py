@@ -423,6 +423,7 @@ class FakeNpc:
 
 class FakeWorld:
     def __init__(self):
+        self.target = None
         self.out, self.hits, self.npcs = [], [], {}
         self.last_combat = self.last_hurt = 0.0
         self.lock = threading.RLock()

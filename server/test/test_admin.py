@@ -174,6 +174,10 @@ def stats(w, y):
     BK.run_result = lambda bot, k, rng=None: (True, 700.0)
     tgt = GateRun()
     tgt.start(b, type('B', (), {'now': time.time(), 'y': y})())
+    for _ in range(40):                                    # it flies to its X-1 first, the run starts there
+        if b.plan['phase'] == 'travel':
+            b.en_route_time = 0
+            tgt.abstract(b, 1, y)
     b.plan['success'] = True
     y.now = b.plan['end_time'] + 1
     tgt.abstract(b, 1, y)
