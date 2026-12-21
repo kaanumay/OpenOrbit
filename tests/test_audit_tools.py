@@ -207,6 +207,15 @@ class ToolsImports(unittest.TestCase):
 
 
 class ToolsInputPaths(unittest.TestCase):
+    def test_unactivated_protocol_uses_the_bundled_version(self):
+        # Generating a report creates protocols/ but only activation writes version.txt.
+        import runpy, tempfile
+        tool = runpy.run_path(os.path.join(TOOLS, 'il2cpp', 'protocol_update.py'))
+        with tempfile.TemporaryDirectory() as folder:
+            active = tool['active_version']
+            active.__globals__['VERSION'] = os.path.join(folder, 'version.txt')
+            self.assertEqual(active(), tool['DEFAULT_VERSION'])
+
     def test_every_named_input_exists(self):
         missing, skipped = [], set()
         for p in tools():
@@ -216,6 +225,8 @@ class ToolsInputPaths(unittest.TestCase):
                 if glob.glob(q) if '*' in q else os.path.exists(q):
                     continue
                 rel = os.path.relpath(q, ROOT)
+                if rel == os.path.join('server', 'data', 'protocols', 'version.txt') and os.path.basename(p) == 'protocol_update.py':
+                    continue  # optional activation marker, covered by the fallback test above
                 parts = rel.split(os.sep)
                 opt = next((o for o in OPTIONAL if rel == o or rel.startswith(o + os.sep)), None)
                 base = os.path.join(*parts[:2]) if opt in ('belgeler', os.path.join('server', 'recording')) else opt
