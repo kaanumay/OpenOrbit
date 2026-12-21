@@ -1,4 +1,4 @@
-# AGENTS.md
+# CONTRIBUTORS.md
 
 How to contribute to OpenOrbit. It is written for AI coding agents (Claude Code, Codex, Copilot, Cursor, Gemini …), since most
 contributions are made with one, and it applies the same way to people. Read all of it before you change anything. The
@@ -15,8 +15,8 @@ through a BepInEx plugin.
    (`python tests/run_tests.py`). Paste its summary line into the PR description.
 3. Gameplay or panel changes are also tried in the running game or panel, the way a player uses them.
 4. Never commit `server/panel/plugin/OpenOrbitPatch.dll`. The maintainer builds it from the merged sources.
-5. Never add personal agent files (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.github/copilot-instructions.md` …). This file is
-   the only shared agent guide; propose changes to it in a PR of its own.
+5. Never add personal agent files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.github/copilot-instructions.md` …).
+   This file is the only shared agent guide; propose changes to it in a PR of its own.
 6. Code, comments, commit messages and PR text are English. Panel texts exist in all 8 languages.
 7. Values in the game data come from a source, and the PR names it.
 

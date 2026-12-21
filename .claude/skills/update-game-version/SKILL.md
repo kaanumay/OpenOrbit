@@ -145,6 +145,6 @@ new content into the protocol bump.
   branch.
 - Don't commit `OpenOrbitPatch.dll`: build it to test, then `git restore server/panel/plugin/OpenOrbitPatch.dll`. The
   maintainer rebuilds it against the new client when merging. Commit the plugin sources (renamed closures etc.).
-- Commit and PR title as in `AGENTS.md`: `Client 1.1.Y: new protocol and plugin targets`. The body says that clients 1.1.X
+- Commit and PR title as in `CONTRIBUTORS.md`: `Client 1.1.Y: new protocol and plugin targets`. The body says that clients 1.1.X
   and older no longer connect (if the ids changed), what changed in the protocol, which fields were fixed by hand, which
   plugin targets were renamed, the full-suite summary line, and the new content left for follow-up PRs.

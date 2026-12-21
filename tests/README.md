@@ -24,7 +24,7 @@ For one script: `python tests/run_tests.py server/test/test_gate_advanced`; for 
 `python tests/run_tests.py test_bots.Decisions`. The filter is searched inside the job name; add `--entries` to see the
 matches without running them.
 
-Contributors run the full suite before every pull request; see `AGENTS.md`.
+Contributors run the full suite before every pull request; see `CONTRIBUTORS.md`.
 
 ## Local-only files
 
