@@ -850,6 +850,8 @@
 "Empty: Wine's default": "Boş: Wine'ın öntanımlısı",
 "Empty: found automatically": "Boş: kendiliğinden bulunur",
 "Empty: the bot stays on the map where it started.": "Boş: bot başladığı haritada kalır.",
+"Only the galaxy's maps you can enter at your level are listed. Galaxy gates and event gates (where the bot pack's bots also play) are not hunt maps: enter one through its portal and the bot fights its waves, but it does not take the portal to the next wave.": "Yalnızca seviyenle girebildiğin galaksi haritaları listelenir. Galaksi kapıları ve etkinlik kapıları (bot paketinin botlarının da oynadığı) av haritası değildir: birine portalından gir, bot dalgalarıyla savaşır ama bir sonraki dalganın portalına geçmez.",
+"Only the gates of the Galaxy Gate Generator are listed. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active; other event gates can be entered by hand, and the bot fights their waves.": "Yalnızca Galaksi Kapısı Üreticisi'nin kapıları listelenir. Başlangıç kapısı Devolarium Attack, görevi (Preemptive Strike Force) etkinken Görevler modunda oynanır; diğer etkinlik kapılarına elle girilebilir, bot dalgalarıyla savaşır.",
 "Empyrian boxes; keys come from Galaxy Gate rewards.": "Empyrian kutuları; anahtarlar Galaksi Kapısı ödülünden.",
 "Encoding changed": "Kodlaması değişen",
 "End subscription": "Aboneliği bitir",

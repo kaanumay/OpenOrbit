@@ -850,6 +850,8 @@
 "Empty: Wine's default": "Пусто: по умолчанию Wine",
 "Empty: found automatically": "Пусто: находится автоматически",
 "Empty: the bot stays on the map where it started.": "Пусто: бот остаётся на карте, где начал.",
+"Only the galaxy's maps you can enter at your level are listed. Galaxy gates and event gates (where the bot pack's bots also play) are not hunt maps: enter one through its portal and the bot fights its waves, but it does not take the portal to the next wave.": "Показаны только карты галактики, на которые можно войти на вашем уровне. Галактические врата и врата событий (где играют и боты из набора) не являются картами охоты: войдите в них через портал, и бот будет сражаться с волнами, но не пойдёт в портал к следующей волне.",
+"Only the gates of the Galaxy Gate Generator are listed. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active; other event gates can be entered by hand, and the bot fights their waves.": "Показаны только врата Генератора галактических врат. Devolarium Attack, стартовые врата, проходится в режиме заданий, пока активно его задание (Preemptive Strike Force); в другие врата событий можно войти вручную, и бот будет сражаться с их волнами.",
 "Empyrian boxes; keys come from Galaxy Gate rewards.": "Ящики Empyrian; ключи выдаются в наградах Галактических врат.",
 "Encoding changed": "Изменено кодирование",
 "End subscription": "Отменить подписку",

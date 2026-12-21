@@ -850,6 +850,8 @@
 "Empty: Wine's default": "Puste: domyślne Wine",
 "Empty: found automatically": "Puste: wyszukiwane automatycznie",
 "Empty: the bot stays on the map where it started.": "Puste: bot zostaje na mapie, na której zaczął.",
+"Only the galaxy's maps you can enter at your level are listed. Galaxy gates and event gates (where the bot pack's bots also play) are not hunt maps: enter one through its portal and the bot fights its waves, but it does not take the portal to the next wave.": "Wyświetlane są tylko mapy galaktyki, na które możesz wejść na swoim poziomie. Bramy galaktyczne i bramy eventowe (w których grają też boty z paczki) nie są mapami polowania: wejdź do jednej przez jej portal, a bot walczy z falami, ale nie przechodzi przez portal do następnej fali.",
+"Only the gates of the Galaxy Gate Generator are listed. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active; other event gates can be entered by hand, and the bot fights their waves.": "Wyświetlane są tylko bramy z Generatora Bram Galaktycznych. Devolarium Attack, brama startowa, jest rozgrywana w trybie Misji, gdy jej misja (Preemptive Strike Force) jest aktywna; do innych bram eventowych możesz wejść ręcznie, a bot walczy z ich falami.",
 "Empyrian boxes; keys come from Galaxy Gate rewards.": "Skrzynki Empyrian; klucze pochodzą z nagród Bram Galaktycznych.",
 "Encoding changed": "Zmienione kodowanie",
 "End subscription": "Zakończ subskrypcję",
