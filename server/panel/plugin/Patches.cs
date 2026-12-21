@@ -563,19 +563,22 @@ static class VolumeSliders
 //   lambda <>c.<ResetBtnOnClick>b__27_0 (same calls).
 static class SettingsReset
 {
-    internal static UISettingsSystem.__c Pending;
+    static MethodInfo target;
+    static object Pending;
     internal static float At = -1f;
     static bool go;
 
     internal static void Apply(Harmony h)
     {
-        MethodBase target = AccessTools.Method(typeof(UISettingsSystem.__c),
-            nameof(UISettingsSystem.__c._ResetBtnOnClick_b__27_0));
+        // One plugin ships for both clients. Neither confirmation method exists in both interop assemblies.
+        const BindingFlags nested = BindingFlags.Public | BindingFlags.NonPublic;
+        target = typeof(UISettingsSystem).GetNestedType("__c", nested)?.GetMethod("_ResetBtnOnClick_b__27_0", Type.EmptyTypes)
+            ?? typeof(UISettingsSystem).GetNestedType("__c__DisplayClass27_0", nested)?.GetMethod("_ResetBtnOnClick_b__0", Type.EmptyTypes);
         Plugin.Find(target);
         h.Patch(target, prefix: new HarmonyMethod(typeof(SettingsReset), nameof(Before)));
     }
 
-    static bool Before(UISettingsSystem.__c __instance)
+    static bool Before(object __instance)
     {
         if (go)
         {
@@ -598,7 +601,7 @@ static class SettingsReset
         go = true;
         try
         {
-            pending?._ResetBtnOnClick_b__27_0();
+            target.Invoke(pending, null);
         }
         finally
         {

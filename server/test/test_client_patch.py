@@ -159,11 +159,21 @@ def warmup():
     print('progress: ok')
 
 
+def reset_targets():
+    # Interop method names from the two supported clients. A direct reference to either breaks the other build.
+    with open(os.path.join(os.path.dirname(Y.PLUGIN), 'Patches.cs'), encoding='utf8') as f:
+        reset = f.read().split('static class SettingsReset', 1)[1].split('class SettingsResetWatcher', 1)[0]
+    for owner, method in [('__c', '_ResetBtnOnClick_b__27_0'), ('__c__DisplayClass27_0', '_ResetBtnOnClick_b__0')]:
+        assert f'GetNestedType("{owner}", nested)?.GetMethod("{method}", Type.EmptyTypes)' in reset
+    assert 'UISettingsSystem.__c' not in reset
+
+
 def main():
     try:
         setup()
         errors()
         warmup()
+        reset_targets()
         assert b'openorbit.patch' in open(Y.PLUGIN, 'rb').read()
         print('plugin: ok')
     finally:
