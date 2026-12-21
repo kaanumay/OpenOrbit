@@ -772,7 +772,7 @@ def detail(pid):
                      'habit': x['personality'].get('habit'), 'lang': x['personality'].get('lang'),
                      'name_lang': x['personality'].get('name_lang') or x['personality'].get('lang'),
                      'traits': dict(sorted(x['personality']['traits'].items(), key=lambda a: -a[1])[:2]), 'level': s.get('level', 1), 'ship': e.get('ship', 'ship_phoenix'),
-                     'map': s.get('map'), 'map_name': H.name(s['map']) if s.get('map') else '', 'clan': s.get('clan'), 'target': s.get('target'), 'stats': {a: v for a, v in (s.get('stats') or {}).items() if a in _TABLE_STATS},
+                     'map': s.get('map'), 'map_name': H.display_name(s['map']) if s.get('map') else '', 'clan': s.get('clan'), 'target': s.get('target'), 'stats': {a: v for a, v in (s.get('stats') or {}).items() if a in _TABLE_STATS},
                      'credits': s.get('credits', 0), 'uridium': s.get('uridium', 0), 'honor': s.get('honor', 0),
                      'ep': s.get('ep', 0), 'rank': s.get('rank') or 1, 'special': bool(x.get('special')),
                      # the table names a bot's two strongest traits and shows only the agent's latest thought and whether anything is on
