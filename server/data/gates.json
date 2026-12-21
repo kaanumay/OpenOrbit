@@ -5573,7 +5573,7 @@
        "hp": 100000,
        "shield": 80000,
        "damage": 2000,
-       "speed": 250,
+       "speed": 475,
        "npc_id": 56,
        "reward": {
         "ep": 6400,

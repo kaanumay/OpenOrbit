@@ -514,6 +514,14 @@ def map_events():
     w.event.tick(time.time())
     met = next(n for n in w.npcs.values() if n.tip == 'event_ice_meteoroid')
     assert met.d['damage'] == 0 and met.d['speed'] == 200 and w.CFG_TYPES['event_icy']['speed'] == 475
+    # Kappa and both Breach difficulties use the same ships as the winter event.
+    for filename, keys in [('gates', ['kappa']), ('event_gates', ['breach_easy', 'breach'])]:
+        with open(os.path.join(SERVER, 'data', filename + '.json'), encoding='utf8') as f:
+            gates = json.load(f)['gates']
+        for key in keys:
+            speeds = {'Icy': 475} if key == 'kappa' else {'Icy': 475, 'Ice Meteoroid': 200, 'Super Ice Meteoroid': 200}
+            copies = [(a['name'], a['speed']) for wave in gates[key]['waves'] for a in wave['alien_spawns'] if a['name'] in speeds]
+            assert set(copies) == set(speeds.items()), (key, copies)
     w.event.calls[met.id] = 0
     w.event.next_tick = 0
     w.event.tick(time.time() + 120)
