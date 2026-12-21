@@ -84,7 +84,7 @@ def moderate(y, name, msg, channel, now, rol='chatter'):
     if b is not None and getattr(b, 'moderator', False):
         return None
     import admin_mode as YM
-    if b is None and YM.mi(name_=name):
+    if b is None and YM.moderator(name):
         return None
     rule = violation(y, name, msg, now)
     modes = [m for m in y.bots if getattr(m, 'moderator', False) and m.online]

@@ -130,7 +130,7 @@ def handle(m, g, now):
         listener = m.listeners(channel, who)
         mentioned = [b for b in listener if NS.is_mentioned(b.name, msg)]
     name = who.get('userId', '')
-    if not YM.mi(name_=name):
+    if not YM.moderator(name):
         return False
     talk = topics(msg)
     if talk:

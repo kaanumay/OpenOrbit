@@ -660,7 +660,8 @@ function seAdminCard() {
       const v = r.values[s.key];
       const ctl = s.type === 'bool' ? h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: !!v, onchange: e => set(s.key, e.target.checked) }), h('span'))
         : h('div', { class: 'seg' }, (s.options || []).map((name, i) => h('button', { class: i === v ? 'on info' : '', type: 'button', onclick: () => i !== v && set(s.key, i) }, name)));
-      return h('div', { class: 'se-admin-row' + (s.condition && !r.values[s.condition] ? ' off' : '') + (s.key === 'admin_mode' ? ' lead' : '') },
+      const conds = [].concat(s.condition || []);     // greyed unless one of its conditions is on (admin_mode, or admin_powers)
+      return h('div', { class: 'se-admin-row' + (conds.length && !conds.some(c => r.values[c]) ? ' off' : '') + (s.key === 'admin_mode' ? ' lead' : '') },
         h('div', { class: 'grow' }, h('b', null, s.name), h('div', { class: 'small muted' }, s.description)), ctl);
     }), h('div', { class: 'small dim' }, r.in_use ? T('The game is running with this save: most of these apply at the next login.')
       : T("Saved right away (not part of the editor's changes); they apply when you play this save.")));

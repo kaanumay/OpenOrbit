@@ -86,11 +86,12 @@ def admin_rows(w):
         SETTINGS.pop('gm_console')
     import panel as PN
     rows = {s['key']: PN._schema_row(s) for s in SET.SCHEMA if s['key'] in PN.ADMIN_KEYS}
-    assert {k: r.get('condition') for k, r in rows.items()} == {'admin_mode': None, 'admin_ship': 'admin_mode', 'admin_spectator': 'admin_mode',
-                                                               'admin_chat': 'admin_mode', 'gm_console': None}, rows
+    assert {k: r.get('condition') for k, r in rows.items()} == {'admin_mode': None, 'admin_ship': 'admin_mode', 'admin_powers': None,
+                                                               'admin_spectator': ['admin_mode', 'admin_powers'],
+                                                               'admin_chat': ['admin_mode', 'admin_powers'], 'gm_console': None}, rows
     assert 'even with admin mode off' in SET.BY_KEY['gm_console']['description']
     js = open(os.path.join(T.SERVER, 'panel', 'ui', 'saves.js'), encoding='utf8').read()
-    assert "(s.condition && !r.values[s.condition] ? ' off' : '')" in js and "s.key !== 'admin_mode' && !on" not in js
+    assert "conds.length && !conds.some(c => r.values[c]) ? ' off' : ''" in js and "s.key !== 'admin_mode' && !on" not in js
     print('Admin card: the GM console is not greyed out without admin mode, its badge is explained: OK')
 
 
@@ -177,6 +178,42 @@ def warnings(w, y):
     print('warnings: detection, apology, box/PvP/chat restriction, memory, language model notes: OK')
 
 
+def powers_without_badge(w, y):
+    """Admin powers without the badge (admin_powers, admin mode off): the normal rank, ship and lists stay; Spectator, Admin in chat
+    and the bots heeding the warnings apply, each by its own setting."""
+    p = w.p
+    SETTINGS.update(admin_mode=False, admin_powers=True, admin_spectator=False, admin_chat=True, admin_ship=1)
+    f = p.ship_init()
+    assert not YM.is_open(p) and YM.powers(p) and f['dailyRank'] != YM.BADGE and f['typeId'] == p.d['ship']['typeId']
+    assert YM.name() is None and not YM.mi(profile=p) and any(x is p for x in RT.players(p))      # in the rank system and the lists
+    import social
+    s = social.Social.__new__(social.Social)
+    s.p = p
+    assert s.chat_user()['role'] == 'admin'
+    SETTINGS['admin_chat'] = False
+    assert s.chat_user()['role'] == 'chatter'
+    g = p.d['ship']
+    hp = (g['hitPoints'], g.get('shield', 0))
+    SETTINGS['admin_spectator'] = True
+    w.hurt_hero(5000)
+    assert (g['hitPoints'], g.get('shield', 0)) == hp and not w.reachable(time.time())
+    # the bots heed the warning of a player with the powers
+    name = p.d['pilot']['userName']
+    assert YM.moderator(name) and YM.moderator(name.upper()) and not YM.moderator('somebody')
+    b = y.bots[4]
+    b.online = True
+    y.llm = None
+    y.handle_chat(('room', '/room/global/local/', '%s stop stealing boxes!' % b.name, {'userId': name, 'factionId': str(b.company), 'clanTag': ''}),
+                  time.time())
+    assert AW.active(b, 'box')
+    # powers off: none of them, even with their own settings on
+    SETTINGS['admin_powers'] = False
+    SETTINGS['admin_chat'] = True
+    assert not YM.powers(p) and not YM.spectator(p) and s.chat_user()['role'] == 'chatter' and not YM.moderator(name)
+    SETTINGS.update(admin_mode=True, admin_spectator=False)
+    print('admin powers without the badge: own rank and ship, admin chat, spectator, warnings, each by its setting: OK')
+
+
 def stats(w, y):
     d = {}
     GALAXY.record_duration(d, 'alpha', 600)
@@ -227,6 +264,7 @@ def main():
     admin_rows(w)
     manager(w, y)
     warnings(w, y)
+    powers_without_badge(w, y)
     stats(w, y)
     print('OK: admin mode, own bots, Liberator, statistics')
 

@@ -314,10 +314,15 @@ SCHEMA = [
                            "The admin's cloaking ship (ship_g-admincloak).",
                            "The Goliath's admin design (admincloak)."],
          description="In admin mode your ship looks like this; its stats (hit points, speed, equipment) are your own ship's."),
+    _b('admin_powers', 'Admin powers without the badge', 'manager', 'With admin mode off: you keep your rank and your ship, and Spectator and '
+                                                                    'Admin in chat below still apply; bots heed your warnings in chat. With '
+                                                                    'admin mode on this changes nothing.'),
+    # condition: greyed in the save editor's Admin card unless one of these is on (admin powers work without the badge too)
     dict(_b('admin_spectator', 'Spectator (invulnerable)', 'manager', 'In admin mode aliens and bots do not attack you and you take no damage; you can '
-                                                                      'roam the maps freely and watch the bots.', apply_mode='instant'), condition='admin_mode'),
+                                                                      'roam the maps freely and watch the bots.', apply_mode='instant'),
+         condition=['admin_mode', 'admin_powers']),
     dict(_b('admin_chat', 'Admin in chat', 'manager', "In admin mode your chat messages show as an admin's (in the game's admin colour).", apply_mode='login',
-            default=True), condition='admin_mode'),
+            default=True), condition=['admin_mode', 'admin_powers']),
     _b('gm_console', 'GM console', 'manager', "The game's hidden admin window: in game press Ctrl, then Shift, then Z. Teleport to maps, spawn "
                                               'aliens and boxes, give items and packages, finish quests, set up gates, reset cooldowns, '
                                               'invulnerability. While on, an admin badge shows before your name, even with admin mode off: the '

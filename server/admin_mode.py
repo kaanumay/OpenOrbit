@@ -14,6 +14,9 @@ player (not guests).
 Per save (fork): the admin settings are read from each player's own save (save/slots/<id>/settings.json next to its profile.json), so in a
 multi-client setup an extra client whose save is in admin mode is an admin too, and the server's player only when the active save is.
 Friend-server guests are never admins.
+Admin powers without the badge (admin_powers; player suggestion: keep the normal rank and ship): Spectator and Admin in chat apply and
+bots heed the player's warnings, but no admin badge, no admin ship, and the player stays in the rank system and the lists (is_open is
+false). With admin mode on, it changes nothing.
 """
 import os, time
 
@@ -79,6 +82,25 @@ def is_open(profile=None):
     return bool(_setting(profile, 'admin_mode'))
 
 
+def powers(profile=None):
+    """Whether this player has the admin powers (Spectator, Admin in chat, warnings to the bots): admin mode, or admin powers without
+    the badge (admin_powers). Never a friend-server guest."""
+    return is_open(profile) or bool(_setting(profile, 'admin_powers'))
+
+
+def moderators():
+    """The profiles with the admin powers right now (admins() and the players with admin_powers)."""
+    host = _host()
+    out = [host] if host is not None and powers(host) else []
+    return out + [y.profile for y in _local_players() if y.profile is not None and y.profile is not host and powers(y.profile)]
+
+
+def moderator(name_):
+    """Whether the pilot of this name has the admin powers: the bots heed its warnings and their chat moderation leaves it alone."""
+    n = str(name_).lower()
+    return any(n == str(p.d['pilot'].get('userName', '')).lower() for p in moderators())
+
+
 def ship(profile=None):
     """The admin ship's look (typeId) or None (own ship)."""
     if not is_open(profile):
@@ -98,11 +120,11 @@ def ship_allowed(profile, loot):
 
 def spectator(profile=None):
     """Untouchable spectator: aliens and bots do not attack, no damage taken."""
-    return is_open(profile) and bool(_setting(profile, 'admin_spectator'))
+    return powers(profile) and bool(_setting(profile, 'admin_spectator'))
 
 
 def chat_role(profile=None, default='chatter'):
-    return CHAT_ROLE if is_open(profile) and _setting(profile, 'admin_chat') else default
+    return CHAT_ROLE if powers(profile) and _setting(profile, 'admin_chat') else default
 
 
 def name():
