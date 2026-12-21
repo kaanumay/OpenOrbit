@@ -487,6 +487,11 @@ def infiltration():
     m = shop(pr)
     s = INF.Infiltration(pr, m, lambda s: None)
     assert INF.in_slot(ts(2026, 11, 25, 20)) and not INF.in_slot(ts(2026, 11, 25, 12))
+    SET._state['d'] = {'session_always_open': True}            # the panel's setting removes the evening hours
+    try:
+        assert INF.in_slot(ts(2026, 11, 25, 12))
+    finally:
+        SET._state['d'] = {}
     w, sent = world(pr, 6)
     s.attach(w)
     with w.lock:

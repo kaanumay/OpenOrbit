@@ -17,6 +17,7 @@ companies are virtual: at the end of every round +1 with 50% probability (adapta
 import os, random, time
 
 import game_data as DATA
+import settings as SET
 import map_links as H
 import event_calendar as CAL
 from legacy_protocol import legacy
@@ -32,6 +33,8 @@ def active(now=None):
 
 
 def in_slot(now=None):
+    if SET.get('session_always_open'):              # the panel's setting: rounds follow one another all day
+        return True
     t = time.localtime(time.time() if now is None else now)
     h = t.tm_hour + t.tm_min / 60.0
     return any(a <= h < b for a, b in D.get('hours', [[19, 22]]))
