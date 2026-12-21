@@ -202,7 +202,7 @@ SCHEMA = [
                                                        'be changed every 48 hours. When off there is no waiting time.', default=True),
     _b('clan_unlimited', 'Clans without member limit', 'world', 'A clan can have any number of members (yours and the bot clans). When off, '
                                                                 'at most 50 members per clan, as in the game.'),
-    _b('mod_ships_players', 'Moderator ships for players', 'world', 'Players can own and fly the moderator ships (Admin and Police). When off, '
+    _b('mod_ships_players', 'Moderator ships for players', 'world', 'Players can own and fly the moderator ships (Admin, Police and G-Admincloak). When off, '
                                                                     'only a save in admin mode can. Bots never get them.', apply_mode='login', default=False),
     # ---------------------------------------------------------------- gates and modes
     _c('gate_part', 'Gate part chance', 'gate', "Chance of getting a gate part per energy in the Galaxy Gate generator (the game's value is 13%; the "
@@ -313,7 +313,9 @@ SCHEMA = [
                            'Police ship (ship_police).',
                            "The admin's cloaking ship (ship_g-admincloak).",
                            "The Goliath's admin design (admincloak)."],
-         description="In admin mode your ship looks like this; its stats (hit points, speed, equipment) are your own ship's."),
+         description="In admin mode your ship looks like this; its stats (hit points, speed, equipment) are your own ship's. The UFO, Police and "
+                     'G-Admincloak ships are also in your hangar in admin mode: activate one at a station to fly it with its own equipment '
+                     "(G-Admincloak has no laser, generator or extra slots). Goliath Admin is a Goliath design: wear it from your Goliath's design list."),
     _b('admin_powers', 'Admin powers without the badge', 'manager', 'With admin mode off: you keep your rank and your ship, and Spectator and '
                                                                     'Admin in chat below still apply; bots heed your warnings in chat. With '
                                                                     'admin mode on this changes nothing.'),

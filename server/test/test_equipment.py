@@ -112,7 +112,7 @@ def data_checks():
     assert UPG.ITEMS[LF3]['selling'] == 25000
     E = SHP.ITEMS
     new = [k for k, g in E['ships'].items() if g.get('source') == 'client']
-    assert len(E['ships']) == 84 and len(new) == 35 and {'ship_admin', 'ship_police'} <= set(new) and {'ship_paladin', 'ship_goliath-x', 'ship_citadel-plus'} <= set(new)
+    assert len(E['ships']) == 85 and len(new) == 36 and {'ship_admin', 'ship_police', 'ship_g-admincloak'} <= set(new) and {'ship_paladin', 'ship_goliath-x', 'ship_citadel-plus'} <= set(new)
     pal = E['ships']['ship_paladin']
     assert pal['hp'] > 0 and pal['laser'] > 0 and pal['generators'] > 0
     # 54 ships + E4's design rows (Centurion's 10 ability designs, Hammerclaw Plus's 10 designs)

@@ -1546,6 +1546,7 @@ class Shop:
         before the login messages -> the moved [(lootId, count)]."""
         moved, opened = [], {}
         self.leave_mod_ship()
+        self.admin_ships()
         # designs whose ship is bought later: a ship bought from the shop did not hand out the waiting ones (user report 2026-10-24: Assembly's
         # Spectrum Legend was also missing after Spectrum was bought)
         for base in sorted({s['lootId'] for s in self.p.d['ships'].values()}):
@@ -1919,6 +1920,21 @@ class Shop:
             old = self.p.ship()['lootId']
             self.activate({'shipId': sid}, in_station=True, travel=False)
             self.log('   moderator ship left: %s -> %s' % (old, self.p.ship()['lootId']))
+        for sid, s in sorted(self.p.d['ships'].items()):          # an admin design (Goliath Admin) goes back to the ship's own look
+            if s.get('design') in YM.MOD_DESIGNS and not YM.ship_allowed(self.p, s['design']):
+                self.change_model({'shipId': sid, 'lootId': s['lootId']})
+
+    def admin_ships(self):
+        """At login, in admin mode: the moderator ships (admin_mode.MOD_SHIPS) the admin does not own yet join the hangar with two empty
+        configs, so they are activated at a station and fitted like any other ship (player report: the admin ships could not be flown
+        or equipped, they were only a look). With admin mode off they stay in the save, hidden (ships_cmd)."""
+        if not YM.is_open(self.p):
+            return
+        owned = {s['lootId'] for s in self.p.d['ships'].values()}
+        for loot in YM.MOD_SHIPS:
+            if loot not in owned:
+                self.p.add_ship(loot)
+                self.log('   admin ship in the hangar: %s' % loot)
 
     def ships_cmd(self):
         """Hangar list: owned ships (the active one marked), a design list for each, the shared inventory. Ship name with appearance
@@ -2647,7 +2663,9 @@ class Shop:
     def designs(self, sid=None):
         """Design list in the hangar (drop-down): the ship's own appearance + purchased designs."""
         s = self.p.ship(sid)
-        return [s['lootId']] + list(s.get('designs', []))
+        out = [s['lootId']] + list(s.get('designs', []))
+        # admin designs (Goliath Admin on the Goliath) while this player may wear them (admin_mode.ship_allowed); not stored in the save
+        return out + [d for d in YM.MOD_DESIGNS if design_base(d) == s['lootId'] and d not in out and YM.ship_allowed(self.p, d)]
 
     def change_model(self, f):
         """HangarShipChangeShipModelRequest {shipId, lootId} (the design menu in the hangar, UINewHangarSystem.DropdownValueChanged)

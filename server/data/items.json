@@ -5221,6 +5221,16 @@
    "cargo": 50000,
    "base_speed": 666,
    "source": "client"
+  },
+  "ship_g-admincloak": {
+   "hp": 100100000,
+   "laser": 0,
+   "generators": 0,
+   "extra": 0,
+   "rocket": 0,
+   "cargo": 10,
+   "base_speed": 1337,
+   "source": "client"
   }
  },
  "_ships_source": "belgeler/wiki/ships.md (wiki): HP, laser/generator/extra slots, cargo, base speed. Design derivatives (G-*, V-*, A-/C-/S-, BB-Solemn, Raven, Ronin, Ignite) with the base ship's values (\"base\"). Liberator base speed from the recording: with 2× G3N-7900 350 is shown, the wiki says 300; 330 was used.",

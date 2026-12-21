@@ -134,6 +134,51 @@ def manager(w, y):
     print('admin mode: badge 6000 and UFO, outside rank and lists, chat role, bots do not attack, spectator: OK')
 
 
+def admin_ships():
+    """The admin ships are real hangar entries (player report: the admin's ships could not be equipped or flown): in admin mode the
+    moderator ships join the hangar at login with their own configurations, activate at a station and open their equipment window;
+    Goliath Admin is a design of the Goliath. With admin mode off they are hidden and the admin look is taken off."""
+    pr = T.new_profile('admin_ships')
+    TP.GAME = type('G', (), {'PROFILE': pr, 'CURRENT': None})()
+    m = T.shop(pr)
+    gol = str(pr.add_ship('ship_goliath'))
+    SETTINGS.update(admin_mode=False, admin_ship=0, mod_ships_players=False)
+    assert m.rescue_depot() == [] and not {s['lootId'] for s in pr.d['ships'].values()} & set(YM.MOD_SHIPS)
+    assert 'ship_goliath_design_admincloak' not in m.designs(gol)
+    SETTINGS['admin_mode'] = True
+    assert m.rescue_depot() == []                                   # nothing from the store: the ships join the hangar
+    own = {s['lootId']: sid for sid, s in pr.d['ships'].items()}
+    assert set(YM.MOD_SHIPS) <= set(own), own
+    m.rescue_depot()                                                # every login: no second copy
+    assert sorted(s['lootId'] for s in pr.d['ships'].values()).count('ship_g-admincloak') == 1
+    cloak = own['ship_g-admincloak']
+    assert set(pr.ship(cloak)['configs']) == {'1', '2'}
+    n, f = m.ships_cmd()
+    assert {(b['lootId'], b['shipId']) for b in f['ships']} >= {(l, int(own[l])) for l in YM.MOD_SHIPS}, f['ships']
+    # take control: the hangar's activation path makes G-AdminCloak the active ship with its client values (client_items.json shipId_90)
+    msgs, reload = m.activate({'shipId': int(cloak)}, in_station=True)
+    assert reload and msgs[0][1]['result'] == 1 and msgs[0][1]['currentShipLootId'] == 'ship_g-admincloak', msgs
+    init = pr.ship_init()
+    assert (init['typeId'], init['hitMax']) == ('ship_g-admincloak', 100100000), init
+    n, f = m.equipment_cmd(cloak)
+    assert n == 'HangarShipEquipmentCommand' and f['lootId'] == 'ship_g-admincloak' and int(f['shipId']) == int(cloak), f
+    # Goliath Admin: a design of the owned Goliath, worn from the hangar's design list (its configurations are the Goliath's)
+    assert 'ship_goliath_design_admincloak' in m.designs(gol)
+    n, f = m.ships_cmd()
+    assert 'ship_goliath_design_admincloak' in f['allDesignPack'][[b['shipId'] for b in f['ships']].index(int(gol))]['designList']
+    msgs, _ = m.change_model({'shipId': int(gol), 'lootId': 'ship_goliath_design_admincloak'})
+    assert msgs[0][1]['resultId'] == 1 and pr.ship_look(gol) == 'ship_goliath_design_admincloak', msgs
+    # admin mode off: the admin ships are hidden, the active one is left at the next login, the design comes off
+    SETTINGS['admin_mode'] = False
+    m.rescue_depot()
+    assert pr.ship()['lootId'] not in YM.MOD_SHIPS and pr.ship_look(gol) == 'ship_goliath'
+    n, f = m.ships_cmd()
+    assert not {b['lootId'] for b in f['ships']} & set(YM.MOD_SHIPS) and 'ship_goliath_design_admincloak' not in m.designs(gol)
+    msgs, reload = m.activate({'shipId': int(cloak)}, in_station=True)
+    assert not reload and msgs[0][1]['result'] == 0
+    print('admin ships: in the hangar with configs, activation, equipment window, Goliath Admin design, hidden when off: OK')
+
+
 def warnings(w, y):
     name = YM.name()
     for m, k in (('dont worry guys', set()), ('selam millet', set()), ('stop spamming', {'chat'}), ('last warning', {'general'}),
@@ -252,6 +297,7 @@ def main():
     random.seed(4)
     liberator()
     custom_bots()
+    admin_ships()
     pr = T.new_profile('manager', level=20, map_id=5)
     w, sent = T.world(pr, 5)
     package = dict(name='direction', mode='normal', settings=dict(signup_sec=0, catchup_hours=0), roster=PS.generate_roster(5, 12, (1, 1, 1), 'tr'))

@@ -25,7 +25,10 @@ import settings as SET
 BADGE = 6000                    # the client's admin rank (same as gm_console.ADMIN_RANK)
 SHIPS = (None, 'ship_admin', 'ship_police', 'ship_g-admincloak', 'ship_goliath_design_admincloak')
 CHAT_ROLE = 'admin'
-MOD_SHIPS = ('ship_admin', 'ship_police')     # the moderator ships that are real ships on the server (items.json)
+# the moderator ships that are real ships on the server (items.json): an admin finds them in the hangar (shop.Shop.admin_ships) and
+# flies them like any ship, with their own configurations
+MOD_SHIPS = ('ship_admin', 'ship_police', 'ship_g-admincloak')
+MOD_DESIGNS = ('ship_goliath_design_admincloak',)    # admin designs: worn on an owned ship of the base type (shop.Shop.designs)
 
 
 def _host():
@@ -109,9 +112,9 @@ def ship(profile=None):
 
 
 def ship_allowed(profile, loot):
-    """Whether this player may own and fly this ship: the moderator ships (MOD_SHIPS) only for an admin, or for every player
-    with the server setting mod_ships_players. Bots (no profile) never."""
-    if loot not in MOD_SHIPS:
+    """Whether this player may own and fly this ship or wear this design: the moderator ships and designs (MOD_SHIPS, MOD_DESIGNS)
+    only for an admin, or for every player with the server setting mod_ships_players. Bots (no profile) never."""
+    if loot not in MOD_SHIPS and loot not in MOD_DESIGNS:
         return True
     if profile is None:
         return False
