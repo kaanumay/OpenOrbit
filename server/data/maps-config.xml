@@ -3390,4 +3390,22 @@
   <map id="519" name="Kristallon Apotheosis" groupSystemName="Kristallon Apotheosis" music="0" minimap="510" scaleFactor="0.5" resKey="map_510">
     <reference selector="map WHERE id==510" children="true"/>
   </map>
+  <map id="520" name="GG α" groupSystemName="GG" music="0" minimap="51" resKey="map_GG α">
+    <reference selector="map WHERE id==51" children="true"/>
+  </map>
+  <map id="521" name="GG α" groupSystemName="GG" music="0" minimap="51" resKey="map_GG α">
+    <reference selector="map WHERE id==51" children="true"/>
+  </map>
+  <map id="522" name="GG β" groupSystemName="GG" music="0" minimap="52" resKey="map_GG β">
+    <reference selector="map WHERE id==52" children="true"/>
+  </map>
+  <map id="523" name="GG β" groupSystemName="GG" music="0" minimap="52" resKey="map_GG β">
+    <reference selector="map WHERE id==52" children="true"/>
+  </map>
+  <map id="524" name="GG γ" groupSystemName="GG" music="0" minimap="53" resKey="map_GG γ">
+    <reference selector="map WHERE id==53" children="true"/>
+  </map>
+  <map id="525" name="GG γ" groupSystemName="GG" music="0" minimap="53" resKey="map_GG γ">
+    <reference selector="map WHERE id==53" children="true"/>
+  </map>
 </maps>
