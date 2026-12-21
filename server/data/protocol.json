@@ -264,7 +264,7 @@ null,
 "fields": [
 [
 "state",
-"UnityEngine.Collision.BargainState",
+"UnityEngine.ForceMode.BargainState",
 8
 ],
 [
@@ -302,7 +302,7 @@ null,
 "fields": [
 [
 "activationTypeValue",
-"XHashtableState.ActivationType",
+"System.Xml.Linq.XElement.ActivationType",
 8
 ]
 ],
@@ -319,7 +319,7 @@ null,
 "fields": [
 [
 "activationType",
-"System.Xml.Linq.ElementWriter.ActivationType",
+"Entry.ActivationType",
 8
 ],
 [
@@ -757,7 +757,7 @@ null,
 "fields": [
 [
 "alignmentValue",
-"JetBrains.Annotations.AspMvcActionAttribute.Alignment",
+"JetBrains.Annotations.AspMvcMasterLocationFormatAttribute.Alignment",
 8
 ]
 ],
@@ -774,7 +774,7 @@ null,
 "fields": [
 [
 "transactionStatus",
-"JetBrains.Annotations.RazorWriteMethodAttribute.TransactionStatus",
+"JetBrains.Annotations.RazorHelperCommonAttribute.TransactionStatus",
 8
 ],
 [
@@ -833,7 +833,7 @@ null,
 "fields": [
 [
 "ammunitionType",
-"Zenject.ZenjectAllowDuringValidationAttribute.AmmunitionType",
+"JetBrains.Annotations.RazorWriteMethodAttribute.AmmunitionType",
 8
 ],
 [
@@ -855,7 +855,7 @@ null,
 "fields": [
 [
 "ammunitionType",
-"<Module>.AmmunitionType",
+"JetBrains.Annotations.RazorWriteMethodParameterAttribute.AmmunitionType",
 8
 ],
 [
@@ -909,7 +909,7 @@ null,
 ],
 [
 "currencyType",
-"UnityEngine.TextGenerationError.CurrencyType",
+"Zenject.ZenjectAllowDuringValidationAttribute.CurrencyType",
 12
 ],
 [
@@ -941,7 +941,7 @@ null,
 "fields": [
 [
 "typeValue",
-"UnityEngine.TextGenerationSettings.AmmunitionType",
+"<Module>.AmmunitionType",
 8
 ]
 ],
@@ -1026,7 +1026,7 @@ null,
 ],
 [
 "arenaType",
-"UpdatedEventHandler.ArenaType",
+"UnityEngine.AssetBundleRequest.ArenaType",
 16
 ],
 [
@@ -1036,7 +1036,7 @@ null,
 ],
 [
 "status",
-"UpdatedEventHandler.MatchStatus",
+"UnityEngine.AssetBundleRequest.MatchStatus",
 24
 ],
 [
@@ -36573,7 +36573,7 @@ null,
 ],
 [
 "key",
-"<Module>.ArgKey",
+"UnityEngine.TextGenerationSettings.SessionStateChanged.ArgKey",
 12
 ],
 [
@@ -47150,7 +47150,7 @@ null,
 ],
 [
 "phase",
-"UnityEngine.Scripting.UsedByNativeCodeAttribute.Phase",
+"UnityEngine.Bindings.IgnoreAttribute.Phase",
 20
 ],
 [

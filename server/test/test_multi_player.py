@@ -400,7 +400,7 @@ def panel_guest():
         finally:
             yy.shutdown()
             yy.server_close()
-        # a client with a different protocol is rejected (a version with the same protocol, COMPATIBLE, joins below; in 1.1.119 the list is empty: with 1.1.117)
+        # a client with a different protocol is rejected (a version with the same protocol, COMPATIBLE, joins below: 1.1.120 for 1.1.121)
         friends.killer(address, 'hidden', slot, '1.1.110', lambda: None)
         wait('error')
         assert '1.1.110' in friends.m['error'] and not CO.entries()
@@ -410,8 +410,8 @@ def panel_guest():
         assert 'şifre' in friends.m['error'].lower() and not CO.entries() and direction.web is None
         # joining: backup, sending, web.py arguments, client
         opened = []
-        FR.IST.COMPATIBLE = ("1.1.117",)
-        friends.killer(address, 'hidden', slot, '1.1.117', lambda: opened.append(1))
+        assert FR.IST.COMPATIBLE == ('1.1.120',)
+        friends.killer(address, 'hidden', slot, '1.1.120', lambda: opened.append(1))
         wait('in_game')
         assert opened and saves.in_use(slot) and saves.backup_files(slot)
         m = CO.entries()[0]

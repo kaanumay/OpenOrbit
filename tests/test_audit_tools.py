@@ -25,7 +25,7 @@ NOT_OURS_FILES = {'bot_simulation.py', 'bot_movement_diag.py', 'bot_chat_trial.p
 ARCHIVE_DIRS = {'rename'}
 ARCHIVE_FILES = {'dagit.py', 'gorev_bizde.py', 'gorev_bulgu.py', 'gorev_forum.py', 'gorev_gunluk.py', 'gorev_istek.py',
                  'gorev_karsilastir.py', 'gorev_rapor.py', 'gorev_wiki.py'}
-OPTIONAL = ('belgeler', 'kaynak_cikti', 'DarkOrbit_Version1.1.120', os.path.join('server', 'recording'),
+OPTIONAL = ('belgeler', 'kaynak_cikti', 'DarkOrbit_Version1.1.121', os.path.join('server', 'recording'),
             os.path.join('server', 'data', 'protocols'))      # the client and the generated protocol versions are git-ignored
 SEARCH = [TOOLS, os.path.join(TOOLS, 'il2cpp'), os.path.join(TOOLS, 'forum_tr'), os.path.join(TOOLS, 'wiki_tam'), os.path.join(ROOT, 'server'),
           os.path.join(ROOT, 'server', 'panel')]

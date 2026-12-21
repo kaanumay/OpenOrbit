@@ -446,10 +446,10 @@ def panel():
     assert a[a.index('-window-mode') + 1] == 'borderless' and a[a.index('-screen-width') + 1] == '1920'
     c = IST.check(os.path.join(TMP, 'none'))
     assert not c['valid'] and c['issues']
-    real = os.path.join(SERVER, '..', 'DarkOrbit_Version1.1.120')
+    real = os.path.join(SERVER, '..', 'DarkOrbit_Version1.1.121')
     if os.path.isdir(real):
         c = IST.check(real)
-        assert c['valid'] and c['version'] == '1.1.120' and c['compatible'] and not c['old']
+        assert c['valid'] and c['version'] == '1.1.121' and c['compatible'] and not c['old']
         assert any(os.path.normcase(x['route']) == os.path.normcase(os.path.normpath(real)) for x in IST.candidates())
     real = os.path.join(SERVER, '..', 'DarkOrbit_Version1.1.117')          # 1.1.119 confused it: old protocol, an update is required
     if os.path.isdir(real):
@@ -600,13 +600,13 @@ def protocol():
         assert False
     except RuntimeError:
         pass
-    # active version from the file; if missing 1.1.120
+    # active version from the file; if missing 1.1.121
     IST.VERSION_FILE = os.path.join(TMP, 'version.txt')
-    assert IST.supported() == '1.1.120'
+    assert IST.supported() == '1.1.121'
     open(IST.VERSION_FILE, 'w').write('1.2.0\n')
     assert IST.supported() == '1.2.0'
     open(IST.VERSION_FILE, 'w').write('1.1.115')            # the panel update protects: a leftover old file does not shadow the new version
-    assert IST.supported() == '1.1.120'
+    assert IST.supported() == '1.1.121'
 
 
 def client_update():
@@ -631,12 +631,12 @@ def client_update():
         old = client('DarkOrbit_Version1.1.115', '1.1.115')
         PN.CFG.update({'client_folder': old})
         c = IST.check(old)
-        assert c['old'] and not c['compatible'] and not IST.check(client('DarkOrbit_Version1.1.120', ''))['old']
+        assert c['old'] and not c['compatible'] and not IST.check(client('DarkOrbit_Version1.1.121', ''))['old']
         w = [u for u in PN.warnings() if u.get('action', {}).get('api') == '/api/client/update']
-        assert len(w) == 1 and w[0]['type'] == 'error' and '1.1.120' in w[0]['text'] and not w[0]['action']['running'], w
+        assert len(w) == 1 and w[0]['type'] == 'error' and '1.1.121' in w[0]['text'] and not w[0]['action']['running'], w
         PN.h_post('/api/client/update', {})
         assert call == ['download'] and PN.STATE['old_client'] == old
-        new_ = client('DarkOrbit_Version1.1.120', '1.1.120')
+        new_ = client('DarkOrbit_Version1.1.121', '1.1.121')
         PN._downloaded(new_)
         assert PN.client_folder() == new_ and not os.path.exists(old) and call[-1] == ('patch', new_)
         assert 'old_client' not in PN.STATE
@@ -654,21 +654,20 @@ def client_update():
         del call[:]
         PN.h_post('/api/client/update', {})
         assert call == [('patch', new_)] and PN.client_folder() == new_ and not os.path.exists(old)
-        # an old version with the same protocol (COMPATIBLE; empty in 1.1.119, the mechanism is tried with 1.1.117) -> it plays; an update that does not block
+        # an old version with the same protocol (COMPATIBLE: 1.1.120 for 1.1.121) -> it plays; an update that does not block
         # is a suggestion, it does not choose itself as the new client
-        IST.COMPATIBLE = ('1.1.117',)
-        old = client('DarkOrbit_Version1.1.117', '1.1.117')
+        assert IST.COMPATIBLE == ('1.1.120',)
+        old = client('DarkOrbit_Version1.1.120', '1.1.120')
         PN.CFG.update({'client_folder': old})
         c = IST.check(old)
         assert c['old'] and c['compatible'] and not c['issues']
         w = [u for u in PN.warnings() if u.get('action', {}).get('api') == '/api/client/update']
-        assert len(w) == 1 and w[0]['type'] == 'warning' and '1.1.120' in w[0]['text'], w
+        assert len(w) == 1 and w[0]['type'] == 'warning' and '1.1.121' in w[0]['text'], w
         IST.candidates = lambda: [IST.check(old)]
         del call[:]
         PN.h_post('/api/client/update', {})
         assert call == ['download'] and PN.STATE['old_client'] == old and os.path.isdir(old)
     finally:
-        IST.COMPATIBLE = ()
         IST.candidates, PN.DL.start, PN.PATCHER.start = old_cand, old_dl, old_patch
         PN.CFG.update({'client_folder': old_cfg})
         PN.STATE.pop('old_client', None)
