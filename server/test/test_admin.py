@@ -74,6 +74,26 @@ def custom_bots():
     print('own bots: parsing, errors, at the head of the roster, adding to the roster: OK')
 
 
+def admin_rows(w):
+    """Report 14: the GM console sends the admin rank by itself (the client opens its window only for dailyRank 6000), so the save
+    editor's Admin card must not grey it out while admin mode is off; only the settings that need admin mode are greyed."""
+    p = w.p
+    TP.GAME = type('G', (), {'PROFILE': p, 'CURRENT': None})()
+    SETTINGS.update(admin_mode=False, gm_console=True)
+    try:
+        assert not YM.is_open(p) and p.ship_init()['dailyRank'] == YM.BADGE      # the badge comes from the GM console, not admin mode
+    finally:
+        SETTINGS.pop('gm_console')
+    import panel as PN
+    rows = {s['key']: PN._schema_row(s) for s in SET.SCHEMA if s['key'] in PN.ADMIN_KEYS}
+    assert {k: r.get('condition') for k, r in rows.items()} == {'admin_mode': None, 'admin_ship': 'admin_mode', 'admin_spectator': 'admin_mode',
+                                                               'admin_chat': 'admin_mode', 'gm_console': None}, rows
+    assert 'even with admin mode off' in SET.BY_KEY['gm_console']['description']
+    js = open(os.path.join(T.SERVER, 'panel', 'ui', 'saves.js'), encoding='utf8').read()
+    assert "(s.condition && !r.values[s.condition] ? ' off' : '')" in js and "s.key !== 'admin_mode' && !on" not in js
+    print('Admin card: the GM console is not greyed out without admin mode, its badge is explained: OK')
+
+
 def manager(w, y):
     p = w.p
     TP.GAME = type('G', (), {'PROFILE': p, 'CURRENT': None})()
@@ -204,6 +224,7 @@ def main():
     n = BG.BotShip(b, 4000, 4000, time.time())
     w.npcs[n.id] = n
     b.body = n
+    admin_rows(w)
     manager(w, y)
     warnings(w, y)
     stats(w, y)

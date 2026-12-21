@@ -307,20 +307,21 @@ SCHEMA = [
                                               'server only for the host player.', apply_mode='login'),
     dict(key='admin_ship', name='Admin ship', group='manager', type='level', default=0,
          options=['Your own ship', 'UFO', 'Police', 'G-Admincloak', 'Goliath Admin'], colors=['', 'info', 'info', 'info', 'info'],
-         apply_mode='login',
+         apply_mode='login', condition='admin_mode',
          option_description=['In admin mode you still show your own ship.',
                            "Admin ship (ship_admin): the same model as the game's UFO alien.",
                            'Police ship (ship_police).',
                            "The admin's cloaking ship (ship_g-admincloak).",
                            "The Goliath's admin design (admincloak)."],
          description="In admin mode your ship looks like this; its stats (hit points, speed, equipment) are your own ship's."),
-    _b('admin_spectator', 'Spectator (invulnerable)', 'manager', 'In admin mode aliens and bots do not attack you and you take no damage; you can roam the maps '
-                                                                 'freely and watch the bots.', apply_mode='instant'),
-    _b('admin_chat', 'Admin in chat', 'manager', "In admin mode your chat messages show as an admin's (in the game's admin colour).", apply_mode='login', default=True),
+    dict(_b('admin_spectator', 'Spectator (invulnerable)', 'manager', 'In admin mode aliens and bots do not attack you and you take no damage; you can '
+                                                                      'roam the maps freely and watch the bots.', apply_mode='instant'), condition='admin_mode'),
+    dict(_b('admin_chat', 'Admin in chat', 'manager', "In admin mode your chat messages show as an admin's (in the game's admin colour).", apply_mode='login',
+            default=True), condition='admin_mode'),
     _b('gm_console', 'GM console', 'manager', "The game's hidden admin window: in game press Ctrl, then Shift, then Z. Teleport to maps, spawn "
                                               'aliens and boxes, give items and packages, finish quests, set up gates, reset cooldowns, '
-                                              'invulnerability. While on, an admin badge shows before your name (the client recognises the admin '
-                                              'by rank 6000).', apply_mode='login'),
+                                              'invulnerability. While on, an admin badge shows before your name, even with admin mode off: the '
+                                              'client opens this window only for rank 6000.', apply_mode='login'),
     # ---------------------------------------------------------------- developer
     _b('nearby_npc', 'Spawn aliens nearby', 'developer', 'Testing aid: one of each of the first four alien types spawns right next to your ship.', apply_mode='map'),
     _b('control', 'Live test control channel', 'developer', 'Developer tool (control.py, 127.0.0.1:8099): message trace and request injection.', apply_mode='restart'),
