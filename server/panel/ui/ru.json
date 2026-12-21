@@ -2503,6 +2503,7 @@
 "The download server does not support resuming, or the archive has changed; start again.": "Сервер загрузки не поддерживает докачку, или архив изменился; начните заново.",
 "The download server does not support resuming.": "Сервер загрузки не поддерживает докачку.",
 "The download server temporarily blocked access (HTTP %d). Resume in a few minutes: downloaded files are kept.": "Сервер загрузки временно заблокировал доступ (HTTP %d). Продолжи через несколько минут: скачанные файлы сохранятся.",
+"This is the folder of an unfinished download: finish the download, or choose a complete client.": "Это папка незавершённой загрузки: заверши загрузку или выбери полный клиент.",
 "The download stopped.": "Загрузка остановлена.",
 "The download was interrupted: %s": "Загрузка прервана: %s",
 "The downloaded 2.5 GB is deleted; Advanced mode works like Normal mode until it is installed again.": "Загруженные 2,5 GB удаляются; расширенный режим работает как обычный, пока не будет установлен заново.",

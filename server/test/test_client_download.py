@@ -199,7 +199,10 @@ def main():
     stage = os.path.join(root, DL.TEMP)
     assert st['state'] == 'stopped' and st['partial'] and os.path.isdir(stage) and not os.path.exists(os.path.join(root, TOP)), st
     have = tree(stage)
-    assert 'DarkOrbit.exe' in have and IST.check(stage)['valid']               # even though it looks complete ...
+    assert 'DarkOrbit.exe' in have and IST.check(stage, staging=True)['valid']  # even though it looks complete ...
+    c = IST.check(stage)                                                        # ... choosing it by hand is refused (issue #88: no UnityPlayer.dll yet)
+    assert not c['valid'] and c['unfinished'] and c['exe'] and c['data'] and len(c['issues']) == 1, c
+    assert not IST.check(os.path.join(stage, 'DarkOrbit_Data'))['valid']
     real_candidates = IST.candidates
     old_root = IST.ROOT
     IST.ROOT = root

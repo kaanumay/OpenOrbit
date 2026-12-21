@@ -2503,6 +2503,7 @@
 "The download server does not support resuming, or the archive has changed; start again.": "Le serveur de téléchargement ne permet pas la reprise, ou l'archive a changé ; recommencez.",
 "The download server does not support resuming.": "Le serveur de téléchargement ne permet pas la reprise.",
 "The download server temporarily blocked access (HTTP %d). Resume in a few minutes: downloaded files are kept.": "Le serveur de téléchargement a temporairement bloqué l'accès (HTTP %d). Reprends dans quelques minutes : les fichiers téléchargés sont conservés.",
+"This is the folder of an unfinished download: finish the download, or choose a complete client.": "C'est le dossier d'un téléchargement inachevé : termine le téléchargement ou choisis un client complet.",
 "The download stopped.": "Le téléchargement s'est arrêté.",
 "The download was interrupted: %s": "Le téléchargement a été interrompu : %s",
 "The downloaded 2.5 GB is deleted; Advanced mode works like Normal mode until it is installed again.": "Les 2,5 GB téléchargés sont supprimés ; le mode Avancé fonctionne comme le mode Normal jusqu'à sa réinstallation.",

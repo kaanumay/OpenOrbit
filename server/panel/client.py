@@ -87,9 +87,16 @@ def version_of(folder):
         return None
 
 
-def check(folder):
+def unfinished(folder):
+    """The temporary folder of a client download (client_download.TEMP), or a folder inside it. Its files arrive in archive order:
+    DarkOrbit.exe and DarkOrbit_Data come before UnityPlayer.dll, so a stopped download can look like a client and not start (issue #88)."""
+    return TEMP.lower() in os.path.abspath(folder).lower().split(os.sep)
+
+
+def check(folder, staging=False):
     """Validate the folder -> {'valid', 'route', 'exe', 'data', 'version', 'compatible', 'issues' [...], 'size_mb'} plus a flag for a folder
-    older than the supported version (the panel updates; a compatible old one only gets the suggestion)."""
+    older than the supported version (the panel updates; a compatible old one only gets the suggestion). The unfinished download's folder
+    is not a client; staging=True is the downloader's own check of it once every file has arrived."""
     out = {'route': folder or '', 'valid': False, 'exe': False, 'data': False, 'version': None, 'compatible': False, 'old': False,
            'issues': []}
     if not folder:
@@ -104,7 +111,10 @@ def check(folder):
         out['issues'].append(_('The folder has no %s.', EXE))
     if not out['data']:
         out['issues'].append(_('The folder has no %s folder.', DATA_DIR))
-    out['valid'] = out['exe'] and out['data']
+    out['unfinished'] = not staging and unfinished(folder)
+    if out['unfinished']:
+        out['issues'].append(_('This is the folder of an unfinished download: finish the download, or choose a complete client.'))
+    out['valid'] = out['exe'] and out['data'] and not out['unfinished']
     if out['valid']:
         out['version'] = version_of(folder)
         out['compatible'] = out['version'] == supported() or (out['version'] in COMPATIBLE and supported() == SUPPORTED)
