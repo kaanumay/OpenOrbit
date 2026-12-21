@@ -3662,5 +3662,17 @@
 "Season Pass": "Season Pass",
 "Command Center": "Centro de mando",
 "Assistant": "Asistente",
-"Help": "Ayuda"
+"Help": "Ayuda",
+"A design gives its own value only where one is set; an empty field keeps the ship's. Its bonuses are added to the ship's.": "Un diseño solo da su propio valor donde hay uno; un campo vacío mantiene el de la nave. Sus bonificaciones se suman a las de la nave.",
+"Base speed": "Velocidad base",
+"Change what a ship and each of its designs give. Untouched values keep the game's standard. Slots, hit points, speed and cargo reach the game through the client plugin when you log in.": "Cambia lo que dan una nave y cada uno de sus diseños. Los valores sin tocar mantienen el estándar del juego. Las ranuras, los puntos de vida, la velocidad y la carga llegan al juego mediante el plugin del cliente al iniciar sesión.",
+"Derived from {0}: its own values are edited here.": "Derivada de {0}: sus propios valores se editan aquí.",
+"Evasion": "Evasión",
+"Hit points, slots, cargo, speed and passive bonuses of ships and their designs.": "Puntos de vida, ranuras, carga, velocidad y bonificaciones pasivas de las naves y sus diseños.",
+"No ships.": "No hay naves.",
+"Passive bonuses": "Bonificaciones pasivas",
+"Rocket damage": "Daño de cohetes",
+"Shield penetration": "Penetración de escudo",
+"Ship data is corrupt.": "Los datos de la nave están dañados.",
+"Ship: {0}": "Nave: {0}"
 }

@@ -59,6 +59,7 @@ import tips as IP
 import season as SE
 import skill_tree as SKL
 import admin_mode as YM
+import player_profile as PP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ITEMS = DATA.shared('items.json')
@@ -627,9 +628,12 @@ class Shop:
         if slot == 'extra' and self.equip_tpl and 'extra' not in ship:
             return self.equip_tpl.get('extrasSlotsSize1', DEFAULT_SLOTS['extra']) + bonus
         n = ship.get(slot, DEFAULT_SLOTS[slot]) + bonus
-        if slot in CLIENT_SLOTS:          # the client draws these slots from its own ship data (the count is not in HangarShipEquipmentCommand):
-            # items fitted to hand-increased items.json slots did not show, and on the second edit the hangar did not open (player report 2026-10-31)
-            y = CLIENT_SHIP_SLOTS.get(self.p.ship_look(sid)) or CLIENT_SHIP_SLOTS.get(self.p.ship(sid)['lootId']) or {}
+        look = self.p.ship_look(sid)
+        if slot in CLIENT_SLOTS and look not in PP.ship_overrides():
+            # the client draws these slots from its own ship data (the count is not in HangarShipEquipmentCommand): items fitted to
+            # hand-increased items.json slots did not show, and on the second edit the hangar did not open (player report 2026-10-31).
+            # A world's edited ship is not held to it: login_msgs gives the client its slots (ship_msgs)
+            y = CLIENT_SHIP_SLOTS.get(look) or CLIENT_SHIP_SLOTS.get(self.p.ship(sid)['lootId']) or {}
             n = min(n, y.get(CLIENT_SLOTS[slot], n))
         return n
 
@@ -2093,7 +2097,20 @@ class Shop:
         elif disc:
             self.disc_sent = (hour, shop)
         # quick-buy items: the template's hint had the saved account's "ttip_currency_missing" row, by money (live K7)
-        return msgs + self.drone_msgs() + fresh + disc + self.quick_buy_msgs()   # discount if Upgrade Hour (H40) or Shop Discount is running
+        return (self.ship_msgs() + msgs + self.drone_msgs() + fresh + disc     # discount if Upgrade Hour (H40) or Shop Discount is running
+                + self.quick_buy_msgs())
+
+    def ship_msgs(self):
+        """Once per session: the world's edited ships and designs for the client plugin (ShipStats.cs), which keeps them in its own ship data
+        and draws the hangar's laser and generator slots from it. '0|OOS|reset' puts back what another world changed, then one
+        '0|OOS|set|<lootId>|<hp>|<speed>|<cargo>|<lasers>|<generators>' per ship or design (player_profile.ship_overrides)."""
+        if getattr(self, 'ships_sent', False):
+            return []
+        self.ships_sent = True
+        out = [legacy('0|OOS|reset')]
+        for loot, v in sorted(PP.ship_overrides().items()):
+            out.append(legacy('0|OOS|set|%s|%s' % (loot, '|'.join(str(v.get(k, -1)) for k in PP.SHIP_PUSH))))
+        return out
 
     def new_counts(self, counts):
         """The counters of login_msgs without the item instances (equipment, drones, Clan Battle Station modules) when they are the same as

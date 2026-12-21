@@ -3662,5 +3662,17 @@
 "Season Pass": "Season Pass",
 "Command Center": "Командный центр",
 "Assistant": "Помощник",
-"Help": "Помощь"
+"Help": "Помощь",
+"A design gives its own value only where one is set; an empty field keeps the ship's. Its bonuses are added to the ship's.": "Дизайн даёт своё значение только там, где оно задано; пустое поле сохраняет значение корабля. Его бонусы добавляются к бонусам корабля.",
+"Base speed": "Базовая скорость",
+"Change what a ship and each of its designs give. Untouched values keep the game's standard. Slots, hit points, speed and cargo reach the game through the client plugin when you log in.": "Измените, что дают корабль и каждый из его дизайнов. Нетронутые значения остаются стандартными для игры. Слоты, очки прочности, скорость и трюм попадают в игру через плагин клиента при входе.",
+"Derived from {0}: its own values are edited here.": "Создан на основе {0}: его собственные значения редактируются здесь.",
+"Evasion": "Уклонение",
+"Hit points, slots, cargo, speed and passive bonuses of ships and their designs.": "Очки прочности, слоты, трюм, скорость и пассивные бонусы кораблей и их дизайнов.",
+"No ships.": "Нет кораблей.",
+"Passive bonuses": "Пассивные бонусы",
+"Rocket damage": "Урон ракет",
+"Shield penetration": "Пробивание щита",
+"Ship data is corrupt.": "Данные корабля повреждены.",
+"Ship: {0}": "Корабль: {0}"
 }
