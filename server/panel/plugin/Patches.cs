@@ -558,22 +558,24 @@ static class VolumeSliders
 // Settings > Reset never reached the server (CANLI_TEST N12): the confirmation (<ResetBtnOnClick>b__0) queues ResetSettingsRequest
 //   (KeyboardComponent.Reset) and the logout window's state, then ChangeToInitScene disposes the session in the same frame and the queued
 //   messages are dropped; the next login brought the old settings back. R1: the first call runs only KeyboardComponent.Reset and the
-//   confirmation runs again half a second later (SettingsResetWatcher), after the request has been sent.
+//   confirmation runs again half a second later (SettingsResetWatcher), after the request has been sent. Client 1.1.121: the confirmation
+//   takes the scene from Game.Scene and captures nothing, so it moved from <>c__DisplayClass27_0.<ResetBtnOnClick>b__0 to the static
+//   lambda <>c.<ResetBtnOnClick>b__27_0 (same calls).
 static class SettingsReset
 {
-    internal static UISettingsSystem.__c__DisplayClass27_0 Pending;
+    internal static UISettingsSystem.__c Pending;
     internal static float At = -1f;
     static bool go;
 
     internal static void Apply(Harmony h)
     {
-        MethodBase target = AccessTools.Method(typeof(UISettingsSystem.__c__DisplayClass27_0),
-            nameof(UISettingsSystem.__c__DisplayClass27_0._ResetBtnOnClick_b__0));
+        MethodBase target = AccessTools.Method(typeof(UISettingsSystem.__c),
+            nameof(UISettingsSystem.__c._ResetBtnOnClick_b__27_0));
         Plugin.Find(target);
         h.Patch(target, prefix: new HarmonyMethod(typeof(SettingsReset), nameof(Before)));
     }
 
-    static bool Before(UISettingsSystem.__c__DisplayClass27_0 __instance)
+    static bool Before(UISettingsSystem.__c __instance)
     {
         if (go)
         {
@@ -596,7 +598,7 @@ static class SettingsReset
         go = true;
         try
         {
-            pending?._ResetBtnOnClick_b__0();
+            pending?._ResetBtnOnClick_b__27_0();
         }
         finally
         {
