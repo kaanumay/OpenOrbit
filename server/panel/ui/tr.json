@@ -3662,5 +3662,17 @@
 "Season Pass": "Season Pass",
 "Command Center": "Komuta Merkezi",
 "Assistant": "Asistan",
-"Help": "Yardım"
+"Help": "Yardım",
+"A design gives its own value only where one is set; an empty field keeps the ship's. Its bonuses are added to the ship's.": "Tasarım yalnızca değer girilen alanlarda kendi değerini verir; boş alan geminin değerini korur. Bonusları geminin bonuslarına eklenir.",
+"Base speed": "Temel hız",
+"Change what a ship and each of its designs give. Untouched values keep the game's standard. Slots, hit points, speed and cargo reach the game through the client plugin when you log in.": "Bir geminin ve her tasarımının verdiklerini değiştir. Dokunulmayan değerler oyunun standardında kalır. Yuvalar, can, hız ve kargo giriş yaptığında istemci eklentisiyle oyuna ulaşır.",
+"Derived from {0}: its own values are edited here.": "{0} gemisinden türetildi: kendi değerleri burada düzenlenir.",
+"Evasion": "Kaçınma",
+"Hit points, slots, cargo, speed and passive bonuses of ships and their designs.": "Gemilerin ve tasarımlarının canı, yuvaları, kargosu, hızı ve pasif bonusları.",
+"No ships.": "Gemi yok.",
+"Passive bonuses": "Pasif bonuslar",
+"Rocket damage": "Roket hasarı",
+"Shield penetration": "Kalkan delme",
+"Ship data is corrupt.": "Gemi verisi bozuk.",
+"Ship: {0}": "Gemi: {0}"
 }

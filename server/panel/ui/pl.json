@@ -3662,5 +3662,17 @@
 "Season Pass": "Season Pass",
 "Command Center": "Centrum dowodzenia",
 "Assistant": "Asystent",
-"Help": "Pomoc"
+"Help": "Pomoc",
+"A design gives its own value only where one is set; an empty field keeps the ship's. Its bonuses are added to the ship's.": "Projekt daje własną wartość tylko tam, gdzie ją wpisano; puste pole zachowuje wartość statku. Jego bonusy dodają się do bonusów statku.",
+"Base speed": "Prędkość bazowa",
+"Change what a ship and each of its designs give. Untouched values keep the game's standard. Slots, hit points, speed and cargo reach the game through the client plugin when you log in.": "Zmień, co dają statek i każdy z jego projektów. Niezmienione wartości pozostają standardowe dla gry. Sloty, punkty życia, prędkość i ładownia trafiają do gry przez wtyczkę klienta po zalogowaniu.",
+"Derived from {0}: its own values are edited here.": "Pochodzi od {0}: jego własne wartości edytuje się tutaj.",
+"Evasion": "Unik",
+"Hit points, slots, cargo, speed and passive bonuses of ships and their designs.": "Punkty życia, sloty, ładownia, prędkość i pasywne bonusy statków oraz ich projektów.",
+"No ships.": "Brak statków.",
+"Passive bonuses": "Pasywne bonusy",
+"Rocket damage": "Obrażenia rakiet",
+"Shield penetration": "Przebicie tarczy",
+"Ship data is corrupt.": "Dane statku są uszkodzone.",
+"Ship: {0}": "Statek: {0}"
 }

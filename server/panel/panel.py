@@ -1700,6 +1700,8 @@ def world_get(path, q):
             return {'gates': WLD.gates(did)}
         if section == 'economy':
             return WLD.economy(did)
+        if section == 'ships':
+            return WLD.ships(did)
         if section == 'events':
             return {'events': WLD.events(did), 'classes': WLD.MAP_CLASSES}
         raise Error(_('Unknown section.'))

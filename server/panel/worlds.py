@@ -24,6 +24,11 @@ COUNT_MAX = 300                # most of one type on a map
 RECIPE_SEC_MAX = 30 * 86400     # longest Assembly build time
 NEW_RECIPE = re.compile(r'^recipe_custom_\d{1,5}$')          # keys of the world's own Assembly recipes
 RECIPE_PARTS_MAX, RECIPE_RESULTS_MAX = 10, 2   # the most a game recipe has
+# a ship's (and a design's own) edited numbers -> (lowest, highest). Adaptation for single-player, no source: wide enough for every game ship
+# (Citadel 650,000 HP and 20 generators, Tartarus/Leonov cargo) and small enough for the hangar to draw the slots
+SHIP_NUMBERS = {'hp': (1, 50_000_000), 'laser': (0, 30), 'generators': (0, 30), 'extra': (0, 10), 'rocket': (0, 2),
+                'cargo': (0, 1_000_000), 'base_speed': (1, 1000)}
+SHIP_BONUS_MIN, SHIP_BONUS_MAX = -1.0, 10.0      # a passive bonus as a ratio (0.1 = +10%); -100% .. +1000%
 # section -> list of (file, path prefix): change count and "revert section to standard"
 SECTIONS = {
     'maps': [('npc.json', '/maps/'), ('map_layout.json', '/maps/'), ('items.json', '/ores/')],
@@ -36,6 +41,7 @@ SECTIONS = {
     'events': [('events.json', '/events/')],
     'economy': [('levels.json', '/levels'), ('ranks.json', '/')],
     'assembly': [('recipes.json', '/recipes/'), ('upgrades', '/')],
+    'ships': [('items.json', '/ships/'), ('items.json', '/designs/')],
 }
 PATHS = [(d, re.compile(r)) for d, r in (
     # map keys are map ids: map_layout.py and world.py read them with int() (a world code with "/maps/x" broke the server's import)
@@ -44,7 +50,8 @@ PATHS = [(d, re.compile(r)) for d, r in (
     ('social.json', r'^/auction/lots$'), ('npc.json', r'^/bonus_(boxes|box_4x)$'), ('boxes.json', r'^/boxes/[^/]+$'),
     ('gates.json', r'^/gates/[^/]+$'), ('events.json', r'^/events/[^/]+$'),
     ('levels.json', r'^/levels$'), ('ranks.json', r'^/(formula|thresholds)$'), ('items.json', r'^/ores/maps/[^/]+$'), ('items.json', r'^/ores/respawn_sec$'),
-    ('recipes.json', r'^/recipes/[^/]+$'), ('upgrades', r'^/classes/upgrade_[^/]+$'), ('upgrades', r'^/bonus/[^/]+$'))]
+    ('recipes.json', r'^/recipes/[^/]+$'), ('upgrades', r'^/classes/upgrade_[^/]+$'), ('upgrades', r'^/bonus/[^/]+$'),
+    ('items.json', r'^/ships/ship_[^/]+$'), ('items.json', r'^/designs/ship_[^/]+_design_[^/]+$'))]
 GATE_REWARD = ('ep', 'honor', 'uridium', 'xenomit', 'log_disk', 'voucher')           # the edited numbers of a gate reward
 GATE_ALIEN = ('count', 'hp', 'shield', 'damage', 'speed')                       # the edited values of a wave alien
 PACKAGE = 'package'                                                             # loot.PACKAGE: a row with several items in a box reward
@@ -575,6 +582,8 @@ def clean_up(did, file, route, v):
         return _clean_recipe(part[1], v)
     if file == 'upgrades':
         return _clean_upgrade(part[0], part[1], v)
+    if file == 'items.json' and part[0] in ('ships', 'designs'):
+        return _clean_ship(part[0], part[1], v)
     if file == 'items.json':
         if part[-1] == 'respawn_sec':
             lo, hi = sorted(_int(x, 1, 86400) for x in (v if isinstance(v, list) and len(v) == 2 else [15, 30]))
@@ -729,6 +738,91 @@ def upgrades(did):
                     'last': {'duration_sec': c['levels'][-1]['duration_sec'], 'cost': c['levels'][-1]['cost']},
                     'changed': bool(cfg) or any(x['changed'] for x in items)})
     return {'classes': out, 'max_shown': UPG.MAX_SHOWN, 'growth_max': UPG.GROWTH_MAX}
+
+
+# ---- ships (items.json ships and designs; player_profile.ship_row): HP, slots, cargo, speed and the passive bonus
+def ship_bonus_keys():
+    """The bonuses a ship or design may give: the ones the game's ships and designs already give (player_profile.ship_mods adds them up)."""
+    d = raw('items.json')
+    return sorted({k for r in list(d['ships'].values()) + list(d['designs'].values()) for k in r.get('bonus', {})})
+
+
+def design_ship(loot):
+    """The ship a design lootId belongs to (ship_goliath_design_amber -> ship_goliath), or None if it is not a design the game knows."""
+    d = raw('items.json')
+    base = loot.split('_design_')[0] if isinstance(loot, str) and '_design_' in loot else None
+    known = loot in d['designs'] or (DATA.shared('client_items.json')['items'].get(loot) or {}).get('class_name') == 'ShipDesignType'
+    return base if base in d['ships'] and known else None
+
+
+def _clean_bonus(v):
+    out = {}
+    keys = ship_bonus_keys()
+    for k, x in (v if isinstance(v, dict) else {}).items():
+        if k not in keys:
+            continue
+        try:
+            x = round(max(SHIP_BONUS_MIN, min(SHIP_BONUS_MAX, float(x))), 4)
+        except (TypeError, ValueError, OverflowError):
+            raise WorldError(_('A number was expected.'))
+        if x:
+            out[k] = x
+    return out
+
+
+def _clean_ship(kind, key, v):
+    """A ship: its numbers and bonus replace the game's (what is not edited, e.g. Solaris's per-module bonus, stays). A design: only the
+    numbers it gives itself replace the ship's, its bonus is added to the ship's (player_profile.ship_row). None: a design without values."""
+    if not isinstance(v, dict):
+        raise WorldError(_('Ship data is corrupt.'))
+    d = raw('items.json')
+    if kind == 'ships':
+        if key not in d['ships']:
+            raise WorldError(_('Ship not found.'))
+        std = d['ships'][key]
+        out = {k: x for k, x in std.items() if k not in SHIP_NUMBERS and k != 'bonus'}
+        for k, (lo, hi) in SHIP_NUMBERS.items():
+            x = v.get(k, std.get(k))
+            if x is not None:
+                out[k] = _int(x, lo, hi)
+    else:
+        if design_ship(key) is None:
+            raise WorldError(_('Ship not found.'))
+        out = {k: x for k, x in (d['designs'].get(key) or {}).items() if k not in SHIP_NUMBERS and k != 'bonus'}     # bonus_until
+        for k, (lo, hi) in SHIP_NUMBERS.items():
+            if v.get(k) is not None:
+                out[k] = _int(v[k], lo, hi)
+    bonus = _clean_bonus(v.get('bonus'))
+    if bonus:
+        out['bonus'] = bonus
+    if kind == 'designs' and key not in d['designs'] and not out:
+        return None
+    return out
+
+
+def _ship_view(row):
+    row = row or {}
+    return dict({k: row[k] for k in SHIP_NUMBERS if k in row}, bonus=dict(row.get('bonus') or {}))
+
+
+def ships(did):
+    """Ships in the world with their designs: the world's values, the standard ones and whether the world changed them."""
+    w, s = world_data(did, 'items.json'), raw('items.json')
+    patched = read(did)['patches'].get('items.json') or {}
+    client = DATA.shared('client_items.json')['items']
+    designs = {}
+    for k in set(s['designs']) | {k for k, x in client.items() if x.get('class_name') == 'ShipDesignType'}:
+        base = design_ship(k)
+        if base:
+            designs.setdefault(base, []).append(k)
+    out = []
+    for loot, row in s['ships'].items():
+        ds = [{'loot': x, 'standard': _ship_view(s['designs'].get(x)), 'values': _ship_view(w['designs'].get(x)),
+               'changed': DATA.build_path('designs', x) in patched} for x in sorted(designs.get(loot, []))]
+        out.append({'loot': loot, 'base': row.get('base'), 'standard': _ship_view(row), 'values': _ship_view(w['ships'][loot]),
+                    'changed': DATA.build_path('ships', loot) in patched, 'designs': ds})
+    return {'ships': out, 'numbers': {k: list(r) for k, r in SHIP_NUMBERS.items()}, 'bonus_keys': ship_bonus_keys(),
+            'bonus_range': [SHIP_BONUS_MIN, SHIP_BONUS_MAX]}
 
 
 def _groups(groups, i, old, new_):

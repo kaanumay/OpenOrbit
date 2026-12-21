@@ -148,10 +148,45 @@ _ITEMS = None
 
 
 def item():
+    """items.json with the world's changes (World Editor > Ships: a ship's or design's HP, slots, cargo, speed and bonus)."""
     global _ITEMS
     if _ITEMS is None:
-        _ITEMS = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
+        import game_data as DATA
+        _ITEMS = DATA.load('items.json')
     return _ITEMS
+
+
+SHIP_PUSH = ('hp', 'base_speed', 'cargo', 'laser', 'generators')     # the ship values the client also keeps in its own data
+_SHIP_PUSH = None
+
+
+def _ship_values(items, loot):
+    """A ship's or design's values as ship_row merges them (the design's own numbers over its ship's); None if unknown."""
+    ships = items['ships']
+    if loot in ships:
+        return ships[loot]
+    base = loot.split('_design_')[0]
+    if '_design_' not in loot or base not in ships:
+        return None
+    return dict(ships[base], **{k: v for k, v in (items.get('designs', {}).get(loot) or {}).items() if k != 'bonus'})
+
+
+def ship_overrides():
+    """lootId -> the world's values (SHIP_PUSH) of each ship and design whose values the world changed. The client draws the laser and
+    generator slots (and shows HP, speed, cargo) from its own ship data: shop.login_msgs sends these to the plugin (ShipStats.cs), and the
+    hangar's slot count is no longer held to the client's own for them (shop.capacity)."""
+    global _SHIP_PUSH
+    if _SHIP_PUSH is None:
+        import game_data as DATA
+        std, out = DATA.shared('items.json'), {}
+        for loot, x in DATA.shared('client_items.json')['items'].items():
+            if x.get('class_name') not in ('ShipType', 'ShipDesignType'):
+                continue
+            w, s = _ship_values(item(), loot), _ship_values(std, loot)
+            if w and s and any(w.get(k) != s.get(k) for k in SHIP_PUSH):
+                out[loot] = {k: w[k] for k in SHIP_PUSH if k in w}
+        _SHIP_PUSH = out
+    return _SHIP_PUSH
 
 
 _EVENT_OPEN = {}          # calendar key -> (time queried, is it open)

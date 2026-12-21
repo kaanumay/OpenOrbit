@@ -104,7 +104,7 @@ def sections(did):
     auction = WLD.auction(did)
     assert len(auction['lots']) == 4 and auction['lots'][3] == {'loot': 'ammunition_laser_ucb-100', 'group': 'battery', 'type': 'hour', 'count': 5,
                                                           'instant': True, 'price': 900} and auction['changed']
-    assert WLD.summary(did)['sections'] == {'maps': 2, 'alien_spawns': 2, 'quests': 0, 'shop': 2, 'auction': 1, 'boxes': 0, 'assembly': 0, 'gates': 0, 'events': 0, 'economy': 0}
+    assert WLD.summary(did)['sections'] == {'maps': 2, 'alien_spawns': 2, 'quests': 0, 'shop': 2, 'auction': 1, 'boxes': 0, 'assembly': 0, 'gates': 0, 'events': 0, 'economy': 0, 'ships': 0}
     WLD.revert(did, section='auction')
     assert WLD.summary(did)['sections']['auction'] == 0
     print('sections: ok')

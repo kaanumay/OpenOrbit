@@ -74,6 +74,11 @@ public class Plugin : BasePlugin
             UpgradeLevels.Log = Log;
             UpgradeLevels.Apply(h);
         });
+        Apply("world ship stats", () =>
+        {
+            ShipStats.Log = Log;
+            ShipStats.Apply(h);
+        });
         Apply("menu buttons", () =>
         {
             MenuButtons.Log = Log;
