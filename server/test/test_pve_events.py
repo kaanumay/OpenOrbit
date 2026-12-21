@@ -487,20 +487,25 @@ def infiltration():
     m = shop(pr)
     s = INF.Infiltration(pr, m, lambda s: None)
     assert INF.in_slot(ts(2026, 11, 25, 20)) and not INF.in_slot(ts(2026, 11, 25, 12))
-    SET._state['d'] = {'session_always_open': True}            # the panel's setting removes the evening hours
+    noon = ts(2026, 11, 25, 12)
+    assert not s.tick(noon) and s.round is None
+    previous = SET._state['d']
+    SET._state['d'] = {'session_always_open': True}
     try:
-        assert INF.in_slot(ts(2026, 11, 25, 12))
+        s.next_round = noon + 1
+        assert not s.tick(noon) and s.round is None           # still respects the inter-round delay
+        msgs = rts(s.tick(noon + 1))
+        assert s.round is not None, 'Always-open Infiltration did not start at noon'
+        status = next(data for name, data in msgs if name == 'InfiltrationStatusCommand')
+        assert status['maxNpcs'] == INF.D['count'] and status['secondsRemaining'] > 0
     finally:
-        SET._state['d'] = {}
+        SET._state['d'] = previous
     w, sent = world(pr, 6)
-    s.attach(w)
-    with w.lock:
-        msgs = rts(s.start_round(ts(2026, 11, 25, 20)))
     r = s.round
     assert 'msg_infiltration_spawned_map_single' in texts(msgs) and r['count'] == INF.D['count']
     r.update(map=6, class_name='X-2', spawned=False, end_time=time.time() + 600)
     with w.lock:
-        s.spawn(w)
+        s.attach(w)
     ids = r['ids']
     assert len(ids) == r['count'] and all(w.npcs[i].hidden and w.npcs[i].passive for i in ids)
     n = w.npcs[ids[0]]
