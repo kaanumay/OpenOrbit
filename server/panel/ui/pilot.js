@@ -1126,7 +1126,8 @@ function pilAreasFill(box) {
 PILC.push({ id: 'travel', tab: 'mode:hunt', order: 10, build: () => pilCard('globe', T('Maps'),
   T('The maps to hunt on, in order. The bot flies there through the portals; when a map has had nothing to hunt for a while it moves on to the next one.'),
   pilMapList('travel.maps', T('Empty: the bot stays on the map where it started.')),
-  pilFields(field(T('Next map after (s) without aliens'), pilNum('travel.leave_empty_sec', 0, 3600, 10)))) });
+  pilFields(field(T('Next map after (s) without aliens'), pilNum('travel.leave_empty_sec', 0, 3600, 10))),
+  h('p', { class: 'muted small' }, T("Only the galaxy's maps you can enter at your level are listed. Galaxy gates and event gates (where the bot pack's bots also play) are not hunt maps: enter one through its portal and the bot fights its waves, but it does not take the portal to the next wave."))) });
 
 PILC.push({ id: 'aliens', tab: ['mode:hunt', 'mode:quest'], order: 20, build: () => pilCard('alien', T('Aliens to hunt'),
   PIL.data.config.mode === 'quest' ? T('In Quests mode the quest picks the aliens; the stars still say which ones go first.') : null,
@@ -1184,6 +1185,7 @@ PILC.push({ id: 'gates', tab: 'mode:gate', order: 10, build: () => {
       pilGauge(T('Parts'), cur.parts, cur.need, 'var(--violet)', cur.parts + ' / ' + cur.need),
       pilGauge(T('Lives'), cur.lives, Math.max(cur.lives, 10), 'var(--ok)', String(cur.lives))) : null,
     pilCheck('gates.repeat', T('Play the list again and again (each gate built again within the build budget)')),
+    h('p', { class: 'muted small' }, T('Only the gates of the Galaxy Gate Generator are listed. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active; other event gates can be entered by hand, and the bot fights their waves.')),
     h('p', { class: 'desc', style: { marginTop: '12px' } }, T('When the gate is done or cannot be played (not built, no life left, no route):')),
     pilThen('gates', 'gate'));
 } });

@@ -315,6 +315,31 @@ def name(map_id):
     return NAMES.get(int(map_id), str(map_id))
 
 
+_GATE_MAPS = {}
+
+
+def display_name(map_id):
+    """A map's name for the panel: the galaxy's name (1-1, 5-2 ...), else the galaxy gate or event gate the map belongs to (data/gates.json,
+    data/event_gates.json: 51 Alpha Gate, 77 The Breach (Easy)), else the client's maps-config.xml name, else the id. name() stays the
+    galaxy name alone (other code tells a galaxy map from the others by it)."""
+    m = int(map_id)
+    if m in NAMES:
+        return NAMES[m]
+    if not _GATE_MAPS:
+        import json
+        for f in ('gates.json', 'event_gates.json'):
+            try:
+                with open(os.path.join(HERE, 'data', f), encoding='utf8') as fh:
+                    gates = json.load(fh).get('gates') or {}
+            except (OSError, ValueError):
+                gates = {}
+            for g in gates.values():
+                for x in g.get('maps') or []:
+                    _GATE_MAPS.setdefault(int(x), g.get('name'))
+        _GATE_MAPS.setdefault(0, None)
+    return _GATE_MAPS.get(m) or client_map_name(m) or str(m)
+
+
 def company(map_id):
     """The map's company (1 MMO, 2 EIC, 3 VRU: X-n and n-BL) or None (4-X, 5-X, gates: common)."""
     n = name(map_id)

@@ -111,7 +111,7 @@ def appearance(k, roster_row, online=None):
         profile={'level': lvl, 'ep': int(k.get('ep') or 0), 'next_ep': next((n for lv, n in (PF._LEVELS or []) if lv == lvl + 1), None),
                 'base_ep': next((n for lv, n in (PF._LEVELS or []) if lv == lvl), 0),
                 'credits': int(k.get('credits') or 0), 'uridium': int(k.get('uridium') or 0), 'honor': int(k.get('honor') or 0),
-                'map': k.get('map'), 'map_name': H.name(k['map']) if k.get('map') else '', 'target': k.get('target'),
+                'map': k.get('map'), 'map_name': H.display_name(k['map']) if k.get('map') else '', 'target': k.get('target'),
                 'intent': (k.get('intent') or {}).get('target'), 'clan': k.get('clan'), 'registered': k.get('registered', True),
                 'friends': list(k.get('friends') or [])},
         mood={d: round(float((k.get('mood') or {}).get(d, EMOTION_BASELINE[d])), 3) for d in EMOTION_BASELINE},

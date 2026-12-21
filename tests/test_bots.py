@@ -91,6 +91,21 @@ class Catalog(unittest.TestCase):
         self.assertEqual(K.route(1, 3, 1, 5)[-1], 3)
         self.assertIsNone(K.route(1, 29, 1, 1))
 
+    def test_roster_names_the_gate_maps_bots_play(self):
+        """Player report: the roster showed maps 51, 52, 77 and 78 (bots playing Alpha / Beta Gate and The Breach) as bare numbers."""
+        import json
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server' / 'panel'))
+        import bots as BTP
+        pid = BTP.create('Gate maps', count=5)
+        self.addCleanup(BTP.remove, pid)
+        nos = [x['no'] for x in BTP.read(pid)['roster']]
+        os.makedirs(os.path.dirname(BTP.state_path(pid)), exist_ok=True)
+        with open(BTP.state_path(pid), 'w', encoding='utf8') as fh:
+            json.dump({'t': T0, 'bots': {str(no): {'map': m} for no, m in zip(nos, (51, 52, 77, 78, 1))}}, fh)
+        names = {r['map']: r['map_name'] for r in BTP.detail(pid)['roster']}
+        # data/gates.json (51 Alpha, 52 Beta) and data/event_gates.json (77 / 78 The Breach); the galaxy maps keep their 1-1 names
+        self.assertEqual(names, {51: 'Alpha Gate', 52: 'Beta Gate', 77: 'The Breach (Easy)', 78: 'The Breach (Hard)', 1: '1-1'})
+
 
 class Decisions(unittest.TestCase):
     def run_hours(self, y, hours, step=5.0):

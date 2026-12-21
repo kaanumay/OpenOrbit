@@ -262,6 +262,32 @@ class Live(unittest.TestCase):
         x, y, _ = self.pilot.act.sent[-1]
         self.assertGreater(B.dist(x, y, 10400, 6000), 3000)
 
+    def test_hunt_mode_fights_the_waves_of_a_gate_entered_by_hand(self):
+        """Player report: after entering Devolarium Attack by hand, Hunt mode did not seem to work. Inside any gate the mode's map
+        list and alien lists give way to the waves: the bot stays and fights them (it does not take the next wave's portal)."""
+        import event_gate as EKP
+        EKP.register_npcs(world_module.CFG['types'])
+        self.p.d['position'].update(mapId=223, x=10000, y=6000)
+        self.w = world_module.World(self.p, self.sent.extend, lambda s: None, 223, None)     # Devolarium Attack's map
+        self.w.npcs.clear()
+        self.w.hero = world_module.Mover(10000, 6000)
+        book = EKP.EventGates(self.p, lambda s: None)
+        book.enter('start')
+        self.w.gate = EKP.Run(book, self.w, 'start')
+        self.pilot.attach(self.w)
+        self.enable(mode='hunt', travel=dict(C.load(self.pilot.cfg_path)['travel'], maps=[1]), aliens={'1': ['84']})
+        now = time.time()
+        while self.w.gate.phase != 'fight' or not self.w.npcs:
+            now += 5
+            self.w.gate.tick(now)
+        self.pilot.start(now)
+        for _ in range(3):
+            now += 1.1
+            self.pilot.step(now)
+        self.assertIn(self.pilot.target, self.w.npcs)
+        self.assertTrue(self.w.npcs[self.pilot.target].tip.startswith('eg_start_'))
+        self.assertEqual((self.pilot.mode, self.pilot.errand), ('fight', ''))              # no trip to 1-1, the hunt map of the list
+
     def test_mines_are_flown_around_and_their_boxes_skipped(self):
         """User report 2026-11-05: Auto Mode flew straight into the map's mines and blew up."""
         import combat_items as CIT
@@ -628,6 +654,13 @@ class QuestReach(QuestMode):
         self.assertEqual((g['kind'], g['gate']), ('gate', 'alpha'))
         g = act.cond_goal(cond(1, 6, 3, ['44'], [(77, ['@LoW'])])['condition'])              # a LoW alien on LoW
         self.assertEqual((g['kind'], g['maps']), ('kill', [200]))
+
+    def test_starter_gate_is_a_quest_goal(self):
+        """Devolarium Attack is no Galaxy gate mode gate (no generator parts; its portal is on X-1 only while quest 20012 runs): the
+        Auto Mode page sends the player to Quests mode, whose FINISH_STARTER_GATE goal flies there and enters it."""
+        g = self.pilot.act.cond_goal(cond(1, 68, 1)['condition'])
+        self.assertEqual((g['kind'], g['gate'], g['maps']), ('egate', 'start', [self.pilot.act.home_map()]))
+        self.assertIn('Devolarium Attack, the starter gate, is played by Quests mode', PANEL_JS)
 
     def test_gate_is_built_with_spins_within_the_budget(self):
         import galaxy_gates as GG
