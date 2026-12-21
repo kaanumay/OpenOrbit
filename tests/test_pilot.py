@@ -277,9 +277,13 @@ class Live(unittest.TestCase):
         self.pilot.attach(self.w)
         self.enable(mode='hunt', travel=dict(C.load(self.pilot.cfg_path)['travel'], maps=[1]), aliens={'1': ['84']})
         now = time.time()
-        while self.w.gate.phase != 'fight' or not self.w.npcs:
+        for _ in range(60):
             now += 5
             self.w.gate.tick(now)
+            if self.w.gate.phase == 'fight' and self.w.npcs:
+                break
+        else:
+            self.fail('Devolarium Attack did not start its first wave within five simulated minutes')
         self.pilot.start(now)
         for _ in range(3):
             now += 1.1
