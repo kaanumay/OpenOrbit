@@ -9,6 +9,7 @@ Live trial: belgeler/CANLI_TEST.md H245 (BepInEx; earlier memory patches H175, H
 
 Usage: python -I test_client_patch.py
 """
+from unittest.mock import patch
 import hashlib, io, os, shutil, sys, tempfile, time, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -155,7 +156,9 @@ def warmup():
         os.remove(os.path.join(folder, 'A%d.dll' % n))
     assert Y.progress(d, start, looks)['percent'] == i['percent']          # does not go back
     open(Y.route(d, Y.INTEROP), 'w').close()
-    assert Y.progress(d, start, looks) == {'stage': 3, 'percent': 100, 'elapsed_sec': 0}
+    # File creation and cleanup can take several seconds on a busy machine.
+    with patch.object(Y.time, 'time', return_value=start + 12):
+        assert Y.progress(d, start, looks) == {'stage': 3, 'percent': 100, 'elapsed_sec': 12}
     print('progress: ok')
 
 
