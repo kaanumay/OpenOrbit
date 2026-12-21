@@ -156,7 +156,7 @@ def item():
     return _ITEMS
 
 
-SHIP_PUSH = ('hp', 'base_speed', 'cargo', 'laser', 'generators')     # the ship values the client also keeps in its own data
+SHIP_PUSH = ('hp', 'base_speed', 'cargo', 'laser', 'generators', 'rocket', 'extra')     # the ship values the client also keeps in its own data
 _SHIP_PUSH = None
 
 

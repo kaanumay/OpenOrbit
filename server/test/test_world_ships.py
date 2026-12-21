@@ -34,8 +34,8 @@ def editor():
     v = WLD.world_data(did, 'items.json')['ships'][GOLIATH]
     assert v['laser'] == 20 and v['generators'] == WLD.SHIP_NUMBERS['generators'][1] and v['hp'] == 400000 and v['bonus'] == {'shield': 0.1}, v
     # a design the client knows without values of its own: its own laser slots and a bonus added to the ship's
-    WLD.patch(did, 'items.json', '/designs/' + AMBER, {'laser': 18, 'bonus': {'honor': 0.05}})
-    assert WLD.world_data(did, 'items.json')['designs'][AMBER] == {'laser': 18, 'bonus': {'honor': 0.05}}
+    WLD.patch(did, 'items.json', '/designs/' + AMBER, {'laser': 18, 'rocket': 2, 'extra': 1, 'cargo': 0, 'bonus': {'honor': 0.05}})
+    assert WLD.world_data(did, 'items.json')['designs'][AMBER] == {'laser': 18, 'rocket': 2, 'extra': 1, 'cargo': 0, 'bonus': {'honor': 0.05}}
     # Tyrannos keeps what is not edited (its standard bonus is replaced by the edited one)
     WLD.patch(did, 'items.json', '/designs/' + TYRANNOS, {'laser': 16, 'base_speed': 320})
     t = WLD.world_data(did, 'items.json')['designs'][TYRANNOS]
@@ -53,7 +53,7 @@ def editor():
     g = s[GOLIATH]
     assert g['changed'] and g['values']['laser'] == 20 and g['standard']['laser'] == 15 and g['values']['bonus'] == {'shield': 0.1}
     d = {x['loot']: x for x in g['designs']}
-    assert d[AMBER]['changed'] and d[AMBER]['values'] == {'laser': 18, 'bonus': {'honor': 0.05}} and d[AMBER]['standard'] == {'bonus': {}}
+    assert d[AMBER]['changed'] and d[AMBER]['values'] == {'laser': 18, 'rocket': 2, 'extra': 1, 'cargo': 0, 'bonus': {'honor': 0.05}} and d[AMBER]['standard'] == {'bonus': {}}
     assert not d['ship_goliath_design_bronze']['changed'] and not s['ship_phoenix']['changed']
     assert {'laser', 'shield', 'hp', 'evasion'} <= set(WLD.ships(did)['bonus_keys'])
     # an empty design is no change; a value equal to the standard removes the patch
@@ -79,6 +79,20 @@ pr.d['active_ship'] = sid
 out = {'row': pr.ship_row(), 'mods': pr.ship_mods(), 'laser': m.capacity('laser'), 'gens': m.capacity('generators')}
 pr.ship()['design'] = 'ship_goliath_design_amber'
 out.update(amber=m.capacity('laser'), amber_mods=pr.ship_mods())
+if os.environ.get('OO_WORLD'):
+    pr.d['ship']['cargoSpaceMax'] = 12345
+    pr.d['ship'].update(maxNanoHull=500000, nanoHull=450000)
+    m.apply_stats()
+    assert pr.d['ship']['maxNanoHull'] == pr.d['ship']['nanoHull'] == 400000
+    assert pr.d['ship']['cargoSpaceMax'] == (SHP.PREMIUM_CARGO if pr.premium else 0)
+    cpu = pr.new_item('equipment_extra_cpu_sle-01')
+    extras = [pr.new_item('equipment_extra_cpu_cl04k') for _ in range(3)]
+    pr.config(1)['extra'] = extras + [cpu]
+    pr.config(2)['extra'] = extras[:]
+    m.trim_equipment()
+    assert pr.config(1)['extra'] == extras[:2] + [cpu] and pr.config(2)['extra'] == extras[:1]
+    assert all(str(i) in pr.d['items'] for i in extras)
+    assert m.capacity('rocket') == 2
 pr.ship()['design'] = 'ship_goliath_design_bronze'
 out.update(bronze=m.capacity('laser'), lines=[f['message'] for n, f in m.ship_msgs() if n == 'LegacyModule'], again=m.ship_msgs())
 open(OUT, 'w', encoding='utf8').write(json.dumps(out))
@@ -102,8 +116,8 @@ def server(did):
     assert r['laser'] == 20 and r['gens'] == WLD.SHIP_NUMBERS['generators'][1], r
     assert r['amber'] == 18 and abs(r['amber_mods'].get('honor', 0) - 0.05) < 1e-9 and r['bronze'] == 20, r
     lines = r['lines']
-    assert lines[0] == '0|OOS|reset' and '0|OOS|set|ship_goliath|400000|300|1500|20|30' in lines, lines
-    assert '0|OOS|set|ship_goliath_design_amber|400000|300|1500|18|30' in lines and '0|OOS|set|ship_goliath_design_bronze|400000|300|1500|20|30' in lines
+    assert lines[0] == '0|OOS|reset' and '0|OOS|set|ship_goliath|400000|300|1500|20|30|1|3' in lines, lines
+    assert '0|OOS|set|ship_goliath_design_amber|400000|300|0|18|30|2|1' in lines and '0|OOS|set|ship_goliath_design_bronze|400000|300|1500|20|30|1|3' in lines
     assert not any('ship_phoenix' in x for x in lines) and r['again'] == []          # once per session
     # standard world: the game's values, the client's slots, only the reset line
     r = run(None)

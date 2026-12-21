@@ -3,9 +3,9 @@
 // SlotableTrait), so a ship with more slots than the client's own showed only the client's number. The server sends the world's values at
 // login (shop.ship_msgs) as old-protocol lines:
 //   0|OOS|reset                                                        the values changed for another world are put back
-//   0|OOS|set|<lootId>|<hp>|<speed>|<cargo>|<lasers>|<generators>      one ship or design; -1 leaves a value as it is
+//   0|OOS|set|<lootId>|<hp>|<speed>|<cargo>|<lasers>|<generators>|<rocket>|<extra>      one ship or design; -1 leaves a value as it is
 // NetConnectionHelper.OnData handles these lines (the client does not know them). ShipAttributes (MaxHitPoints, Speed, MaxSpace, MaxLaser,
-// MaxGen) and the "lasers" / "generators" slots of the item's SlotableTrait are set; every value changed here is put back on reset.
+// MaxGen) and the "lasers" / "generators" / "heavy_guns" / "extras" slots of the item's SlotableTrait are set; every value changed here is put back on reset.
 using System;
 using System.Collections.Generic;
 using BepInEx.Logging;
@@ -39,8 +39,8 @@ static class ShipStats
             var f = cmd.Split('|');
             if (f[2] == "reset")
                 Reset();
-            else if (f[2] == "set" && f.Length >= 9)
-                Set(f[3], int.Parse(f[4]), int.Parse(f[5]), int.Parse(f[6]), int.Parse(f[7]), int.Parse(f[8]));
+            else if (f[2] == "set" && f.Length >= 11)
+                Set(f[3], int.Parse(f[4]), int.Parse(f[5]), int.Parse(f[6]), int.Parse(f[7]), int.Parse(f[8]), int.Parse(f[9]), int.Parse(f[10]));
         }
         catch (Exception e)
         {
@@ -49,7 +49,7 @@ static class ShipStats
         return false;
     }
 
-    static void Set(string loot, int hp, int speed, int cargo, int lasers, int generators)
+    static void Set(string loot, int hp, int speed, int cargo, int lasers, int generators, int rocket, int extra)
     {
         var items = ItemDataProvider.Items;
         if (!items.ContainsKey(loot))
@@ -75,7 +75,8 @@ static class ShipStats
                     continue;
                 foreach (var s in st.Slots)
                 {
-                    int n = s.Name == "lasers" ? lasers : s.Name == "generators" ? generators : -1;
+                    int n = s.Name == "lasers" ? lasers : s.Name == "generators" ? generators :
+                            s.Name == "heavy_guns" ? rocket : s.Name == "extras" ? extra : -1;
                     if (n < 0)
                         continue;
                     var slot = s;
@@ -84,7 +85,7 @@ static class ShipStats
                     slot.Size = (uint)n;
                 }
             }
-        Log?.LogInfo("ship stats: " + loot + " hp " + hp + " speed " + speed + " cargo " + cargo + " lasers " + lasers + " generators " + generators);
+        Log?.LogInfo("ship stats: " + loot + " hp " + hp + " speed " + speed + " cargo " + cargo + " lasers " + lasers + " generators " + generators + " rocket " + rocket + " extra " + extra);
     }
 
     static void Reset()

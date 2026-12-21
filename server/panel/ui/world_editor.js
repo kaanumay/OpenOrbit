@@ -1486,7 +1486,7 @@ function editShip(x, r) {
   const list = h('div', { class: 'stack', style: { gap: '6px' } });
   const drawDesigns = () => { const s = q.trim().toLowerCase();
     fill(list, x.designs.filter(d => !s || d.loot.includes(s) || itemName(d.loot).toLowerCase().includes(s)).map(d => h('button', { type: 'button',
-      class: 'we-box-row' + (d.changed ? ' changed' : ''), style: { textAlign: 'left', width: '100%', cursor: 'pointer' }, onclick: () => editDesign(d, x, r, () => { dirty = true; drawDesigns(); }) }, gameIcon(d.loot, 32, null, 'ship'),
+      class: 'we-box-row' + (d.changed ? ' changed' : ''), style: { textAlign: 'left', width: '100%', cursor: 'pointer' }, onclick: () => editDesign(d, v, r, () => { dirty = true; drawDesigns(); }) }, gameIcon(d.loot, 32, null, 'ship'),
       h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, itemName(d.loot)),
         h('span', { class: 'small muted' }, [...SHIP_NUMBER.filter(([k]) => d.values[k] != null).map(([k, name]) => T(name) + ' ' + fmtN(d.values[k])),
           ...Object.entries(d.values.bonus).map(([k, b]) => shipBonusName(k) + ' ' + shipPct(b))].join(' · '))), d.changed ? h('span', { class: 'we-dot' }) : h('span')))); };
@@ -1501,16 +1501,16 @@ function editShip(x, r) {
       h('span', { class: 'spacer' }), btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Save'), save, 'primary', 'check')] });
 }
 
-function editDesign(d, x, r, saved) {
+function editDesign(d, vShip, r, saved) {
   const v = Object.assign({}, d.values, { bonus: Object.assign({}, d.values.bonus) });
   const route = jp('designs', d.loot);
   const done = (values, changed) => { d.values = values; d.changed = changed; m.close(); saved(); };
-  const save = async () => { if (await wePatch('items.json', route, v, { ms: 0 })) done(v, JSON.stringify(v) !== JSON.stringify(d.standard)); };
+  const save = async () => { if (await wePatch('items.json', route, v, { ms: 0 })) done(v, SHIP_NUMBER.some(([k]) => v[k] !== d.standard[k]) || r.bonus_keys.some(k => v.bonus[k] !== d.standard.bonus[k])); };
   const reset = async () => { if (await weRevert('items.json', route)) done(d.standard, false); };
   const m = modal({ title: itemName(d.loot), sub: d.loot, wide: true, body: h('div', { class: 'stack', style: { gap: '14px' } },
     h('div', { class: 'row', style: { gap: '14px' } }, gameIcon(d.loot, 72, null, 'ship'),
       h('div', { class: 'small muted' }, T("A design gives its own value only where one is set; an empty field keeps the ship's. Its bonuses are added to the ship's."))),
-    shipFields(v, d.standard, r, { design: true, ship: x.values })),
+    shipFields(v, d.standard, r, { design: true, ship: vShip })),
     foot: [d.changed ? btn(T('Reset to standard'), reset, 'ghost', 'undo') : null,
       h('span', { class: 'spacer' }), btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Save'), save, 'primary', 'check')] });
 }

@@ -506,12 +506,7 @@ class Shop:
                 return None
             # the client's hangar ship grid uses the shop's ship list; if the hangar is opened before the list arrives
             # HangerListCallBack throws NullReferenceException (live test). In the save the shop was always opened first.
-            with self.p.lock:          # those left in slots the client cannot see (fitted earlier) go to the inventory: otherwise the hangar does not open
-                trimmed = [i for sid in self.p.d['ships'] for i in self.trim_slots(sid)]
-                if trimmed:
-                    self.p.sync_equipment()
-                    self.p.dirty = True
-                    self.log('   hangar: %d items without a slot moved to the inventory' % len(trimmed))
+            self.trim_equipment()
             pre = []
             if 'ship' not in self.sent_lists and self.shop_list('ship'):
                 pre.append(self.shop_list('ship'))
@@ -637,14 +632,34 @@ class Shop:
             n = min(n, y.get(CLIENT_SLOTS[slot], n))
         return n
 
+    def trim_equipment(self):
+        """Reconcile saved loadouts with the current world before login stats and hangar updates."""
+        with self.p.lock:
+            trimmed = [i for sid in self.p.d['ships'] for i in self.trim_slots(sid)]
+            if trimmed:
+                self.p.sync_equipment()
+                self.p.dirty = True
+                self.log('   hangar: %d items without a slot moved to the inventory' % len(trimmed))
+
     def trim_slots(self, sid):
-        """Lasers, generators and launchers fitted beyond their slots go to the inventory (under the lock) -> the ids of those that came off."""
+        """Items fitted beyond their slots go to the inventory (under the lock) -> the ids of those that came off."""
         trimmed = []
-        for cfg in self.p.ship(sid)['configs'].values():
-            for slot in ('laser', 'generators', 'rocket'):
+        for cid, cfg in self.p.ship(sid)['configs'].items():
+            for slot in ('laser', 'generators', 'rocket', 'extra'):
                 lst = cfg.get(slot, [])
-                trimmed += lst[self.capacity(slot, sid):]
-                del lst[self.capacity(slot, sid):]
+                if not lst:
+                    continue
+                limit = self.capacity(slot, sid, cid)
+                if slot == 'extra' and self.capacity(slot, sid, extras=[]) == 0:
+                    limit = 0
+                elif slot == 'extra' and len(lst) > limit:
+                    # Keep the CPU that provides the extra slots, even if it was fitted last.
+                    bonus = lambda i: EX.slot_bonus_of([self.p.d['items'].get(str(i))])
+                    cpu = max(lst, key=bonus)
+                    if bonus(cpu) and cpu not in lst[:limit]:
+                        lst.insert(limit - 1, lst.pop(lst.index(cpu)))
+                trimmed += lst[limit:]
+                del lst[limit:]
         return trimmed
 
     def inv_item(self, iid, loot, amount, hangar=0, level=None):
@@ -2029,7 +2044,12 @@ class Shop:
                 g['speed'] = s['speed']
                 self.p.d['shown_speed'] = s['display']      # the speed template at login uses this too (player_profile.patch_template)
                 msgs.append(('AttributeShipSpeedUpdateCommand', {'newSpeed': s['speed'], 'displaySpeed': s['display']}))
-            if s['hp_max'] and s['hp_max'] != g.get('hitMax'):
+            # Like ship activation, nano hull follows base HP, without formation or skill bonuses.
+            row = self.p.ship_row()
+            nano_max = row.get('hp', g.get('maxNanoHull', 0))
+            if s['hp_max'] and (s['hp_max'] != g.get('hitMax') or nano_max != g.get('maxNanoHull')):
+                g['maxNanoHull'] = nano_max
+                g['nanoHull'] = min(g.get('nanoHull', 0), nano_max)
                 g['hitMax'] = s['hp_max']                      # the formation's HP bonus/penalty (Heart, Moth, Diamond ...)
                 g['hitPoints'] = min(g.get('hitPoints', 0), s['hp_max'])
                 msgs.append(('HitpointInfoCommand', dict(hitpoints=int(g['hitPoints']), hitpointsMax=g['hitMax'],
@@ -2040,10 +2060,10 @@ class Shop:
                 msgs.append(('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': g['shieldMax']}))
             self.p.d['shield_absorb'] = s['absorb']
             # cargo space: the ship's cargo + the Logistics skill (skill_tree.py); shown in ShipInitializationCommand
-            base = self.p.ship_row().get('cargo', 0) + self.p.mods().get('cargo_absolute', 0)      # Leonov +500
-            if base and self.p.premium:
+            base = row.get('cargo', 0) + self.p.mods().get('cargo_absolute', 0)      # Leonov +500
+            if 'cargo' in row and self.p.premium:
                 base += PREMIUM_CARGO          # wiki: (base + Premium 500) x2 cargo compressor; the multipliers apply to this sum
-            if base:
+            if 'cargo' in row:
                 cargo = int(base * (1 + self.p.mods().get('cargo_space', 0)) * EX.cargo_factor(self.p)    # + cargo CPU
                             * (1 + (self.pet.proto('cargo') if self.pet.owned else 0))      # + AI-CR (even if the P.E.T. is not in space)
                             * SET.multiplier('cargo'))                                       # panel: cargo capacity
@@ -2103,7 +2123,7 @@ class Shop:
     def ship_msgs(self):
         """Once per session: the world's edited ships and designs for the client plugin (ShipStats.cs), which keeps them in its own ship data
         and draws the hangar's laser and generator slots from it. '0|OOS|reset' puts back what another world changed, then one
-        '0|OOS|set|<lootId>|<hp>|<speed>|<cargo>|<lasers>|<generators>' per ship or design (player_profile.ship_overrides)."""
+        '0|OOS|set|<lootId>|<hp>|<speed>|<cargo>|<lasers>|<generators>|<rocket>|<extra>' per ship or design (player_profile.ship_overrides)."""
         if getattr(self, 'ships_sent', False):
             return []
         self.ships_sent = True
