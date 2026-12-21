@@ -506,15 +506,33 @@ def map_events():
     assert EM.spawn_times('agatus', s, at(7)) == (0, 3600), EM.spawn_times('agatus', s, at(7))
     CAL.configure(['x', '--event=none,agatus'])
     assert EM.spawn_times('agatus', s, at(7))[1] == 0                  # forced open: no windows, the event's end only
-    # Ice Meteoroid (winter): does not fire, summons Icy
+    # Ice Meteoroid (winter): does not fire; fandom: "Releases Icys that defend the Ice Meteoroid when it is attacked", "can be compared to
+    # the Cubikon and its Protegits", Base Speed 200 (Icy 475). Left alone it releases nothing; hit, a Cubikon-like swarm (20, at most 30)
+    # that stays around it
     CAL.configure(['x', '--event=none,winter'])
     w = world(pr, '2-6')
     w.event.tick(time.time())
     met = next(n for n in w.npcs.values() if n.tip == 'event_ice_meteoroid')
+    assert met.d['damage'] == 0 and met.d['speed'] == 200 and w.CFG_TYPES['event_icy']['speed'] == 475
     w.event.calls[met.id] = 0
     w.event.next_tick = 0
-    w.event.tick(time.time())
-    assert sum(1 for c in met.children if w.npcs[c].tip == 'event_icy') == 2 and met.d['damage'] == 0
+    w.event.tick(time.time() + 120)
+    assert not met.children, 'not attacked: no Icy (it used to release 2 every 30 s)'
+    w.timers.clear()
+    w.hit_npc(met.id, 1000, 1)
+    assert not met.children and len(w.timers) == 1                     # the swarm comes 5.4 s after the first hit
+    met.next_summon = 0
+    while w.timers:
+        w.timers.pop(0)[1]()
+    icys = [w.npcs[c] for c in met.children]
+    assert len(icys) == 20 and all(c.tip == 'event_icy' and c.engaged and w.ward_of(c) is met for c in icys)
+    met.next_summon = 0
+    w.hit_npc(met.id, 1000, 1)
+    while w.timers:
+        w.timers.pop(0)[1]()
+    assert len(met.children) == 30                                      # at most 30
+    sup = w.spawn_npc_at('event_super_ice_meteoroid', 3000, 3000)
+    assert sup.behavior['summon_on_hit']['type'] == 'event_icy' and sup.d['speed'] == 200   # fandom: "do not launch Super Icys"
     # event recipes: while the event runs or when the money is in hand
     CAL.configure(['x', '--event=none'])
     p2 = new_profile('recipe')
