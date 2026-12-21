@@ -2505,6 +2505,7 @@
 "The download server does not support resuming, or the archive has changed; start again.": "O servidor de download não permite retomar, ou o arquivo mudou; comece de novo.",
 "The download server does not support resuming.": "O servidor de download não permite retomar.",
 "The download server temporarily blocked access (HTTP %d). Resume in a few minutes: downloaded files are kept.": "O servidor de download bloqueou o acesso temporariamente (HTTP %d). Retome em alguns minutos: os arquivos baixados são mantidos.",
+"This is the folder of an unfinished download: finish the download, or choose a complete client.": "Esta é a pasta de um download incompleto: termine o download ou escolha um cliente completo.",
 "The download stopped.": "O download parou.",
 "The download was interrupted: %s": "O download foi interrompido: %s",
 "The downloaded 2.5 GB is deleted; Advanced mode works like Normal mode until it is installed again.": "Os 2,5 GB baixados são apagados; o modo Avançado funciona como o modo Normal até ser instalado de novo.",

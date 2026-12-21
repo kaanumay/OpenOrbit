@@ -314,7 +314,7 @@ class Downloader:
             if errors:
                 raise next((e for e in errors if not isinstance(e, Cancelled)), errors[0])
             self._set(state='verifying', file='')
-            c = self.check(self.stage)
+            c = self.check(self.stage, staging=True)        # every file has arrived: the folder may now count as a client
             if not c['valid']:
                 raise DownloadError(_('The downloaded folder is not a DarkOrbit client: %s', ' '.join(c['issues'])))
             target = self._target(top or os.path.splitext(os.path.basename(self.url))[0])
