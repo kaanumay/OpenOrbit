@@ -2991,15 +2991,7 @@
       "count": 1
      }
     ],
-    "call": {
-     "event_ice_meteoroid": {
-      "type": "event_icy",
-      "count": 2,
-      "interval_sec": 30,
-      "max_count": 8
-     }
-    },
-    "_source": "wiki ice-meteoroids: Ice Meteoroid X-3..X-8 (does not fire, summons Icy). Super Ice Meteoroid 4-4/4-5. Adaptation: 1 per map, 2 Icy every 30 s (max 8).",
+    "_source": "wiki ice-meteoroids: Ice Meteoroid X-3..X-8 (does not fire, summons Icy). Super Ice Meteoroid 4-4/4-5. Adaptation: 1 per map; it summons Icys when hit (npc.json behavior.summon_on_hit).",
     "periods": [
      [
       "2023-12-07",
@@ -3117,14 +3109,6 @@
        "count": 1
       }
      ],
-     "call": {
-      "event_super_ice_meteoroid": {
-       "type": "event_icy",
-       "count": 3,
-       "interval_sec": 30,
-       "max_count": 9
-      }
-     },
      "periods": [
       [
        "2023-12-07",
@@ -9495,15 +9479,7 @@
       "count": 1
      }
     ],
-    "call": {
-     "event_ice_meteoroid": {
-      "type": "event_icy",
-      "count": 2,
-      "interval_sec": 30,
-      "max_count": 8
-     }
-    },
-    "_source": "wiki ice-meteoroids: Ice Meteoroid X-3..X-8 (does not fire, summons Icy). Super Ice Meteoroid 4-4/4-5. Adaptation: 1 per map, 2 Icy every 30 s (max 8)."
+    "_source": "wiki ice-meteoroids: Ice Meteoroid X-3..X-8 (does not fire, summons Icy). Super Ice Meteoroid 4-4/4-5. Adaptation: 1 per map; it summons Icys when hit (npc.json behavior.summon_on_hit)."
    },
    "map_extra": [
     {
@@ -9516,15 +9492,7 @@
        "type": "event_super_ice_meteoroid",
        "count": 1
       }
-     ],
-     "call": {
-      "event_super_ice_meteoroid": {
-       "type": "event_icy",
-       "count": 3,
-       "interval_sec": 30,
-       "max_count": 9
-      }
-     }
+     ]
     }
    ],
    "_source": "wiki events/thanksgiving, ice-meteoroids: Ice Meteoroids X-3..X-8, Super Ice Meteoroid 4-4/4-5; 2025 announcement: special events 24.11-05.12 (3 days before and 8 days after Thanksgiving)",
