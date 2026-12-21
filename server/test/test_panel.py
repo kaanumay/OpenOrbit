@@ -622,11 +622,13 @@ def client_update():
     IST.VERSION_FILE = os.path.join(TMP, 'version_g.txt')
     open(IST.VERSION_FILE, 'w').write('1.1.116')
     old_cfg, old_cand = PN.CFG.get('client_folder'), IST.candidates
+    old_running = IST.running_clients
     old_dl, old_patch = PN.DL.start, PN.PATCHER.start
     call = []
     PN.DL.start = lambda fast=True: call.append('download') or PN.DL.state()
     PN.PATCHER.start = lambda f: call.append(('patch', f))
     try:
+        IST.running_clients = lambda exclude=(): []  # a real client on this machine is unrelated to these temporary installs
         IST.candidates = lambda: []
         old = client('DarkOrbit_Version1.1.115', '1.1.115')
         PN.CFG.update({'client_folder': old})
@@ -668,6 +670,7 @@ def client_update():
         PN.h_post('/api/client/update', {})
         assert call == ['download'] and PN.STATE['old_client'] == old and os.path.isdir(old)
     finally:
+        IST.running_clients = old_running
         IST.candidates, PN.DL.start, PN.PATCHER.start = old_cand, old_dl, old_patch
         PN.CFG.update({'client_folder': old_cfg})
         PN.STATE.pop('old_client', None)
