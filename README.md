@@ -135,7 +135,7 @@ desktop shortcut.
 | **World Editor** | Build your own worlds on top of the standard game: aliens (stats, rewards, new variants), maps, quests (targets, rewards, prerequisites, new quests in a few clicks), shop prices, boxes and loot, Galaxy Gate waves, events and economy. Each save picks its world, and worlds can be shared as a file or a code |
 | **Bots** (beta) | Create a bot pack (Simple, Normal or Advanced mode with a local or online language model), tune its size, companies and permissions, and assign it to a world |
 | **Events** and **Event Calendar** | Each event by calendar or on / off by hand, and every session laid out over time |
-| **In-game pages** | While you play: Shop, Hangar, Skylab and Auction right in the panel, applied to the running game at once; the Hangar's Assembly upgrades several items to the same level, wherever your ship is |
+| **In-game pages** | While you play: Shop, Hangar, Skylab and Auction right in the panel, applied to the running game at once; upgrade several items at once from the Hangar |
 | **Client**, **Server**, **Panel** | Game folder, download and version check, display; processes, ports and live logs; language, updates, shortcut and folders |
 
 ## Playing with friends

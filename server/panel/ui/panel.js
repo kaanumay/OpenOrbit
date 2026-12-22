@@ -2437,7 +2437,7 @@ const GAME_TEXT = { not_enough_credits: N('You do not have enough credits.'), no
   items_hangarSlot_max_favs: N('You can have at most 10 favourite ships.'), error_pet_name_length: N('The P.E.T. name must be 1-24 characters.'),
   error_pet_name_char: N('The P.E.T. name may only contain letters and digits.'), drone_slotCPUinUse: N('The slot CPU is in use: empty your extra slots first.'),
   pet_gear_requirement: N("The P.E.T.'s level is too low for this item."), special_generic_hint: N('The config already has this extra.'),
-  assembly_materials: N('Not enough materials.'), assembly_nothing: N('None of the selected items can be upgraded to that level.') };
+  assembly_materials: N('Not enough materials.'), assembly_nothing: N('Nothing to upgrade to this level.') };
 const gameText = k => GAME_TEXT[k] ? T(GAME_TEXT[k]) : k && k.includes(' ') ? k : T('Could not do that ({0}).', k || '?');
 const GAME_PAGES = [['shop', N('Shop'), 'shop_normal', 'cart'], ['hangar', N('Hangar'), 'hangar_normal', 'hangar'], ['skylab', N('Skylab'), 'skylab_normal', 'lab'],
   ['auction', N('Auction'), 'auction_normal', 'gavel']];
@@ -2777,7 +2777,7 @@ function drawAssembly() {
     hangarViews(),
     h('div', { class: 'card' },
       h('div', { class: 'row between wrap', style: { gap: '10px' } },
-        h('div', null, h('h2', { style: { margin: 0 } }, T('Upgrade')), h('span', { class: 'lbl' }, T('Works anywhere on the map, no station needed.'))),
+        h('h2', { style: { margin: 0 } }, T('Upgrade')),
         h('div', { class: 'seg' }, kinds.map(y => h('button', { class: y === AS.slot ? 'on info' : '', onclick: () => { AS.slot = y; drawAssembly(); } },
           AS_SLOT[y] ? T(AS_SLOT[y]) : slotName(y))))),
       h('div', { class: 'hg-grid', style: { marginTop: '12px' } }, boxes.length ? boxes : h('div', { class: 'empty' }, T('No items to upgrade.'))),
@@ -2807,12 +2807,12 @@ function drawAssembly() {
 async function assemblyQuote(box, start) {
   const no = ++AS.quote, picked = asPicked();
   start.disabled = true;
-  if (!picked.length) return box.replaceChildren(T('Click items to select them, then choose a target level.'));
+  if (!picked.length) return box.replaceChildren(T('Select items to upgrade.'));
   const q = await act(() => api('/api/game/assembly/quote', { items: picked.map(e => [e.key, e.id]), level: asTarget() }));
   if (!q || no !== AS.quote) return;                       // the selection or the level changed meanwhile
   const short = Object.keys(q.missing).length > 0;
   start.disabled = short || !q.count;
-  box.replaceChildren(...(q.count ? [h('b', null, T('{0} of {1} selected items will be upgraded', q.count, picked.length)),
+  box.replaceChildren(...(q.count ? [h('b', null, T('{0} of {1} upgradable', q.count, picked.length)),
     h('div', { class: 'small muted' }, [asCost(q.need), fmtDur(q.seconds)].filter(Boolean).join(' · ')),
     short ? h('div', { class: 'small as-short' }, T('Missing: {0}', asCost(q.missing))) : ''] : [T(GAME_TEXT.assembly_nothing)]));
 }
