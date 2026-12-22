@@ -940,6 +940,8 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
 .hg-lv { position: absolute; left: 2px; top: 1px; font: 600 10px var(--mono); color: var(--ok); text-shadow: 0 0 3px #000; }
 .hg-cpus { display: grid; gap: 8px; }
 .hg-cpu { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(8, 14, 28, .6); }
+.as-running { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-top: 12px; }
+.as-short { color: var(--err); }
 .hg-cpu select.input { width: auto; min-width: 180px; }
 .hg-sell { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding: 10px 12px;
   border: 1px solid rgba(64, 223, 255, .25); border-radius: var(--radius-sm); background: rgba(64, 223, 255, .06); }

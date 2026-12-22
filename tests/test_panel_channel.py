@@ -20,6 +20,9 @@ from player_profile import Profile
 from shop import Shop
 from skylab import Skylab
 from auction import Auction
+from assembly import Assembly
+import inventory
+import upgrades
 import auction
 from unittest import mock
 import panel_channel
@@ -34,6 +37,8 @@ class FakeSession:
         self.skylab.m = shop
         self.social = types.SimpleNamespace(auction=Auction(profile, lambda *args: None))
         self.social.auction.m = shop
+        self.assembly = Assembly(profile, lambda *args: None)
+        self.assembly.m = shop
         self.packet_lock = threading.Lock()
         self.sent = []
 
@@ -53,6 +58,8 @@ class FakeSession:
             self.send(self.social.auction.handle(name, fields))
         elif name.startswith('Skylab'):
             self.send(self.skylab.handle(name, fields) or [])
+        elif name.startswith('Assembly'):
+            self.send(self.assembly.handle(name, fields) or [])
 
 
 class PanelChannel(unittest.TestCase):
@@ -226,6 +233,57 @@ class PanelChannel(unittest.TestCase):
         ship = self.profile.d['active_ship']
         self.assertTrue(self.call('/hangar/action', {'operation': 'favorite', 'ship': ship, 'favorite': True})[1]['done'])
         self.assertTrue(self.profile.ship()['favorite'])
+
+    def upgradable(self, *ids):
+        entries = {e['id']: e for e in self.call('/assembly')[1]['items'] if e['kind'] == 'item'}
+        return [entries[i] for i in ids]
+
+    def test_assembly_upgrades_several_items_in_space(self):
+        lasers = [self.profile.new_item('equipment_weapon_laser_lf-4') for _ in range(3)]
+        self.profile.d.setdefault('upgrade_level', {})[str(lasers[1])] = 2
+        self.profile.d['upgrade_level'][str(lasers[2])] = 5                          # already above the target: left out
+        self.session.world = types.SimpleNamespace(in_station=lambda: False)
+        key = self.upgradable(lasers[0])[0]['key']
+        request = {'items': [[key, i] for i in lasers + lasers[:1]], 'level': 3}      # one sent twice counts once
+        up = self.session.assembly.up
+        need = {}
+        for start, n in ((0, 3), (2, 1)):
+            for loot, amount in up.cost(key, start, n)[0].items():
+                need[loot] = need.get(loot, 0) + amount
+        self.profile.d['pilot']['uridium'] = 0
+        quote = self.call('/assembly/quote', request)[1]
+        self.assertEqual((quote['count'], quote['need']), (2, need))
+        self.assertIn('currency_uridium', quote['missing'])
+        running = dict(up.st)
+        self.assertEqual(self.call('/assembly/upgrade', request)[1], {'done': False, 'count': 0, 'error': 'assembly_materials'})
+        self.assertEqual(up.st, running)                                             # all or none
+
+        self.profile.d['pilot'].update(uridium=10 ** 7, credits=10 ** 9)
+        for loot in need:
+            if not loot.startswith('currency_'):
+                self.profile.add_resource(loot, 10 ** 6)
+        before = {loot: inventory.count(self.profile, loot) for loot in need}
+        self.session.sent.clear()
+        self.assertEqual(self.call('/assembly/upgrade', request)[1], {'done': True, 'count': 2, 'error': None})
+        self.assertEqual({loot: before[loot] - inventory.count(self.profile, loot) for loot in need}, need)
+        self.assertEqual([m[0] for m in self.session.sent].count('AssemblyRecipeContentModule'), 1)      # the client redraws once
+        self.assertEqual([e['target'] for e in self.upgradable(*lasers)], [3, 3, None])
+        self.assertEqual(self.call('/assembly/upgrade', request)[1]['error'], 'assembly_nothing')         # running ones are not started again
+
+        self.assertEqual(self.call('/assembly/collect', request)[1], {'done': False, 'count': 0})         # not finished yet
+        for build in up.st.values():
+            build['end_time'] = 0
+        self.assertEqual(self.call('/assembly/collect', request)[1], {'done': True, 'count': 2})
+        self.assertEqual([e['level'] for e in self.upgradable(*lasers)], [3, 3, 5])
+
+    def test_assembly_caps_the_level_and_lists_drones(self):
+        laser = self.profile.new_item('equipment_weapon_laser_lf-4')
+        entry = self.upgradable(laser)[0]
+        plan = self.session.assembly.up.plan([(entry['key'], laser)], 99)
+        self.assertEqual(plan['rows'], [(entry['key'], laser, entry['max_level'])])
+        drone = self.profile.add_drone('drone_iris')
+        self.assertEqual([(e['id'], e['key']) for e in self.call('/assembly')[1]['items'] if e['kind'] == 'drone'], [(drone, upgrades.UP_OF['drone_iris'])])
+        self.assertEqual(self.call('/assembly/quote', {'items': [1], 'level': 1})[0], 400)
 
     def test_auto_buy_cpu_ammo(self):
         cpu = self.profile.new_item('equipment_extra_cpu_alb-x')

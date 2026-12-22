@@ -2436,7 +2436,8 @@ const GAME_TEXT = { not_enough_credits: N('You do not have enough credits.'), no
   error_can_not_equip_to_slot: N('This item cannot go in this slot.'), config_change_failed_time: N('Wait a moment before changing the config.'),
   items_hangarSlot_max_favs: N('You can have at most 10 favourite ships.'), error_pet_name_length: N('The P.E.T. name must be 1-24 characters.'),
   error_pet_name_char: N('The P.E.T. name may only contain letters and digits.'), drone_slotCPUinUse: N('The slot CPU is in use: empty your extra slots first.'),
-  pet_gear_requirement: N("The P.E.T.'s level is too low for this item."), special_generic_hint: N('The config already has this extra.') };
+  pet_gear_requirement: N("The P.E.T.'s level is too low for this item."), special_generic_hint: N('The config already has this extra.'),
+  assembly_materials: N('Not enough materials.'), assembly_nothing: N('None of the selected items can be upgraded to that level.') };
 const gameText = k => GAME_TEXT[k] ? T(GAME_TEXT[k]) : k && k.includes(' ') ? k : T('Could not do that ({0}).', k || '?');
 const GAME_PAGES = [['shop', N('Shop'), 'shop_normal', 'cart'], ['hangar', N('Hangar'), 'hangar_normal', 'hangar'], ['skylab', N('Skylab'), 'skylab_normal', 'lab'],
   ['auction', N('Auction'), 'auction_normal', 'gavel']];
@@ -2527,13 +2528,18 @@ const HG_SLOT = { laser: N('Lasers'), rocket: N('Rocket launcher'), generators: 
   QuantumFluidCore: 'Quantum Fluid Core', cannon: N('Particle cannons'), cannonShield: N('Breakers'), drive: 'Singularity Drive', lens: N('Lenses'),
   lasers: N('Lasers'), gears: N('Gears'), protocols: N('Protocols'), visual: N('Look'), heat: 'HEAT', design: N('Drone designs'), other: N('More') };
 const slotName = y => HG_SLOT[y] ? T(HG_SLOT[y]) : y;
-const HG = { ship: null, config: null, section: 'ship', drone: null, slot: {}, mode: 'equip', set: '', selected: {}, picked: {} };
+const HG = { view: 'equipment', ship: null, config: null, section: 'ship', drone: null, slot: {}, mode: 'equip', set: '', selected: {}, picked: {} };
+
+// the Hangar page's two views
+const hangarViews = () => h('div', { class: 'seg', style: { justifySelf: 'start' } }, [['equipment', T('Equipment')], ['assembly', T('Assembly')]].map(([k, t]) =>
+  h('button', { class: k === HG.view ? 'on info' : '', onclick: () => { if (HG.view !== k) { HG.view = k; renderHangar(); } } }, t)));
 
 async function renderHangar() {
+  if (HG.view === 'assembly') return renderAssembly();
   await loadGameImages();
   let v;
   try { v = await api('/api/game/hangar?ship=' + encodeURIComponent(HG.ship || '')); } catch (e) { return gameError(e, 'hangar'); }
-  if (S.page !== 'hangar') return;
+  if (S.page !== 'hangar' || HG.view !== 'equipment') return;
   HG.ship = v.ship;
   if (!v.configs[HG.config]) HG.config = v.active_config;
   if (HG.section === 'pet' && !v.pet) HG.section = 'ship';
@@ -2599,6 +2605,7 @@ async function renderHangar() {
   if (!sections.find(([k]) => k === HG.section)) HG.section = 'ship';
   $('#content').replaceChildren(h('div', { class: 'stack' },
     gameHeader(v, 'hangar', btn(null, () => renderHangar(), 'icon', 'refresh', { title: T('Refresh') })),
+    hangarViews(),
     h('div', { class: 'card' }, ships),
     h('div', { class: 'card hg-ship-card' },
       lock ? h('div', { class: 'hg-warning' }, icon('alert'), v.portal_hangar ? T("Equipment can only be changed at a station or in a portal's safe zone (a little after combat).")
@@ -2719,6 +2726,109 @@ async function hangarDesign(lootId, b) {
   const r = await act(() => api('/api/game/hangar/design', { ship: HG.ship, lootId }));
   if (r && !r.done) toast(r.error === 'station' ? T('Equipment can only be changed in a safe zone.') : gameText(r.error), 'err');
   renderHangar();
+}
+
+// ---- Hangar > Assembly: item upgrades (panel_channel.py /assembly), anywhere on the map. Several items go to the same target level at once; the target
+// level and the selection are the page's own, so nothing that happens in the game (Auto Mode, rewards, ammo) resets them. Levels are shown as
+// everywhere in the panel (+0 is not upgraded). The cost and time of the selection come from the server (/assembly/quote).
+const AS = { data: null, at: 0, slot: null, picked: {}, target: null, quote: 0, timer: null };
+const AS_SLOT = { drone: N('Drones'), module: N('Clan Battle Station modules') };
+const asId = e => e.key + '|' + e.id;
+const asPicked = () => AS.data.items.filter(e => AS.picked[asId(e)]);
+const asTarget = () => AS.target ?? (asPicked().length ? Math.min(...asPicked().map(e => e.level + 1)) : 1);      // until one is typed: the next level of the lowest item
+const asCost = need => Object.entries(need).map(([l, n]) => l.startsWith('currency_') ? formatMoney(l.slice(9), n) : fmtN(n) + ' × ' + itemName(l)).join(' · ');
+
+async function renderAssembly() {
+  await loadGameImages();
+  let v;
+  try { v = await api('/api/game/assembly'); } catch (e) { clearInterval(AS.timer); if (HG.view === 'assembly') gameError(e, 'hangar'); return; }
+  if (S.page !== 'hangar' || HG.view !== 'assembly') return;
+  AS.data = v; AS.at = Date.now();
+  drawAssembly();
+}
+
+function drawAssembly() {
+  const v = AS.data, iconName = (lid, size) => gameIcon(lid, size, v.company), left = e => e.remaining - (Date.now() - AS.at) / 1000;
+  const running = v.items.filter(e => e.target != null).sort((a, b) => a.remaining - b.remaining), ready = running.filter(e => e.remaining <= 0);
+  const open = v.items.filter(e => e.target == null && e.level < e.max_level), ids = new Set(open.map(asId));
+  for (const k of Object.keys(AS.picked)) if (!ids.has(k)) delete AS.picked[k];
+  const kinds = [...new Set(open.map(e => e.slot))];
+  if (!kinds.includes(AS.slot)) AS.slot = kinds[0];
+  const shown = open.filter(e => e.slot === AS.slot), picked = asPicked(), group = {};
+  for (const e of shown) (group[e.lootId + '|' + e.level] = group[e.lootId + '|' + e.level] || []).push(e);
+  const pick = (es, on) => { es.forEach(e => { if (on) AS.picked[asId(e)] = true; else delete AS.picked[asId(e)]; }); drawAssembly(); };
+  const boxes = Object.values(group).sort((a, b) => itemName(a[0].lootId).localeCompare(itemName(b[0].lootId)) || b[0].level - a[0].level).map(es => {
+    es.sort((a, b) => b.equipped - a.equipped);                    // the fitted ones are selected first
+    const e = es[0], n = es.filter(x => AS.picked[asId(x)]).length, worn = es.filter(x => x.equipped).length;
+    const b = h('button', { class: 'hg-item' + (n ? ' on' : ''), type: 'button',
+      title: itemName(e.lootId) + ' +' + e.level + (worn ? ' · ' + T('{0} equipped', worn) : '') + ' — ' + T('click to select, right-click to deselect'),
+      onclick: () => pick(es.filter(x => !AS.picked[asId(x)]).slice(0, 1), true),
+      oncontextmenu: ev => { ev.preventDefault(); pick(es.filter(x => AS.picked[asId(x)]).slice(-1), false); } },
+      iconName(e.lootId, 44), e.level ? h('span', { class: 'hg-lv' }, '+' + e.level) : null,
+      es.length > 1 ? h('span', { class: 'hg-count' }, (n ? n + '/' : '') + fmtN(es.length)) : n ? h('span', { class: 'hg-count' }, '✓') : null);
+    b._item = e.level ? { upgrade: e.level } : null;
+    return b;
+  });
+  const quote = h('div', { class: 'grow' }), start = btn(T('Upgrade selected'), e => assemblyUpgrade(e.currentTarget), 'sm primary', null, { disabled: true });
+  const level = h('input', { class: 'input num', type: 'number', min: 1, max: Math.max(1, ...open.map(e => e.max_level)), value: asTarget(),
+    oninput: e => { AS.target = Math.max(1, e.target.value | 0); assemblyQuote(quote, start); } });
+  $('#content').replaceChildren(h('div', { class: 'stack' },
+    gameHeader(v, 'hangar', btn(null, () => renderAssembly(), 'icon', 'refresh', { title: T('Refresh') })),
+    hangarViews(),
+    h('div', { class: 'card' },
+      h('div', { class: 'row between wrap', style: { gap: '10px' } },
+        h('div', null, h('h2', { style: { margin: 0 } }, T('Upgrade')), h('span', { class: 'lbl' }, T('Works anywhere on the map, no station needed.'))),
+        h('div', { class: 'seg' }, kinds.map(y => h('button', { class: y === AS.slot ? 'on info' : '', onclick: () => { AS.slot = y; drawAssembly(); } },
+          AS_SLOT[y] ? T(AS_SLOT[y]) : slotName(y))))),
+      h('div', { class: 'hg-grid', style: { marginTop: '12px' } }, boxes.length ? boxes : h('div', { class: 'empty' }, T('No items to upgrade.'))),
+      open.length ? h('div', { class: 'hg-sell' }, quote,
+        h('div', { class: 'row wrap', style: { gap: '6px' } },
+          btn(T('Select all shown'), () => pick(shown, true), 'sm ghost'),
+          btn(T('Clear selection'), () => { AS.picked = {}; drawAssembly(); }, 'sm ghost', null, { disabled: !picked.length }),
+          h('label', { class: 'row', style: { gap: '6px' } }, h('span', { class: 'lbl' }, T('Target level')), level), start)) : null),
+    running.length ? h('div', { class: 'card' },
+      h('div', { class: 'row between wrap', style: { gap: '10px' } }, h('h2', { style: { margin: 0 } }, T('Upgrades in progress')),
+        btn(T('Collect all'), e => assemblyCollect(ready, e.currentTarget), 'sm primary', null, { disabled: !ready.length })),
+      h('div', { class: 'as-running' }, running.map(e => h('div', { class: 'hg-cpu' }, iconName(e.lootId, 40),
+        h('div', { class: 'grow' }, h('b', null, itemName(e.lootId)), h('div', { class: 'lbl' }, '+' + e.level + ' → +' + e.target)),
+        e.remaining > 0 ? h('span', { class: 'mono as-left', 'data-id': asId(e) }, fmtDur(Math.ceil(left(e))))
+          : btn(T('Collect'), ev => assemblyCollect([e], ev.currentTarget), 'sm'))))) : null));
+  assemblyQuote(quote, start);
+  clearInterval(AS.timer);
+  if (running.length > ready.length) S.timers.push(AS.timer = setInterval(() => {          // countdowns; the list again when one is finished
+    if (S.page !== 'hangar' || HG.view !== 'assembly') return clearInterval(AS.timer);
+    if (running.some(e => e.remaining > 0 && left(e) <= 0)) { clearInterval(AS.timer); return renderAssembly(); }
+    const by = Object.fromEntries(running.map(e => [asId(e), e]));
+    document.querySelectorAll('.as-left').forEach(el => { el.textContent = fmtDur(Math.ceil(left(by[el.dataset.id]))); });
+  }, 1000));
+}
+
+// what the selection costs at the target level; the button opens only if all of it can be paid
+async function assemblyQuote(box, start) {
+  const no = ++AS.quote, picked = asPicked();
+  start.disabled = true;
+  if (!picked.length) return box.replaceChildren(T('Click items to select them, then choose a target level.'));
+  const q = await act(() => api('/api/game/assembly/quote', { items: picked.map(e => [e.key, e.id]), level: asTarget() }));
+  if (!q || no !== AS.quote) return;                       // the selection or the level changed meanwhile
+  const short = Object.keys(q.missing).length > 0;
+  start.disabled = short || !q.count;
+  box.replaceChildren(...(q.count ? [h('b', null, T('{0} of {1} selected items will be upgraded', q.count, picked.length)),
+    h('div', { class: 'small muted' }, [asCost(q.need), fmtDur(q.seconds)].filter(Boolean).join(' · ')),
+    short ? h('div', { class: 'small as-short' }, T('Missing: {0}', asCost(q.missing))) : ''] : [T(GAME_TEXT.assembly_nothing)]));
+}
+
+async function assemblyUpgrade(b) {
+  b.disabled = true;
+  const r = await act(() => api('/api/game/assembly/upgrade', { items: asPicked().map(e => [e.key, e.id]), level: asTarget() }));
+  if (r) toast(r.done ? T('Upgrades started: {0}', r.count) : gameText(r.error), r.done ? 'ok' : 'err');
+  renderAssembly();
+}
+
+async function assemblyCollect(items, b) {
+  b.disabled = true;
+  const r = await act(() => api('/api/game/assembly/collect', { items: items.map(e => [e.key, e.id]) }));
+  if (r && r.done) toast(T('Upgrades collected: {0}', r.count), 'ok');
+  renderAssembly();
 }
 
 // ================================================================== IN GAME: SKYLAB

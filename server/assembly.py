@@ -413,6 +413,22 @@ class Assembly:
         msgs = merge_hangar([x for x in msgs if x[0] != 'AssemblyRecipeStatusUpdateCommand'])
         return msgs + ([self.content(claimed)] if claimed else [])
 
+    def upgrade_many(self, wanted, level):
+        """The panel's Assembly: several items [(class, id)] to the same level (upgrades.plan) -> (error or None, number started, messages). All or none:
+        nothing starts if the materials do not cover the whole selection. The client gets the counters and the recipe list once, not per item
+        (see collect_all)."""
+        self.up.m, self.up.send, self.up.refresh = self.m, self.send, self.content
+        plan = self.up.plan(wanted, level)
+        if not plan['rows']:
+            return 'assembly_nothing', 0, []
+        if INV.missing(self.p, plan['need']):
+            return 'assembly_materials', 0, []
+        before, msgs = len(self.up.st), []
+        for key, tid, to in plan['rows']:
+            msgs += self.up.build(dict(recipeLootId=key, targetItemId=tid, amount=to))
+        msgs = [x for x in msgs if x[0] == 'InventoryItemRemovedCommand'] + INV.update_msgs(self.m, self.p, list(plan['need']))
+        return None, len(self.up.st) - before, msgs + [self.content()]
+
     def skip(self, f):
         key = f.get('recipeLootId', '')
         b = self.st['production'].get(key)
