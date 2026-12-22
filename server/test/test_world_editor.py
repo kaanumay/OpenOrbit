@@ -270,6 +270,28 @@ def quests(did):
         pass
     WLD.patch(did, 'quest_extras.json', '/quests/%d' % (qid + 1), {'$delete': True})
     assert str(qid + 1) not in {str(x['id']) for x in WLD.quests(did)}
+    # a whole category off and on in one request: the other edits of a quest stay, the untouched ones leave no patch
+    before, was, edited = WLD.read(did)['patches'], WLD.quest(did, q['id']), WLD.summary(did)['sections']['quests']
+    main = [x['id'] for x in g if not x['pool'] and not x['event'] and 2 in x['kinds'] and x['id'] != q['id']]
+    assert len(main) > 500
+    fresh = sum(x['id'] in main and not x['changed'] for x in g)        # those with no patch yet
+    main.append(q['id'])                       # and the quest edited above
+    import panel as PN
+    r = PN.h_post('/api/world/quests_off', {'world': did, 'ids': main + [qid], 'off': True})
+    assert {x['id'] for x in r['quests'] if x['off']} == set(main) | {qid}
+    assert r['summary']['sections']['quests'] == edited + fresh
+    assert WLD.quest(did, q['id']) == was
+    for ids in (main + [123456789], 'x', None):
+        try:
+            WLD.switch_quests(did, ids, False)
+            raise AssertionError('an unknown quest or a malformed list must be rejected')
+        except WLD.WorldError:
+            pass
+    r = PN.h_post('/api/world/quests_off', {'world': did, 'ids': main + [qid], 'off': False})
+    assert not any(x['off'] for x in r['quests']) and r['summary']['sections']['quests'] == edited
+    assert WLD.quest(did, q['id']) == dict(was, off=False)
+    WLD.switch_quests(did, [q['id']], True)
+    assert WLD.read(did)['patches'] == before
     print('quests: ok')
     return q['id'], qid
 

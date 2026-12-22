@@ -1777,6 +1777,10 @@ def world_post(path, b):
         did = world_arg(b)
         WLD.save_quest(did, b.get('id'), b.get('changes') or {})
         return WLD.quest(did, b.get('id'))
+    if path == '/api/world/quests_off':              # many quests at once: the list the editor shows (a category, a search)
+        did = world_arg(b)
+        WLD.switch_quests(did, b.get('ids'), bool(b.get('off')))
+        return {'quests': WLD.quests(did), 'summary': world_get('/api/world', {'world': did})}
     if path == '/api/world/new_quest':
         did = world_arg(b)
         qid = WLD.new_quest(did, b.get('name'), b.get('level'), b.get('targets') or [], b.get('rewards') or [])

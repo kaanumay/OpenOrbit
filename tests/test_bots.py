@@ -219,6 +219,21 @@ class Decisions(unittest.TestCase):
         self.assertIn(qid, b.k['done'])
         self.assertGreater(b.k['ep'], ep)
 
+    def test_quest_turned_off_in_the_world_is_not_taken(self):
+        import quest
+        b = Bot(dict(no=1, name='q', company=1, personality=PS.generate_personality(random.Random(2), 'quester')))
+        open_ = [i for i, _q in QU.eligible(b)]
+        self.assertGreater(len(open_), 1)
+        self.addCleanup(setattr, QU, '_quests', None)
+        QU._quests = None                       # the bots read the world's quests once, when the server starts
+        with patch.dict(quest.QUESTS, {open_[0]: dict(quest.QUESTS[open_[0]], off=True)}):
+            self.assertEqual([i for i, _q in QU.eligible(b)], open_[1:])
+            b.k['quest'] = dict(id=open_[0], conditions={})
+            self.assertIsNotNone(QU.next_up(b))                 # one already in progress can be finished, like a player's
+        QU._quests = None
+        with patch.dict(quest.QUESTS, {i: dict(q, off=True) for i, q in quest.QUESTS.items()}):
+            self.assertEqual(QU.eligible(b), [])
+
     def test_gifted_bot_buys_every_drone_design_at_once(self):
         # player report (2026-11-02): millions of U gifted, the bot still had no designs after 2 days (one design per half hour, dice)
         from bot import appearance as AP
