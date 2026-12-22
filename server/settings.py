@@ -189,6 +189,9 @@ SCHEMA = [
     _n('max_quests', 'Quests at the same time', 'world', 'How many quests you can run at the same time in the quest window (game value 5). When all slots are '
                                                          'taken, no new quest can be accepted until one is completed or cancelled. Lowering it does not '
                                                          'cancel running quests.', lo=1, hi=10, default=5, unit='quests', limit=100),
+    _b('shared_quest_kills', 'Kills count for every quest', 'world', 'One destroyed alien advances every running quest in the quest window that asks for it. When '
+                                                                     'off, it counts for only one of them: the quest you accepted first, then the next '
+                                                                     'once that one no longer needs it.', default=True),
     _b('campaign', 'Starter campaign', 'world', 'The "Level N" starter quests are always shown in the quest window. When off, they show only for the '
                                                 'first month and only if chosen when the save was created; a running quest can always be finished.'),
     _b('jump_deviation', "Jump CPU occasionally misjumps", 'world', "With a small chance (2%) the jump CPU takes you to the Cubikon Graveyard (as in the game). When "
