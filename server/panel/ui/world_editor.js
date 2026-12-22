@@ -689,9 +689,30 @@ async function weQuests(area, b) {
   const entries = h('div', { class: 'we-quest-list' }), detail = h('div', { class: 'we-detail' });
   const eligible = g => ({ all: true, main: !g.pool && !g.event && g.kinds.includes(2), repeat: g.pool || g.kinds.some(t => t === 3 || t === 6),
     event: g.event || g.kinds.includes(5), changed: g.changed, new: g.new, off: g.off })[f.filter_by];
-  const render = () => {
+  const listed = () => {
     const s = f.q.trim().toLowerCase();
-    const l = r.quests.filter(g => eligible(g) && (!s || g.name.toLowerCase().includes(s) || String(g.id) === s));
+    return r.quests.filter(g => eligible(g) && (!s || g.name.toLowerCase().includes(s) || String(g.id) === s));
+  };
+  // every quest of the open filter and search, also those behind "more quests"
+  const switchAll = async off => {
+    const did = DE.did, ids = listed().filter(g => g.off !== off).map(g => g.id);
+    if (!await confirmBox(off ? T('Turn off {0} quests?', fmtN(ids.length)) : T('Turn on {0} quests?', fmtN(ids.length)),
+      off ? T('Pilots and bots can no longer take them. Quests already in progress can still be finished.') : T('Pilots and bots who meet the conditions can take them again.'),
+      { ok: off ? T('Turn off') : T('Turn on') })) return;
+    weSaveStatus('saving');
+    const x = await act(() => api('/api/world/quests_off', { world: did, ids, off }));
+    if (did !== DE.did) return;                 // another world was opened meanwhile
+    if (!x) return weSaveStatus('ready');
+    DE.summary = Object.assign(DE.summary, x.summary); weMenuCount(); weWarning(); weSaveStatus('saved');
+    r.quests = x.quests;
+    if (!listed().some(g => g.id === f.selected)) f.selected = null;
+    if (DE.section === 'quests') render();
+  };
+  const bulk = h('div', { class: 'row between wrap', style: { gap: '8px', margin: '0 0 12px' } });
+  const render = () => {
+    const l = listed(), nOff = l.filter(g => g.off).length;
+    fill(bulk, h('span', { class: 'small muted' }, T('{0} quests, {1} off', fmtN(l.length), fmtN(nOff))), h('div', { class: 'row wrap', style: { gap: '8px' } },
+      nOff < l.length ? btn(T('Turn off all {0}', fmtN(l.length - nOff)), () => switchAll(true), 'sm') : null, nOff ? btn(T('Turn on all {0}', fmtN(nOff)), () => switchAll(false), 'sm') : null));
     fill(entries, ...l.slice(0, f.cap).map(g => h('button', { type: 'button', class: 'we-quest' + (f.selected === g.id ? ' on' : '') + (g.changed ? ' changed' : '') + (g.off ? ' off' : ''),
       onclick: () => { f.selected = g.id; render(); } }, h('span', { class: 'we-lv' }, g.level || '—'),
       h('div', { class: 'we-quest-name' }, h('b', null, g.name), h('div', { class: 'small muted ellipsis' }, g.conditions.slice(0, 3).map(c => (QU_KIND[c.type] ? T(QU_KIND[c.type][1]) : '?') + ' ' + conditionText(c)).join(' · '))),
@@ -705,7 +726,7 @@ async function weQuests(area, b) {
   };
   const seg = h('div', { class: 'seg' }, QU_FILTER.map(([k, name]) => h('button', { class: f.filter_by === k ? 'on info' : '', onclick: () => { f.filter_by = k; f.selected = null; weRenderSection(); } }, T(name))));
   fill(area, h('div', { class: 'card' }, weTitle(b, h('input', { class: 'input', style: { width: '200px' }, placeholder: T('Search quests…'), value: f.q, oninput: e => { f.q = e.target.value; render(); } }),
-    btn(T('New quest'), () => newQuest(), 'primary', 'plus')), h('div', { style: { margin: '12px 0' } }, seg), h('div', { class: 'we-two-col wide' }, entries, detail)));
+    btn(T('New quest'), () => newQuest(), 'primary', 'plus')), h('div', { style: { margin: '12px 0' } }, seg), bulk, h('div', { class: 'we-two-col wide' }, entries, detail)));
   render();
 }
 

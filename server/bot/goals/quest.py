@@ -48,7 +48,8 @@ def quests():
                           for l, n in q.get('rewards', []))
             if ok and conditions and not package:            # welcome package (ship, thousands of uridium): bots start from zero like everyone else
                 out[int(qid)] = dict(level=int(q.get('level', 0)), previous=[int(x) for x in q.get('previous', [])], conditions=conditions,
-                                     rewards=q.get('rewards', []), name=q.get('name', ''), ordered=q['root'].get('ordered', False))
+                                     rewards=q.get('rewards', []), name=q.get('name', ''), ordered=q['root'].get('ordered', False),
+                                     off=bool(q.get('off')))
         _quests = out
     return _quests
 
@@ -67,12 +68,13 @@ def npc_types(uid):
 
 
 def eligible(bot):
-    """Quests the bot can take now (those close to its level first)."""
+    """Quests the bot can take now (those close to its level first). One turned off in the World Editor is not offered; like a player, a
+    bot that already has it can finish it."""
     done = set(bot.k['done'])
     deferred = bot.k.get('deferred') or {}
     out = []
     for qid, q in quests().items():
-        if qid in done or deferred.get(str(qid), 0) >= bot.level or q['level'] > bot.level or any(x not in done and x in quests() for x in q['previous']):
+        if q['off'] or qid in done or deferred.get(str(qid), 0) >= bot.level or q['level'] > bot.level or any(x not in done and x in quests() for x in q['previous']):
             continue
         out.append((qid, q))
     out.sort(key=lambda x: (-x[1]['level'], x[0]))

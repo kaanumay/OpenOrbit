@@ -1271,6 +1271,35 @@ def save_quest(did, qid, changes):
     patch(did, file, DATA.build_path('quests', qid), q)
 
 
+def switch_quests(did, ids, off):
+    """Lists or unlists many quests at once (a whole category), in one write. Only "off" changes, so the other edits of a quest stay;
+    a quest that ends up equal to the standard loses its patch."""
+    if not isinstance(ids, list):
+        raise WorldError(_('Quest data is corrupt.'))
+    with _LOCK:
+        all_ = _all_quests(did)
+        ids = {str(x) for x in ids}
+        if not ids <= set(all_):
+            raise WorldError(_('Quest not found.'))
+        d = read(did)
+        for qid in ids:
+            file, q = all_[qid]
+            if bool(q.get('off')) == bool(off):
+                continue
+            if off:
+                q['off'] = True
+            else:
+                q.pop('off', None)
+            route, patches = DATA.build_path('quests', qid), d['patches'].setdefault(file, {})
+            if q == default_value(file, route):
+                patches.pop(route, None)
+            else:
+                patches[route] = q
+            if not patches:
+                del d['patches'][file]
+        _save(did, d)
+
+
 def map_match(x):
     """Map in a quest match: name "@1-1" (quest.maps_for resolves; patterns like "@own X-3" stay as they are), id as it is."""
     x = str(x)
