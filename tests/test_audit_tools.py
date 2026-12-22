@@ -306,7 +306,7 @@ class ZeroDrift(unittest.TestCase):
         if os.environ.get('OO_T1_REGEN') != '1':
             self.skipTest('full regeneration (~70 s): set OO_T1_REGEN=1 to run it')
         import subprocess
-        need = [os.path.join(ROOT, 'DarkOrbit_Version1.1.119'), os.path.join(ROOT, 'belgeler', 'wiki'),
+        need = [os.path.join(ROOT, 'DarkOrbit_Version1.1.121'), os.path.join(ROOT, 'belgeler', 'wiki'),
                 os.path.join(ROOT, 'server', 'recording', 'kayitlar'), os.path.join(ROOT, 'server', 'recording', 'referans')]
         missing = [p for p in need if not os.path.isdir(p)]
         if subprocess.run([sys.executable, '-c', 'import UnityPy, capstone'], capture_output=True).returncode:      # user site (not -I)
