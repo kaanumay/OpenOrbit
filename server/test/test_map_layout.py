@@ -185,12 +185,17 @@ def main():
         assert any(n == 'LegacyModule' and f['message'] == '0|n|MIN|%s' % h for n, f in sent)
         assert any(n == 'AttackHitCommand' and f['attackerId'] == 0 for n, f in sent)
         boom = len([f for n, f in sent[i:] if n == 'LegacyModule' and f['message'].startswith('0|n|MIN|')])   # the mine next to it can explode too
-        left = len([x for x in w.items.mines.values() if x.get('area')])
+
+        def area_mines():
+            with w.lock:
+                return [x for x in w.items.mines.values() if x.get('area')]
+
         with w.lock:
+            left = len(area_mines())
             w.hero = world.Mover(38000, 13000)
             w.timers = [(0, f) if getattr(f, '__name__', '') == 'again' else (t, f) for t, f in w.timers]
-        assert wait_for(lambda: len([x for x in w.items.mines.values() if x.get('area')]) == left + boom, 3)
-        new = [x for x in w.items.mines.values() if x.get('area')][-1]
+        assert wait_for(lambda: len(area_mines()) == left + boom, 3)
+        new = area_mines()[-1]
         assert ML.mine_field_of(91, new['x'], new['y']) == ML.mine_field_of(91, m['x'], m['y'])
         assert len(w.items.mine_msgs()) == left + boom                            # again when the map is reloaded
     finally:

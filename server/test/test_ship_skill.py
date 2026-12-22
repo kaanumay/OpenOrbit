@@ -270,15 +270,15 @@ def main():
         assert sock.first(i, 'AbilityEffectActivationCommand')['selectedAbilityId'] == 1
         ship('ship_venom')
         n = npc('72')
-        hp0, sh0 = n.hp, n.shield
-        use('ability_venom')
-        wait(lambda: n.hp <= hp0 - 1500)
-        assert n.hp == hp0 - 1500 and n.shield == sh0                          # to the hull, the shield as it is
+        # Step the first two poison hits explicitly so a slow test worker cannot observe a third.
         with w.lock:
-            n.effect.get('poison')[0]['next'] = time.time()        # the venom is the target's status effect (status_effects.py)
-        wait(lambda: n.hp <= hp0 - 3200)
-        assert n.hp == hp0 - 3200
-        with w.lock:
+            hp0, sh0 = n.hp, n.shield
+            use('ability_venom')
+            first = n.effect.get('poison')[0]['next']
+            w.effects_tick(first)
+            assert n.hp == hp0 - 1500 and n.shield == sh0
+            w.effects_tick(first + 1)
+            assert n.hp == hp0 - 3200 and n.shield == sh0
             w.kill(n)
         ship('ship_diminisher')
         n = npc('72')
