@@ -327,6 +327,12 @@ class Upgrade:
             self.log('   upgrade: not enough materials %s (missing %s)' % (loot, miss))
             return [self.update(key, tid, now)]
         removed = INV.spend(self.p, need, reason='buy_SPECIAL', detail=key)
+        self.record_build(key, tid, cur, target, secs, now)
+        return INV.update_msgs(self.m, self.p, list(need), removed) + [self.update(key, tid, now)]
+
+    def record_build(self, key, tid, cur, target, secs, now):
+        """Schedule a paid upgrade and retain its undiscounted rows for disassembly."""
+        n = target - cur
         paid = {}                                        # the rows' price now (refunded later even if the old system is switched meanwhile)
         for i in range(cur, cur + n):
             for l, a in row_cost(key, i).items():
@@ -334,8 +340,7 @@ class Upgrade:
         with self.p.lock:
             self.st['%s|%d' % (key, tid)] = dict(count=n, end_time=now + secs, target=tid, level=cur + n, paid=paid)
             self.p.dirty = True
-        self.log('   upgrade started: %s %d -> %d (%d s, %s)' % (loot, cur, cur + n, secs, need))
-        return INV.update_msgs(self.m, self.p, list(need), removed) + [self.update(key, tid, now)]
+        self.log('   upgrade started: %s #%d %d -> %d (%d s)' % (key, tid, cur, target, secs))
 
     def targets(self):
         """Everything that can be upgraded: [(class, target id, target())], items (fitted ones too), drones and Clan Battle Station modules in store."""
@@ -352,9 +357,10 @@ class Upgrade:
         return out
 
     def plan(self, wanted, level, now=None):
-        """Several targets to the same level (0 = not upgraded, as in build's amount): {rows: [(class, id, level)], need, seconds}. A target that is being
+        """Several targets to the same level (0 = not upgraded, as in build's amount): {rows: [(class, id, current, target, seconds)], need, seconds}. A target that is being
         upgraded or is already at the level is left out, one whose highest level is lower goes to its highest. The upgrades run side by side: the
         time is the longest one's."""
+        now = now or time.time()
         rows, need, seconds = [], {}, 0
         for key, tid in dict.fromkeys((str(k), int(i)) for k, i in wanted):
             t = self.target(key, tid) if key in UP else None
@@ -364,7 +370,7 @@ class Upgrade:
             if to <= cur:
                 continue
             cost, secs = self.cost(key, cur, to - cur, now)
-            rows.append((key, tid, to))
+            rows.append((key, tid, cur, to, secs))
             seconds = max(seconds, secs)
             for loot, a in cost.items():
                 need[loot] = need.get(loot, 0) + a

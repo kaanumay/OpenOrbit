@@ -13,6 +13,7 @@ import types
 import unittest
 import urllib.error
 import urllib.request
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'server'))
@@ -264,7 +265,10 @@ class PanelChannel(unittest.TestCase):
                 self.profile.add_resource(loot, 10 ** 6)
         before = {loot: inventory.count(self.profile, loot) for loot in need}
         self.session.sent.clear()
-        self.assertEqual(self.call('/assembly/upgrade', request)[1], {'done': True, 'count': 2, 'error': None})
+        with patch.object(inventory, 'spend', wraps=inventory.spend) as spend:
+            self.assertEqual(self.call('/assembly/upgrade', request)[1], {'done': True, 'count': 2, 'error': None})
+            spend.assert_called_once()
+            self.assertEqual(spend.call_args.args[1], need)
         self.assertEqual({loot: before[loot] - inventory.count(self.profile, loot) for loot in need}, need)
         self.assertEqual([m[0] for m in self.session.sent].count('AssemblyRecipeContentModule'), 1)      # the client redraws once
         self.assertEqual([e['target'] for e in self.upgradable(*lasers)], [3, 3, None])
@@ -280,7 +284,7 @@ class PanelChannel(unittest.TestCase):
         laser = self.profile.new_item('equipment_weapon_laser_lf-4')
         entry = self.upgradable(laser)[0]
         plan = self.session.assembly.up.plan([(entry['key'], laser)], 99)
-        self.assertEqual(plan['rows'], [(entry['key'], laser, entry['max_level'])])
+        self.assertEqual(plan['rows'], [(entry['key'], laser, 0, entry['max_level'], plan['seconds'])])
         drone = self.profile.add_drone('drone_iris')
         self.assertEqual([(e['id'], e['key']) for e in self.call('/assembly')[1]['items'] if e['kind'] == 'drone'], [(drone, upgrades.UP_OF['drone_iris'])])
         self.assertEqual(self.call('/assembly/quote', {'items': [1], 'level': 1})[0], 400)

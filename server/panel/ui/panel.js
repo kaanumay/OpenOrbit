@@ -2770,8 +2770,8 @@ function drawAssembly() {
     return b;
   });
   const quote = h('div', { class: 'grow' }), start = btn(T('Upgrade selected'), e => assemblyUpgrade(e.currentTarget), 'sm primary', null, { disabled: true });
-  const level = h('input', { class: 'input num', type: 'number', min: 1, max: Math.max(1, ...open.map(e => e.max_level)), value: asTarget(),
-    oninput: e => { AS.target = Math.max(1, e.target.value | 0); assemblyQuote(quote, start); } });
+  const level = h('input', { class: 'input num', type: 'number', required: true, min: 1, max: Math.max(1, ...v.items.map(e => e.max_level)), value: asTarget(),
+    oninput: e => { AS.target = e.target.value; assemblyQuote(quote, start); } });
   $('#content').replaceChildren(h('div', { class: 'stack' },
     gameHeader(v, 'hangar', btn(null, () => renderAssembly(), 'icon', 'refresh', { title: T('Refresh') })),
     hangarViews(),
@@ -2808,6 +2808,8 @@ async function assemblyQuote(box, start) {
   const no = ++AS.quote, picked = asPicked();
   start.disabled = true;
   if (!picked.length) return box.replaceChildren(T('Select items to upgrade.'));
+  const input = box.parentElement.querySelector('input');
+  if (!input.value || !input.validity.valid) return box.replaceChildren(input.validationMessage || T('Target level'));
   const q = await act(() => api('/api/game/assembly/quote', { items: picked.map(e => [e.key, e.id]), level: asTarget() }));
   if (!q || no !== AS.quote) return;                       // the selection or the level changed meanwhile
   const short = Object.keys(q.missing).length > 0;

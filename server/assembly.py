@@ -418,16 +418,18 @@ class Assembly:
         nothing starts if the materials do not cover the whole selection. The client gets the counters and the recipe list once, not per item
         (see collect_all)."""
         self.up.m, self.up.send, self.up.refresh = self.m, self.send, self.content
-        plan = self.up.plan(wanted, level)
+        now = time.time()
+        plan = self.up.plan(wanted, level, now)
         if not plan['rows']:
             return 'assembly_nothing', 0, []
-        if INV.missing(self.p, plan['need']):
+        # Pay once at the planned prices, even across the end of Upgrade Hour.
+        removed = INV.spend(self.p, plan['need'], reason='buy_SPECIAL', detail='upgrade_batch')
+        if removed is None:
             return 'assembly_materials', 0, []
-        before, msgs = len(self.up.st), []
-        for key, tid, to in plan['rows']:
-            msgs += self.up.build(dict(recipeLootId=key, targetItemId=tid, amount=to))
-        msgs = [x for x in msgs if x[0] == 'InventoryItemRemovedCommand'] + INV.update_msgs(self.m, self.p, list(plan['need']))
-        return None, len(self.up.st) - before, msgs + [self.content()]
+        for key, tid, cur, to, secs in plan['rows']:
+            self.up.record_build(key, tid, cur, to, secs, now)
+        msgs = INV.update_msgs(self.m, self.p, list(plan['need']), removed)
+        return None, len(plan['rows']), msgs + [self.content()]
 
     def skip(self, f):
         key = f.get('recipeLootId', '')
