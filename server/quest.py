@@ -457,7 +457,9 @@ class Quests:
 
     def event(self, kind, **kw):
         """Game event (quest events: kill, cargo, bonus, loot, sell, map, giver ...; achievement events: damage, distance, gate, level ...)
-        -> condition updates, marks, completed quests. A kill by a group member (group) counts, it does not break the restriction."""
+        -> condition updates, marks, completed quests. A kill by a group member (group) counts, it does not break the restriction.
+        With the panel's 'shared_quest_kills' setting off a destroyed alien advances a single quest: the first accepted one it counts for
+        (st['active'] keeps the order of accepting). The restrictions still see every kill."""
         msgs = self.broken(kind, **kw) if kind in ('kill_player', 'kill', 'damage_taken', 'damage_player', 'ammo') and not kw.get('group') else []
         for qs in list(self.st['active']):
             qid = int(qs)
@@ -469,6 +471,8 @@ class Quests:
             msgs += upd + self.mark_msgs(qid)
             if done:
                 msgs += self.complete(qid)
+            if kind == 'kill' and not SET.get('shared_quest_kills'):
+                break
         return msgs
 
     # ------------------------------------------------------------ time and restrictions
