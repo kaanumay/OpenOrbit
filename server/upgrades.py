@@ -337,6 +337,39 @@ class Upgrade:
         self.log('   upgrade started: %s %d -> %d (%d s, %s)' % (loot, cur, cur + n, secs, need))
         return INV.update_msgs(self.m, self.p, list(need), removed) + [self.update(key, tid, now)]
 
+    def targets(self):
+        """Everything that can be upgraded: [(class, target id, target())], items (fitted ones too), drones and Clan Battle Station modules in store."""
+        cbs = getattr(self.m, 'cbs', None)
+        ids = [(l, i, 'item') for i, l in self.p.d['items'].items() if not l.startswith('drone_')]
+        ids += [(x['lootId'], x['uid'], 'drone') for x in self.p.d.get('drones', [])]
+        ids += [(m['loot'], i, 'module') for i, m in cbs.st['modules'].items()] if cbs else []
+        out = []
+        for loot, tid, kind in ids:
+            key = UP_OF.get(loot)
+            t = self.target(key, tid) if key else None
+            if t and t[0] == kind and t[1] == loot:
+                out.append((key, int(tid), t))
+        return out
+
+    def plan(self, wanted, level, now=None):
+        """Several targets to the same level (0 = not upgraded, as in build's amount): {rows: [(class, id, level)], need, seconds}. A target that is being
+        upgraded or is already at the level is left out, one whose highest level is lower goes to its highest. The upgrades run side by side: the
+        time is the longest one's."""
+        rows, need, seconds = [], {}, 0
+        for key, tid in dict.fromkeys((str(k), int(i)) for k, i in wanted):
+            t = self.target(key, tid) if key in UP else None
+            if not t or t[1] not in UP[key]['items'] or '%s|%d' % (key, tid) in self.st:
+                continue
+            cur, to = self.level_of(t[0], t[2]), min(int(level), len(UP[key]['levels']))
+            if to <= cur:
+                continue
+            cost, secs = self.cost(key, cur, to - cur, now)
+            rows.append((key, tid, to))
+            seconds = max(seconds, secs)
+            for loot, a in cost.items():
+                need[loot] = need.get(loot, 0) + a
+        return dict(rows=rows, need=need, seconds=seconds)
+
     def collect(self, f, now=None):
         now = now or time.time()
         key = f.get('recipeLootId') or f.get('lootId') or ''

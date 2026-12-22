@@ -19,6 +19,11 @@ X-Anahtar header). 409 if the server's own player (game.CURRENT) is not connecte
   POST /hangar/design {ship, lootId}  HangarShipChangeShipModelRequest -> {done, error}
   POST /hangar/action {operation, ...}  the other operations of the game's hangar menu (OPS): making a config active, clearing, saving,
                  loading, transferring to another ship, favorite, selling items and drones, P.E.T. name and slot, CPU on/off and auto-buy ammo
+  GET  /assembly  item upgrades (the Upgrade tab of the game's Assembly): everything that can be upgraded with its level, highest level and, if an
+                 upgrade is running or waiting to be collected, its target level and remaining time. Not tied to a place: works anywhere on the map
+  POST /assembly/quote {items: [[class, id]], level}  -> {count, need, missing, seconds}: what upgrading them all to that level takes
+  POST /assembly/upgrade {items, level}  -> {done, count, error}; all or none (assembly.upgrade_many)
+  POST /assembly/collect {items}  AssemblyCollectAllRequest -> {done, count}
 Safe zone: in game equipment changes only at the station (with the panel's "Hangar at portals" setting also in the portal's safe zone) and some time
   after combat; the client checks this (BeaconCommand inStation / inPeaceArea), the server handles a fitting request regardless of position.
   Since the panel bypasses the client, the channel applies the same rule with the world's in_station (STATION operations; error 'station').
@@ -49,6 +54,8 @@ import auction as MZ
 import pet as PETM
 import combat_items as CIT
 import skylab as SKY
+import inventory as INV
+import upgrades as UPG
 
 PORT = 8098
 KEY_NAMES = {v: k for k, v in SHP.BASEKEY.items()}      # BaseKey number -> name (message_keys.json)
@@ -333,6 +340,56 @@ def hangar_action(game, b):
     return result(handle(s, request, fields(b, s.profile)), reply_name)
 
 
+def assembly(game):
+    s = session(game)
+    with s.packet_lock:
+        up, now = s.assembly.up, time.time()
+        up.m = s.shop                                    # station modules are looked up through the shop
+        fitted, items = s.profile.equipped_ids(), []
+        for key, tid, (kind, loot, ref) in up.targets():
+            b = up.st.get('%s|%d' % (key, tid))
+            items.append({'key': key, 'id': tid, 'lootId': loot, 'kind': kind, 'slot': SHP.slot_of(loot) or 'other' if kind == 'item' else kind,
+                          'level': up.level_of(kind, ref), 'max_level': len(UPG.UP[key]['levels']), 'equipped': kind == 'item' and tid in fitted,
+                          'target': b['level'] if b else None, 'remaining': max(0, b['end_time'] - now) if b else None})
+        return dict(wallet(s), items=items)
+
+
+def assembly_items(b):
+    try:
+        return [(str(k), int(i)) for k, i in b.get('items') or []], int(b.get('level') or 0)
+    except (TypeError, ValueError):
+        raise Error(400, 'items')
+
+
+def assembly_quote(game, b):
+    s = session(game)
+    items, level = assembly_items(b)
+    with s.packet_lock:
+        s.assembly.up.m = s.shop
+        plan = s.assembly.up.plan(items, level)
+        return {'count': len(plan['rows']), 'need': plan['need'], 'missing': INV.missing(s.profile, plan['need']), 'seconds': plan['seconds']}
+
+
+def assembly_upgrade(game, b):
+    s = session(game)
+    items, level = assembly_items(b)
+    with s.packet_lock:
+        error, count, msgs = s.assembly.upgrade_many(items, level)
+        if msgs:
+            s.send(msgs, 'Assembly: %d upgrades (panel)' % count)
+    return {'done': error is None, 'count': count, 'error': error}
+
+
+def assembly_collect(game, b):
+    s = session(game)
+    items, _level = assembly_items(b)
+    st = s.assembly.up.st
+    waiting = {'%s|%d' % x for x in items} & set(st)
+    handle(s, 'AssemblyCollectAllRequest', {'allRequests': [{'lootId': k, 'targetId': i} for k, i in items if k in UPG.UP]})
+    count = len(waiting - set(st))
+    return {'done': count > 0, 'count': count}
+
+
 def subscriber(game, b):
     s = session(game)
     f = {'lootId': str(b.get('lootId') or ''), 'category': str(b.get('category') or ''), 'amount': 1, 'action': 'toggleSubscription',
@@ -551,6 +608,8 @@ def start(game, folder, log=print):
                 return self._handle(lambda: shop(game))
             if u.path == '/hangar':
                 return self._handle(lambda: hangar(game, q))
+            if u.path == '/assembly':
+                return self._handle(lambda: assembly(game))
             if u.path == '/skylab':
                 return self._handle(lambda: skylab(game))
             if u.path == '/auction':
@@ -571,6 +630,7 @@ def start(game, folder, log=print):
                 return self._reply(400, {'error': 'json'})
             paths = {'/shop/buy': buy, '/shop/subscribe': subscriber, '/hangar/move': carry, '/hangar/activate': active, '/hangar/design': design,
                       '/hangar/action': hangar_action,
+                      '/assembly/quote': assembly_quote, '/assembly/upgrade': assembly_upgrade, '/assembly/collect': assembly_collect,
                       '/skylab/action': skylab_action, '/skylab/robot': robot, '/auction/bid': bid, '/auction/all': all_,
                       '/auction/instant': instant, '/auction/auto': lambda g, b: rule(g, b, 'auto'),
                       '/auction/alarm': lambda g, b: rule(g, b, 'alarms'), '/bot/name_log': bot_name_log,

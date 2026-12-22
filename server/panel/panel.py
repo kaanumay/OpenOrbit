@@ -2071,6 +2071,8 @@ def h_get(path, q):
         return dict(game_channel('/shop'), visual=bool(game_image('dizin.json')))
     if path == '/api/game/hangar':                  # in-game menus: ships, configs, slots and inventory (?ship=)
         return dict(game_channel('/hangar?ship=%s' % re.sub(r'\D', '', str(q.get('ship') or ''))), visual=bool(game_image('dizin.json')))
+    if path == '/api/game/assembly':                # in-game menus: item upgrades (Hangar > Assembly)
+        return dict(game_channel('/assembly'), visual=bool(game_image('dizin.json')))
     if path == '/api/game/auction':                # in-game menus: auction (lots, rules, history, events)
         return dict(game_channel('/auction'), visual=bool(game_image('dizin.json')))
     if path == '/api/game/auction/events':        # the auction's new events (the panel's notifications)
@@ -2127,6 +2129,8 @@ def h_post(path, b):
         return game_channel('/hangar/design', {'ship': b.get('ship'), 'lootId': b.get('lootId')})
     if path == '/api/game/hangar/activate':            # in-game menus: activating the ship (only at the station)
         return game_channel('/hangar/activate', {'ship': b.get('ship')})
+    if path in ('/api/game/assembly/quote', '/api/game/assembly/upgrade', '/api/game/assembly/collect'):     # in-game menus: item upgrades
+        return game_channel(path[len('/api/game'):], {k: b.get(k) for k in ('items', 'level')})
     if path == '/api/game/skylab/action':            # in-game menus: Skylab upgrade, on/off, transfer to the ship
         return game_channel('/skylab/action', {k: b.get(k) for k in ('module', 'operation', 'mod', 'amounts')})
     if path.startswith('/api/game/auction/') and path.rsplit('/', 1)[1] in ('bid', 'all', 'instant', 'auto', 'alarm'):   # auction
