@@ -13,6 +13,7 @@ import world as W
 from bot import catalog as K
 
 JUMP_RETRY_SEC = 15.0         # a refused jump (level, key, PvP on 4-X) is not asked again at every step (the client shows why each time)
+HIDDEN_PIRATE = 94            # 5-4: not in the bot pack's maps (its portal takes a Silver Booty Key)
 LOW = 200                     # LoW: entered from X-3, left only by finishing it (or a death): a destination, never a way through
 ROUTE_MAPS = frozenset(K.MAPS) | {91, 92, 93, 94, 306, 307, 308, LOW}
 KEY_FEE, KEY_ITEM, KEY_RECIPE, KEY_COIN, KEY_COINS = ('silver_key', 'resource_booty-key-silver', 'recipe_blueprint-booty-key-silver',
@@ -199,6 +200,7 @@ class Travel:
         return True
 
     def map_list(self):
-        """The maps the player can enter (the panel's list)."""
+        """The maps the bot can fly to and hunt on (the panel's list): 'level' is the one needed to enter, 'open' whether the player has it
+        (a locked map used to be left out: player report "the 5-X and BL maps are missing"). Without LoW: its relays are not played."""
         c, lv = self.company(), self.level()
-        return [dict(id=m, name=H.name(m)) for m in K.MAPS if H.name(m) != str(m) and K.can_enter(m, c, lv)]
+        return [dict(id=m, name=H.name(m), level=H.level_required(m, c), open=K.can_enter(m, c, lv)) for m in K.MAPS + (HIDDEN_PIRATE,)]

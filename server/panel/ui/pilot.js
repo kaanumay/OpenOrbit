@@ -80,6 +80,8 @@ const PIL_STOP = {
   time: N('Time limit reached.'), kills: N('Number of aliens reached.'), ammo: N('Out of laser ammo.'), dead: N('Ship destroyed (no repair left).'),
   players: N('Enemy pilot nearby.'), gate_done: N('Galaxy gate completed.'), gate_not_built: N('The galaxy gate is not built.'),
   gate_lives: N('No life left for the galaxy gate.'), gate_lives_low: N("The gate's lives fell to the limit set: the gate is kept for later."), gate_no_route: N('No route to the galaxy gate.'), gate_none: N('No galaxy gate chosen.'),
+  gate_closed: N('The gate cannot be entered now.'), echoes_ships: N('Deep Space Echoes: no usable ship, choose your ships in the Command Hall.'),
+  echoes_permit: N('Deep Space Echoes: no Travel Permit.'), echoes_failed: N('Deep Space Echoes: the same level failed three times.'),
   no_quest: N('No quest to play.'), quest_done: N('The chosen quest is done.'), quest_gone: N('The chosen quest is no longer accepted.'),
   no_repair: N('Low HP and no repair robot.'),
 };
@@ -279,7 +281,7 @@ function pilMapList(path, emptyText) {
     const name = id => (maps.find(m => m.id === id) || {}).name || '#' + id;
     const add = h('select', { class: 'input', onchange: e => { if (e.target.value) pilSet(path, [...sel, +e.target.value]).then(draw); } },
       h('option', { value: '' }, maps.length ? T('Add a map…') : T('Start the game once to fill this list.')),
-      maps.filter(m => !sel.includes(m.id)).map(m => h('option', { value: m.id }, m.name)));
+      maps.filter(m => !sel.includes(m.id)).map(m => h('option', { value: m.id, disabled: m.open === false }, m.open === false ? m.name + ' (' + T('level {0}', m.level) + ')' : m.name)));
     box.replaceChildren(
       h('div', { class: 'row wrap pil-chips' }, sel.length ? sel.map((id, i) => h('span', { class: 'pill' }, (i + 1) + '. ' + name(id),
         h('button', { class: 'pil-x', title: T('Remove'), onclick: () => pilSet(path, sel.filter(x => x !== id)).then(draw) }, '×')))
@@ -1017,7 +1019,7 @@ function pilPopOpen(hit, px, py) {
         h('span', null, T('Priority: taken first when one is around'))));
     } else if (hit.kind === 'portal') {
       const mode = PIL.data.config.mode, path = mode === 'mining' ? 'mining.maps' : 'travel.maps', tid = hit.d.target;
-      const known = (PIL.cat.maps || []).some(m => m.id === tid), list = pilGet(path) || [];
+      const known = (PIL.cat.maps || []).some(m => m.id === tid && m.open !== false), list = pilGet(path) || [];
       pilFill(el, close, h('div', { class: 'pil-pop-head' }, art('map_portal', 'pil-tip-ic'), h('div', null, h('b', null, hit.d.name ? T('Portal to {0}', hit.d.name) : T('Portal')),
         h('small', null, hit.d.kind === 'map' ? T('Leads to another map') : T('Galaxy gate or event portal')))),
       hit.d.kind === 'map' && known && (mode === 'hunt' || mode === 'mining')
@@ -1127,7 +1129,7 @@ PILC.push({ id: 'travel', tab: 'mode:hunt', order: 10, build: () => pilCard('glo
   T('The maps to hunt on, in order. The bot flies there through the portals; when a map has had nothing to hunt for a while it moves on to the next one.'),
   pilMapList('travel.maps', T('Empty: the bot stays on the map where it started.')),
   pilFields(field(T('Next map after (s) without aliens'), pilNum('travel.leave_empty_sec', 0, 3600, 10))),
-  h('p', { class: 'muted small' }, T("Only the galaxy's maps you can enter at your level are listed. Galaxy gates and event gates (where the bot pack's bots also play) are not hunt maps: enter one through its portal and the bot fights its waves, but it does not take the portal to the next wave."))) });
+  h('p', { class: 'muted small' }, T("Maps above your level are shown with the level they need. Every trip to 5-4 takes a Silver Booty Key. Galaxy gates and event gates (where the bot pack's bots also play) are not hunt maps: enter one through its portal and the bot fights its waves, but it does not take the portal to the next wave."))) });
 
 PILC.push({ id: 'aliens', tab: ['mode:hunt', 'mode:quest'], order: 20, build: () => pilCard('alien', T('Aliens to hunt'),
   PIL.data.config.mode === 'quest' ? T('In Quests mode the quest picks the aliens; the stars still say which ones go first.') : null,
@@ -1173,19 +1175,20 @@ PILC.push({ id: 'gates', tab: 'mode:gate', order: 10, build: () => {
   const keys = pilGet('gates.keys') || [];
   if (!keys.length && pilGet('gates.key')) pilSet('gates.keys', [pilGet('gates.key')]);       // the old single gate becomes the list's first
   const cur = gates.find(g => g.key === (keys[0] || pilGet('gates.key')));
-  const label = g => g.name + ' · ' + (g.ready ? T('ready, {0} lives', g.lives) : g.built ? T('built') : T('parts {0}/{1}', g.parts, g.need));
+  const label = g => g.name + ' · ' + (g.echoes ? T('level {0}', g.level) + (g.why ? ' · ' + T(PIL_STOP[g.why]) : '')
+    : g.event ? (g.open ? T('open, {0} lives', g.lives) : T('not open now')) : g.ready ? T('ready, {0} lives', g.lives) : g.built ? T('built') : T('parts {0}/{1}', g.parts, g.need));
   return pilCard('star', T('Galaxy gate'),
     T("Builds the gate with the Galaxy Gate Generator's spins when parts are missing (free energy first, then uridium within the build budget), prepares it, buys lives, enters through its portal on X-1 and plays every wave; on the other maps it does not hunt. After a death it repairs at the base and goes back in. Careful: when the last life is lost the gate and its parts are gone."),
     gates.length ? h('div', null, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, T('Gates to play (one after the other)')), pilGateList(gates, label)) : null,
     gates.length ? pilFields(field(T('Keep at least (lives)'), pilNum('gates.min_lives', 0, 10)), field(T('Lives budget (U)'), pilNum('gates.life_budget', 0, 1e8, 1000)),
       field(T('Build budget (U)'), pilNum('gates.build_budget', 0, 1e9, 1000)),
       field(T('Leave the gate at (lives, 0: never)'), pilNum('gates.leave_lives', 0, 10))) : pilNoGame(),
-    cur ? h('div', { class: 'pil-gauges', style: { margin: '0 0 12px' } },
+    cur && !cur.event ? h('div', { class: 'pil-gauges', style: { margin: '0 0 12px' } },
       pilGauge(T('Waves'), cur.wave, cur.waves, 'var(--accent)', (cur.wave + 1) + ' / ' + cur.waves),
       pilGauge(T('Parts'), cur.parts, cur.need, 'var(--violet)', cur.parts + ' / ' + cur.need),
       pilGauge(T('Lives'), cur.lives, Math.max(cur.lives, 10), 'var(--ok)', String(cur.lives))) : null,
     pilCheck('gates.repeat', T('Play the list again and again (each gate built again within the build budget)')),
-    h('p', { class: 'muted small' }, T('Only the gates of the Galaxy Gate Generator are listed. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active; other event gates can be entered by hand, and the bot fights their waves.')),
+    h('p', { class: 'muted small' }, T('Event gates are played while the game lets you enter them (event running, level, daily limit); gates opened by a CPU once you have used it. Deep Space Echoes plays level after level: choose your ships in its Command Hall and buy the Travel Permit yourself first. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active.')),
     h('p', { class: 'desc', style: { marginTop: '12px' } }, T('When the gate is done or cannot be played (not built, no life left, no route):')),
     pilThen('gates', 'gate'));
 } });
