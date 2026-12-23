@@ -245,8 +245,10 @@ SCHEMA = [
     _c('repair_cost', 'Repair cost after death', 'economy', 'Uridium cost of repairing at the portal and on the spot.',
        lo=0.0, hi=5.0, limit=1000.0),
     _c('ore_price', 'Ore sell price', 'economy', 'Credits and uridium you get for ores sold at the refinery (also shown in the window).', hi=10.0, limit=10000.0),
-    _b('auto_uridium_bank', 'Auto-buy the Uridium Bank', 'economy', 'When the Uridium Bank is full (34,500 uridium), it is bought automatically at its usual '
-                                                                    'price of 100 credits per uridium. Without enough credits it stays full until you '
+    _n('uridium_bank_price', 'Uridium Bank price', 'economy', 'Credits you pay for each uridium when you buy the Uridium Bank. 0: free.',
+       lo=0, hi=1000, default=100, unit='credits', limit=10000),
+    _b('auto_uridium_bank', 'Auto-buy the Uridium Bank', 'economy', 'When the Uridium Bank is full (34,500 uridium), it is bought automatically at its price '
+                                                                    'in credits. Without enough credits it stays full until you '
                                                                     'have them.'),
     _c('cargo', 'Cargo capacity', 'economy', "The ship's cargo space (together with Logistics, the cargo CPU and the P.E.T. protocol).",
        lo=0.5, hi=10.0, limit=1000.0),

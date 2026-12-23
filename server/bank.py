@@ -1,7 +1,7 @@
 """Uridium Bank (roadmap stage 5; single-player adaptation, data/bank.json): every uridium earned in the game is mirrored into the bank
 (up to the maximum; in the save UridiumBankInfoCommand.maxValue is 34,500, and currentValue goes 0 -> 2,150 -> 4,300 as you play). In the
 real game the bank is opened with real money (UridiumBankClaimCommand payment link); here each accumulated uridium is bought for
-kredi_fiyati credits, once at least en_az uridium has accumulated. No payment link is sent.
+the panel's 'uridium_bank_price' credits (0: free), once at least en_az uridium has accumulated. No payment link is sent.
 
   on login and when the accumulation changes   UridiumBankInfoCommand {maxValue, currentValue, price (credit amount), secondsLeft -1}
   UridiumBankClaimRequest                      if credits suffice the accumulation turns into uridium and the bank empties
@@ -30,7 +30,12 @@ def accrue(p, n, reason=None):
 
 
 def price(p):
-    return value(p) * B['credit_price']
+    return value(p) * SET.get('uridium_bank_price')
+
+
+def state(p):
+    """What the bank window shows: when it changes the client gets a new info_cmd."""
+    return value(p), price(p)
 
 
 def info_cmd(p):

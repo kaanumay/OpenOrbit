@@ -1,6 +1,5 @@
 {
- "_description": "Uridium Bank (single-player adaptation): every uridium earned in the game accrues in the bank as well (up to the maximum; recorded UridiumBankInfoCommand.maxValue 34,500). In the real game the bank is opened with money; here each accrued uridium is bought for credit_price credits.",
+ "_description": "Uridium Bank (single-player adaptation): every uridium earned in the game accrues in the bank as well (up to the maximum; recorded UridiumBankInfoCommand.maxValue 34,500). In the real game the bank is opened with money; here each accrued uridium is bought for credits (the panel's 'uridium_bank_price' setting, 100 by default).",
  "maximum": 34500,
- "credit_price": 100,
  "min_value": 1000
 }

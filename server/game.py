@@ -434,7 +434,7 @@ class Session:
         self.shop.tickets = (self.season, self.ticket, self.reward)
         self.ticket.objective = lambda: self.season.event('objective')     # Season Pass 700023-700025 (15 Battle Pass quests in the event)
         self.shop.quest = self.quest_event                        # collection quests: ore produced in the refinery
-        self.bank_sent = None         # the Uridium Bank accumulation the client last saw
+        self.bank_sent = None         # the Uridium Bank accumulation and price the client last saw
         self.cal_sent, self.cal_next = None, 0.0                            # calendar: the active events last reported
         self.win_sent = {}                                                  # the last reported visibility of the event windows
         self.hidden_sent = None                                             # the menu buttons hidden in the client (settings.hidden_buttons)
@@ -869,7 +869,7 @@ class Session:
                 continue
             if n == 'UridiumBankInfoCommand':
                 out.append(BANK.info_cmd(self.profile))
-                self.bank_sent = BANK.value(self.profile)
+                self.bank_sent = BANK.state(self.profile)
                 continue
             if n in ('QuestInitializationCommand', 'QuestListCommand'):
                 if not done:
@@ -929,15 +929,15 @@ class Session:
             self.bank_next = now + 5.0
             if self.bank_sent is not None and BANK.auto_due(self.profile):
                 self.bank_claim()                      # the panel's 'auto_uridium_bank' setting
-            if self.bank_sent is not None and BANK.value(self.profile) != self.bank_sent:
-                self.bank_sent = BANK.value(self.profile)
+            if self.bank_sent is not None and BANK.state(self.profile) != self.bank_sent:
+                self.bank_sent = BANK.state(self.profile)
                 self.send([BANK.info_cmd(self.profile)], quiet=True)
 
     def bank_claim(self):
         """Buys the Uridium Bank's accumulation: the player's click or the auto-buy."""
         before = self.profile.d['pilot'].get('uridium', 0)
         self.send(BANK.claim(self.profile, self.shop.money_msgs, log), 'Uridium Bank')
-        self.bank_sent = BANK.value(self.profile)
+        self.bank_sent = BANK.state(self.profile)
         if self.profile.d['pilot'].get('uridium', 0) > before:
             self.pass_event('recharge')                # single player: the Unity reward's "top up" quest (a payment in the real game)
 
