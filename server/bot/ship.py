@@ -52,6 +52,7 @@ class BotShip(WD.NPC):
         self.fire = False
         self.attacker = {}                      # id -> time of the last hit
         self.last_damage = 0.0
+        self.last_pvp = 0.0                     # last PvP shot fired or taken (portal lock in 4-X: world.pvp_portal_lock)
         self.portal_time = 0.0
         self.movement = None                     # the last target point sent
         self.intent_time = 0.0                      # the last time of a PvP-start decision
@@ -523,7 +524,7 @@ def was_hit(w, n, attacker=None):
     if attack_error(w, n, now) or now < n.__dict__.get('immune_until', 0) or (n.__dict__.get('hidden') and w.target != n.id):
         return False
     n.attacker[w.hid] = now
-    n.last_damage = now
+    n.last_damage = n.last_pvp = now
     if n.next_think > now + 0.3:
         n.next_think = now + min(0.6, n.bot.k['personality']['reaction_sec'])
     return True
@@ -640,6 +641,11 @@ def bot_damage(w, t, dmg, source_id, now, killer_bot=None, npc=None, laser=False
         t.hp = 1
         AB.at_floor(t, now)
     t.last_damage = now
+    if source_id and npc is None:                         # a bot's (or, under Protection, the player's) hit: both sides are in PvP
+        t.last_pvp = now
+        src = w.npcs.get(source_id)
+        if src is not None and src.bot is not None:
+            src.last_pvp = now
     if source_id:                                         # 0: no attacker (the player's share under Protection: cover_hero)
         t.attacker[source_id] = now
     msgs = [('AttackHitCommand', dict(attackType=WD.attack_type(1), attackerId=source_id, victimId=t.id, victimHitpoints=int(t.hp),
@@ -798,6 +804,10 @@ def fire(w, n, now):
             _broadcast(w, [('AttackAbortLaserCommand', {'uid': n.id})], n.id)
         return
     n.fire = True
+    if o is not None or (m is not None and m.bot is not None):
+        n.last_pvp = now                                   # a miss too, for both sides
+        if m is not None:
+            m.last_pvp = now
     n.chase, n.attack_until = target, now + WD.ITEMS['out_of_combat_sec']        # its DMZ is void while it fights (fighting, _chasing)
     rocket(w, n, target, m, o, now)
     salvo(w, n, target, m, o, now)
@@ -1464,6 +1474,10 @@ def flee(w, n, now):
     if not route or route[0] != g['target']:
         b.en_route = [g['target']]
     portala(w, n, now, urgent=True)
+    if n.alive and n.portal_time and not n.__dict__.get('hidden') and w.pvp_portal_lock(g['target'], n.last_pvp, now):
+        # at a portal locked by PvP (4-X): fires back from there while it is being hit, then holds fire until the lock runs out
+        hits = [(t, u) for u, t in n.attacker.items() if now - t < SHELTER_HIT_SEC]
+        n.target = max(hits)[1] if hits else None
     return True
 
 
@@ -1500,13 +1514,20 @@ def drop_mine(w, n, x, y, now):
     return True
 
 
+def in_combat(n, now):
+    """Fired or was hit (aliens too) within the jump CPU's combat time, as for the pilot (combat_items.start_jump)."""
+    sec = WD.ITEMS['combat_items']['jump_cpu']['combat_sec']
+    return now - max(n.last_damage, n.last_pvp) < sec or now < n.__dict__.get('attack_until', 0)
+
+
 def portala(w, n, now, urgent=False):
-    """Fly to the portal of the route's next map; on arrival, JUMP_SEC later leave the map (the manager moves the bot to the new map)."""
+    """Fly to the portal of the route's next map; on arrival, JUMP_SEC later leave the map (the manager moves the bot to the new map).
+    The pilot's rules hold for the bot too: no portal jump during PvP on a war map (world.pvp_portal_lock), no jump CPU in combat."""
     b = n.bot
     route = b.en_route                                   # read once: the bots thread may replace or clear it (this runs outside its lock)
     if not route:
         return
-    if len(route) > 2 and not urgent:                     # jump CPU: the long route to base in a single jump
+    if len(route) > 2 and not urgent and not in_combat(n, now):                     # jump CPU: the long route to base in a single jump
         from . import extras as EX
         cpu = EX.jump(b, route[-1])
         y = MGR.ACTIVE
@@ -1545,7 +1566,7 @@ def portala(w, n, now, urgent=False):
         n.portal_time = now + JUMP_SEC * (0.8 if urgent else random.uniform(1.0, 2.5))
         n.target = None
         return
-    if now < n.portal_time:
+    if now < n.portal_time or w.pvp_portal_lock(g['target'], n.last_pvp, now):
         return
     y = MGR.ACTIVE
     if y is None:
