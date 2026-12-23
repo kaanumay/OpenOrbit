@@ -2101,9 +2101,10 @@ def h_get(path, q):
                           'save_world': world_info(SAV.meta(active).get('world') if active else None), 'valid': world_info(world_id(active, True)),
                           'entries': [{'id': w['id'], 'name': w['name'], 'cover': w['cover'], 'standard': w['standard']} for w in WLD.entries()]}}
     if path == '/api/about':
+        active = SAV.active()
         return {'version': VERSION, 'python': sys.version.split()[0], 'root': ROOT, 'server': SERVER, 'saves': PTH.SAVES,
                 'logs': PTH.LOGS, 'settings': settings_file(), 'panel': PTH.PANEL, 'port': PORT, 'lang': D.current(), 'discord': DISCORD,
-                'old_shortcut': bool(old_shortcut())}
+                'old_shortcut': bool(old_shortcut()), 'active_save': active, 'game_lang': SAV.game_lang(active) if active else None}
     raise Error(_('Unknown request: %s', path))
 
 
@@ -2390,6 +2391,9 @@ def h_post(path, b):
     if path == '/api/backups/new_save':
         return {'id': SAV.backup_as_new(slot_arg(b), b.get('file'), b.get('name'))}
     # ---- client and panel settings
+    if path == '/api/game_language':                # the active save's game language (the client's, not the panel's)
+        SAV.set_game_lang(SAV.active(), b.get('lang'))
+        return {'game_lang': SAV.game_lang(SAV.active())}
     if path == '/api/panel_settings':
         CFG.update({k: v for k, v in (b.get('values') or {}).items() if k != 'active_save'})
         RP.wake_up.set()                               # if the Discord Rich Presence setting changed, at once

@@ -238,7 +238,8 @@ off or check by hand.
 
 <br>
 
-- Pick the game's own language on the client's login screen (the selector at the top, before START).
+- The game's language is separate from the panel's: pick it on the **Panel** page (*Game language*, applies the next time the
+  game starts) or on the client's login screen (the selector at the top, before START).
 - 2D or 3D: *Settings › Display › Choose 2D version*, Save, OK; the game opens in that mode next time.
 - Missions are taken at Mission Control in the stations. Quit with the in-game logout button: it saves cleanly.
 - *Game Settings › Developer › GM console* turns on the game's hidden admin window (Ctrl, then Shift, then Z in the game):

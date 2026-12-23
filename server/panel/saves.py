@@ -22,7 +22,7 @@ if SERVER not in sys.path:
 import paths as PTH  # noqa: E402
 import save_migration as SM  # noqa: E402
 import settings as SET  # noqa: E402
-from lang import t as _  # noqa: E402
+from lang import LANGUAGES, t as _  # noqa: E402
 
 COMPANIES = {1: 'MMO', 2: 'EIC', 3: 'VRU'}
 BEFORE_COUNT = 5
@@ -179,6 +179,29 @@ class Saves:
             raise SaveError(_('Save not found.'))
         if src != dst:
             shutil.copyfile(self.settings(src), os.path.join(self.dir(dst), 'settings.json'))
+
+    def game_lang(self, slot):
+        """The game's own language in this save (web_settings.json, web.py stored_lang): written by the client's login screen or the Panel page;
+        None if never chosen (the client then opens in English). Independent of the panel's language."""
+        try:
+            d = _read_json(os.path.join(self.dir(slot), 'web_settings.json'))
+        except (OSError, ValueError):
+            return None
+        return (d.get('lang') or None) if isinstance(d, dict) else None
+
+    def set_game_lang(self, slot, lang):
+        """The same record as the login screen's choice (web.py set_lang); the client gets it from the login page on its next start."""
+        if not self.exists(slot):
+            raise SaveError(_('Save not found.'))
+        if not isinstance(lang, str) or lang not in LANGUAGES:
+            raise SaveError(_('Invalid value: %s', lang))
+        p = os.path.join(self.dir(slot), 'web_settings.json')
+        with self.lock:
+            try:
+                d = _read_json(p)
+            except (OSError, ValueError):
+                d = {}
+            _write_json(p, dict(d if isinstance(d, dict) else {}, lang=lang))
 
     def backup_dir(self, slot):
         return os.path.join(self.dir(slot), 'backups')

@@ -2025,10 +2025,17 @@ async function renderPanel() {
     if (k === I18N.lang) return;
     const x = await act(() => api('/api/panel_settings', { values: { lang: k } })); if (x) location.reload();
   } }, t)));
+  const gameLang = r.game_lang || 'en';       // never chosen: the client opens in English
+  const gameLangSeg = h('div', { class: 'seg diller' }, I18N.list.map(({ code: k, name: t }) => h('button', { class: gameLang === k ? 'on info' : '', onclick: async () => {
+    if (k === r.game_lang) return;
+    if (await act(() => api('/api/game_language', { lang: k }), T('Saved.'))) renderPanel();
+  } }, t)));
   $('#content').replaceChildren(h('div', { class: 'stack' },
     h('div', { class: 'grid g2' },
       h('div', { class: 'card' }, h('h2', null, icon('globe'), 'Dil · Language'),
-        h('p', { class: 'desc' }, T("The panel's language. The page reloads when it changes; the game's own language is chosen on its login screen.")), langSeg),
+        h('p', { class: 'desc' }, T("The panel's language. The page reloads when it changes; the game's language is set separately.")), langSeg,
+        r.active_save ? [h('hr', { class: 'sep' }), h('div', { class: 'lbl' }, T('Game language')),
+          h('p', { class: 'desc' }, T("The game's own language in the active save, the same choice as on its login screen. Applies the next time the game starts.")), gameLangSeg] : null),
       h('div', { class: 'card' }, h('h2', null, icon('wand'), T('Setup wizard')),
         h('p', { class: 'desc' }, T('Open the language, game folder, first pilot and game settings steps again.')),
         btn(T('Open the wizard'), () => openWizard(0), 'primary', 'wand'))),
