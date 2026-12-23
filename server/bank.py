@@ -5,12 +5,15 @@ kredi_fiyati credits, once at least en_az uridium has accumulated. No payment li
 
   on login and when the accumulation changes   UridiumBankInfoCommand {maxValue, currentValue, price (credit amount), secondsLeft -1}
   UridiumBankClaimRequest                      if credits suffice the accumulation turns into uridium and the bank empties
+  the panel's 'auto_uridium_bank' setting      a full bank is bought the same way without a click (game.Session.tick)
 """
 import json, os
 
+import settings as SET
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = json.load(open(os.path.join(HERE, 'data', 'bank.json'), encoding='utf8'))
-SKIP = ('uridium_bank', 'sell')                 # earnings that do not count towards the bank (the bank itself, selling)
+SKIP = ('title_uridium_bank', 'sell')           # earnings that do not count towards the bank (the bank itself, selling)
 
 
 def value(p):
@@ -35,14 +38,21 @@ def info_cmd(p):
                                            price='%d C' % price(p) if value(p) >= B['min_value'] else '', imgKey='', currentValue=value(p)))
 
 
+def auto_due(p):
+    """The panel's auto-buy is on, the bank is full and the credits suffice (if not, it waits for them)."""
+    return SET.get('auto_uridium_bank') and value(p) >= B['maximum'] and p.d['pilot'].get('credits', 0) >= price(p)
+
+
 def claim(p, money_msgs=None, log=print):
-    v, cost = value(p), price(p)
-    if v < B['min_value'] or p.d['pilot'].get('credits', 0) < cost:
+    with p.lock:                                # emptied first: a click and the auto-buy (world thread) cannot buy the same uridium twice
+        v, cost = value(p), price(p)
+        ok = v >= B['min_value'] and p.d['pilot'].get('credits', 0) >= cost
+        if ok:
+            p.d['bank'] = 0
+            p.dirty = True
+    if not ok:
         log('   Uridium Bank: could not claim (accumulated %d, credits %d / %d)' % (v, p.d['pilot'].get('credits', 0), cost))
         return [info_cmd(p)]
     p.gain(credits=-cost, uridium=v, reason='title_uridium_bank')
-    with p.lock:
-        p.d['bank'] = 0
-        p.dirty = True
     log('   Uridium Bank: %d U claimed (%d credits)' % (v, cost))
     return (money_msgs() if money_msgs else []) + [info_cmd(p)]

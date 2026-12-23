@@ -19,6 +19,7 @@ Every message sent is encoded and decoded with protocol.py. No real profile is u
 Usage: python -I test_crafting.py
 """
 import json, os, sys, time, tempfile, threading
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.join(HERE, '..')
@@ -36,6 +37,7 @@ import world                  # noqa: E402
 import assembly as ASM        # noqa: E402
 import dispatch as DSP        # noqa: E402
 import bank as BANK          # noqa: E402
+import settings as SET        # noqa: E402
 import skylab as SKY          # noqa: E402
 import loot as LOOT          # noqa: E402
 import galaxy_gates as GT             # noqa: E402
@@ -655,6 +657,28 @@ def session():
         i = len(sock.msgs)
         req('UridiumBankClaimRequest')
         assert pr.d['pilot']['uridium'] == u0 + 3000 and sock.first(i, 'UridiumBankInfoCommand')['currentValue'] == 0
+
+        # the panel's auto-buy: only a full bank, only with enough credits, not while the setting is off
+        def bank_tick():
+            s.bank_next = 0
+            j = len(sock.msgs)
+            s.tick(time.time())
+            return [m['currentValue'] for m in sock.all(j, 'UridiumBankInfoCommand')]
+        full, cost = BANK.B['maximum'], BANK.B['maximum'] * BANK.B['credit_price']
+        pilot, get = pr.d['pilot'], SET.get
+        pilot['credits'] = cost
+        pr.gain(uridium=full, reason='quest_won')
+        u0 = pilot['uridium']
+        assert bank_tick() == [full] and pilot['uridium'] == u0                 # off by default
+        with mock.patch.object(SET, 'get', lambda k: True if k == 'auto_uridium_bank' else get(k)):
+            pilot['credits'] = cost - 1
+            assert bank_tick() == [] and pilot['uridium'] == u0                 # too few credits: waits
+            pilot['credits'] = cost
+            pr.d['bank'] = full - 1
+            assert bank_tick() == [full - 1] and pilot['uridium'] == u0         # not full yet
+            pr.d['bank'] = full
+            assert bank_tick() == [0]
+            assert pilot['uridium'] == u0 + full and pilot['credits'] == 0 and BANK.value(pr) == 0
     finally:
         if s.world:
             s.world.stop()

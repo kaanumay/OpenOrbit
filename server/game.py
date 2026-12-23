@@ -927,9 +927,19 @@ class Session:
         self.skylab.tick(now)
         if now >= self.bank_next:
             self.bank_next = now + 5.0
+            if self.bank_sent is not None and BANK.auto_due(self.profile):
+                self.bank_claim()                      # the panel's 'auto_uridium_bank' setting
             if self.bank_sent is not None and BANK.value(self.profile) != self.bank_sent:
                 self.bank_sent = BANK.value(self.profile)
                 self.send([BANK.info_cmd(self.profile)], quiet=True)
+
+    def bank_claim(self):
+        """Buys the Uridium Bank's accumulation: the player's click or the auto-buy."""
+        before = self.profile.d['pilot'].get('uridium', 0)
+        self.send(BANK.claim(self.profile, self.shop.money_msgs, log), 'Uridium Bank')
+        self.bank_sent = BANK.value(self.profile)
+        if self.profile.d['pilot'].get('uridium', 0) > before:
+            self.pass_event('recharge')                # single player: the Unity reward's "top up" quest (a payment in the real game)
 
     def quest_reward(self, loot, n):
         cur = {'currency_credits': 'credits', 'currency_uridium': 'uridium', 'currency_experience': 'ep', 'currency_honour': 'honor'}
@@ -1341,11 +1351,7 @@ class Session:
         elif name == 'EvoucherHistoryListRequest':                          # the coupon window's history: there is no code decoding locally (Ö1)
             self.send([('EvoucherHistoryListCommand', {'list': []})], 'voucher history')
         elif name == 'UridiumBankClaimRequest':
-            before = self.profile.d['pilot'].get('uridium', 0)
-            self.send(BANK.claim(self.profile, self.shop.money_msgs, log), 'Uridium Bank')
-            self.bank_sent = BANK.value(self.profile)
-            if self.profile.d['pilot'].get('uridium', 0) > before:
-                self.pass_event('recharge')                # single player: the Unity reward's "top up" quest (a payment in the real game)
+            self.bank_claim()
         elif self.shop.handles(name, f):
             resp = self.shop.handle(name, f)
             if resp is None:
