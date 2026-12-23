@@ -22,6 +22,7 @@ import extras as EX
 import map_links as H
 import map_layout as ML
 import settings as SET
+import admin_mode as YM
 import event_calendar as CAL
 import skill_tree as SKL
 from legacy_protocol import legacy
@@ -187,7 +188,8 @@ def jump_loot(p):
 
 
 def has_ajp(p):
-    return EX.has(p, 'advanced_jump')
+    """Whether the advanced jump works: AJP-01 fitted, or an admin (needs no CPU)."""
+    return YM.is_open(p) or EX.has(p, 'advanced_jump')
 
 
 def cloak_loot(p):
@@ -421,16 +423,18 @@ def menu_status(p, menu_id, st):
 
 # ------------------------------------------------------------ advanced jump (AJP-01) list
 def ajp_price(p, dest, here=None):
-    """The cost of an AJP-01 jump without a coupon: by source and target map (forum 127075 table, same as the real save); 0 with a coupon."""
+    """The cost of an AJP-01 jump without a coupon: by source and target map (forum 127075 table, same as the real save); 0 with a coupon and for an admin."""
     c = S['advanced_jump']
-    if p.resource(c['voucher']):
+    if YM.is_open(p) or p.resource(c['voucher']):
         return 0
     src = H.name(here if here is not None else p.d['position'].get('mapId', 0))
     return c.get('price_table', {}).get(src, {}).get(H.name(dest), c['price'])
 
 
 def ajp_locked(p, m):
-    """The target's level is not enough or it is an enemy company's X-1 (forum 127075: locked regardless of level)."""
+    """The target's level is not enough or it is an enemy company's X-1 (forum 127075: locked regardless of level). Never for an admin."""
+    if YM.is_open(p):
+        return False
     fac = p.d['pilot'].get('factionId')
     homes = S['jump_cpu']['main_map']
     return (m in homes.values() and m != homes.get(str(fac))) or p.d['pilot'].get('level', 1) < H.level_required(m, fac)
@@ -1363,8 +1367,8 @@ class Items:
         self.start_jump(home_map(p), loot, now)
 
     def too_soon(self, now):
-        """The client's text: "your last jump or login was less than 10 seconds ago"."""
-        if now - self.born < S['jump_cpu'].get('cooldown_sec', 10):
+        """The client's text: "your last jump or login was less than 10 seconds ago". Not for an admin."""
+        if not YM.is_open(self.p) and now - self.born < S['jump_cpu'].get('cooldown_sec', 10):
             self.send([stm('jump_cpu_failed_time')])
             return True
         return False
@@ -1377,7 +1381,7 @@ class Items:
         if w.radiation_since is not None:                      # forum 127075: no jumping in a radiation zone
             self.send([stm('jump_cpu_failed_map')])
             return False
-        if loot == 'ajp' and now < self.p.d.get('ajp_ready', 0):
+        if loot == 'ajp' and now < self.p.d.get('ajp_ready', 0) and not YM.is_open(self.p):
             self.send([stm('ttip_block_cooldown')])                 # "CPU cooling down. Jump not possible." (forum 127075: 120 sn)
             return False
         sec = S['jump_cpu']['countdown_sec_ajp' if loot == 'ajp' else 'countdown_sec']     # JP-01/02 instant, AJP-01 10 s
@@ -1414,9 +1418,10 @@ class Items:
             if not self.pay_ajp(j['target']):
                 self.send([legacy('0|A|JCPU|S|-1|0'), stm('jump_cpu_malfunction')])
                 return
-            with p.lock:
-                p.d['ajp_ready'] = now + S['advanced_jump']['cooldown_sec'] * SET.multiplier('skill_cooldown')
-                p.dirty = True
+            if not YM.is_open(p):                          # an admin's jump starts no cooldown
+                with p.lock:
+                    p.d['ajp_ready'] = now + S['advanced_jump']['cooldown_sec'] * SET.multiplier('skill_cooldown')
+                    p.dirty = True
         else:
             EX.use(p, j['cpu'])
         w.jumping, w.attacking, w.target = True, False, None
@@ -1438,6 +1443,8 @@ class Items:
 
     def pay_ajp(self, dest):
         p, c = self.p, S['advanced_jump']
+        if YM.is_open(p):
+            return True                                    # free: no voucher or uridium spent
         if p.resource(c['voucher']):
             p.add_resource(c['voucher'], -1)
             self.send([vouchers_msg(p)])
