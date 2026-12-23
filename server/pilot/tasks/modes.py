@@ -57,6 +57,15 @@ def maps(pilot, now):
     return ok or [x for x in out if pilot.act.can_enter(x)]
 
 
+def first_maps(pilot, maps):
+    """The maps to choose from first: a quest's own maps without the other companies' (enemy pilots) while one is left. A PvP quest and the
+    lists the player made (Hunt, Mining, a grind goal on the Hunt maps): all of them."""
+    g = pilot.quest_goal
+    if current(pilot) != 'quest' or not g or g['kind'] == 'pvp' or not g['maps']:
+        return maps
+    return [m for m in maps if not pilot.act.foreign(m)] or maps
+
+
 def leave_empty_sec(pilot):
     m, g = current(pilot), pilot.quest_goal
     grind = m == 'quest' and g and g['kind'] == 'grind' and pilot.quest_maps       # a grind goal rotates the Hunt travel maps

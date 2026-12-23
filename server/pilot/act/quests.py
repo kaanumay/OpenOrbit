@@ -242,7 +242,7 @@ class Quests:
                 return dict(out, kind='kill', aliens=types, maps=maps)
             return self.gate_goal([k for i in ids for k in GATE_NPCS.get(i, [])], out, types)    # only in galaxy gates' waves
         if t == VISIT_MAP:
-            maps = self.spec_maps(c.get('matches', []))
+            maps = sorted(self.spec_maps(c.get('matches', [])), key=self.foreign)       # "any X-3": the company's own first
             if not maps:
                 return None
             coord = next((s['matches'] for s in subs if s['type'] == COORDINATES), None)
@@ -365,7 +365,8 @@ class Quests:
     def quest_goal(self, only=None, now=None, skip=()):
         """The goal to play now with the aliens of every open kill condition on its maps (map -> types: one trip clears all of them), or
         None. Which goal (fork): a quest against the clock first; otherwise the goal that moves the most quests on at once (several quests
-        with the same objective are played together), ties in quest_goals' order; its maps where the most of those quests count first."""
+        with the same objective are played together), ties in quest_goals' order; its maps where the most of those quests count first,
+        the maps of other companies after all the others (not for a PvP goal)."""
         goals = self.quest_goals(only, now, skip)
         if not goals:
             return None
@@ -378,6 +379,8 @@ class Quests:
         if g['kind'] in ('kill', 'grind') and g['maps'] and len(g['maps']) > 1:
             count = {m: sum(1 for o in goals if self.serves(g, o) and (not o['maps'] or m in o['maps'])) for m in g['maps']}
             g['maps'] = sorted(g['maps'], key=lambda m: -count[m])
+        if g['kind'] != 'pvp' and g['maps']:
+            g['maps'] = sorted(g['maps'], key=self.foreign)
         if g['kind'] == 'kill':
             by_map = {}
             for o in goals:
