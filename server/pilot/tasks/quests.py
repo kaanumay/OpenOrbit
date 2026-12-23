@@ -2,7 +2,8 @@
 maps, a map to visit, a point to reach, a distance to fly, a time to spend, bonus boxes, an ore, any alien, the quest giver). Only a goal of
 aliens hunts (kill: the quest's aliens and nothing else; grind: the Hunt list of the map); every other goal only fights back. With accept,
 when no active quest can be played and a slot is free, the bot flies to a quest giver and takes the lowest-level quest it can play (then the
-next ones up). When no quest can be played nor taken, the mode ends (Pilot.mode_end: its 'then', stop or another mode).
+next ones up); with daily / weekly / event on, those quests too, before the others. When no quest can be
+played nor taken, the mode ends (Pilot.mode_end: its 'then', stop or another mode).
 A chosen quest (quests.qid; 0: automatic) is the only one played, no other is taken; when it is done (or no longer accepted, or cannot be
 played) the mode ends the same way."""
 from ..act import quests as QA
@@ -99,7 +100,8 @@ def goal(pilot, s, now):
         if label:
             return label
     hand_in = bool(g) and g['kind'] == 'giver'
-    if g is None and (not c['accept'] or c['qid'] or act.quest_slots() <= 0):      # a chosen quest: no other is taken
+    slots = act.quest_slots() or (c['event'] and act.quest_slots(event=True))      # the special quests have their own
+    if g is None and (not c['accept'] or c['qid'] or not slots):                   # a chosen quest: no other is taken
         pilot.mode_end('no_quest')                  # nothing to play and nothing to take
         return 'quest'
     if not hand_in and g is not None:
@@ -121,7 +123,7 @@ def goal(pilot, s, now):
     else:
         taken = []
         for _ in range(c['accept_count']):          # several at once (fork): the lowest levels first, within the free quest slots
-            qid = act.accept_quest()
+            qid = act.accept_quest([k for k in QA.EXTRA_KINDS if c[k]])
             if not qid:
                 break
             taken.append(qid)
