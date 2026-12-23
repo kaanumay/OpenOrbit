@@ -18,6 +18,7 @@ In the profile: labyrinth {anahtar, synk: {map, region, spawn}, hunts, last_hunt
 import datetime, math, random, time
 
 import settings as SET
+import admin_mode as YM
 import map_links as H
 import galaxy_gates as GALAXY
 import event_calendar as CAL
@@ -164,11 +165,13 @@ class Labyrinth:
 
     # ------------------------------------------------------------ portal fee
     def pay(self, g):
-        """Corner portal: one Labyrinth Key -> (whether it can pass, messages)."""
+        """Corner portal: one Labyrinth Key, free for an admin -> (whether it can pass, messages)."""
         if not g.get('paid'):
             return True, []
         if not CAL.is_active(L['event']) or not self.open_hours(time.time()):    # the event ended or it is not the gate's hour
             return False, [GALAXY.screen('key:log_msg_flb_not_running')]
+        if YM.is_open(self.p):
+            return True, []
         need = L.get('key_cost', 1)
         if keys(self.p) < need:
             self.log('   labyrinth: no key (%d needed)' % need)

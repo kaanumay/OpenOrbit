@@ -1337,8 +1337,8 @@ class Items:
         self.start_jump(home_map(p), loot, now)
 
     def too_soon(self, now):
-        """The client's text: "your last jump or login was less than 10 seconds ago"."""
-        if now - self.born < S['jump_cpu'].get('cooldown_sec', 10):
+        """The client's text: "your last jump or login was less than 10 seconds ago". Not for an admin."""
+        if not YM.is_open(self.p) and now - self.born < S['jump_cpu'].get('cooldown_sec', 10):
             self.send([stm('jump_cpu_failed_time')])
             return True
         return False
@@ -1351,7 +1351,7 @@ class Items:
         if w.radiation_since is not None:                      # forum 127075: no jumping in a radiation zone
             self.send([stm('jump_cpu_failed_map')])
             return False
-        if loot == 'ajp' and now < self.p.d.get('ajp_ready', 0):
+        if loot == 'ajp' and now < self.p.d.get('ajp_ready', 0) and not YM.is_open(self.p):
             self.send([stm('ttip_block_cooldown')])                 # "CPU cooling down. Jump not possible." (forum 127075: 120 sn)
             return False
         sec = S['jump_cpu']['countdown_sec_ajp' if loot == 'ajp' else 'countdown_sec']     # JP-01/02 instant, AJP-01 10 s
@@ -1388,9 +1388,10 @@ class Items:
             if not self.pay_ajp(j['target']):
                 self.send([legacy('0|A|JCPU|S|-1|0'), stm('jump_cpu_malfunction')])
                 return
-            with p.lock:
-                p.d['ajp_ready'] = now + S['advanced_jump']['cooldown_sec'] * SET.multiplier('skill_cooldown')
-                p.dirty = True
+            if not YM.is_open(p):                          # an admin's jump starts no cooldown
+                with p.lock:
+                    p.d['ajp_ready'] = now + S['advanced_jump']['cooldown_sec'] * SET.multiplier('skill_cooldown')
+                    p.dirty = True
         else:
             EX.use(p, j['cpu'])
         w.jumping, w.attacking, w.target = True, False, None

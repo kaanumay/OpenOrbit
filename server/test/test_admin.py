@@ -4,7 +4,8 @@
   line is rejected; they are added to the existing roster; generation without special is the same as before;
 - admin mode (admin_mode.py): badge 6000 and the admin ship, outside the rank system and the Hall of Fame, chat role "admin",
   spectator: aliens do not target and no damage; bots do not attack the admin;
-- admin mode: no level or enemy X-1 lock on the star map and at portals, the jump needs no AJP-01 and is free;
+- admin mode: no level or enemy X-1 lock on the star map and at portals, the jump needs no AJP-01, is
+  free and has no cooldown, the key portals take no key;
 - bots and the admin (bot/admin_warnings.py): warning detection (ordinary chat is not a warning), the warned bot's apology and its
   timed restrictions (boxes, PvP, chat), the language model's system note and persona note;
 - statistics: gate times (GALAXY.record_duration; bot gate runs), the Statistics tab of the character editor.
@@ -25,6 +26,8 @@ import ranks as RT                       # noqa: E402
 import community as TP                    # noqa: E402
 import admin_mode as YM               # noqa: E402
 import combat_items as CIT               # noqa: E402
+import labyrinth as LB                    # noqa: E402
+import world                             # noqa: E402
 import map_links as H                    # noqa: E402
 import bots as BT                      # noqa: E402
 import save_editor as SE               # noqa: E402
@@ -183,19 +186,57 @@ def maps(w):
         p.add_resource(voucher, 1)
         n = p.resource(voucher)
         assert texts(lambda: w.items.jcpu(['JCPU', 'S', str(high)])) == ['0|A|JCPU|C|%d|0|1' % high]
-        w.items.born = w.last_combat = 0
+        w.last_combat = 0                                                   # the map was just loaded and the CPU is cooling down
+        w.items.born, ready = time.time(), time.time() + 100
+        p.d['ajp_ready'] = ready
         assert any(x.startswith('0|A|JCPU|S|') for x in texts(lambda: w.items.jcpu(['JCPU', 'J'])))
         w.items.jump['time'] = 0                                            # the countdown is over
         w.on_jump = lambda *a: jumps.append(a)
         w.items.jump_tick(time.time())
         assert jumps == [(high, None, 'random')] and p.resource(voucher) == n and p.d['pilot']['uridium'] == 0, jumps
+        assert p.d['ajp_ready'] == ready                                    # no new cooldown either
+        w.jumping = SETTINGS['admin_mode'] = False
+        CIT.has_ajp = lambda pr: True                                       # the same moment for a normal player: both cooldowns
+        w.items.ajp_target = high
+        assert any('jump_cpu_failed_time' in x for x in texts(lambda: w.items.jcpu(['JCPU', 'J']))) and not w.items.jump
+        assert any('ttip_block_cooldown' in x for x in texts(lambda: w.items.start_jump(high, 'ajp', time.time()))) and not w.items.jump
+        SETTINGS['admin_mode'] = True
         w.on_jump, w.jumping = None, False
         assert not any('jumplevelfalse' in t for t in texts(w.jump)) and any(n == 'JumpInitiatedCommand' for n, f in sent)
     finally:
         w.jumping, w.on_jump = False, None
         w.items.ajp_target = None
+        p.d.pop('ajp_ready', None)
         p.d['pilot']['level'], p.d['pilot']['uridium'], w.send, w.gates, w.near_gate, CIT.has_ajp = old
     print('admin: no level or enemy X-1 lock on the star map and at portals, jump without AJP-01 and for free: OK')
+
+
+def portal_keys(w):
+    """The key portals (5-4: Silver Booty Key, Frozen Labyrinth corners: Labyrinth Key) take nothing from an admin."""
+    p = w.p
+    TP.GAME = type('G', (), {'PROFILE': p, 'CURRENT': None})()
+    silver, cost = world.KEY_COST[0]
+    lab = LB.Labyrinth.__new__(LB.Labyrinth)
+    lab.p, lab.w, lab.log, lab.open_hours = p, w, lambda s: None, lambda now: True
+    gate = {'paid': True, 'target': next(iter(LB.MAPS))}
+    active = LB.CAL.is_active
+    try:
+        LB.CAL.is_active = lambda *a: True
+        SETTINGS['admin_mode'] = False
+        p.add_resource(silver, -p.resource(silver))
+        LB.state(p)['key'] = 0
+        assert not w.pay_key() and not lab.pay(gate)[0]
+        SETTINGS['admin_mode'] = True
+        assert w.pay_key() and lab.pay(gate) == (True, [])                  # without a key
+        p.add_resource(silver, cost)
+        LB.state(p)['key'] = 1
+        assert w.pay_key() and lab.pay(gate)[0] and p.resource(silver) == cost and LB.keys(p) == 1      # keys are kept
+        lab.open_hours = lambda now: False
+        assert not lab.pay(gate)[0]                                         # a closed labyrinth stays closed
+    finally:
+        LB.CAL.is_active = active
+        SETTINGS['admin_mode'] = True
+    print('admin: 5-4 and Frozen Labyrinth portals without a key: OK')
 
 
 def warnings(w, y):
@@ -292,6 +333,7 @@ def main():
     admin_rows(w)
     manager(w, y)
     maps(w)
+    portal_keys(w)
     warnings(w, y)
     stats(w, y)
     print('OK: admin mode, own bots, Liberator, statistics')

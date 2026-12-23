@@ -1555,7 +1555,9 @@ class World:
                 w.p.dirty = True
 
     def pay_key(self):
-        """The entrance of 5-4: one Silver Booty Key (KEY_COST) -> was it paid."""
+        """The entrance of 5-4: one Silver Booty Key (KEY_COST), free for an admin -> was it paid."""
+        if YM.is_open(self.p):
+            return True
         for loot, n in KEY_COST:
             if self.p.resource(loot) >= n:
                 self.p.add_resource(loot, -n)
