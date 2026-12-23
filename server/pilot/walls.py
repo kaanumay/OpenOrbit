@@ -1,5 +1,6 @@
 """Walls (map_layout.json obstacles: 5-1, 5-2, 5-3, the Black Light maps, LoW, DSE 3): the client stops the ship at a wall's edge, so the
-bot flies around them. A grid of CELL units, a cell blocked when it touches a wall widened by PAD; A* on it (8 directions, no corner cut),
+bot flies around them. A grid of CELL units, a cell blocked when a wall reaches into it (the free centers are half a cell, more than
+PAD, away from every wall); A* on it (8 directions, no corner cut),
 then the path is pulled tight (straight lines between the corners that see each other). Pure: map_layout gives the walls.
 zones: circles (x, y, radius) avoided the same way, on any map: the firing range of the immobile aliens (Mindfire Behemoth, Invoke XVI;
 brain.static_zones). A zone the goal is in does not count for that way (the portal, the alien hunted there); a ship inside one flies out
@@ -10,9 +11,10 @@ import heapq, math, time
 
 import map_layout as ML
 
-CELL = 200
+CELL = 128                    # the 5-X walls lie on a 128 grid with passages 256 wide: a coarser grid closes them (areas out of reach)
 PAD = 60                      # the ship is a point for the client's collision: the margin of the aliens' own paths (map_layout.NAV_PAD)
-MAX_STEPS = 30000             # A* gives up beyond this many cells (no path: the reachable cell nearest to the target)
+EDGE = -1                     # a line from a point on the wall's edge does not hit that wall
+MAX_STEPS = 80000             # A* gives up beyond this many cells (no path: the reachable cell nearest to the target)
 LENGTH_SEC = 3.0              # length() results are kept this long, for a ship within the same FROM_CELL square
 FROM_CELL = 800
 DETOUR = 1.5
@@ -56,14 +58,14 @@ def _grid(map_id, w, h, zones=()):
     if out is None:
         if len(_GRIDS) > 40:
             _GRIDS.clear()
-        nx, ny = int(math.ceil(w / CELL)), int(math.ceil(h / CELL))
+        nx, ny = max(1, int(w // CELL)), max(1, int(h // CELL))       # the last centers stay inside the map
         if zones:
             g = [row[:] for row in _grid(map_id, w, h)[0]]
         else:
             g = [[False] * nx for _ in range(ny)]
             for x0, y0, x1, y1 in ML.walls(map_id):
-                for cy in range(max(0, int((y0 - PAD) // CELL)), min(ny, int((y1 + PAD) // CELL) + 1)):
-                    for cx in range(max(0, int((x0 - PAD) // CELL)), min(nx, int((x1 + PAD) // CELL) + 1)):
+                for cy in range(max(0, int(y0 // CELL)), min(ny, int(math.ceil(y1 / CELL)))):
+                    for cx in range(max(0, int(x0 // CELL)), min(nx, int(math.ceil(x1 / CELL)))):
                         g[cy][cx] = True
         for zx, zy, r in zones:                           # a cell whose square comes inside the circle
             for cy in range(max(0, int((zy - r) // CELL)), min(ny, int((zy + r) // CELL) + 1)):
@@ -95,6 +97,15 @@ def _free_near(g, nx, ny, c, seen=None):
     return first or c
 
 
+def _sight(map_id, x, y, zones):
+    """seen(cell) for _free_near. A point within PAD of a wall (the ship stopped at its edge, an alien that flies through the 5-X walls)
+    has no line that keeps PAD: there the wall itself counts, or the cell taken could be the one behind the wall."""
+    if not ML.blocked(map_id, x, y, PAD):
+        return lambda c: clear(map_id, x, y, *_center(c), zones)
+    return lambda c: (ML.clear(map_id, x, y, *_center(c), EDGE)
+                      and not any(_seg_dist(zx, zy, x, y, *_center(c)) < r for zx, zy, r in zones))
+
+
 def _center(c):
     return c[0] * CELL + CELL / 2, c[1] * CELL + CELL / 2
 
@@ -103,9 +114,9 @@ def _cells(map_id, w, h, ax, ay, bx, by, zones=()):
     """A* from a's cell to b's -> (the cells s .. t, whether t is b's own cell)."""
     g, nx, ny = _grid(map_id, w, h, zones)
     cell = lambda x, y: (min(nx - 1, max(0, int(x // CELL))), min(ny - 1, max(0, int(y // CELL))))
-    s = _free_near(g, nx, ny, cell(ax, ay), lambda c: clear(map_id, ax, ay, *_center(c), zones))
+    s = _free_near(g, nx, ny, cell(ax, ay), _sight(map_id, ax, ay, zones))
     goal = cell(bx, by)
-    t = _free_near(g, nx, ny, goal, lambda c: clear(map_id, bx, by, *_center(c), zones))
+    t = _free_near(g, nx, ny, goal, _sight(map_id, bx, by, zones))
     came, cost = {s: None}, {s: 0.0}
     todo, near, steps = [(0.0, s)], s, 0
     while todo and steps < MAX_STEPS:
@@ -124,7 +135,8 @@ def _cells(map_id, w, h, ax, ay, bx, by, zones=()):
             k = cost[c] + (1.4142 if dx and dy else 1.0)
             if k < cost.get(n, 1e18):
                 cost[n], came[n] = k, c
-                heapq.heappush(todo, (k + math.hypot(t[0] - n[0], t[1] - n[1]), n))
+                ex, ey = abs(t[0] - n[0]), abs(t[1] - n[1])
+                heapq.heappush(todo, (k + max(ex, ey) + 0.4142 * min(ex, ey), n))      # the 8-way distance left (fewer cells than the straight line)
     if t not in came:
         t = near
     path = [t]
