@@ -244,7 +244,7 @@ off or check by hand.
 - Missions are taken at Mission Control in the stations. Quit with the in-game logout button: it saves cleanly.
 - *Game Settings › Developer › GM console* turns on the game's hidden admin window (Ctrl, then Shift, then Z in the game):
   teleport (map id, or map id and the minimap's coordinates: `2,100,60`), spawn aliens and boxes, give items, finish missions,
-  reset cooldowns.
+  reset cooldowns. To destroy a Clan Battle Station, select it and use *Kill* with the *target* option.
 
 </details>
 
