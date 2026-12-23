@@ -98,6 +98,7 @@ const PIL_NOTES = [N('Started in {0} mode.'), N('Stopped.'), N('Stopped: {0}'), 
   N('{0}: {1}/{2} parts ({3} U spent on spins).'), N('Shield low ({0} %): SAB-50 on the shielded aliens.'), N('Shield back to {0} %: normal ammo.'),
   N("{0} is inside an immobile alien\'s zone: drawing it out."), N('{0} did not follow: out of the zone, another try.'),
   N("{0} does not leave the immobile alien\'s zone: left alone for a while."), N("{0} is inside an immobile alien\'s zone: HP too low to draw it out."),
+  N("{0} is inside an enemy battle station\'s range: left alone for a while."),
   N('Cargo full and selling is off: quest step set aside.'), N('Skylab upgrade not possible (budget, credits or resources): quest step set aside.'),
   N('Laboratory upgrade not possible (the part is full): quest step set aside.'), N('Quest step made no progress for {0} minutes: set aside.'),
   N('Quest step set aside: {0}'), N('Too much fire ({0} aliens attacking, {1} % HP): going to a safe zone.')];

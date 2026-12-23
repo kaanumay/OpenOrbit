@@ -499,6 +499,26 @@ class Cbs:
         now = time.time() if now is None else now
         return now - (a.get('aggro') or {}).get(str(self.p.user_id), 0) < AGGRO_SEC
 
+    def fire_zones(self, map_id, now=None):
+        """The stations of the map whose weapon modules fire at the viewer (rival_fire's rules; the deflector does not stop them):
+        [(x, y, radius)], one circle per station around everything its live weapon modules reach (Auto Mode keeps out of it)."""
+        out = []
+        for aid in BY_MAP.get(int(map_id), []):
+            a = self.ast(aid)
+            if a['state'] != 'built' or not self.shoots_at(a, now):
+                continue
+            x, y = position(aid)
+            reach = 0
+            for s, slot_info in list(a['slots'].items()):
+                m = slot_info if a.get('owner') == 'rival' else slot_info.get('module')
+                md = MODS[m['loot']] if m and m['hp'] > 0 else {}
+                if md.get('weapon'):
+                    sx, sy = satellite_pos(aid, int(s))
+                    reach = max(reach, math.hypot(sx - x, sy - y) + md['range'])
+            if reach:
+                out.append((x, y, reach))
+        return out
+
     def diplomacy(self, a):
         """The relation shown (ClanRelationModule.type, star map colour): rival 3, own clan 0, another clan's real diplomacy (0 none, 1 alliance,
         2 non-aggression, 3 war). relation() stays the attack rule (no diplomacy: attackable); only a war is shown hostile (player report

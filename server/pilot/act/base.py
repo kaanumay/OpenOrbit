@@ -38,7 +38,7 @@ class Base:
         self.last_move = 0.0
         self.sent = []                                # [(x, y, time)] destinations ordered recently
         self.path = None                              # the way around walls: {map, goal, points (corners left), all, zones}
-        self.zones = ()                               # zones to keep out of: immobile aliens' firing zones (brain.static_zones), mines
+        self.zones = ()                               # zones to keep out of: immobile aliens' firing zones (brain.static_zones), enemy stations, mines
         self.tried = {}                               # Combat: item -> when it last refused
         self.last_jump_try = 0.0                      # Travel: the last jump asked
         self.refused = None                           # Travel: (portal, since when) the jumps there are refused
@@ -138,18 +138,24 @@ class Base:
                     out.append((m['x'], m['y'], r))
         return out
 
+    def station_zones(self, now, margin):
+        """The Clan Battle Stations of the map that fire at the hero (Cbs.fire_zones), margin added -> [(x, y, radius)]."""
+        cbs = getattr(self.session, 'cbs', None)
+        return [(x, y, r + margin) for x, y, r in cbs.fire_zones(self.w.map_id, now)] if cbs is not None else []
+
     def wall_view(self, hx, hy, now, npcs, cfg, mines=()):
-        """The immobile aliens' firing zones ('statics') and, with walls or zones, for brain.py: 'way' (x, y) -> the distance flown there
-        around them, 'walled' (x, y) -> inside a wall (a zone is no wall: brain.py weighs it), 'clear' (ax, ay, bx, by) -> no wall nor zone
+        """The enemy stations' firing zones ('stations'), these and the immobile aliens' ('statics') and, with walls or zones,
+        for brain.py: 'way' (x, y) -> the distance flown there around them, 'walled' (x, y) -> inside a wall (a zone is no wall: brain.py weighs it), 'clear' (ax, ay, bx, by) -> no wall nor zone
         on the line. The mines are zones too (kept for move_to) but not 'statics' (brain.py's alien danger and lures)."""
         w = self.w
         m, mw, mh = w.map_id, w.map_w, w.map_h
-        statics = tuple(BR.static_zones(npcs, cfg['threat_margin']))
+        stations = tuple(self.station_zones(now, cfg['threat_margin']))
+        statics = tuple(BR.static_zones(npcs, cfg['threat_margin'])) + stations
         zones = self.zones = statics + tuple(mines)
         if not WALLS.has(m, zones):
-            return dict(statics=statics)
+            return dict(statics=statics, stations=stations)
         deadline = time.perf_counter() + WAY_BUDGET
-        return dict(statics=statics, way=lambda x, y: WALLS.length(m, mw, mh, hx, hy, x, y, now, deadline, zones),
+        return dict(statics=statics, stations=stations, way=lambda x, y: WALLS.length(m, mw, mh, hx, hy, x, y, now, deadline, zones),
                     walled=lambda x, y: WALLS.blocked(m, x, y), clear=lambda ax, ay, bx, by: WALLS.clear(m, ax, ay, bx, by, zones))
 
     def hunted(self, cfg):

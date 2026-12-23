@@ -2279,6 +2279,7 @@
 "{0} did not follow: out of the zone, another try.": "{0} peşinden gelmedi: alandan çıkıldı, bir deneme daha.",
 "{0} does not leave the immobile alien's zone: left alone for a while.": "{0} hareketsiz uzaylının alanından çıkmıyor: bir süre bırakıldı.",
 "{0} is inside an immobile alien's zone: HP too low to draw it out.": "{0} hareketsiz bir uzaylının alanında: dışarı çekmek için HP çok düşük.",
+"{0} is inside an enemy battle station's range: left alone for a while.": "{0} düşman savaş istasyonunun menzilinde: bir süre bırakıldı.",
 "Shield regen": "Kalkan yenilenmesi",
 "Shield regeneration": "Kalkanın dolma hızı",
 "Ship": "Gemi",

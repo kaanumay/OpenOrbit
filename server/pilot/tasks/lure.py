@@ -4,7 +4,7 @@ taking LURE_HITS of the immobile alien's shots), the ship goes in just as far as
 is farther from the target), and once the target goes after the ship, flies straight out; the target follows and is fought outside.
 MAX_INSIDE seconds in the zone without the target following is a failed try (out again, PAUSE before the next); after TRIES failed tries
 the target is left alone for GIVE_UP seconds. Lower HP: the target (or a weaker ship) is left alone for LOW_HP_SEC and the bot looks for
-another one."""
+another one. A target inside an enemy Clan Battle Station's range is never drawn out: left alone for GIVE_UP."""
 import math
 
 from .. import brain as B
@@ -61,6 +61,8 @@ def run(pilot, s, cfg, it, now):
             pilot.note('{0} did not follow: out of the zone, another try.', it['name'])
     else:
         lure['since'] = None
+    if not inside and B.in_station(s, it['x'], it['y']):
+        return leave(pilot, it, now, GIVE_UP, '{0} is inside an enemy battle station\'s range: left alone for a while.')
     if not B.can_lure(s, cfg, it) and not inside:
         return leave(pilot, it, now, LOW_HP_SEC, '{0} is inside an immobile alien\'s zone: HP too low to draw it out.')
     if now < lure['rest'] or not B.can_lure(s, cfg, it):
