@@ -1897,7 +1897,7 @@ class World:
                 self.send([stm('jumpgate_failed_pvp_map')])         # on a war map (4-X) the portal cannot be used while PvP goes on (fandom Portal)
                 self.log('   portal %d: PvP in progress (4-X)' % g['gateId'])
                 return True
-            need = 0 if g.get('gate') else H.level_required(g['target'], self.p.d['pilot'].get('factionId'))
+            need = 0 if g.get('gate') or YM.is_open(self.p) else H.level_required(g['target'], self.p.d['pilot'].get('factionId'))
             if self.p.d['pilot'].get('level', 1) < need:
                 # the client's text: "You need level %! for the jump. Not possible to jump from your level."
                 self.send([legacy('0|A|STM|jumplevelfalse|%%!|%d' % need)])

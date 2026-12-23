@@ -22,6 +22,7 @@ import extras as EX
 import map_links as H
 import map_layout as ML
 import settings as SET
+import admin_mode as YM
 import event_calendar as CAL
 import skill_tree as SKL
 from legacy_protocol import legacy
@@ -429,7 +430,9 @@ def ajp_price(p, dest, here=None):
 
 
 def ajp_locked(p, m):
-    """The target's level is not enough or it is an enemy company's X-1 (forum 127075: locked regardless of level)."""
+    """The target's level is not enough or it is an enemy company's X-1 (forum 127075: locked regardless of level). Never for an admin."""
+    if YM.is_open(p):
+        return False
     fac = p.d['pilot'].get('factionId')
     homes = S['jump_cpu']['main_map']
     return (m in homes.values() and m != homes.get(str(fac))) or p.d['pilot'].get('level', 1) < H.level_required(m, fac)

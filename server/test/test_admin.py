@@ -4,6 +4,7 @@
   line is rejected; they are added to the existing roster; generation without special is the same as before;
 - admin mode (admin_mode.py): badge 6000 and the admin ship, outside the rank system and the Hall of Fame, chat role "admin",
   spectator: aliens do not target and no damage; bots do not attack the admin;
+- admin mode: no level or enemy X-1 lock on the star map and at portals;
 - bots and the admin (bot/admin_warnings.py): warning detection (ordinary chat is not a warning), the warned bot's apology and its
   timed restrictions (boxes, PvP, chat), the language model's system note and persona note;
 - statistics: gate times (GALAXY.record_duration; bot gate runs), the Statistics tab of the character editor.
@@ -23,6 +24,8 @@ import galaxy_gates as GALAXY                      # noqa: E402
 import ranks as RT                       # noqa: E402
 import community as TP                    # noqa: E402
 import admin_mode as YM               # noqa: E402
+import combat_items as CIT               # noqa: E402
+import map_links as H                    # noqa: E402
 import bots as BT                      # noqa: E402
 import save_editor as SE               # noqa: E402
 from bot import ship as BG              # noqa: E402
@@ -133,6 +136,47 @@ def manager(w, y):
     print('admin mode: badge 6000 and UFO, outside rank and lists, chat role, bots do not attack, spectator: OK')
 
 
+def maps(w):
+    """No map lock for an admin: the star map's locked group (-1), the choice reply and the portal's level check."""
+    p, sent = w.p, []
+    TP.GAME = type('G', (), {'PROFILE': p, 'CURRENT': None})()
+    guest = T.new_profile('map_guest', level=1, map_id=5)
+    guest.guest = object()
+    old = (p.d['pilot']['level'], p.d['pilot'].get('uridium', 0), w.send, w.gates, w.near_gate, CIT.has_ajp)
+    p.d['pilot'].update(level=1, uridium=5000)
+    enemy_x1 = next(m for c, m in CIT.S['jump_cpu']['main_map'].items() if c != str(p.d['pilot']['factionId']))
+    high = next(m for m in H.NAMES if H.name(m) == '4-4')
+    gate = dict(gateId=990001, target=high, x=0, y=0)
+
+    def locked(pr):
+        part = CIT.jcpu_list(pr)[1]['message'].split('|')[4:]
+        return {int(m) for k, v in zip(part[0::2], part[1::2]) if k == '-1' for m in v.split(';') if m}
+
+    def texts(action):
+        del sent[:]
+        action()
+        return [f['message'] for n, f in sent if n == 'LegacyModule']
+
+    try:
+        w.send, w.gates, w.near_gate = sent.extend, [gate], gate['gateId']
+        CIT.has_ajp = lambda pr: True
+        SETTINGS['admin_mode'] = False
+        assert {enemy_x1, high} <= locked(p)
+        for m in (enemy_x1, high):
+            assert texts(lambda: w.items.jcpu(['JCPU', 'S', str(m)]))[-1].endswith('|0')
+        assert any('jumplevelfalse' in t for t in texts(w.jump)) and not w.jumping
+        SETTINGS['admin_mode'] = True
+        assert not locked(p) and {enemy_x1, high} <= locked(guest)          # a friend-server guest is never an admin
+        for m in (enemy_x1, high):
+            assert texts(lambda: w.items.jcpu(['JCPU', 'S', str(m)]))[-1].endswith('|1')
+        assert not any('jumplevelfalse' in t for t in texts(w.jump)) and any(n == 'JumpInitiatedCommand' for n, f in sent)
+    finally:
+        w.jumping = False
+        w.items.ajp_target = None
+        p.d['pilot']['level'], p.d['pilot']['uridium'], w.send, w.gates, w.near_gate, CIT.has_ajp = old
+    print('admin: no level or enemy X-1 lock on the star map and at portals: OK')
+
+
 def warnings(w, y):
     name = YM.name()
     for m, k in (('dont worry guys', set()), ('selam millet', set()), ('stop spamming', {'chat'}), ('last warning', {'general'}),
@@ -226,6 +270,7 @@ def main():
     b.body = n
     admin_rows(w)
     manager(w, y)
+    maps(w)
     warnings(w, y)
     stats(w, y)
     print('OK: admin mode, own bots, Liberator, statistics')

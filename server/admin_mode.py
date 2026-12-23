@@ -7,6 +7,7 @@ On the client (live test 2026-10-30):
     ship_g-admincloak and Goliath's design ship_goliath_design_admincloak. The look comes from typeId: the values are the player's ship.
   - Chat: the sender's role field is one of the ChatUserVo types (static fields read with Frida): chatter, dev, customerServiceLead,
     customerService, admin, mod, system, cmd. Admin uses "admin" (the client's AdministratorMessageColor).
+Maps: portals and the advanced jump CPU's star map have no level or enemy X-1 lock for the admin (world.py, combat_items.py).
 Rules: the admin does not enter the rank system, the Hall of Fame lists or the standings in the company (ranks.py); with the spectator
 setting on, aliens and bots do not attack the admin and the admin takes no damage (world.py, bot/ship.py). Bots recognize the admin: they
 do not attack, they obey the admin's warning in chat (bot/admin_warnings.py) and react on sight. On a friend server, only the server's
