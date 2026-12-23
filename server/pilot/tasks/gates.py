@@ -8,9 +8,14 @@ Quests mode plays a gate the same way (run(): a quest asking to finish a gate, o
 that cannot be played only sets the quest's step aside.
 leave_lives: once a death brings the gate's lives down to this, the bot does not go back in (the gate keeps its wave, lives and parts)
 and the mode ends with its 'then' (another mode or stop) - a ship not strong enough for the gate does not burn every life.
-Warning (the server's rule): when the last life is lost the gate and its parts are gone."""
+Warning (the server's rule): when the last life is lost the gate and its parts are gone.
+Event gates (event_run) need no parts: the bot flies to the entry map and in, as long as the game lets the player enter; a gate whose lives
+ran out is not entered again in the round. Deep Space Echoes (echoes_run) plays level after level with the roster the player chose."""
 
 SPINS = 100                   # spins asked at once (the generator's largest amount; it stops by itself once the gate is built)
+
+
+ECHOES_TRIES = 3              # the same Echoes level started this often without clearing it (time, the protected ship lost): it ends
 
 
 def lives(pilot, key):
@@ -59,6 +64,8 @@ def can_build(pilot, key):
     info = pilot.act.gate_info(key)
     if not info:
         return False
+    if info.get('event'):
+        return info['open']
     if info['ready'] or info['built']:
         return True
     return info['producible'] and (info['energy'] > 0 or build_left(pilot) >= info['spin_price'] <= pilot.act.money('uridium'))
@@ -70,9 +77,15 @@ def run(pilot, s, now, key, end):
     act = pilot.act
     if act.in_gate():
         if act.in_gate(key):
-            lives(pilot, key)
+            info = act.gate_info(key)
+            if info and info.get('event'):
+                pilot.gate_in = key
+            else:
+                lives(pilot, key)
         return None                                 # inside: the waves and the next wave's portal
     info = act.gate_info(key)
+    if info and info.get('event'):
+        return (echoes_run if info.get('echoes') else event_run)(pilot, s, now, key, info, end)
     if info is None:                                # a gate that no longer exists (World Editor) or no gate book
         end('gate_none')
         return 'gate_trip'
@@ -113,6 +126,68 @@ def run(pilot, s, now, key, end):
     return 'gate_trip'
 
 
+def event_run(pilot, s, now, key, info, end):
+    """run() for an event gate, off its map."""
+    act = pilot.act
+    lost, pilot.gate_in = pilot.gate_in == key and not info['running'], None      # was inside, not finished, no run left: out of lives
+    if lost:
+        end('gate_lives')
+        return 'gate_trip'
+    if not info['open']:
+        end('gate_closed')
+        return 'gate_trip'
+    left = pilot.cfg['gates']['leave_lives']
+    if left and info['running'] and info['lives'] <= left:
+        end('gate_lives_low')
+        return 'gate_trip'
+    entry = act.event_map(key)
+    if entry is None:
+        end('gate_no_route')
+    elif s['map'] != entry:
+        if act.travel_to(entry, now) == 'no_route':
+            end('gate_no_route')
+    else:
+        g = act.event_entry(key)
+        st = act.enter_portal(g, now) if g else 'refused'
+        if st == 'jumping':
+            pilot.note('Entering the {0}.', info['name'])
+        elif st == 'refused':
+            end('gate_no_route')
+    return 'gate_trip'
+
+
+def echoes_run(pilot, s, now, key, info, end):
+    """run() for Deep Space Echoes: X-1 -> Command Hall -> the next level; back in the hall after each one. Out of the hall before the
+    mode ends (no route leads out of it)."""
+    act = pilot.act
+    why = info['why']
+    if not why and pilot.echoes_try[0] == info['level'] and pilot.echoes_try[1] >= ECHOES_TRIES:
+        why = 'echoes_failed'
+    if why:
+        if act.in_hall():
+            if now - act.last_jump_try >= 5:
+                act.last_jump_try = now
+                act.echoes_leave()
+        else:
+            pilot.echoes_try = (0, 0)
+            end(why)
+        return 'gate_trip'
+    g = act.echoes_portal()
+    if g is None:
+        home = act.gate_home()
+        if s['map'] == home or act.travel_to(home, now) == 'no_route':
+            end('gate_no_route')
+    elif not act.in_hall():
+        if act.enter_portal(g, now) == 'refused':
+            end('gate_no_route')
+    elif act.w.near_gate != g['gateId']:
+        act.move_to(g['x'], g['y'], now)
+    elif act.echoes_start(now):
+        pilot.echoes_try = (info['level'], pilot.echoes_try[1] + 1 if pilot.echoes_try[0] == info['level'] else 1)
+        pilot.note('Entering the {0}.', info['name'])
+    return 'gate_trip'
+
+
 def gate_list(pilot):
     """The gates of Galaxy gate mode: the checked list (gates.keys, in order), else the single gate (gates.key)."""
     c = pilot.cfg['gates']
@@ -143,8 +218,10 @@ def goal(pilot, s, now):
     if pilot.gate_key not in keys:
         pilot.gate_key = keys[0]
     key = pilot.gate_key
+    if pilot.gate_done and not pilot.act.in_gate() and (pilot.act.gate_info(key) or {}).get('echoes'):
+        pilot.gate_done = False                     # one level cleared: Echoes goes on until none can be started
     if pilot.gate_done and not pilot.act.in_gate():
-        pilot.gate_done = False
+        pilot.gate_done, pilot.gate_in = False, None
         pilot.gate_played.add(key)
         pilot.gate_skipped.clear()                  # a new round of tries for the ones set aside (parts or uridium may be there now)
         nxt = next_gate(pilot, keys, key)
