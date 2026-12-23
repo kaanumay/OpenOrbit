@@ -16149,7 +16149,7 @@
    "event": "winter",
    "gate_kind": "COLDWAVE_EASY",
    "entry": "X-1",
-   "portal": 77,
+   "portal": 22,
    "hp": 20,
    "rule": {
     "period": [
@@ -16449,7 +16449,7 @@
     ]
    },
    "_source": "fandom Winter events \"Cold Wave 2014\" (belgeler/wiki/etkinlikler/cold_wave_2014.json): 3 waves, 20 lives, Easy 1/5, two reward tables; client maps 77 (Easy) and 78 (Hard), completion texts log_msg_gg_completed_coldwave_easy/hard",
-   "_adaptation": "no Kronos Gate part is given (the server's 21-part Kronos table comes from eight gates; Cold Wave is not among them, and the amount in Easy is corrupted in the wiki); alien values are the server's event NPCs and Skoll (the wiki gives no HP/damage); portal design 77/78 (same as the map numbers, a guess); in the winter event (winter) window",
+   "_adaptation": "no Kronos Gate part is given (the server's 21-part Kronos table comes from eight gates; Cold Wave is not among them, and the amount in Easy is corrupted in the wiki); alien values are the server's event NPCs and Skoll (the wiki gives no HP/damage); portal design 22 (\"Breach\" in the client's portal assets, both difficulties); in the winter event (winter) window",
    "messages": {
     "done": {
      "caps": "key:log_msg_gg_completed_coldwave_easy"
@@ -16462,7 +16462,7 @@
    "event": "winter",
    "gate_kind": "COLDWAVE_HARD",
    "entry": "X-1",
-   "portal": 78,
+   "portal": 22,
    "hp": 20,
    "rule": {
     "period": [
@@ -16767,7 +16767,7 @@
     ]
    },
    "_source": "fandom Winter events \"Cold Wave 2014\" (belgeler/wiki/etkinlikler/cold_wave_2014.json): 3 waves, 20 lives, Easy 1/5, two reward tables; client maps 77 (Easy) and 78 (Hard), completion texts log_msg_gg_completed_coldwave_easy/hard",
-   "_adaptation": "no Kronos Gate part is given (the server's 21-part Kronos table comes from eight gates; Cold Wave is not among them, and the amount in Easy is corrupted in the wiki); alien values are the server's event NPCs and Skoll (the wiki gives no HP/damage); portal design 77/78 (same as the map numbers, a guess); in the winter event (winter) window",
+   "_adaptation": "no Kronos Gate part is given (the server's 21-part Kronos table comes from eight gates; Cold Wave is not among them, and the amount in Easy is corrupted in the wiki); alien values are the server's event NPCs and Skoll (the wiki gives no HP/damage); portal design 22 (\"Breach\" in the client's portal assets, both difficulties); in the winter event (winter) window",
    "messages": {
     "done": {
      "caps": "key:log_msg_gg_completed_coldwave_hard"
