@@ -539,6 +539,51 @@ class QuestMode(Live):
         self.book.event('distance', count=15000)
         self.assertNotIn('990004', self.p.d['quests']['active'])                 # done (no return to the giver in it)
 
+    def test_quest_maps_of_the_own_company_first(self):
+        """User report: an EIC / VRU pilot's quest was played on the MMO maps (the lowest map ids)."""
+        import map_links as H
+        from pilot.tasks import travel as TRAVEL
+        self.p.d['pilot'].update(level=20)
+        self.pilot.act.travel_to = lambda dest, now: 'moving'                    # this World has only 1-1's portals
+        self.quest(990130, cond(1, 6, 5, ['2'], [(77, ['@any X-3'])]))
+        self.enable(mode='quest')
+        for company, own in ((1, '1-3'), (2, '2-3'), (3, '3-3')):
+            self.p.d['pilot']['factionId'] = company
+            for here in (1, 3, 5, 9, 16):                                        # on another company's X-3 too
+                self.pilot.hunt_map = None
+                self.w.map_id = here
+                goal = self.pilot.act.quest_goal(990130)
+                self.pilot.quest_goal, self.pilot.quest_maps = goal, goal['maps']
+                self.assertEqual(H.name(goal['maps'][0]), own)
+                TRAVEL.goal(self.pilot, {'map': here}, self.t)
+                self.assertEqual(H.name(self.pilot.hunt_map), own, (company, here))
+            goal = self.pilot.act.cond_goal(cond(1, 34, 1, ['@any X-3'])['condition'])
+            self.assertEqual([H.name(m) for m in goal['maps']], [own])           # a map to visit
+
+    def test_another_companys_map_when_the_quest_needs_it(self):
+        from pilot.tasks import travel as TRAVEL
+        self.p.d['pilot'].update(level=20, factionId=2)
+        self.pilot.act.travel_to = lambda dest, now: 'moving'
+        self.quest(990131, cond(1, 6, 5, ['2'], [(77, ['@1-3'])]))
+        self.enable(mode='quest')
+        self.w.map_id = 5
+        goal = self.pilot.act.quest_goal(990131)
+        self.pilot.quest_goal, self.pilot.quest_maps = goal, goal['maps']
+        TRAVEL.goal(self.pilot, {'map': 5}, self.t)
+        self.assertEqual(self.pilot.hunt_map, 3)
+
+    def test_a_new_quest_goal_chooses_its_map_again(self):
+        self.quest(990132, cond(1, 6, 5, ['2'], [(77, ['@1-1'])]))
+        self.enable(mode='quest')
+        self.pilot.hunt_map = 3                                                  # the last goal's map
+        from pilot.tasks import quests as QUESTS
+        self.pilot.quest_at = 0.0
+        QUESTS.update(self.pilot, self.t)
+        self.assertIsNone(self.pilot.hunt_map)
+        self.pilot.hunt_map = 1
+        QUESTS.update(self.pilot, self.t + 2)                                    # the same goal: kept
+        self.assertEqual(self.pilot.hunt_map, 1)
+
     def test_the_quest_against_the_clock_first(self):
         self.quest(990005, cond(1, 6, 5, ['2'], [(77, ['@1-1'])]))
         self.quest(990006, cond(1, 13, 5000), duration_sec=600)
@@ -623,6 +668,18 @@ class QuestReach(QuestMode):
         self.p.d.setdefault('resources', {})
         self.assertEqual(self.pilot.act.keys(), self.p.resource('resource_booty-key-silver')
                          + self.p.resource('resource_collectable_darksilver-coin') // 25)
+
+    def test_routes_avoid_other_companies_maps_at_the_same_length(self):
+        import map_links as H
+        from pilot.act import travel as T
+        self.assertEqual(T._route(29, 5, 2, 20, False, False), (29, 21, 16, 14, 8, 6, 5))    # EIC: 4-5 -> 2-5, not 1-5
+        self.assertEqual(T._route(13, 9, 3, 20, False, False), (13, 15, 12, 10, 9))          # VRU: 4-1 -> 4-3, not 1-4
+        for c, home in ((1, 1), (2, 5), (3, 9)):                                             # to the own quest giver and back
+            for m in T.ROUTE_MAPS:
+                if m != T.LOW and not T.foreign(m, c):
+                    for a, b in ((m, home), (home, m)):
+                        r = T._route(a, b, c, 30, False, False) or ()
+                        self.assertFalse([H.name(x) for x in r if T.foreign(x, c)], (c, H.name(a), H.name(b)))
 
     def test_loot_by_harvest_refining_or_drops(self):
         self.p.d['pilot']['level'] = 20

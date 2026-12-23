@@ -51,6 +51,7 @@ def update(pilot, now):
         pilot.drop_target(only_ours=True)               # the last goal's target is not this one's
     if (g and (g['qid'], g['cid'])) != (old and (old['qid'], old['cid'])):
         pilot.asset_out = False
+        pilot.hunt_map = None                           # the map is chosen again (tasks/travel.py): the last goal's may be another company's
     pilot.quest_goal = g
     pilot.quest_rules = pilot.act.rules()
     if g is None:

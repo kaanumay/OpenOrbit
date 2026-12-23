@@ -17,7 +17,9 @@ def goal(pilot, s, now):
     if not maps:
         return None
     if pilot.hunt_map not in maps:
-        pilot.hunt_map = s['map'] if s['map'] in maps else pilot.act.nearest_of(maps)
+        from . import modes as MODES
+        first = MODES.first_maps(pilot, maps)
+        pilot.hunt_map = s['map'] if s['map'] in first else pilot.act.nearest_of(first)
     if pilot.hunt_map is None or pilot.hunt_map == s['map']:
         return None
     st = pilot.act.travel_to(pilot.hunt_map, now)

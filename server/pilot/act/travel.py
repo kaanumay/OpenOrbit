@@ -22,12 +22,18 @@ REFUSED_SEC = 120.0           # a portal still refusing the jump after this long
 NO_KEY_SEC = 600.0            # the Assembly could not build a key: the key portals are left out of the routes this long
 
 
+def foreign(map_id, company):
+    """Whether the map belongs to another company (4-X, 5-X: common maps, nobody's)."""
+    return H.company(map_id) not in (None, company)
+
+
 @functools.lru_cache(maxsize=4096)
 def _route(src, dst, company, level, keys, _free):
-    """Cheapest portal route [src, ..., dst] over ROUTE_MAPS (Dijkstra; a key portal costs KEY_HOPS and only with keys) or None."""
+    """Cheapest portal route [src, ..., dst] over ROUTE_MAPS (Dijkstra; a key portal costs KEY_HOPS and only with keys) or None. Of the
+    routes with the same cost, the one through the fewest maps of other companies."""
     if src == dst:
         return (src,)
-    best, prev, todo = {src: 0}, {src: None}, [(0, src)]
+    best, prev, todo = {src: (0, 0)}, {src: None}, [((0, 0), src)]
     while todo:
         d, m = heapq.heappop(todo)
         if m == dst:
@@ -35,15 +41,15 @@ def _route(src, dst, company, level, keys, _free):
             while prev[out[-1]] is not None:
                 out.append(prev[out[-1]])
             return tuple(out[::-1])
-        if d > best.get(m, 1e9):
+        if d > best[m]:
             continue
         for g in H.gates(m, company):
             n, fee = g['target'], g.get('fee')
             if (n not in ROUTE_MAPS or g.get('hidden') or g.get('gate') or g.get('event_gate') or (g.get('low') and n != dst)
                     or (fee and (fee != KEY_FEE or not keys)) or not K.can_enter(n, company, level)):
                 continue
-            nd = d + (KEY_HOPS if fee else 1)
-            if nd < best.get(n, 1e9):
+            nd = (d[0] + (KEY_HOPS if fee else 1), d[1] + foreign(n, company))
+            if n not in best or nd < best[n]:
                 best[n], prev[n] = nd, m
                 heapq.heappush(todo, (nd, n))
     return None
@@ -55,6 +61,9 @@ class Travel:
 
     def level(self):
         return int(self.p.d['pilot'].get('level', 1))
+
+    def foreign(self, map_id):
+        return foreign(int(map_id), self.company())
 
     def map_id(self):
         return int(self.w.map_id)
