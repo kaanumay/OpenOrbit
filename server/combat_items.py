@@ -187,7 +187,8 @@ def jump_loot(p):
 
 
 def has_ajp(p):
-    return EX.has(p, 'advanced_jump')
+    """Whether the advanced jump works: AJP-01 fitted, or an admin (needs no CPU)."""
+    return YM.is_open(p) or EX.has(p, 'advanced_jump')
 
 
 def cloak_loot(p):
@@ -421,9 +422,9 @@ def menu_status(p, menu_id, st):
 
 # ------------------------------------------------------------ advanced jump (AJP-01) list
 def ajp_price(p, dest, here=None):
-    """The cost of an AJP-01 jump without a coupon: by source and target map (forum 127075 table, same as the real save); 0 with a coupon."""
+    """The cost of an AJP-01 jump without a coupon: by source and target map (forum 127075 table, same as the real save); 0 with a coupon and for an admin."""
     c = S['advanced_jump']
-    if p.resource(c['voucher']):
+    if YM.is_open(p) or p.resource(c['voucher']):
         return 0
     src = H.name(here if here is not None else p.d['position'].get('mapId', 0))
     return c.get('price_table', {}).get(src, {}).get(H.name(dest), c['price'])
@@ -1411,6 +1412,8 @@ class Items:
 
     def pay_ajp(self, dest):
         p, c = self.p, S['advanced_jump']
+        if YM.is_open(p):
+            return True                                    # free: no voucher or uridium spent
         if p.resource(c['voucher']):
             p.add_resource(c['voucher'], -1)
             self.send([vouchers_msg(p)])

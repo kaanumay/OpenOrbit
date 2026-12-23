@@ -4,7 +4,7 @@
   line is rejected; they are added to the existing roster; generation without special is the same as before;
 - admin mode (admin_mode.py): badge 6000 and the admin ship, outside the rank system and the Hall of Fame, chat role "admin",
   spectator: aliens do not target and no damage; bots do not attack the admin;
-- admin mode: no level or enemy X-1 lock on the star map and at portals;
+- admin mode: no level or enemy X-1 lock on the star map and at portals, the jump needs no AJP-01 and is free;
 - bots and the admin (bot/admin_warnings.py): warning detection (ordinary chat is not a warning), the warned bot's apology and its
   timed restrictions (boxes, PvP, chat), the language model's system note and persona note;
 - statistics: gate times (GALAXY.record_duration; bot gate runs), the Statistics tab of the character editor.
@@ -138,7 +138,7 @@ def manager(w, y):
 
 def maps(w):
     """No map lock for an admin: the star map's locked group (-1), the choice reply and the portal's level check."""
-    p, sent = w.p, []
+    p, sent, jumps = w.p, [], []
     TP.GAME = type('G', (), {'PROFILE': p, 'CURRENT': None})()
     guest = T.new_profile('map_guest', level=1, map_id=5)
     guest.guest = object()
@@ -169,12 +169,33 @@ def maps(w):
         assert not locked(p) and {enemy_x1, high} <= locked(guest)          # a friend-server guest is never an admin
         for m in (enemy_x1, high):
             assert texts(lambda: w.items.jcpu(['JCPU', 'S', str(m)]))[-1].endswith('|1')
+        # no AJP-01 fitted, no uridium: the jump panel is on, every map is free, and a voucher is not spent
+        CIT.has_ajp = old[-1]
+        p.d['pilot']['uridium'] = 0
+        voucher = CIT.S['advanced_jump']['voucher']
+        cpu = {'advancedJumpCPUEquipped': False, 'radarCPUEquipped': False}
+        SETTINGS['admin_mode'] = False
+        assert not CIT.has_ajp(p) and not p.patch_template('CPUInitializationCommand', cpu)['advancedJumpCPUEquipped']
+        assert '|-2|' in CIT.jcpu_list(p)[1]['message']
+        SETTINGS['admin_mode'] = True
+        assert not CIT.has_ajp(guest) and p.patch_template('CPUInitializationCommand', cpu)['advancedJumpCPUEquipped']
+        assert CIT.jcpu_list(p)[1]['message'].split('|')[4::2] == ['0']
+        p.add_resource(voucher, 1)
+        n = p.resource(voucher)
+        assert texts(lambda: w.items.jcpu(['JCPU', 'S', str(high)])) == ['0|A|JCPU|C|%d|0|1' % high]
+        w.items.born = w.last_combat = 0
+        assert any(x.startswith('0|A|JCPU|S|') for x in texts(lambda: w.items.jcpu(['JCPU', 'J'])))
+        w.items.jump['time'] = 0                                            # the countdown is over
+        w.on_jump = lambda *a: jumps.append(a)
+        w.items.jump_tick(time.time())
+        assert jumps == [(high, None, 'random')] and p.resource(voucher) == n and p.d['pilot']['uridium'] == 0, jumps
+        w.on_jump, w.jumping = None, False
         assert not any('jumplevelfalse' in t for t in texts(w.jump)) and any(n == 'JumpInitiatedCommand' for n, f in sent)
     finally:
-        w.jumping = False
+        w.jumping, w.on_jump = False, None
         w.items.ajp_target = None
         p.d['pilot']['level'], p.d['pilot']['uridium'], w.send, w.gates, w.near_gate, CIT.has_ajp = old
-    print('admin: no level or enemy X-1 lock on the star map and at portals: OK')
+    print('admin: no level or enemy X-1 lock on the star map and at portals, jump without AJP-01 and for free: OK')
 
 
 def warnings(w, y):
