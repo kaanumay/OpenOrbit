@@ -160,6 +160,14 @@ def session_checks(seed):
         u0, ld0 = pr.d['pilot']['uridium'], s.gates.d['log_disk']
         m.buy('resource_logfile', 10)
         assert s.gates.d['log_disk'] == ld0 + 10 and pr.d['pilot']['uridium'] < u0
+        # up to 10,000 log disks in one purchase (the client cuts the amount to maxAmount, 200 in the recording); other extras keep their limit
+        rows = {it['lootId']: it for it in m.shop_list('extras')[1]['itemList']}
+        assert rows['resource_logfile']['maxAmount'] == 10000 and rows['equipment_extra_cpu_ajp-01']['maxAmount'] == 200
+        pr.d['pilot']['uridium'], price = 5000000, m.buy_price('resource_logfile')[1]
+        req('ShopItemBuyRequest', lootId='resource_logfile', category='extras', level='1', buyCategory='special', amount=10000,
+            action='purchase', petName='')
+        assert s.gates.d['log_disk'] == ld0 + 10010 and pr.d['pilot']['uridium'] == 5000000 - round(price * 10000)
+        pr.d['pilot']['uridium'] = u0
         # package: an owned ship is skipped
         m.buy('ship_yamato', 1)
         n_ships = len(pr.d['ships'])

@@ -251,6 +251,8 @@ SHOP_MAX = 255                     # the counter of ShopItemListCommand.itemList
 # On click the total box writes the price without rounding ("0.000000001 U."): the client's BepInEx plugin rounds it (panel/plugin/Patches.cs ShopAmount).
 FREE_PRICE = 1e-9
 FREE_COUNT = 1000000
+# most log disks in one purchase. Hand-made value: the official shop's 200 (the recording) means 175 purchases for the 50 pilot points (34,917 disks)
+LOG_DISK_COUNT = 10000
 
 
 def design_base(loot):
@@ -907,6 +909,8 @@ class Shop:
                 it['maxAmount'] = 1                          # Ö7 packages: once per event
             elif (self.extra_entry.get(it['lootId']) or {}).get('max_count'):
                 it['maxAmount'] = self.extra_entry[it['lootId']]['max_count']      # forum 109162: Super Support Package 15
+            elif it['lootId'] == 'resource_logfile':
+                it['maxAmount'] = LOG_DISK_COUNT
         t['itemList'] = [it for it in t['itemList'] if it['lootId'] != PETM.HULL or self.pet.hull_price()]
         for it in t['itemList']:
             if it['lootId'] == PETM.HULL:
