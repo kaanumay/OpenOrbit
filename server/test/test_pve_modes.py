@@ -518,6 +518,22 @@ def echoes():
             tx, ty = e.level['target']
             e.ally_npc.mover = world.Mover(tx - 100, ty)
         assert wait_for(lambda: e.st['level'] == 3)                          # advances in hold too: arrived
+        # escort: a pause between waves, and the level is won when the last wave is cleared, before the ship arrives
+        o.jump(EC.PORTAL + 4)
+        e.st['order']['0'] = [2, 1, 4, 3]
+        old = o.w
+        o.req('ExpeditionActivateShipRequest', hangarId=hid)
+        o.moved(old)
+        run = o.w.gate
+        assert e.level['type'] == 'escort' and e.wave_count() > 1
+        with o.w.lock:
+            run.t = 0
+        o.kill_wave()
+        assert wait_for(lambda: run.phase == 'break') and run.i == 1
+        assert run.t - time.time() > 0.5 * run.break_sec > 1, run.t - time.time()
+        run_waves(o, 1, skip_to=e.wave_count() - 1)
+        assert wait_for(lambda: e.st['level'] == 4)
+        assert e.level is None and e.ally_npc is None and o.w.ally is None and o.gate(EC.PORTAL + 4)
         # reset and jump
         i = len(o.sock.msgs)
         o.req('ExpeditionResetRequest')
