@@ -1879,6 +1879,14 @@ class World:
         self.near_gate = gid
         self.send(msgs)
 
+    def pvp_portal_lock(self, target, last_pvp, now):
+        """Is the portal to this map locked by PvP: on a war map (4-X) nobody, pilot or bot, jumps within combat_sec of the last PvP shot fired
+        or taken (fandom Portal). 4-5's portals to the pirate maps stay open under fire, its X-5 portals do not (user report 2026-11-07;
+        DarkOrbit Reloaded wiki 4-5: "you can't jump to the X-5 map. But you are able to acces the 5-1 map when you're being attacked")."""
+        pirate_exit = H.name(self.map_id) == '4-5' and H.name(target).startswith('5-')
+        return (H.map_class(self.map_id).startswith('4-') and not pirate_exit
+                and now - last_pvp < ITEMS['combat_items']['jump_cpu']['combat_sec'])
+
     def jump(self, f=None):
         """JumpRequest: if a portal is nearby, JumpInitiatedCommand, ~3 s later the map change (the session does it)."""
         with self.lock:
@@ -1889,12 +1897,8 @@ class World:
                 return False
             if g.get('wormhole'):
                 g = dict(g, target=self.wormhole_dest())         # again on every pass: graveyard or a random map
-            # 4-5's portals to the pirate maps stay open under fire, its X-5 portals do not (user report 2026-11-07; DarkOrbit Reloaded wiki 4-5:
-            # "you can't jump to the X-5 map. But you are able to acces the 5-1 map when you're being attacked")
-            pirate_exit = H.name(self.map_id) == '4-5' and H.name(g['target']).startswith('5-')
-            if (H.map_class(self.map_id).startswith('4-') and not pirate_exit
-                    and time.time() - self.last_pvp < ITEMS['combat_items']['jump_cpu']['combat_sec']):
-                self.send([stm('jumpgate_failed_pvp_map')])         # on a war map (4-X) the portal cannot be used while PvP goes on (fandom Portal)
+            if self.pvp_portal_lock(g['target'], self.last_pvp, time.time()):
+                self.send([stm('jumpgate_failed_pvp_map')])
                 self.log('   portal %d: PvP in progress (4-X)' % g['gateId'])
                 return True
             need = 0 if g.get('gate') else H.level_required(g['target'], self.p.d['pilot'].get('factionId'))
@@ -3887,6 +3891,8 @@ class World:
         (AttackHitCommand; if HP runs out, the death screen)."""
         now = now or time.time()
         msgs = [] if msgs is None else msgs
+        if getattr(killer, 'bot', None) is not None:
+            killer.last_pvp = now                                        # a bot's hit on a pilot: its portal lock in 4-X (pvp_portal_lock)
         g, m = self.p.d['ship'], self.p.mods()
         place = 'wave' if getattr(killer, 'hunt', False) else 'map'      # the panel's damage sub-setting: is it a gate and mode wave
         k = 1.0 if (source_player or source_asset) else SET.multiplier('npc_damage', place)      # the panel's damage multiplier
