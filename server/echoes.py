@@ -8,7 +8,7 @@ ExpeditionStartInstanceCommand {seconds} starts the timer. The first level of a 
 ExpeditionBuyTicketRequest).
 50 levels, in blocks of five: the first four (destroy, protect, escort; in random order within the block) and a fixed boss level. Protect: a friendly
 ship stands in the middle of the map, aliens fire at it too; escort: the friendly ship travels from one side of the map to the other, and the level is won on arrival
-or when all waves are cleared, whichever is first (the latter by player report).
+(the client's window_dse_vic_con4 "Protect allied NPC to the destination", the official FAQ), also after the last wave.
 If the friendly ship is destroyed, your ship is destroyed or time runs out the level is lost; a destroyed ship cannot be used in this run. When a level ends there is
 a first-clear reward (once, not reset) and on every clear uridium + UCB-100; the return portal to the hall opens.
 Reset (ExpeditionResetRequest): progress to level 1, the roster is emptied. Jump (ExpeditionJumpTargetLevelRequest): to the start of a reached
@@ -311,7 +311,9 @@ class Echoes:
     def wave_done(self, i, now):
         if i + 1 < self.wave_count():
             return 'pause'                       # the run's break_sec with a countdown ('ongoing' brought the next wave in 0.5 s)
-        self.win(now)                            # escort too: no waiting for the friendly ship to arrive once the waves are over
+        if self.level['type'] == 'escort' and self.ally_npc and self.ally_npc.alive:
+            return 'halt'                        # escort: waves are over, it is won on arrival
+        self.win(now)
         return 'halt'
 
     def win(self, now):
