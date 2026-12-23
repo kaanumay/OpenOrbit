@@ -321,6 +321,79 @@ class Live(unittest.TestCase):
                 self.assertGreater(WALLS._seg_dist(mx, my, ax, ay, bx, by), r)
         self.assertEqual(msg[0], 'AddMineCommand')
 
+    def station(self, weapon='module_ltm-hr', **kw):
+        """A rival clan's built station on 1-3 (Aries), all its satellites armed; the ship west of it -> (Cbs, its centre)."""
+        import cbs as CBS
+        self.p.d['position'].update(mapId=3, x=5000, y=2442)
+        self.w = world_module.World(self.p, self.sent.extend, lambda s: None, 3, None)
+        self.w.npcs.clear()
+        self.w.boxes.clear()
+        c = self.pilot.session.cbs = CBS.Cbs(self.p, None, lambda *a: None)
+        self.p.d.setdefault('cbs', {}).setdefault('asteroids', {})['1'] = dict(dict(
+            state='built', owner='rival', rival='Nova Raiders', deflector=dict(on=True, sec=3600, closed_until=0, last=time.time()),
+            slots={str(k): dict(loot=weapon, level=1, hp=1000000, shield=0) for k in range(2, 10)}), **kw)
+        c.world = self.w
+        self.pilot.attach(self.w)
+        return c, CBS.position(1)
+
+    def test_enemy_station_is_flown_around(self):
+        """User report: Auto Mode (Quests mode) flew through the range of an enemy Clan Battle Station."""
+        c, (x, y) = self.station()
+        self.enable(move_mode='server')
+        now = time.time()
+        self.w.hero.go(5000, y, 300, now - 60)
+        with unittest.mock.patch('cbs.random.random', return_value=0.0):          # every shot in range hits
+            self.pilot.act.snapshot(now, self.pilot.hunt_cfg(now))
+            self.pilot.act.mode = 'server'
+            shots = []
+            self.w.hurt_hero = lambda *a, **kw: shots.append(a) or []
+            for _ in range(600):
+                self.pilot.act.follow(now)
+                self.pilot.act.move_to(16000, y, now)
+                c.rival_fire(now)
+                now += 0.25
+        hx, hy = self.w.hero_pos(now)
+        self.assertLess(B.dist(hx, hy, 16000, y), 60)                              # got there
+        self.assertEqual(shots, [])
+
+    def test_only_stations_that_fire_at_the_ship_are_avoided(self):
+        c, (x, y) = self.station()
+        now = time.time()
+        (zx, zy, r), = c.fire_zones(3, now)
+        self.assertEqual((zx, zy), (x, y))
+        self.assertGreater(r, 720 + 330)                                           # LTM-HR's range from the satellites, not the centre
+        self.assertEqual(c.fire_zones(4, now), [])
+        a = c.ast(1)
+        for m in a['slots'].values():
+            m['hp'] = 0
+        self.assertEqual(c.fire_zones(3, now), [])                                 # no weapon left
+        self.station(weapon='module_repm-1')
+        self.assertEqual(self.pilot.session.cbs.fire_zones(3, now), [])
+        self.station(state='building')
+        self.assertEqual(self.pilot.session.cbs.fire_zones(3, now), [])
+        c, _ = self.station()
+        c.shoots_at = lambda a, now=None: False                                    # own clan, same company ...
+        self.assertEqual(c.fire_zones(3, now), [])
+
+    def test_nothing_is_taken_inside_an_enemy_stations_range(self):
+        c, (x, y) = self.station()
+        self.enable(box_radius=20000)
+        now = time.time()
+        self.w.boxes['b1'] = dict(x=x, y=y + 200, tip='BONUS_BOX')
+        n = self.w.spawn_npc_at('84', x, y + 100)
+        g = self.p.d['ship']
+        g.update(hitMax=9000000, hitPoints=9000000)                                # HP enough for an immobile alien's lure
+        cfg_ = self.pilot.hunt_cfg(now)
+        s = self.pilot.act.snapshot(now, cfg_)
+        self.assertTrue(next(a for a in s['npcs'] if a['id'] == n.id)['allowed'])
+        self.assertEqual([b['hash'] for b in s['boxes']], ['b1'])
+        self.assertEqual(B.decide(s, cfg_, None), ('roam', None))
+        self.pilot.start(now)
+        self.pilot.target = n.id                                                   # a target that flew into the range
+        self.pilot.step(now)
+        self.assertIn(n.id, self.pilot.ignored)
+        self.assertIsNone(self.pilot.target)
+
     def test_without_a_safe_zone_it_goes_back_to_work_sooner(self):
         """Live test, Alpha Gate's last wave: with no safe zone the attackers follow, the robot repairs only between their shots; the bot
         ran for 9 minutes at 54 % and the wave never moved. There it resumes at the flee threshold + AWAY_RESUME."""

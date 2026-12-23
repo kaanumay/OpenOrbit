@@ -24,7 +24,9 @@ really flown around the walls (a near one behind a wall comes after a farther on
 and a point the ship cannot fly straight to costs more.
 Immobile aliens (Mindfire Behemoth, Invoke XVI: 'static'; snapshot 'statics', their firing range plus the margin): always a threat zone, not
 fought in. A target that can be fired at from outside its zone is (kite_point keeps out of it); one deep inside needs a lure
-(tasks/lure.py), only when can_lure (HP and the immobile alien's shots), and comes after the others."""
+(tasks/lure.py), only when can_lure (HP and the immobile alien's shots), and comes after the others.
+Enemy Clan Battle Stations (snapshot 'stations', also in 'statics'): the same, but no target is ever drawn out of their range (the ship
+would not survive it): one that cannot be fired at from outside is not taken."""
 import math, random
 
 EDGE = 400                  # keep this far from the map edge (radiation)
@@ -94,14 +96,14 @@ def rng(n):
 
 def threats(s, cfg, target_id):
     """[(x, y, radius)] to keep away from: aliens attacking the hero (their attack range), aggressive ones not attacking yet (their notice
-    distance), the immobile ones always (their attack range); each plus threat_margin."""
+    distance), the immobile ones always (their attack range); each plus threat_margin. The enemy stations' firing zones too."""
     return [z for i, z in _threats(s, cfg) if i != target_id]      # an alien that cannot be attacked still shoots
 
 
 def _threats(s, cfg):
-    """threats() of every alien, with its id: [(id, (x, y, radius))]."""
+    """threats() of every alien, with its id (the enemy stations: 'station'): [(id, (x, y, radius))]."""
     m = cfg['threat_margin']
-    out = []
+    out = [('station', z) for z in s.get('stations') or ()]
     for n in s['npcs']:
         if n.get('static') and not n['allowed']:
             out.append((n['id'], (n['x'], n['y'], rng(n) + m)))
@@ -307,6 +309,11 @@ def in_statics(s, x, y):
     return any(dist(x, y, zx, zy) < r for zx, zy, r in s.get('statics') or ())
 
 
+def in_station(s, x, y):
+    """The point is in an enemy Clan Battle Station's firing zone."""
+    return any(dist(x, y, zx, zy) < r for zx, zy, r in s.get('stations') or ())
+
+
 def outside_spot(s, cfg, t):
     """The point of the band kept around t (keep_band) nearest to the ship, outside every immobile alien's zone and every wall, or None."""
     hx, hy = s['hero']
@@ -325,7 +332,9 @@ def outside_spot(s, cfg, t):
 
 def can_lure(s, cfg, t):
     """The ship may go into the zone around t: HP at LURE_HP or more, and HP + shield take LURE_HITS shots of every immobile alien
-    whose zone t is in."""
+    whose zone t is in. Never into an enemy station's."""
+    if in_station(s, t['x'], t['y']):
+        return False
     m = cfg['threat_margin']
     hit = max((n.get('damage', 0) for n in s['npcs'] if n.get('static') and not n['allowed']
                and dist(t['x'], t['y'], n['x'], n['y']) < n['fire_range'] + m), default=0)
@@ -544,7 +553,7 @@ def away_point(s, cfg, rnd=random):
         y = max(EDGE + 200, min(s['bounds'][1] - EDGE - 200, hy + math.sin(a) * 4000))
         if walled(s, x, y):
             continue
-        d = min(dist(x, y, n['x'], n['y']) for n in att) - 2000 * area_cost(x, y, cfg)
+        d = min(dist(x, y, n['x'], n['y']) for n in att) - 2000 * area_cost(x, y, cfg) - 4000 * in_statics(s, x, y)
         if best_d is None or d > best_d:
             best, best_d = (x, y), d
     return best

@@ -2288,6 +2288,7 @@
 "{0} did not follow: out of the zone, another try.": "{0} n'a pas suivi : sortie de la zone, nouvel essai.",
 "{0} does not leave the immobile alien's zone: left alone for a while.": "{0} ne quitte pas la zone de l'alien immobile : laissé de côté un moment.",
 "{0} is inside an immobile alien's zone: HP too low to draw it out.": "{0} est dans la zone d'un alien immobile : PV trop bas pour l'attirer dehors.",
+"{0} is inside an enemy battle station's range: left alone for a while.": "{0} est à portée d'une station de combat ennemie : laissé de côté un moment.",
 "Shield regen": "Régénération du bouclier",
 "Shield regeneration": "Régénération du bouclier",
 "Ship": "Vaisseau",

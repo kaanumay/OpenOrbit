@@ -2288,6 +2288,7 @@
 "{0} did not follow: out of the zone, another try.": "{0} ist nicht gefolgt: raus aus der Zone, neuer Versuch.",
 "{0} does not leave the immobile alien's zone: left alone for a while.": "{0} verlässt die Zone des unbeweglichen Aliens nicht: vorerst in Ruhe gelassen.",
 "{0} is inside an immobile alien's zone: HP too low to draw it out.": "{0} ist in der Zone eines unbeweglichen Aliens: zu wenig HP, um es herauszulocken.",
+"{0} is inside an enemy battle station's range: left alone for a while.": "{0} ist in Reichweite einer feindlichen Kampfstation: vorerst in Ruhe gelassen.",
 "Shield regen": "Schildregeneration",
 "Shield regeneration": "Schildregeneration",
 "Ship": "Schiff",

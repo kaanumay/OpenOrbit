@@ -3,8 +3,8 @@ bot flies around them. A grid of CELL units, a cell blocked when a wall reaches 
 PAD, away from every wall); A* on it (8 directions, no corner cut),
 then the path is pulled tight (straight lines between the corners that see each other). Pure: map_layout gives the walls.
 zones: circles (x, y, radius) avoided the same way, on any map: the firing range of the immobile aliens (Mindfire Behemoth, Invoke XVI;
-brain.static_zones). A zone the goal is in does not count for that way (the portal, the alien hunted there); a ship inside one flies out
-by the nearest way.
+brain.static_zones), the enemy stations' and the mines. A zone the goal is in does not count for that way (the portal,
+the alien hunted there); a ship inside one flies out by the nearest way.
   route()   the corners to fly through, up to the target (or the reachable place nearest to it);
   length()  how far the ship really flies to a point (a target or box behind a wall is farther than it looks; cached a few seconds)."""
 import heapq, math, time
