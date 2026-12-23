@@ -241,7 +241,7 @@ def breach_data():
     for key, easy in (('breach_easy', True), ('breach', False)):
         g = G[key]
         f = 0.2 if easy else 1.0
-        assert g['event'] == 'winter' and g['hp'] == 20 and g['maps'] == [77 if easy else 78] and g['portal'] == (77 if easy else 78)
+        assert g['event'] == 'winter' and g['hp'] == 20 and g['maps'] == [77 if easy else 78] and g['portal'] == 22    # the client's "Breach" portal
         assert g['gate_kind'] == ('COLDWAVE_EASY' if easy else 'COLDWAVE_HARD')
         assert [w['name'] for w in g['waves']] == ['1', '2', '3'] and all(len(w['groups']) == 1 for w in g['waves'])
         assert wave_count(key, '1', 'Icy') == 20 and wave_count(key, '1', 'Ice Meteoroid') == 2
