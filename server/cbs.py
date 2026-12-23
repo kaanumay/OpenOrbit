@@ -1536,12 +1536,12 @@ class Cbs:
             x.send(msgs + (shop.money_msgs() if shop else []), 'CBS')
         return []
 
-    def destroy(self, aid, by=''):
-        """The station fell: modules (destroyed) to the inventory, the asteroid empty."""
+    def destroy(self, aid, by='', reward=True):
+        """The station fell: modules (destroyed) to the inventory, the asteroid empty. reward False: nobody is paid (GM console)."""
         a = self.ast(aid)
         rival = a.get('owner') == 'rival'
         msgs = []
-        payees = self.payees(a, HULL) if by != 'clan disbanded' else {}
+        payees = self.payees(a, HULL) if reward and by != 'clan disbanded' else {}
         if payees:                                      # the hub of an enemy station: the reward by damage share on the hub (official FAQ)
             r = D['demolish_reward']['center']
             r = dict(r, uridium=SET.amount('uridium', r['uridium'], 'mod'), credits=SET.amount('credits', r['credits'], 'mod'))     # the panel's multipliers
@@ -2066,7 +2066,7 @@ class Cbs:
     # ------------------------------------------------------------ GM console
     def gm(self, rows, d):
         """battleStation: buildTime (finish building / installations; "build time <minutes>": gm_build_time), modules (a set of modules), accept (build the asteroid next to you),
-        deflector (on/off), raid (raid), rival (build the rival station)."""
+        deflector (on/off), raid (raid), rival (build the rival station), destroy (the station next to you: gm_destroy)."""
         what = str(d.get('option') or d.get('name') or (rows[0] if rows else '')).strip().lower()
         msgs = []
         if 'module' in what:
@@ -2076,6 +2076,8 @@ class Cbs:
             self.st
             msgs.append(GALAXY.screen('GM: module set added to the inventory'))
         aid = self.near
+        if 'destroy' in what:
+            return self.gm_destroy(aid)
         if 'time' in what:
             given = [v for k, v in d.items() if k != 'option' and v not in (None, '')] + [k for k, v in d.items() if v is None and k.strip().isdigit()]
             given += [x for x in what.split() if x.isdigit()]
@@ -2109,7 +2111,20 @@ class Cbs:
                 a.update(rival=D['rival']['clans'][0], rival_progress=1.0, rival_company=1 if self.faction() != 1 else 2)
                 msgs += self.rival_build(aid, a, time.time())
         self.p.dirty = True
-        return msgs or [GALAXY.screen('GM battleStation: modules | build | build time <minutes> | accept | deflector | raid | rival')]
+        return msgs or [GALAXY.screen('GM battleStation: modules | build | build time <minutes> | accept | deflector | raid | rival | destroy')]
+
+    def gm_destroy(self, aid):
+        """GM: the whole station (built or being built, anyone's, its deflector up too) is destroyed at once: as in combat its modules go
+        back to their owners destroyed and the asteroid is empty, but nobody gets the destruction reward."""
+        w = self.world
+        with w.lock if w else self.lock:
+            a = self.ast(aid) if aid else None
+            if not a or a['state'] not in ('built', 'building'):
+                return [GALAXY.screen('GM: no station at the asteroid next to you')]
+            if w and w.attacking and self.asset_slot(w.target)[0] == aid:
+                w.laser_stop()
+            msgs = self.destroy(aid, 'GM', reward=False)
+        return msgs + [GALAXY.screen('GM: station %s destroyed' % ASTEROIDS[aid]['name'])]
 
     def gm_build_time(self, aid, value):
         """GM battle station build time <minutes>: the construction of the station next to you ends in that many minutes (0: at once, its

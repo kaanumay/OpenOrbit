@@ -9,7 +9,8 @@ In the client (Ghidra: UnitFactory.InitMyUnit, GmComponentSystem, GmComponentSys
   - Commands are CCommandRequest {name, attributes: [CCRequestAttributeModule {name, value (CCIntValueModule / CCStringValueModule /
     CCItemValueModule / CCBooleanValueModule / CCQuestValueModule), subAttributes}]}:
       jump      map {x, y}                   teleport to the map (x, y as the minimap shows them, or in world units: map_point)
-      kill      range N | viewport | target | unselected | almost | me     kill aliens (with their rewards), set HP to 1, oneself
+      kill      range N | viewport | target | unselected | almost | me     kill aliens (with their rewards), set HP to 1, oneself;
+                                             target with a Clan Battle Station selected: the station is destroyed (cbs.gm_destroy)
       quest     accept|finish|fail|cancel <id>, finishAll
       book      item {amount, level, overheatPetGear} | package {amount}     give an item or package
       spawn     npcType {amount}             spawn an alien (the client's game.xml npcId: spawn_type)
@@ -209,7 +210,7 @@ class Console:
 
     def cmd_kill(self, rows, d):
         """The console's kill page (the client sends "option[,value]"): range N (aliens in range), viewport (those on screen), target
-        (selected), unselected (those on screen other than the selected), almost (the selected or those on screen: HP 1, shield 0), me (the player's ship)."""
+        (selected; a selected Clan Battle Station is destroyed whole), unselected (those on screen other than the selected), almost (the selected or those on screen: HP 1, shield 0), me (the player's ship)."""
         w = self.w
         if not w:
             return []
@@ -226,6 +227,9 @@ class Console:
                 w.hero_death(msgs)
                 return msgs + self.say('your ship was destroyed', 'gemin yok edildi')
             if name == 'target':
+                cbs = getattr(self.s, 'cbs', None)
+                if cbs and w.target not in w.npcs and cbs.asset_module(w.target):       # the hub or a satellite
+                    return cbs.gm_destroy(cbs.asset_slot(w.target)[0])
                 near = [n for n in alive if n.id == w.target]
             elif name == 'unselected':
                 near = [n for n in seen if n.id != w.target]
