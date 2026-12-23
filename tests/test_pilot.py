@@ -697,6 +697,83 @@ class QuestMode(Live):
         self.assertEqual(self.book.free_slots(), 0)
         self.assertIsNone(self.pilot.act.accept_quest())
 
+    def only(self, *qids):
+        """Leaves only these quests in the book, offered now, none of them accepted."""
+        QU = self.QU
+        for p in (unittest.mock.patch.dict(QU.QUESTS, {q: QU.QUESTS[q] for q in qids}, clear=True),
+                  unittest.mock.patch.object(QU, 'offered', lambda now=None: set(qids))):
+            p.start()
+            self.addCleanup(p.stop)
+        self.p.d['quests']['active'].clear()
+        self.w.near_giver = True
+
+    def periodic(self):
+        """A main quest, a level-pool daily (24 h), a weekly, a special quest with an open event, one with a 3-minute limit, one that
+        fails on damaging a pilot and a challenge, all flying a distance (the types and pools of quest_extras.json)."""
+        fly = cond(1, 13, 5000)
+        for qid, kw in ((990200, {}), (990201, dict(pool={'type': 'daily', 'level': 3}, duration_sec=86400)),
+                        (990202, dict(pool={'type': 'weekly', 'difficulty': 0})), (990203, dict(event=['x'], repeat='daily')),
+                        (990204, dict(event=['x'], repeat='event', duration_sec=180)),
+                        (990205, dict(event=['x'], repeat='daily', failed=[{'type': 'player_damage'}])), (990206, dict(challenge=True))):
+            self.quest(qid, fly, **kw)
+        for qid, kind in ((990201, 3), (990202, 6), (990203, 5), (990204, 5), (990205, 5), (990206, 4)):
+            self.QU.QUESTS[qid]['kinds'] = [kind]
+        p = unittest.mock.patch.object(self.QU, 'event_open', lambda q, now=None: True)
+        p.start()
+        self.addCleanup(p.stop)
+        self.only(*range(990200, 990207))
+
+    def active(self):
+        return sorted(int(q) for q in self.p.d['quests']['active'])
+
+    def test_daily_weekly_and_special_quests_are_taken_when_ticked(self):
+        """User report: the bot never took a daily, weekly or special quest."""
+        self.periodic()
+        for ticked, qids in (((), [990200]), (('daily',), [990200, 990201]), (('weekly',), [990200, 990202]), (('event',), [990200, 990203]),
+                             (('daily', 'weekly', 'event'), [990200, 990201, 990202, 990203])):
+            with self.subTest(ticked=ticked):
+                self.p.d['quests']['active'].clear()
+                self.enable(mode='quest', quests=dict(dict.fromkeys(ticked, True), accept=True, accept_count=20, then='stop'))
+                self.pilot.quest_at = self.pilot.quest_block = 0.0
+                self.step()
+                self.assertEqual(self.active(), qids)
+
+    def test_daily_quests_go_first_and_only_once_a_day(self):
+        self.periodic()
+        self.enable(mode='quest')
+        every = ('event', 'weekly', 'daily')
+        self.assertEqual([self.pilot.act.accept_quest(every) for _ in range(5)], [990201, 990202, 990203, 990200, None])
+        del self.p.d['quests']['active']['990201']
+        self.p.d['quests'].setdefault('period', {})['990201'] = self.QU.period_key(990201)      # done today
+        self.assertIsNone(self.pilot.act.accept_quest(every))
+
+    def test_special_quests_use_their_own_slots(self):
+        """quest.Quests.free_slots: the normal slots full, a special quest is still taken (and the mode does not end)."""
+        self.periodic()
+        with unittest.mock.patch.object(self.QU.SET, 'get', lambda k: 0 if k == 'max_quests' else SET_GET(k)):
+            self.enable(mode='quest', quests=dict(accept=True, daily=True, event=True, accept_count=20, then='stop'))
+            self.step()
+            self.assertEqual(self.active(), [990203])
+
+    def test_real_daily_quests_are_playable(self):
+        """The quests of quest_extras.json themselves: 'Hunt UberKristallin' and a level-3 daily with the 24-hour condition."""
+        self.p.d['pilot']['level'] = 20
+        self.enable(mode='quest')
+        self.only(300010, 311004)
+        self.assertEqual({self.pilot.act.accept_quest(['daily']) for _ in range(2)}, {300010, 311004})
+        self.assertIsNone(self.pilot.act.accept_quest())
+
+    def test_a_weekly_gate_quest_needs_a_gate_the_bot_can_build(self):
+        """'Combat in the Alpha Gate' of quest_extras.json: taken only when the Galaxy gate settings let the bot build the gate."""
+        self.p.d['pilot']['level'] = 20
+        self.enable(mode='quest')
+        self.only(606000)
+        self.pilot.act.gate_ok = lambda key: False
+        self.assertIsNone(self.pilot.act.accept_quest(['weekly']))
+        self.pilot.act.gate_ok = lambda key: key == 'alpha'
+        self.assertEqual(self.pilot.act.accept_quest(['weekly']), 606000)
+        self.assertEqual(self.pilot.act.quest_goal()['gate'], 'alpha')
+
     def test_chosen_challenge_done_ends_the_mode_as_done(self):
         """Live test: a challenge done goes to its score, not the done list; the bot said "no longer accepted"."""
         self.quest(990010, cond(1, 13, 100))

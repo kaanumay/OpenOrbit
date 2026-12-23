@@ -36,7 +36,8 @@ STARTER_KEY, STARTER_QUEST = 'start', 20012  # the Devolarium Attack event gate 
 MINE = 'ammunition_mine_acm-01'              # the mine bought and laid for "lay mines" (AMMUNITION 3)
 OLD_ORE = {o: loot for loot, o in GT.OLD_ORE.items()}
 PLAYED_SUBS = (ON_MAP, COORDINATES, 19)      # MISCELLANEOUS: only "in the radiation zone" while flying a distance is played
-ACCEPT_KINDS = ([1], [2])                    # quests taken on its own: the starter and main quests (not dailies, challenges, events)
+ACCEPT_KINDS = ([1], [2])                    # quests always taken on its own: the starter and main quests (never challenges)
+EXTRA_KINDS = {'daily': [3], 'weekly': [6], 'event': [5]}      # taken when their setting (pilot.json quests) is on, in this order
 NO_LASER, NO_ROCKET = ('0', '1'), ('0', '2')     # a forbidden ammo class (quest 'failed' ammunition): 0 all, 1 laser, 2 rocket
 
 
@@ -425,9 +426,10 @@ class Quests:
         q = self.quest_book()
         return q is not None and bool(q.done(qid))
 
-    def quest_slots(self):
+    def quest_slots(self, event=False):
+        """The free quest slots; event: the special quests' own slots."""
         q = self.quest_book()
-        return q.free_slots() if q is not None else 0
+        return q.free_slots(event) if q is not None else 0
 
     # ------------------------------------------------------------ the quest giver
     def go_to_giver(self, now):
@@ -443,16 +445,24 @@ class Quests:
         st = self.travel_to(self.home_map(), now)
         return 'no_route' if st == 'here' else st          # the base map has no quest giver either
 
-    def accept_quest(self):
+    def accept_quest(self, extra=()):
         """At a quest giver: the lowest-level starter / main quest the bot can play from start to end, not against the clock, that can
         be taken now (level, previous quests, a free slot: quest.Quests.accept checks them) -> its id or None. Lowest first (fork): the bot
-        works its way up the quest levels instead of jumping to the hardest one it may take."""
+        works its way up the quest levels instead of jumping to the hardest one it may take. extra (EXTRA_KINDS): the daily, weekly and
+        special quests too, before the others (their day, week or event ends). The 24 hours of a daily are not "against the clock"; a quest
+        that fails on damaging a pilot is not taken (the bot may shoot back at one)."""
         q, w = self.quest_book(), self.w
-        if q is None or not w.near_giver or not q.free_slots():
+        if q is None or not w.near_giver:
             return None
         offer = QU.offered()
-        cands = sorted((d.get('level', 0), qid) for qid, d in QU.QUESTS.items() if d.get('kinds') in ACCEPT_KINDS and not d.get('duration_sec'))
-        for _, qid in cands:
+        kinds = [EXTRA_KINDS[k] for k in EXTRA_KINDS if k in extra]
+        cands = sorted((kinds.index(d['kinds']) if d.get('kinds') in kinds else len(kinds), d.get('level', 0), qid)
+                       for qid, d in QU.QUESTS.items() if (d.get('kinds') in ACCEPT_KINDS or d.get('kinds') in kinds)
+                       and (d.get('pool') or not d.get('duration_sec')) and not any(f['type'] == 'player_damage' for f in d.get('failed') or []))
+        slots = {event: q.free_slots(event) for event in (False, True)}
+        for _, _, qid in cands:
+            if not slots[QU.EVENT_QUEST in QU.QUESTS[qid]['kinds']]:
+                continue
             if q.status(qid)[0] != QU.NOT_STARTED or not q.visible(qid, offer) or not self.playable(qid):
                 continue
             msgs = q.accept(qid)

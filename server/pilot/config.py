@@ -229,6 +229,9 @@ BLOCKS = {
     'quests': {                                    # Quests mode: the active quests lead the hunt
         'qid': ('int', 0, 0, 10 ** 9),             # the quest to play (one of the accepted ones); 0: the first one that can be played
         'accept': ('bool', False),                 # take a new quest at a quest giver when none can be played
+        'daily': ('bool', False),                  # accept: the quest giver's daily quests too (they and the next two go before the others)
+        'weekly': ('bool', False),                 # accept: the weekly quests too (galaxy gates: within the Galaxy gate settings' spins)
+        'event': ('bool', False),                  # accept: the special quests of the open events too (they have their own quest slots)
         'accept_count': ('int', 1, 1, 20),         # fork: how many quests to take at once at the giver (within the free quest slots)
         'then': ('choice', 'hunt', THEN),          # no quest to play or to take
     },
