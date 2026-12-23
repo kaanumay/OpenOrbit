@@ -145,6 +145,7 @@ def mine_based(loot):
     return loot in MINES or loot in (S['smart_bomb']['menu'], S['insta_shield']['menu'])
 
 
+AUTO_NOTICE_SEC = 1.1             # AROL-X / RL-LB1 out of range or without rockets: marker or warning at most this often (one laser interval)
 LAUNCHER_COOLDOWN = 3.0           # rocket launcher shot cooldown (sec)
 # reloading starts a second after the cooldown (recording 2026-10-27, HST-2 salvos: the cooldown ends at +3 s, loading starts a second later and
 # the first rocket a second after that, all 5 at +9.1 s on average; it used to load from +1 s, under the cooldown: user report 2026-11-07)
@@ -478,6 +479,7 @@ class Items:
         self.ajp_target = None     # the map chosen in the advanced jump
         self.next_load = 0.0       # the launcher's next load
         self.launcher_cd = 0.0     # the launcher's fire cooldown (official recording: 3 s after every shot, MenuItemTimerCommand)
+        self.auto_notice = {}      # AROL-X / RL-LB1: why it could not fire -> when it may say so again (auto_try)
         self.next_lure = 0.0
         self.waiting = {}          # group -> end: a READY notice when it ends
         self.ghost_end = 0.0       # end of the Ghostifier look
@@ -1107,16 +1109,44 @@ class Items:
         self.send(self.ore_msgs())
         return 1 - (1 - chance) * (1 - r)
 
-    def auto_weapons(self, n, now):
-        """On a laser attack: AROL-X fires the selected rocket, RL-LB1 the loaded launcher, by itself."""
+    def auto_weapons_tick(self, now):
+        """Every loop step of a laser attack: the automatic rocket and launcher fire as soon as they are ready, whatever the laser cooldown
+        (a new target right after a kill, RSB-75's 3 s). Aliens and structures within laser range, like the salvo they used to wait for."""
+        w = self.w
+        uid = w.target
+        n = w.npcs.get(uid)
+        pos = (n.mover.pos(now) if n.alive else None) if n else w.asset_at(uid)
+        if not pos or (not n and w.asset_targets.asset_attackable(uid)):
+            return
+        hx, hy = w.hero_pos(now)
+        dist = math.hypot(pos[0] - hx, pos[1] - hy)
+        if dist <= w.laser_range():
+            self.auto_weapons(n or uid, now, dist)
+
+    def auto_weapons(self, n, now, dist=0.0):
+        """On a laser attack: AROL-X fires the selected rocket, RL-LB1 the loaded launcher, by itself. An attempt that cannot fire (out of
+        the weapon's range, no rockets left) sends its marker or warning at most once per AUTO_NOTICE_SEC, not every step."""
         w = self.w
         uid = getattr(n, 'id', n)
         if toggled(self.p, 'equipment_extra_cpu_arol-x'):
             r = self.p.d['selected'].get('rocket')
-            if r and (self.ready(item_cooldown(r)[0], now) if special(r) else now >= w.rocket_ready):
+            if (r and (self.ready(item_cooldown(r)[0], now) if special(r) else now >= w.rocket_ready)
+                    and self.auto_try('rocket range', dist > rocket_range(r), now)
+                    and self.auto_try('rocket ammo', self.p.ammo(r) <= 0, now)):
                 w.rocket({'targetId': uid})
-        if toggled(self.p, 'equipment_extra_cpu_rllb-x') and capacity(self.p) and loaded(self.p)[1] >= capacity(self.p):
+        if (toggled(self.p, 'equipment_extra_cpu_rllb-x') and now >= self.launcher_cd
+                and capacity(self.p) and loaded(self.p)[1] >= capacity(self.p)
+                and self.auto_try('launcher range', dist > S['launcher']['range'], now)):
             self.launcher_fire(now, n)
+
+    def auto_try(self, why, blocked, now):
+        """May the automatic weapon try now? Always if nothing blocks it; if blocked, once per AUTO_NOTICE_SEC (the attempt sends the notice)."""
+        if not blocked:
+            return True
+        if now < self.auto_notice.get(why, 0):
+            return False
+        self.auto_notice[why] = now + AUTO_NOTICE_SEC
+        return True
 
     # ------------------------------------------------------------ rocket launcher
     def launcher_tick(self, now):

@@ -3295,8 +3295,6 @@ class World:
                 hit(dmg)
         else:
             self.send([('AttackMissedCommand', dict(attackType=attack_type(1), targetUserId=uid, skillColorId=0))])
-        if asset and self.asset_at(uid):
-            self.items.auto_weapons(uid, now)
         if self.p.lab_bonus(0):
             self.lab_spend(0, len(lasers))  # every fired salvo (player, P.E.T., base module) uses one charge per laser, misses too
 
@@ -3375,7 +3373,6 @@ class World:
             self.send([('AttackMissedCommand', dict(attackType=attack_type(1), targetUserId=n.id, skillColorId=0))])
         if self.p.lab_bonus(0):
             self.lab_spend(0, len(lasers))      # laser upgrade: one per laser (and drone laser) in the salvo, like the ammo
-        self.items.auto_weapons(n, now)         # AROL-X, RL-LB1
         if n.alive:
             self.particle.auto(n, now)          # RG-SL (slug), AGS-X (GSP)
 
@@ -4729,6 +4726,8 @@ class World:
         self.lab_time(now)
         if self.attacking and not self.hero_dead and not self.jumping and now >= self.next_laser:
             self.hero_laser(now)
+        if self.attacking and not self.hero_dead and not self.jumping:
+            self.items.auto_weapons_tick(now)      # AROL-X, RL-LB1: on their own cooldowns, not on the laser's
         if self.fire and not self.attacking and self.shared:
             # laser ended (target died or someone else killed it, left view, player jumped …): the client sets up the attacker's target in AttackLaserRunCommand
             # and turns the ship toward it; if AttackAbortLaserCommand does not arrive, on the other players' screens the ship
