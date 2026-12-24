@@ -4,7 +4,7 @@ Snapshot: {'hero': (x, y), 'R': laser range, 'hp', 'hp_max', 'shield', 'shield_m
            'npcs': [{'id', 'tip', 'name', 'x', 'y', 'px', 'py' (predicted position), 'engaged' (chasing/firing at the hero), 'aggressive',
                      'notice' (aggression distance), 'fire_range', 'hp', 'hp_max', 'ok' (attackable), 'allowed' (a target of the hunt),
                      'forbidden' (an active quest fails if it is destroyed: never fired at), 'priority' (taken first)}],
-           'boxes': [{'hash', 'x', 'y', 'kind'}], 'safe': [(x, y, radius)], 'ores': [{'hash', 'tip', 'x', 'y'}]}
+           'boxes': [{'hash', 'x', 'y', 'kind', 'material' (Assembly materials inside)}], 'safe': [(x, y, radius)], 'ores': [{'hash', 'tip', 'x', 'y'}]}
 Order of priorities in decide(): a hunted alien attacking the hero, the main target (the current one; attacked, the best of the hunt) that
 the ship flies to while firing at the aliens attacking it on the way (defend_shot), (defend, no target of the hunt) an alien attacking the
 hero, a nearby box, a new target, patrol.
@@ -349,7 +349,9 @@ def needs_lure(s, cfg, t):
 def pick_box(s, cfg, thr):
     hx, hy = s['hero']
     ignore = cfg.get('ignore_boxes') or ()
-    boxes = [b for b in s['boxes'] if cfg['boxes'].get(b['kind']) and dist(b['x'], b['y'], hx, hy) <= cfg['box_radius']
+    kinds = cfg['boxes']
+    boxes = [b for b in s['boxes'] if (kinds.get(b['kind']) or (b.get('material') and kinds.get('material')))
+             and dist(b['x'], b['y'], hx, hy) <= cfg['box_radius']
              and danger(b['x'], b['y'], thr) == 0 and b['hash'] not in ignore and takes(b['x'], b['y'], cfg)
              and not walled(s, b['x'], b['y'])]
     return by_way(s, boxes, lambda b, d: d)

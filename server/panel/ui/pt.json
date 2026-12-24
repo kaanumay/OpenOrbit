@@ -3717,5 +3717,13 @@
 "Rocket damage": "Dano de foguetes",
 "Shield penetration": "Penetração de escudo",
 "Ship data is corrupt.": "Os dados da nave estão corrompidos.",
-"Ship: {0}": "Nave: {0}"
+"Ship: {0}": "Nave: {0}",
+"Assembly material boxes": "Caixas de materiais do Assembly",
+"Mucosum, Scrapium, Prismatium and the like, and the cargo boxes that hold some, even with Cargo boxes off.": "Mucosum, Scrapium, Prismatium e semelhantes, e as caixas de carga que os contenham, mesmo com Caixas de carga desligado.",
+"Sell with the HM-7 trade drone instead of flying to the base, while it has uses left": "Vender com o drone de comércio HM-7 em vez de voar até à base, enquanto tiver usos",
+"Quests to play first (in this order)": "Missões a jogar primeiro (por esta ordem)",
+"Add a quest\u2026": "Adicionar uma missão…",
+"Empty: the bot chooses the order. A finished quest keeps its number, for when you take it again.": "Vazio: o bot escolhe a ordem. Uma missão terminada mantém o seu número para quando a voltares a aceitar.",
+"Maps for quests that leave the choice": "Mapas para as missões que deixam escolher",
+"Empty: the nearest map that counts. A map where the quest's aliens do not appear is never used.": "Vazio: o mapa válido mais próximo. Um mapa onde os alienígenas da missão não aparecem nunca é usado."
 }

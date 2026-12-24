@@ -315,7 +315,8 @@ class Quests:
         maps = [x for x in NPC_MAPS if (not on or x in on) and any(v['tip'] in tips for v, _ in K.map_npcs(x)) and self.reach(x)]
         if not maps:
             return None
-        return dict(out, kind='kill', aliens=tips, maps=maps, box='cargo', room=loot not in W.RESOURCE_BOXES)    # a resource box needs no room
+        own = loot in W.RESOURCE_BOXES                          # dropped in a box of its own, which needs no cargo room
+        return dict(out, kind='kill', aliens=tips, maps=maps, box='material' if own else 'cargo', room=not own)
 
     def quest_goals(self, only=None, now=None, skip=()):
         """The open conditions the bot can play, the quest to play first in front -> [dict(qid, cid, name, kind, aliens, maps, point,
@@ -363,12 +364,16 @@ class Quests:
                           tuple(x['point']) if x.get('point') else None)
         return same(g) == same(o)
 
-    def quest_goal(self, only=None, now=None, skip=()):
+    def quest_goal(self, only=None, now=None, skip=(), order=()):
         """The goal to play now with the aliens of every open kill condition on its maps (map -> types: one trip clears all of them), or
         None. Which goal (fork): a quest against the clock first; otherwise the goal that moves the most quests on at once (several quests
         with the same objective are played together), ties in quest_goals' order; its maps where the most of those quests count first,
-        the maps of other companies after all the others (not for a PvP goal)."""
+        the maps of other companies after all the others (not for a PvP goal). order: quest ids, the first one with a goal is played alone,
+        before all this."""
         goals = self.quest_goals(only, now, skip)
+        first = next((q for q in order if any(g['qid'] == q for g in goals)), None)
+        if first is not None:
+            goals = [g for g in goals if g['qid'] == first]
         if not goals:
             return None
         if goals[0].get('timed') or len(goals) == 1:

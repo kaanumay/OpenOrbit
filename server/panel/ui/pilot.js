@@ -273,24 +273,25 @@ function pilPickSet(path, items) {
   return box;
 }
 
-// An ordered list of maps (chips) with a select to add one.
-function pilMapList(path, emptyText) {
+// An ordered list (chips, numbered) with a select to add one. items() -> [{id, name, label, disabled}] to choose from; name(id): a chosen
+// one's name; hint: the select's first line.
+function pilOrderList(path, items, name, hint, emptyText) {
   const box = h('div');
   const draw = () => {
-    const sel = pilGet(path) || [];
-    const maps = PIL.cat.maps || [];
-    const name = id => (maps.find(m => m.id === id) || {}).name || '#' + id;
+    const sel = pilGet(path) || [], all = items();
     const add = h('select', { class: 'input', onchange: e => { if (e.target.value) pilSet(path, [...sel, +e.target.value]).then(draw); } },
-      h('option', { value: '' }, maps.length ? T('Add a map…') : T('Start the game once to fill this list.')),
-      maps.filter(m => !sel.includes(m.id)).map(m => h('option', { value: m.id, disabled: m.open === false }, m.open === false ? m.name + ' (' + T('level {0}', m.level) + ')' : m.name)));
+      h('option', { value: '' }, all.length ? hint : T('Start the game once to fill this list.')),
+      all.filter(x => !sel.includes(x.id)).map(x => h('option', { value: x.id, disabled: x.disabled }, x.label || x.name)));
     box.replaceChildren(
-      h('div', { class: 'row wrap pil-chips' }, sel.length ? sel.map((id, i) => h('span', { class: 'pill' }, (i + 1) + '. ' + name(id),
+      h('div', { class: 'row wrap pil-chips' }, sel.length ? sel.map((id, i) => h('span', { class: 'pill' }, (i + 1) + '. ' + (all.find(x => x.id === id)?.name || name?.(id) || '#' + id),
         h('button', { class: 'pil-x', title: T('Remove'), onclick: () => pilSet(path, sel.filter(x => x !== id)).then(draw) }, '×')))
         : h('span', { class: 'muted small' }, emptyText)), add);
   };
   draw();
   return box;
 }
+const pilMapList = (path, emptyText) => pilOrderList(path, () => (PIL.cat.maps || []).map(m => ({ id: m.id, name: m.name, disabled: m.open === false,
+  label: m.open === false ? m.name + ' (' + T('level {0}', m.level) + ')' : m.name })), null, T('Add a map…'), emptyText);
 
 // ------------------------------------------------------------ the command bar
 // The four modes as tiles, Start/Stop, then one line: the state, what the ship is doing and why it waits. The tiles and the button are
@@ -1142,17 +1143,19 @@ PILC.push({ id: 'areas', tab: ['mode:hunt', 'mode:quest', 'mode:mining'], order:
 
 PILC.push({ id: 'boxes', tab: ['mode:hunt', 'mode:quest'], order: 30, build: () => pilCard('box', T('Boxes and patrol'), null,
   h('div', { class: 'row wrap', style: { gap: '14px' } },
-    pilCheck('boxes.bonus', T('Bonus boxes')), pilCheck('boxes.cargo', T('Cargo boxes')), pilCheck('boxes.event', T('Event boxes'))),
+    pilCheck('boxes.bonus', T('Bonus boxes')), pilCheck('boxes.cargo', T('Cargo boxes')), pilCheck('boxes.event', T('Event boxes')),
+    pilCheck('boxes.material', T('Assembly material boxes'), T('Mucosum, Scrapium, Prismatium and the like, and the cargo boxes that hold some, even with Cargo boxes off.'))),
   pilFields(field(T('Box distance'), pilNum('box_radius', 0, 20000, 100))),
   pilCheck('roam', T('Patrol the map when there is nothing to do'))) });
 
+const pilDrone = block => h('div', null, pilCheck(block + '.drone', T('Sell with the HM-7 trade drone instead of flying to the base, while it has uses left')));
 const pilOres = () => (PIL.cat.ores || []).map(o => [o.id, itemName(o.loot), itemSprite(o.loot) ? sprite(itemSprite(o.loot), 20) : null]);
 
 PILC.push({ id: 'ore', tab: 'mode:hunt', order: 40, build: () => pilCard('cart', T('Ore'), null,
   pilCheck('ore.harvest', T('Harvest ore between fights')),
   pilOres().length ? pilPickSet('ore.types', pilOres()) : pilNoGame(),
   pilFields(field(T('Ore distance'), pilNum('ore.radius', 0, 30000, 100)), field(T('Sell when free cargo at or below'), pilNum('ore.sell_free', 0, 100000, 10))),
-  pilCheck('ore.sell', T('Sell the cargo at the base when it is full, then come back'))) });
+  pilCheck('ore.sell', T('Sell the cargo at the base when it is full, then come back')), pilDrone('ore')) });
 
 // ------------------------------------------------------------ Galaxy gate mode
 // the gates to play (fork): checked ones are played one after the other, in the list's order (round and round with "play again")
@@ -1212,6 +1215,11 @@ PILC.push({ id: 'quests', tab: 'mode:quest', order: 10, build: () => {
     T("The active quests lead the bot: it hunts only the aliens a quest asks for, on its maps; it also visits maps and coordinates (the pirate and Blacklight maps and LoW too), covers distances, collects boxes and ore (refined, or from the aliens that drop it), plays galaxy gates (built within the Galaxy gate budget), fights enemy pilots (with the player bots on), uses the laboratory, slot bar, Skylab and Assembly, and returns to the quest giver. Quests against the clock come first; the quests' restrictions (forbidden aliens or ammo, no death) are kept."),
     pilFields(field(T('Quest to play'), pilQuestPick())),
     (PIL.cat.quests || []).length ? null : h('p', { class: 'muted small' }, T('No accepted quest: take one in the game (or let the bot take one below).')),
+    chosen ? null : h('div', { style: { marginBottom: '12px' } }, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, T('Quests to play first (in this order)')),
+      pilOrderList('quests.order', () => (PIL.cat.quests || []).map(q => ({ id: q.id, name: q.name, label: q.playable ? q.name : T('{0} (the bot cannot play it)', q.name) })),
+        id => PIL.cat.quest_names?.[id], T('Add a quest…'), T('Empty: the bot chooses the order. A finished quest keeps its number, for when you take it again.'))),
+    h('div', { style: { marginBottom: '12px' } }, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, T('Maps for quests that leave the choice')),
+      pilMapList('quests.maps', T("Empty: the nearest map that counts. A map where the quest's aliens do not appear is never used."))),
     chosen ? h('p', { class: 'muted small' }, T('Only this quest is played; no other quest is taken.'))
       : pilCheck('quests.accept', T('Take a new quest at a quest giver when none can be played (lowest level first, then up)')),
     chosen ? null : h('div', { style: { marginLeft: '24px' } },
@@ -1221,6 +1229,7 @@ PILC.push({ id: 'quests', tab: 'mode:quest', order: 10, build: () => {
       h('p', { class: 'muted small' }, T('Daily, weekly and special quests are taken before the others.'))),
     chosen ? null : pilFields(field(T('Quests to take at once'), pilNum('quests.accept_count', 1, 20))),
     pilCheck('ore.sell', T('Sell the cargo at the base when it is full, then come back')),     // the Ore card's (Hunt); off: only a sale quest's ore is sold
+    pilDrone('ore'),
     h('p', { class: 'desc', style: { marginTop: '12px' } }, chosen ? T('When this quest is done or cannot be played:') : T('When no quest can be played nor taken:')),
     pilThen('quests', 'quest'));
 } });
@@ -1231,7 +1240,8 @@ PILC.push({ id: 'mining', tab: 'mode:mining', order: 10, build: () => pilCard('c
   pilMapList('mining.maps', T('Empty: the bot stays on the map where it started.')),
   pilOres().length ? pilPickSet('mining.types', pilOres()) : pilNoGame(),
   pilFields(field(T('Ore distance'), pilNum('mining.radius', 0, 30000, 100)), field(T('Sell when free cargo at or below'), pilNum('mining.sell_free', 0, 100000, 10)),
-    field(T('Next map after (s) without ore'), pilNum('mining.leave_empty_sec', 0, 3600, 10)))) });
+    field(T('Next map after (s) without ore'), pilNum('mining.leave_empty_sec', 0, 3600, 10))),
+  pilDrone('mining')) });
 
 // ------------------------------------------------------------ Combat
 PILC.push({ id: 'combat', tab: 'combat', order: 10, build: () => {

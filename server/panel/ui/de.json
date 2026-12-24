@@ -3717,5 +3717,13 @@
 "Rocket damage": "Raketenschaden",
 "Shield penetration": "Schilddurchdringung",
 "Ship data is corrupt.": "Die Schiffsdaten sind beschädigt.",
-"Ship: {0}": "Schiff: {0}"
+"Ship: {0}": "Schiff: {0}",
+"Assembly material boxes": "Assembly-Material-Boxen",
+"Mucosum, Scrapium, Prismatium and the like, and the cargo boxes that hold some, even with Cargo boxes off.": "Mucosum, Scrapium, Prismatium und Ähnliches sowie Frachtboxen, die solche Materialien enthalten, auch wenn Frachtboxen aus ist.",
+"Sell with the HM-7 trade drone instead of flying to the base, while it has uses left": "Mit der HM-7-Handelsdrohne verkaufen statt zur Basis zu fliegen, solange sie noch Einsätze hat",
+"Quests to play first (in this order)": "Zuerst zu spielende Quests (in dieser Reihenfolge)",
+"Add a quest\u2026": "Quest hinzufügen…",
+"Empty: the bot chooses the order. A finished quest keeps its number, for when you take it again.": "Leer: Der Bot wählt die Reihenfolge. Eine erledigte Quest behält ihre Nummer, falls du sie wieder annimmst.",
+"Maps for quests that leave the choice": "Karten für Quests mit freier Kartenwahl",
+"Empty: the nearest map that counts. A map where the quest's aliens do not appear is never used.": "Leer: die nächste Karte, die zählt. Eine Karte, auf der die Aliens der Quest nicht erscheinen, wird nie verwendet."
 }

@@ -3717,5 +3717,13 @@
 "Rocket damage": "Урон ракет",
 "Shield penetration": "Пробивание щита",
 "Ship data is corrupt.": "Данные корабля повреждены.",
-"Ship: {0}": "Корабль: {0}"
+"Ship: {0}": "Корабль: {0}",
+"Assembly material boxes": "Ящики с материалами для Assembly",
+"Mucosum, Scrapium, Prismatium and the like, and the cargo boxes that hold some, even with Cargo boxes off.": "Mucosum, Scrapium, Prismatium и подобные, а также грузовые ящики с ними, даже если «Грузовые ящики» выключены.",
+"Sell with the HM-7 trade drone instead of flying to the base, while it has uses left": "Продавать торговым дроном HM-7 вместо полёта на базу, пока у него есть использования",
+"Quests to play first (in this order)": "Задания, выполняемые первыми (в этом порядке)",
+"Add a quest\u2026": "Добавить задание…",
+"Empty: the bot chooses the order. A finished quest keeps its number, for when you take it again.": "Пусто: порядок выбирает бот. Выполненное задание сохраняет свой номер на случай, если вы возьмёте его снова.",
+"Maps for quests that leave the choice": "Карты для заданий, где карту можно выбрать",
+"Empty: the nearest map that counts. A map where the quest's aliens do not appear is never used.": "Пусто: ближайшая подходящая карта. Карта, где не появляются пришельцы из задания, никогда не используется."
 }

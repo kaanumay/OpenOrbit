@@ -27,7 +27,7 @@ def allows(pilot, what):
         g = pilot.quest_goal                                # ticked (ore.sell), sells the full cargo, cargo boxes too (a sale quest: its own)
         return (what in ('boxes', 'roam') or (what == 'hunt' and QUESTS.hunts(pilot))
                 or (what == 'harvest' and bool(g) and g['kind'] == 'ore')
-                or (what == 'sell' and bool(g) and (g['kind'] == 'ore' or g['box'] == 'cargo') and c['ore']['sell']))
+                or (what == 'sell' and bool(g) and (g['kind'] == 'ore' or g['box'] in ('cargo', 'material')) and c['ore']['sell']))
     if m == 'mining':
         return what in ('harvest', 'sell', 'roam')
     return False                                            # gate mode off the gate map: only its trip
@@ -59,9 +59,15 @@ def maps(pilot, now):
 
 def first_maps(pilot, maps):
     """The maps to choose from first: a quest's own maps without the other companies' (enemy pilots) while one is left. A PvP quest and the
-    lists the player made (Hunt, Mining, a grind goal on the Hunt maps): all of them."""
+    lists the player made (Hunt, Mining, a grind goal on the Hunt maps): all of them. In Quests mode the player's quest maps
+    (quests.maps) go before all this: the first one of them that is among the quest's."""
     g = pilot.quest_goal
-    if current(pilot) != 'quest' or not g or g['kind'] == 'pvp' or not g['maps']:
+    if current(pilot) != 'quest' or not g:
+        return maps
+    chosen = next((m for m in pilot.cfg['quests']['maps'] if m in maps and pilot.act.reach(m)), None)
+    if chosen is not None:
+        return [chosen]
+    if g['kind'] == 'pvp' or not g['maps']:
         return maps
     return [m for m in maps if not pilot.act.foreign(m)] or maps
 

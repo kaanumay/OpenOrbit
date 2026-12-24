@@ -3717,5 +3717,13 @@
 "Rocket damage": "Roket hasarı",
 "Shield penetration": "Kalkan delme",
 "Ship data is corrupt.": "Gemi verisi bozuk.",
-"Ship: {0}": "Gemi: {0}"
+"Ship: {0}": "Gemi: {0}",
+"Assembly material boxes": "Assembly malzemesi kutuları",
+"Mucosum, Scrapium, Prismatium and the like, and the cargo boxes that hold some, even with Cargo boxes off.": "Mucosum, Scrapium, Prismatium ve benzerleri ile bunları içeren kargo kutuları, Kargo kutusu kapalıyken bile.",
+"Sell with the HM-7 trade drone instead of flying to the base, while it has uses left": "Üsse uçmak yerine, kullanım hakkı kaldıkça HM-7 ticaret dronuyla sat",
+"Quests to play first (in this order)": "Önce oynanacak görevler (bu sırayla)",
+"Add a quest\u2026": "Görev ekle…",
+"Empty: the bot chooses the order. A finished quest keeps its number, for when you take it again.": "Boş: sırayı bot seçer. Biten görev, yeniden alındığında kullanılmak üzere numarasını korur.",
+"Maps for quests that leave the choice": "Harita seçimini serbest bırakan görevler için haritalar",
+"Empty: the nearest map that counts. A map where the quest's aliens do not appear is never used.": "Boş: sayılan en yakın harita. Görevin uzaylılarının çıkmadığı bir harita asla kullanılmaz."
 }
