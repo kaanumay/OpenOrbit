@@ -89,7 +89,7 @@
 .pil-ship-name { font: 600 14px/1.2 var(--display); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pil-ship-sub { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
 .pil-gauges { display: grid; gap: 6px; margin-top: 12px; }
-.pil-gauge { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.pil-gauge { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .pil-gauge b { color: var(--text); font: 600 12px var(--display); letter-spacing: .03em; min-width: 46px; text-align: right; }
 .pil-track { height: 6px; border-radius: 3px; background: rgba(110, 160, 220, .12); overflow: hidden; }
 .pil-track > i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--c); transition: width .5s ease; }
@@ -106,7 +106,8 @@
 .pil-idle svg { width: 26px; height: 26px; color: var(--dim); flex: none; }
 .pil-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pil-tile { position: relative; padding: 9px 10px 4px; border-radius: var(--radius-sm); background: rgba(4, 9, 18, .55); border: 1px solid var(--line); min-width: 0; }
-.pil-tile > span { display: block; font-size: 11.5px; color: var(--muted); }
+.pil-tile > span:not(.pil-tag) { display: block; font-size: 11.5px; color: var(--muted); }
+.pil-tile > .pil-tag { font-size: 11.5px; color: var(--muted); }
 .pil-tile > b { display: block; font: 600 19px/1.15 var(--display); letter-spacing: .02em; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 .pil-tile > small { display: block; font-size: 11.5px; color: var(--dim); }
 .pil-spark { display: block; width: 100%; height: 30px; margin-top: 2px; overflow: visible; }
@@ -149,6 +150,11 @@
 .pil-inline .input { flex: none; }
 .pil-form .pil-warn { color: var(--warn); }
 .pil-hint-box { width: auto; max-width: 340px; white-space: pre-line; line-height: 1.45; }
+.pil-tag { display: inline-flex; align-items: center; gap: 6px; }
+.pil-art-select { display: flex; align-items: center; gap: 8px; }
+.pil-art-select .input { flex: 1; min-width: 0; }
+.pil-art { display: inline-flex; flex: none; }
+.pil-art:empty { display: none; }
 .pil-drop { position: relative; }
 .pil-drop summary { list-style: none; padding-right: 28px; cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%);

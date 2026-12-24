@@ -63,8 +63,8 @@ const PIL_MODES = {
   mining: { name: N('Mining'), ic: 'cart', sp: 'resource_ore_promerium', sub: N('Harvests ore and sells it') },
 };
 // 'mode' is the chosen mode's tab (its name and icon come from PIL_MODES)
-const PIL_TABS = [['mode', '', ''], ['combat', N('Combat'), 'play'], ['support', N('Support'), 'zap'], ['safety', N('Safety'), 'shield'],
-  ['settings', N('Settings'), 'sliders']];
+const PIL_TABS = [['mode', '', ''], ['combat', N('Combat'), 'play', 'damage_laser_100x100'], ['support', N('Support'), 'zap', 'booster_normal'],
+  ['safety', N('Safety'), 'shield', 'shield_100x100'], ['settings', N('Settings'), 'sliders', 'settings_normal']];
 const PIL_STATE = { off: N('Stopped'), running: N('Running'), paused: N('Paused') };
 const PIL_MODE = {
   fight: N('Fighting'), box: N('Collecting a box'), roam: N('Patrolling'), gate: N('Going to the next wave'), flee: N('Going to a safe zone'),
@@ -185,9 +185,9 @@ async function renderPilot() {
 
 function pilTabs() {
   const m = PIL_MODES[PIL.data.config.mode] || PIL_MODES.hunt;
-  PIL.els.tabs.replaceChildren(...PIL_TABS.map(([k, t, ic]) => h('button', { class: k === PIL.tab ? 'on info' : '', onclick: () => {
+  PIL.els.tabs.replaceChildren(...PIL_TABS.map(([k, t, ic, sp]) => h('button', { class: k === PIL.tab ? 'on info' : '', onclick: () => {
     PIL.tab = k; pilMem('tab', k); pilTabs(); pilCards();
-  } }, icon(k === 'mode' ? m.ic : ic), T(k === 'mode' ? m.name : t))));
+  } }, k === 'mode' ? pilArt(m.sp, 20, m.ic) : pilArt(sp, 20, ic), T(k === 'mode' ? m.name : t))));
 }
 
 // The active tab's cards (the mode tab: the chosen mode's cards, 'mode:<mode>').
@@ -233,10 +233,24 @@ const pilSelect = (path, options, cast = String) => h('select', { class: 'input'
   options.map(([v, l]) => h('option', { value: v, selected: String(pilGet(path)) === String(v) }, l)));
 const pilFields = (...f) => h('div', { class: 'grid pil-fields' }, ...f);
 const pilNoGame = () => h('p', { class: 'muted small' }, T('Start the game once to fill this list.'));
-// desc: what the card does (a text, or paragraphs), in the title's hint
-const pilCard = (ic, title, desc, ...body) => h('div', { class: 'card' }, h('h2', null, icon(ic), title, desc ? pilHint([].concat(desc).join('\n\n')) : null), ...body);
+// The game's own art, from the images its client gave (GI; none are shipped with the panel): a sprite by its name or an item by its lootId.
+// Without them: the panel's icon `ic` (none given: nothing). pilTag: a label with its art before it.
+const pilArt = (name, size, ic) => {
+  const sp = !name || !GI.index ? null : GI.index.sprite[name] ? name : /^(resource|ammunition|currency|equipment)_/.test(name) ? itemSprite(name) : null;
+  return sp ? sprite(sp, size) : ic ? icon(ic) : null;
+};
+const pilTag = (name, text) => h('span', { class: 'pil-tag' }, pilArt(name, 18), text);
+// a select with the art of its choice before it. art(value) -> a sprite or lootId (or null)
+function pilArtSelect(sel, art) {
+  const box = h('span', { class: 'pil-art' }), draw = () => { const a = pilArt(art(sel.value), 26); box.replaceChildren(...(a ? [a] : [])); };
+  sel.addEventListener('change', draw);
+  draw();
+  return h('div', { class: 'pil-art-select' }, box, sel);
+}
+// ic: the title's icon, or [game art, icon without it]; desc: what the card does (a text, or paragraphs), in the title's hint
+const pilCard = (ic, title, desc, ...body) => h('div', { class: 'card' }, h('h2', null, Array.isArray(ic) ? pilArt(ic[0], 26, ic[1]) : icon(ic), title, desc ? pilHint([].concat(desc).join('\n\n')) : null), ...body);
 const pilThen = (block, own, hint) => pilSection(null, pilLabel(T('When done'), hint,
-  pilSelect(block + '.then', PIL_THEN.filter(([k]) => k !== own).map(([k, l]) => [k, T(l)]))));
+  pilArtSelect(pilSelect(block + '.then', PIL_THEN.filter(([k]) => k !== own).map(([k, l]) => [k, T(l)])), k => PIL_MODES[k]?.sp)));
 // An "i" with its text in a tooltip (hover, keyboard focus or tap): a card's explanations stay out of the way.
 function pilHint(text) {
   const show = e => {
@@ -255,7 +269,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { pilHintHid
 // A card's section: a rule, a small title (null: none), then its settings. pilLabel: a setting's label with its hint, over its control (a
 // number: beside it).
 const pilSection = (title, ...body) => h('section', { class: 'pil-section' }, title ? h('h3', null, title) : null, ...body);
-const pilLabel = (label, hint, ctl) => { if (ctl.matches('input, select')) ctl.setAttribute('aria-label', label);
+const pilLabel = (label, hint, ctl) => { const el = ctl.matches('input, select') ? ctl : ctl.querySelector(':scope > select');
+  if (el) el.setAttribute('aria-label', label.textContent ?? label);
   return h('div', { class: 'field' + (ctl.matches('.num') ? ' pil-inline' : '') }, h('div', { class: 'lbl pil-lbl' }, label, hint ? pilHint(hint) : null), ctl); };
 // A dropdown of checkboxes. items: [{label, icon, on: () => ticked, set: ticked => saves}]; summary() -> the closed text. It stays open
 // while several are ticked.
@@ -273,7 +288,7 @@ function pilDrop(label, items, summary) {
 const pilDropClose = keep => document.querySelectorAll('.pil-drop[open]').forEach(d => { if (d !== keep) d.open = false; });
 document.addEventListener('click', e => pilDropClose(e.target.closest?.('.pil-drop')));
 // a pilDrop over on/off settings: [[path, label]]
-const pilDropFlags = (label, flags, none) => pilDrop(label, flags.map(([p, l]) => ({ label: l, on: () => !!pilGet(p), set: v => pilSet(p, v) })),
+const pilDropFlags = (label, flags, none) => pilDrop(label, flags.map(([p, l, sp]) => ({ label: l, icon: pilArt(sp, 22), on: () => !!pilGet(p), set: v => pilSet(p, v) })),
   () => flags.filter(([p]) => pilGet(p)).map(([, l]) => l).join(', ') || none);
 const pilFill = (el, ...kids) => el.replaceChildren(...kids.flat().filter(k => k != null && k !== false && k !== ''));
 // a game sprite, or the panel's icon when the dump is missing
@@ -338,7 +353,7 @@ function pilCommand() {
   if (!card._pil) {
     const tiles = Object.entries(PIL_MODES).map(([k, m]) => h('button', { class: 'pil-mode-tile', type: 'button', 'data-mode': k, title: T(m.sub),
       onclick: () => k !== PIL.data.config.mode && pilSet('mode', k).then(() => { pilTabs(); pilCards(); pilCommand(); }) },
-    GI.index?.sprite[m.sp] ? sprite(m.sp, 38) : icon(m.ic), h('b', null, T(m.name)), h('small', null, T(m.sub))));
+    pilArt(m.sp, 38, m.ic), h('b', null, T(m.name)), h('small', null, T(m.sub))));
     card._pil = { tiles, go: h('div', { class: 'pil-go' }), strip: h('div', { class: 'pil-strip' }), on: null };
     card.replaceChildren(h('div', { class: 'pil-modes' }, tiles), card._pil.go, card._pil.strip);
   }
@@ -408,8 +423,8 @@ function pilRailShip(q, r) {
   }
   if (!hero) return;
   const cargoUsed = Math.max(0, hero.cargo_max - hero.cargo);
-  pilFill(q.gauges, pilGauge(T('HP'), hero.hp, hero.hp_max, 'var(--ok)'), pilGauge(T('Shield'), hero.sh, hero.sh_max, 'var(--accent)'),
-    hero.cargo_max ? pilGauge(T('Cargo'), cargoUsed, hero.cargo_max, 'var(--amber)', fmtN(cargoUsed) + ' / ' + fmtN(hero.cargo_max)) : null);
+  pilFill(q.gauges, pilGauge(pilTag('hitpoints_100x100', T('HP')), hero.hp, hero.hp_max, 'var(--ok)'), pilGauge(pilTag('shield_100x100', T('Shield')), hero.sh, hero.sh_max, 'var(--accent)'),
+    hero.cargo_max ? pilGauge(pilTag('cargo_box', T('Cargo')), cargoUsed, hero.cargo_max, 'var(--amber)', fmtN(cargoUsed) + ' / ' + fmtN(hero.cargo_max)) : null);
 }
 
 // The target (icon, HP and shield, distance against the laser range with the kiting band), or what the ship is doing.
@@ -435,8 +450,8 @@ function pilRailTarget(card, st, r) {
   }
   const R = Math.max(1, t.range), span = R * 1.5, at = v => Math.max(0, Math.min(100, 100 * v / span));
   const [k0, k1] = t.keep || [cfg.kite_min * R, cfg.kite_max * R];       // the band kept (outside the target's range when the laser allows)
-  pilFill(card._live, h('div', { class: 'pil-gauges' }, pilGauge(T('HP'), t.hp, t.hp_max, 'var(--err)'),
-    t.shield_max ? pilGauge(T('Shield'), t.shield, t.shield_max, 'var(--accent)') : null),
+  pilFill(card._live, h('div', { class: 'pil-gauges' }, pilGauge(pilTag('hitpoints_100x100', T('HP')), t.hp, t.hp_max, 'var(--err)'),
+    t.shield_max ? pilGauge(pilTag('shield_100x100', T('Shield')), t.shield, t.shield_max, 'var(--accent)') : null),
   h('div', { class: 'pil-range', title: T('Distance to the target against your laser range; the green band is where the ship keeps it, the red line is the alien’s attack range.') },
     h('div', { class: 'rail' }), h('div', { class: 'band', style: { left: at(k0) + '%', width: Math.max(1, at(k1) - at(k0)) + '%' } }),
     t.reach ? h('div', { class: 'edge foe', style: { left: at(t.reach) + '%' } }) : null,
@@ -483,10 +498,10 @@ function pilRailSession(card, s) {
   };
   const fact = (k, v) => h('div', null, k, h('b', null, v));
   pilFill(card, h('h3', null, icon('clock'), T('Session')),
-    s.started ? [h('div', { class: 'pil-tiles' }, tile(T('Aliens'), 'kills', '#ffb94d'), tile(T('Credits'), 'credits', '#40dfff'),
-      tile(T('Uridium'), 'uridium', '#9b71f4'), tile(T('Experience'), 'ep', '#3ee59b')),
-    h('div', { class: 'pil-facts' }, fact(T('Boxes'), fmtN(s.boxes || 0)), fact(T('Honor'), fmtN(s.honor || 0)),
-      fact(T('Deaths / repairs'), fmtN(s.deaths || 0) + ' / ' + fmtN(s.revives || 0)), fact(T('Portals'), fmtN(s.jumps || 0)),
+    s.started ? [h('div', { class: 'pil-tiles' }, tile(pilTag('npc_71_icon', T('Aliens')), 'kills', '#ffb94d'), tile(pilTag('currency_credits', T('Credits')), 'credits', '#40dfff'),
+      tile(pilTag('currency_uridium', T('Uridium')), 'uridium', '#9b71f4'), tile(pilTag('currency_experience', T('Experience')), 'ep', '#3ee59b')),
+    h('div', { class: 'pil-facts' }, fact(pilTag('bonus_box', T('Boxes')), fmtN(s.boxes || 0)), fact(pilTag('currency_honour', T('Honor')), fmtN(s.honor || 0)),
+      fact(T('Deaths / repairs'), fmtN(s.deaths || 0) + ' / ' + fmtN(s.revives || 0)), fact(pilTag('icon_gate', T('Portals')), fmtN(s.jumps || 0)),
       fact(T('Spent'), fmtN(s.spent_credits || 0) + ' C · ' + fmtN(s.spent_uridium || 0) + ' U')),
     s.stop_reason && PIL_STOP[s.stop_reason] ? h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, T('Last stop: {0}', T(PIL_STOP[s.stop_reason]))) : null]
       : h('p', { class: 'muted small' }, T('Press Start: the totals and their curves appear here.')));
@@ -1170,7 +1185,7 @@ PILC.push({ id: 'travel', tab: 'mode:hunt', order: 10, build: () => pilCard('glo
   pilMapList('travel.maps', T('Start map')),
   h('div', { class: 'pil-form' }, pilLabel(T('Next map after (s) without aliens'), null, pilNum('travel.leave_empty_sec', 0, 3600, 10)))) });
 
-PILC.push({ id: 'aliens', tab: ['mode:hunt', 'mode:quest'], order: 20, build: () => pilCard('alien', T('Aliens to hunt'),
+PILC.push({ id: 'aliens', tab: ['mode:hunt', 'mode:quest'], order: 20, build: () => pilCard(['npc_71_icon', 'alien'], T('Aliens to hunt'),
   PIL.data.config.mode === 'quest' ? T('In Quests mode the quest picks the aliens; the stars still say which ones go first.') : null,
   h('div', { class: 'pil-aliens' })) });
 
@@ -1178,30 +1193,31 @@ PILC.push({ id: 'areas', tab: ['mode:hunt', 'mode:quest', 'mode:mining'], order:
   T('Draw them on the map above. In the work area the ship hunts, collects and patrols; it never enters an area to avoid. One set per map.'),
   h('div', { class: 'pil-areas-box' })) });
 
-PILC.push({ id: 'boxes', tab: ['mode:hunt', 'mode:quest'], order: 30, build: () => pilCard('box', T('Boxes and patrol'), null,
+PILC.push({ id: 'boxes', tab: ['mode:hunt', 'mode:quest'], order: 30, build: () => pilCard(['bonus_box', 'box'], T('Boxes and patrol'), null,
   h('div', { class: 'pil-form' },
     pilLabel(T('Collect'), T('Materials: Mucosum, Scrapium, Prismatium and the like, and the cargo boxes that hold some, even with Cargo off.'),
-      pilDropFlags(T('Collect'), [['boxes.bonus', T('Bonus')], ['boxes.cargo', T('Cargo')], ['boxes.event', T('Event')], ['boxes.material', T('Materials')]], T('No boxes'))),
+      pilDropFlags(T('Collect'), [['boxes.bonus', T('Bonus'), 'bonus_box'], ['boxes.cargo', T('Cargo'), 'cargo_box'], ['boxes.event', T('Event'), 'bonus_box_green'],
+        ['boxes.material', T('Materials'), 'resource_collectable_mucosum']], T('No boxes'))),
     pilLabel(T('Box distance'), T('Boxes farther from the ship are ignored.'), pilNum('box_radius', 0, 20000, 100)),
     pilCheck('roam', T('Patrol when idle')))) });
 
-const pilOres = () => (PIL.cat.ores || []).map(o => [o.id, itemName(o.loot), itemSprite(o.loot) ? sprite(itemSprite(o.loot), 20) : null]);
+const pilOres = () => (PIL.cat.ores || []).map(o => [o.id, itemName(o.loot), itemSprite(o.loot) ? sprite(itemSprite(o.loot), 22) : null]);
 
 // What to do with a full cargo: one choice for the block's sell / drone switches (Mining always sells).
 function pilCargo(block, always) {
   const c = pilGet(block), cur = !always && !c.sell ? 'off' : c.drone ? 'drone' : 'base';
   return pilLabel(T('When the cargo is full'), T('The HM-7 trade drone sells where the ship is while it has uses left, then the ship flies to the base.'),
-    h('select', { class: 'input', onchange: e => { const v = e.target.value;
+    pilArtSelect(h('select', { class: 'input', onchange: e => { const v = e.target.value;
       pilSave({ [block]: Object.assign({ drone: v === 'drone' }, always ? {} : { sell: v !== 'off' }) }).then(pilCards); } },
       [always ? null : ['off', T('Do not sell')], ['base', T('Sell at the base')], ['drone', T('Sell with the HM-7, then at the base')]].filter(Boolean)
-        .map(([v, l]) => h('option', { value: v, selected: v === cur }, l))));
+        .map(([v, l]) => h('option', { value: v, selected: v === cur }, l))), v => v === 'drone' ? 'equipment_extra_hmd-07' : null));
 }
 const pilSellAt = path => pilLabel(T('Sell at free space'), T('The cargo counts as full once this much space or less is left.'), pilNum(path, 0, 100000, 10));
 // a switch that shows or hides the settings under it
 const pilToggle = (path, label, hint) => h('div', { class: 'pil-toggle' }, h('label', { class: 'pil-check' },
   h('input', { type: 'checkbox', checked: !!pilGet(path), onchange: e => pilSet(path, e.target.checked).then(pilCards) }), h('span', null, label)), hint ? pilHint(hint) : null);
 
-PILC.push({ id: 'ore', tab: 'mode:hunt', order: 40, build: () => pilCard('cart', T('Ore'), null,
+PILC.push({ id: 'ore', tab: 'mode:hunt', order: 40, build: () => pilCard(['resource_ore_prometium', 'cart'], T('Ore'), null,
   h('div', { class: 'pil-form' },
     pilToggle('ore.harvest', T('Harvest ore between fights')),
     pilGet('ore.harvest') ? pilLabel(T('Ores'), null, pilOrePick('ore.types')) : null,
@@ -1229,7 +1245,7 @@ PILC.push({ id: 'gates', tab: 'mode:gate', order: 10, build: () => {
   const cur = gates.find(g => g.key === (keys[0] || pilGet('gates.key')));
   const label = g => g.name + ' · ' + (g.echoes ? T('level {0}', g.level) + (g.why ? ' · ' + T(PIL_STOP[g.why]) : '')
     : g.event ? (g.open ? T('open, {0} lives', g.lives) : T('not open now')) : g.ready ? T('ready, {0} lives', g.lives) : g.built ? T('built') : T('parts {0}/{1}', g.parts, g.need));
-  return pilCard('star', T('Galaxy gate'), [T("Builds the gate with the Galaxy Gate Generator's spins when parts are missing (free energy first, then uridium within the build budget), prepares it, buys lives, enters through its portal on X-1 and plays every wave; on the other maps it does not hunt. After a death it repairs at the base and goes back in."),
+  return pilCard([PIL_MODES.gate.sp, 'star'], T('Galaxy gate'), [T("Builds the gate with the Galaxy Gate Generator's spins when parts are missing (free energy first, then uridium within the build budget), prepares it, buys lives, enters through its portal on X-1 and plays every wave; on the other maps it does not hunt. After a death it repairs at the base and goes back in."),
     T('Event gates are played while the game lets you enter them (event running, level, daily limit); gates opened by a CPU once you have used it. Deep Space Echoes plays level after level: choose your ships in its Command Hall and buy the Travel Permit yourself first. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active.')],
     cur && !cur.event ? h('div', { class: 'pil-gauges' },
       pilGauge(T('Waves'), cur.wave, cur.waves, 'var(--accent)', (cur.wave + 1) + ' / ' + cur.waves),
@@ -1239,8 +1255,8 @@ PILC.push({ id: 'gates', tab: 'mode:gate', order: 10, build: () => {
       pilLabel(T('Gates'), T('Played one after the other, in this order.'), pilGatePick(gates, label)),
       h('div', { class: 'pil-toggle' }, pilCheck('gates.repeat', T('Play again and again')), pilHint(T('Each gate is built again within the build budget.'))))) : pilNoGame(),
     gates.length ? pilSection(T('Lives and budget'), h('div', { class: 'pil-form' },
-      pilLabel(T('Build budget (U)'), null, pilNum('gates.build_budget', 0, 1e9, 1000)),
-      pilLabel(T('Lives budget (U)'), null, pilNum('gates.life_budget', 0, 1e8, 1000)),
+      pilLabel(pilTag('currency_uridium', T('Build budget (U)')), null, pilNum('gates.build_budget', 0, 1e9, 1000)),
+      pilLabel(pilTag('currency_uridium', T('Lives budget (U)')), null, pilNum('gates.life_budget', 0, 1e8, 1000)),
       pilLabel(T('Keep at least (lives)'), null, pilNum('gates.min_lives', 0, 10)),
       pilLabel(T('Leave the gate at (lives, 0: never)'), null, pilNum('gates.leave_lives', 0, 10)),
       h('p', { class: 'small pil-warn' }, T('Careful: when the last life is lost the gate and its parts are gone.')))) : null,
@@ -1261,7 +1277,7 @@ function pilQuestPick() {
 
 PILC.push({ id: 'quests', tab: 'mode:quest', order: 10, build: () => {
   const chosen = pilGet('quests.qid'), quests = PIL.cat.quests || [], accept = pilGet('quests.accept');
-  return pilCard('note', T('Quests'),
+  return pilCard([PIL_MODES.quest.sp, 'note'], T('Quests'),
     T('The bot does what the active quests ask: aliens, maps, boxes, ore, galaxy gates (within the Galaxy gate budget), enemy pilots, crafting. It keeps their restrictions, such as forbidden aliens or no death.'),
     pilSection(T('What to play'), h('div', { class: 'pil-form' },
       pilLabel(T('Quest'), T('Automatic: quests against the clock first. With a quest chosen, only this one is played and no other is taken.'), pilQuestPick()),
@@ -1281,7 +1297,7 @@ PILC.push({ id: 'quests', tab: 'mode:quest', order: 10, build: () => {
 } });
 
 // ------------------------------------------------------------ Mining mode
-PILC.push({ id: 'mining', tab: 'mode:mining', order: 10, build: () => pilCard('cart', T('Mining'),
+PILC.push({ id: 'mining', tab: 'mode:mining', order: 10, build: () => pilCard([PIL_MODES.mining.sp, 'cart'], T('Mining'),
   T('The ship only harvests ore: it does not hunt, it only fights back.'),
   pilSection(T('Where'), h('div', { class: 'pil-form' },
     pilLabel(T('Maps'), T('In this order. The ship moves on when a map has no ore left.'), pilMapList('mining.maps', T('Start map'))),
@@ -1296,15 +1312,15 @@ PILC.push({ id: 'combat', tab: 'combat', order: 10, build: () => {
   const slowCheck = (loot, label) => h('label', { class: 'pil-check' }, h('input', { type: 'checkbox', checked: (pilGet('slow_ammo') || []).includes(loot),
     onchange: e => { const cur = pilGet('slow_ammo') || []; pilSet('slow_ammo', e.target.checked ? [...cur, loot] : cur.filter(x => x !== loot)); } }),
     gameIcon(loot, 20, null, 'ammo'), h('span', null, T('Use {0}', label)));
-  return pilCard('play', T('Combat'),
+  return pilCard(['damage_laser_100x100', 'play'], T('Combat'),
     T('The ship keeps firing and stays between these two distances from its target (share of your laser range), and outside the target’s attack range (see Alien attack ranges) whenever the laser reaches that far. Aliens attacking you come first: the one that deals the most damage for the HP it has left, then the nearest.'),
     pilFields(
       field(T('Closest (%)'), pilNum('kite_min', 30, 98, 1, 100)), field(T('Farthest (%)'), pilNum('kite_max', 35, 99, 1, 100)),
       field(T('Outside its range by'), pilNum('range_gap', 0, 500, 10)),
       field(T('Safety margin'), pilNum('threat_margin', 0, 2000, 10)),
       field(T('Escape when destroyed within (s)'), pilNum('escape_sec', 0, 120, 1)),
-      field(T('Laser ammo'), pilSelect('laser_ammo', [['', T('Keep the selected ammo')], ...PIL.data.ammo.map(a => [a, itemName(a)])])),
-      field(T('Rocket'), pilSelect('rocket_ammo', [['', T('Keep the selected rocket')], ...(PIL.data.rockets || []).map(a => [a, itemName(a)])])),
+      field(T('Laser ammo'), pilArtSelect(pilSelect('laser_ammo', [['', T('Keep the selected ammo')], ...PIL.data.ammo.map(a => [a, itemName(a)])]), a => a)),
+      field(T('Rocket'), pilArtSelect(pilSelect('rocket_ammo', [['', T('Keep the selected rocket')], ...(PIL.data.rockets || []).map(a => [a, itemName(a)])]), a => a)),
       field(T('Give up a target after (s) without damage'), pilNum('stuck_sec', 0, 600, 5))),
     h('div', { class: 'pil-col' },
       pilCheck('circle', T('Circle the target'),
@@ -1324,7 +1340,7 @@ PILC.push({ id: 'combat', tab: 'combat', order: 10, build: () => {
     h('div', { class: 'row wrap', style: { gap: '14px', alignItems: 'center' } },
       h('label', { class: 'pil-check' }, h('input', { type: 'checkbox', checked: !!pilGet('sab.enabled'), onchange: e => pilSet('sab.enabled', e.target.checked) }),
         gameIcon('ammunition_laser_sab-50', 20, null, 'ammo'), h('span', null, T('Use {0}', 'SAB-50')))),
-    pilFields(field(T('Shield below (%)'), pilNum('sab.start_pct', 0, 99, 1)), field(T('Until shield at (%)'), pilNum('sab.stop_pct', 1, 100, 1))));
+    pilFields(field(pilTag('shield_100x100', T('Shield below (%)')), pilNum('sab.start_pct', 0, 99, 1)), field(T('Until shield at (%)'), pilNum('sab.stop_pct', 1, 100, 1))));
 } });
 
 // ------------------------------------------------------------ Alien attack ranges
@@ -1380,13 +1396,13 @@ PILC.push({ id: 'ranges', tab: 'combat', order: 20, build: () => {
         }, 'sm ghost', 'refresh')) : null);
   };
   draw();
-  return pilCard('alien', T('Alien attack ranges'),
+  return pilCard(['npc_84_icon', 'alien'], T('Alien attack ranges'),
     T('How far each alien fires (the game’s values). The ship circles its target just outside this range (when your laser reaches that far) and keeps out of the range of the other aliens attacking it. Enter a longer range to keep the ship farther from an alien.'),
     box);
 } });
 
 // ------------------------------------------------------------ Support
-PILC.push({ id: 'support', tab: 'support', order: 10, build: () => pilCard('zap', T('Abilities and technologies'),
+PILC.push({ id: 'support', tab: 'support', order: 10, build: () => pilCard(['booster_normal', 'zap'], T('Abilities and technologies'),
   T('Each rule fires an ability or a technology when its condition holds, as soon as its cooldown allows.'),
   pilRuleList('support.rules', () => { const it = [...(PIL.cat.abilities || []), ...(PIL.cat.techs || [])][0]; return it ? { item: it, when: 'fight', value: 50 } : null; },
     (r, set) => {
@@ -1400,20 +1416,20 @@ PILC.push({ id: 'support', tab: 'support', order: 10, build: () => pilCard('zap'
 
 PILC.push({ id: 'pet', tab: 'support', order: 20, build: () => {
   const opts = (PIL.cat.pet_gears || []).map(g => [g.id, g.name]);
-  return pilCard('shield', T('Configuration and P.E.T.'), null,
+  return pilCard(['pet_normal', 'shield'], T('Configuration and P.E.T.'), null,
     pilCheck('config_switch.enabled', T('Switch to the other config when the shield is low (if the shield it kept is fuller)')),
-    pilFields(field(T('Shield below (%)'), pilNum('config_switch.shield_pct', 0, 100))),
+    pilFields(field(pilTag('shield_100x100', T('Shield below (%)')), pilNum('config_switch.shield_pct', 0, 100))),
     PIL.cat.has_pet === false ? h('p', { class: 'muted small' }, T('You have no P.E.T.')) : h('div', null,
       pilCheck('pet.enabled', T('Keep the P.E.T. out')),
       opts.length ? pilFields(
         field(T('Gear'), pilSelect('pet.gear', opts, Number)),
         field(T('Low HP gear'), pilSelect('pet.low_hp_gear', [[0, T('None')], ...opts], Number)),
-        field(T('Below (% HP)'), pilNum('pet.low_hp_pct', 0, 100)),
-        field(T('Repair up to (U)'), pilNum('pet.repair_max', 0, 10000000, 100))) : pilNoGame(),
+        field(pilTag('hitpoints_100x100', T('Below (% HP)')), pilNum('pet.low_hp_pct', 0, 100)),
+        field(pilTag('currency_uridium', T('Repair up to (U)')), pilNum('pet.repair_max', 0, 10000000, 100))) : pilNoGame(),
       pilCheck('pet.repair', T('Repair the P.E.T. when it is destroyed'))));
 } });
 
-PILC.push({ id: 'supply', tab: 'support', order: 30, build: () => pilCard('cart', T('Ammo resupply'),
+PILC.push({ id: 'supply', tab: 'support', order: 30, build: () => pilCard(['shop_normal', 'cart'], T('Ammo resupply'),
   T('Buy ammo when its stock falls below a threshold (silent purchase, within the budgets of the session).'),
   pilRuleList('supply.rules', () => { const a = (PIL.cat.buy_ammo || [])[0]; return a ? { loot: a, below: 1000, amount: 10000 } : null; },
     (r, set) => [
@@ -1424,14 +1440,14 @@ PILC.push({ id: 'supply', tab: 'support', order: 30, build: () => pilCard('cart'
       h('input', { class: 'input num', type: 'number', min: 0, step: 100, value: r.below, onchange: e => { if (e.target.value !== '') set({ below: +e.target.value }); } }),
       h('span', { class: 'muted small' }, T('buy')),
       h('input', { class: 'input num', type: 'number', min: 1, step: 100, value: r.amount, onchange: e => { if (e.target.value !== '') set({ amount: +e.target.value }); } })]),
-  pilFields(field(T('Credits budget'), pilNum('supply.max_credits', 0, 1e11, 10000)), field(T('Uridium budget'), pilNum('supply.max_uridium', 0, 1e9, 100)))) });
+  pilFields(field(pilTag('currency_credits', T('Credits budget')), pilNum('supply.max_credits', 0, 1e11, 10000)), field(pilTag('currency_uridium', T('Uridium budget')), pilNum('supply.max_uridium', 0, 1e9, 100)))) });
 
 // ------------------------------------------------------------ Safety
-PILC.push({ id: 'safety', tab: 'safety', order: 10, build: () => pilCard('alert', T('Safety'),
+PILC.push({ id: 'safety', tab: 'safety', order: 10, build: () => pilCard(['shield_100x100', 'alert'], T('Safety'),
   T('Below this HP the ship stops fighting, flies to the nearest safe zone (station or portal) and repairs with the repair robot, then resumes. On a map without a safe zone it flies away from the aliens.'),
-  pilFields(field(T('Flee below (% HP)'), pilNum('flee_hp', 0, 95)), field(T('Resume at (% HP)'), pilNum('resume_hp', 5, 100)))) });
+  pilFields(field(pilTag('hitpoints_100x100', T('Flee below (% HP)')), pilNum('flee_hp', 0, 95)), field(pilTag('hitpoints_100x100', T('Resume at (% HP)')), pilNum('resume_hp', 5, 100)))) });
 
-PILC.push({ id: 'recover', tab: 'safety', order: 20, build: () => pilCard('refresh', T('After a death'),
+PILC.push({ id: 'recover', tab: 'safety', order: 20, build: () => pilCard(['equipment_extra_repbot_rep-4', 'refresh'], T('After a death'),
   T('Repair at the base (free) and fly back to where the mode was. One more death than allowed stops the bot.'),
   pilCheck('recover.revive', T('Repair and come back')),
   pilFields(field(T('Repairs per session'), pilNum('recover.max_revives', 0, 1000)))) });
@@ -1471,7 +1487,7 @@ PILC.push({ id: 'stop', tab: 'settings', order: 20, build: () => pilCard('stop',
     field(T('Laser ammo below'), pilNum('stop.ammo_below', 0, 100000000, 100))),
   pilCheck('stop.go_home', T('Fly to the base before stopping'))) });
 
-PILC.push({ id: 'advanced', tab: 'settings', order: 30, build: () => pilCard('sliders', T('Advanced'),
+PILC.push({ id: 'advanced', tab: 'settings', order: 30, build: () => pilCard(['speed_100x100', 'sliders'], T('Advanced'),
   T('How the ship is moved. If the ship stutters or does not move, try the other one.'),
   pilFields(field(T('Movement'), pilSelect('move_mode', [['hero_move', T('The game flies the ship (recommended)')], ['server', T('The server moves the ship')]])),
     field(T('Pause after a manual move (s)'), pilNum('pause_sec', 0, 120)))) });
