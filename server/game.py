@@ -475,6 +475,7 @@ class Session:
         # the TDM status window opens by itself on the first StatusUpdate, but only if its menu item is visible (built with the map's bundle)
         self.profile.window_hooks['tdm'] = lambda: self.extra.tdm.match is not None and not self.extra.tdm.match.over
         self.profile.window_hooks['sectorcontrol'] = lambda: self.extra.sc.match is not None and not self.extra.sc.match.over
+        self.profile.window_hooks['spaceball'] = EXE.SB.active                 # only during a match (spaceball.py)
         for kind, s in (('vortex', self.extra.vortex), ('world_boss', self.extra.boss), ('mimesis', self.extra.mimesis),   # Ö4
                         ('apotheosis', self.extra.apo)):                                                       # 1.1.115
             s.change_map = self.change_map

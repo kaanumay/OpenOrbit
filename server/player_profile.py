@@ -22,7 +22,7 @@ EVENT_WINDOWS = {'plutus': ('plutus',), 'frozen_labyrinth': ('labyrinth',), 'aga
                  'pvp_summer': ('galactic_strife',),                     # Galactic Strife reputation (galactic_strife.py)
                  'tdm': ('team_deathmatch',),            # Team Deathmatch status (the session's hook: only while in a match)
                  'sectorcontrol': ('sector_control',),   # Sector Control HUD (the session's hook: only while in a match)
-                 'spaceball': ('spaceball',),            # Spaceball goals (spaceball.py)
+                 'spaceball': ('spaceball',),            # Spaceball goals (the session's hook: only during a match)
                  'ctb': ('capture_the_beacon',),         # Capture the Beacon scores and beacons (capture_beacon.py)
                  'battle_pass': ()}      # Objectives: while the save's pass runs (battle_pass.py; the session binds the hook), otherwise it opened empty
 # the 1.1.115 windows are not in the interface in the recording: added to the profile as a copy of the Return of Hero item (title, size from game.xml);
@@ -36,8 +36,8 @@ WINDOW_HOOKS = {}
 # on login it is always sent closed (live round stage 3)
 CLOSED_AT_LOGIN = {'diminish_quests'}
 # items whose own system reports their visibility while the game runs (not sent separately on a calendar change): Urgent Missions is visible only while there is
-# a quest, the icon in the client's menu is tracked by urgent_quests.py (user 2026-10-18)
-OWN_SYNC = {'diminish_quests'}
+# a quest, the icon in the client's menu is tracked by urgent_quests.py (user 2026-10-18); Spaceball only during a match (spaceball.py)
+OWN_SYNC = {'diminish_quests', 'spaceball'}
 INDICATOR_WINDOWS = {'AgatusEventInfoCommand': 'agatus_event', 'NpcEventInfoCommand': 'npc_event'}
 # never shown in the menu: R-Zone (hidden in every real record; refraction_zone.py answers its standby requests as the real server). Stellar Pathfinder cannot be hidden: on login the client
 # (UIMainCenterNewSystem.ShowMenuList) looks up the "hangar", "stellar_pathfinder" and "vouchers" items by name, and if an item is missing
@@ -1010,7 +1010,7 @@ class Profile:
                      + list((self.event_mods() if getattr(self, 'event_mods', None) else {}).items())    # + Fever (fever.py)
                      + list((self.cbs_mods() if getattr(self, 'cbs_mods', None) else {}).items())    # + CBS boosters (cbs.py)
                      + list(TDM.company_mods(self).items())                                      # + TDM company reward (team_deathmatch.py)
-                     + list(SB.company_mods(self).items())                                       # + Spaceball day winner bonus
+                     + list(SB.company_mods(self).items())                                       # + Spaceball winner bonus
                      + list(CTB.company_mods(self).items())                                      # + Capture the Beacon hour winner
                      + list((self.pvp_mods() if getattr(self, 'pvp_mods', None) else {}).items())):     # + Sector Control underdog bonus
             out[k] = min(out.get(k, v), v) if k in ('fixed_speed', 'max_speed') else out.get(k, 0) + v

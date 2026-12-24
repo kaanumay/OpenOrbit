@@ -27563,6 +27563,28 @@
   ],
   "goal_radius": 450,
   "box_life_sec": 120,
+  "match": {
+   "hours": [
+    1,
+    3,
+    5,
+    7,
+    9,
+    11,
+    13,
+    15,
+    17,
+    19,
+    21,
+    23
+   ],
+   "sim_sec": [
+    240,
+    600
+   ],
+   "bonus_hours": 24,
+   "squad": 8
+  },
   "bot_range": 2500,
   "bot_chance": 0.25,
   "mayhem": {
@@ -27673,7 +27695,7 @@
    "_source": "darkorbitwiki events/spacecup (2022-11-17): Space Football is the Spaceball during Space Cup with a football look; Extra PvP Bonus: every PvP kill on 4-4 during the match gives double rewards; Mayhem Boxes: 10 per goal in addition to the Spaceball cargo, visible to the scorer and the 9 players of the same company who pushed the ball the furthest, visible as soon as they drop, collected instantly; contents and chances (one item per box, total 100%; official Turkish forum 127757 \"Serüven Kutuları\", the same rules and table): 15,000 / 1,500 Uridium 3 / 15 (the wiki writes 1,000; the official forum 1,500), LF-4 Paritydrill 1, 450 / 30 Extra Energy 5 / 10, 3 Indoctrine Oil 10, 10 Jump Vouchers 7, 30,000 / 800 RSB-75 2 / 12, 100,000 / 1,000 UCB-100 3 / 24, 40,000 KK-A..KK-H (CC-A..CC-H, ammunition_laser_spacecup_group-a..h) 1 each; client: box_MAYHEM_BOX (spacecup_Mayem_box), ttip_mayhem_box; Roaming Football Pirates: events.json spacecup (4-4 group)",
    "_adaptation": "not published: the match runs for the whole Space Cup (the wiki does not give its schedule); the box lifetime 120 s and the scatter radius 250 like the Spaceball cargo; in single-player the boxes drop for the player when the player's company scores and the player hit the ball in the last window_sec (10 s), bots get none; the football look is model 444 (the Spaceball's football model)"
   },
-  "_adaptation": "not published: the ball heads for the portal of the company with the most damage in the last 10 s, speed 1-3 (80 / 130 / 180) by its lead; the goal radius 450; one box per prize (120 s); the bots near the ball shoot it; the day's winner (most goals, no tie) gets the wiki's example bonus for 24 hours; the model by season"
+  "_adaptation": "not published: the ball heads for the portal of the company with the most damage in the last 10 s, speed 1-3 (80 / 130 / 180) by its lead; the goal radius 450; one box per prize (120 s); the bots near the ball shoot it; a one-hour match every second hour while the event runs (the real daily hours of the 2026 run: 19:00-22:00); the match's winner (most goals, no tie) gets the wiki's example bonus for 24 hours, until another company wins; up to 8 bots per company sign up; without the player on 4-4 a simulated goal every 4-10 minutes; the model by season"
  },
  "capture_the_beacon": {
   "_source": "darkorbitwiki events/capture-the-beacon (2022-06-08): two beacons on every company's X-2 in the colours of the other two, steal the one of your colour on an enemy X-2 and deliver it to the matching place on your own X-2 for a point, it returns to its map, the cloak goes off while carrying, killing the carrier stops it, your own map's beacons cannot be taken, level 13, the company with the most deliveries wins; board-tr 127523; the client's breakingNewsContent_springfight_ctb (a tournament every hour); client CTB* commands (beacon id 1xy), ctbHomeZone_<id>",

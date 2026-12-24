@@ -110,7 +110,7 @@ def sessions():
     set_settings()
     a, b = D(2026, 10, 17), D(2026, 11, 3)                       # two weeks (double-reward days, the Sunday gap)
     by = {x['uid']: x['ranges'] for x in TC.sessions(a, b)}
-    assert set(by) == {'vortex', 'world_boss', 'kristallon', 'mimesis', 'title_hunt'}, set(by)
+    assert set(by) == {'vortex', 'world_boss', 'kristallon', 'mimesis', 'title_hunt', 'spaceball'}, set(by)
     ins = lambda iv, t: next((r for r in iv if r[0].timestamp() <= t < r[1].timestamp()), None)
     double = 0
     for _ in range(3000):

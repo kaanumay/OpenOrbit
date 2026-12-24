@@ -994,13 +994,15 @@ def ctb_bot_died(c, w, t, killer_uid):
 
 # ------------------------------------------------------------------------------------------------ Spaceball
 SB_JOIN_SEC = (60, 180)  # how long a bot's choice to play (or not) for the ball holds before it decides again
+SB_FIGHT_SEC = (10, 25)  # a pilot signed up for the match fights another one this long, then it goes back to the ball ...
+SB_BALL_SEC = (15, 40)   # ... and stays on it at least this long
 
 
 def spaceball_bots(s, w, n, now):
     """Once a second: the bots on 4-4 decide by personality whether they play (not everyone on the map is pulled in; busy ones never);
     the players fly to the ball and shoot it (an alien they were grinding is dropped, a pilot fight is not); when another company leads
-    the push, part of them near the ball (the aggressive ones) attack the leaders' shooters instead, the others keep shooting; the
-    company that takes the lead calls it out."""
+    the push, part of them near the ball (the aggressive ones) attack the leaders' shooters instead (those signed up for the match
+    only for a while: SB_FIGHT_SEC), the others keep shooting; the company that takes the lead calls it out."""
     import spaceball as SB
     from bot import ship as BS
     bx, by = n.mover.pos(now)
@@ -1012,12 +1014,13 @@ def spaceball_bots(s, w, n, now):
         x, y = b.mover.pos(now)
         d = math.hypot(x - bx, y - by)
         st = b.__dict__.get('tt_ball')
-        if st is None or now >= st[1]:
-            goal = b.bot.target
+        goal = b.bot.target                                # read once (the bots thread may set it meanwhile)
+        signed = goal is not None and goal.name == 'spaceball'             # came for the match (goals/spaceball.py)
+        if st is None or now >= st[1] or signed and not st[0]:
             busy = goal is not None and goal.name in ('gate', 'mod', 'duel', 'pvp_match', 'group', 'resting')
             k = b.bot
             want = 0.15 + 0.35 * k.o('sociability') + 0.25 * k.o('aggression') + 0.15 * k.o('ambition')
-            plays = not busy and not k.en_route and random.random() < want
+            plays = signed or not busy and not k.en_route and random.random() < want
             st = b.tt_ball = (plays, now + random.uniform(*SB_JOIN_SEC))
             if not plays and b.target == n.id:
                 b.target = None                            # its time with the ball is over
@@ -1026,12 +1029,14 @@ def spaceball_bots(s, w, n, now):
         mine = b.bot.company
         t = w.npcs.get(b.target) if b.target is not None else None
         if t is not None and t is not n and t.alive and t.bot is not None:
+            if signed and now >= b.__dict__.get('tt_fight', 0):
+                b.target, b.tt_calm = n.id, now + random.uniform(*SB_BALL_SEC)          # enough: back to the ball
             continue                                       # busy with a pilot: the body handles that fight (an alien it drops)
-        if d <= SB.D['bot_range'] and owner and owner != mine and random.random() < 0.25 + 0.5 * b.bot.o('aggression'):
+        if d <= SB.D['bot_range'] and owner and owner != mine and now >= b.__dict__.get('tt_calm', 0) and random.random() < 0.25 + 0.5 * b.bot.o('aggression'):
             foes = shooters.get(owner, [])
             foe = min(foes, key=lambda m: math.hypot(m.mover.pos(now)[0] - x, m.mover.pos(now)[1] - y), default=None)
             if foe is not None and BS.can_attack_bot(w, b, foe, now):
-                b.target = foe.id                          # the push is theirs: hit their shooters
+                b.target, b.tt_fight = foe.id, now + random.uniform(*SB_FIGHT_SEC)      # the push is theirs: hit their shooters
                 continue
         if b.target != n.id and (d > SB.D['bot_range'] or random.random() < SB.D['bot_chance'] * (1.5 if owner == mine else 1.0)):
             # (a player far away flies to the ball: the body approaches its target)
