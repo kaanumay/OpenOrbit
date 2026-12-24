@@ -3744,7 +3744,7 @@
 "Put an item in the action bar": "Aksiyon çubuğuna bir eşya koy",
 "Quest accepted: {0}": "Görev kabul edildi: {0}",
 "Quest cancelled: {0}": "Görev iptal edildi: {0}",
-"Search and filter every quest, see your progress, accept and cancel; the same quests as at the quest giver.": "Bütün görevleri ara ve süz, ilerlemeni gör, kabul et ve iptal et; görev vericidekiyle aynı görevler.",
+"Find, accept and cancel quests.": "Görev bul, kabul et ve iptal et.",
 "Search by name, alien, map or item\u2026": "Ad, uzaylı, harita veya eşya ile ara…",
 "Stay alive": "Hayatta kal",
 "Take another pilot's cargo": "Başka bir pilotun kargosunu al",
@@ -3754,6 +3754,5 @@
 "Upgrade with ore in the laboratory": "Laboratuvarda cevherle geliştir",
 "Use ammunition": "Mühimmat kullan",
 "Use items": "Eşya kullan",
-"Visit a building at the station": "İstasyondaki bir binaya git",
-"{0} of {1} quests": "{1} görevden {0} tanesi"
+"Visit a building at the station": "İstasyondaki bir binaya git"
 }

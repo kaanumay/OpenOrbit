@@ -3744,7 +3744,7 @@
 "Put an item in the action bar": "Placer un objet dans la barre d'action",
 "Quest accepted: {0}": "Quête acceptée : {0}",
 "Quest cancelled: {0}": "Quête abandonnée : {0}",
-"Search and filter every quest, see your progress, accept and cancel; the same quests as at the quest giver.": "Recherche et filtre toutes les quêtes, suis ta progression, accepte et abandonne ; les mêmes quêtes que chez le donneur de quêtes.",
+"Find, accept and cancel quests.": "Trouve, accepte et abandonne des quêtes.",
 "Search by name, alien, map or item\u2026": "Rechercher par nom, alien, carte ou objet…",
 "Stay alive": "Rester en vie",
 "Take another pilot's cargo": "Prendre la cargaison d'un autre pilote",
@@ -3754,6 +3754,5 @@
 "Upgrade with ore in the laboratory": "Améliorer avec du minerai au laboratoire",
 "Use ammunition": "Utiliser des munitions",
 "Use items": "Utiliser des objets",
-"Visit a building at the station": "Se rendre à un bâtiment de la station",
-"{0} of {1} quests": "{0} quêtes sur {1}"
+"Visit a building at the station": "Se rendre à un bâtiment de la station"
 }

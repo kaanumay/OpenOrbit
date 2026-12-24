@@ -3744,7 +3744,7 @@
 "Put an item in the action bar": "Поместить предмет на панель действий",
 "Quest accepted: {0}": "Задание принято: {0}",
 "Quest cancelled: {0}": "Задание отменено: {0}",
-"Search and filter every quest, see your progress, accept and cancel; the same quests as at the quest giver.": "Ищите и фильтруйте все задания, следите за прогрессом, принимайте и отменяйте; те же задания, что у выдающего задания.",
+"Find, accept and cancel quests.": "Ищите, принимайте и отменяйте задания.",
 "Search by name, alien, map or item\u2026": "Поиск по названию, пришельцу, карте или предмету…",
 "Stay alive": "Остаться в живых",
 "Take another pilot's cargo": "Забрать груз другого пилота",
@@ -3754,6 +3754,5 @@
 "Upgrade with ore in the laboratory": "Улучшить рудой в лаборатории",
 "Use ammunition": "Израсходовать боеприпасы",
 "Use items": "Использовать предметы",
-"Visit a building at the station": "Посетить здание станции",
-"{0} of {1} quests": "Заданий: {0} из {1}"
+"Visit a building at the station": "Посетить здание станции"
 }

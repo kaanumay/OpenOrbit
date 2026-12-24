@@ -34,7 +34,7 @@ const el = () => ({ append() {}, setAttribute() {}, addEventListener() {}, style
 const ctx = vm.createContext({ document: { querySelector: () => ({ content: 't' }), addEventListener() {}, createElement: el, createElementNS: el, body: el() },
   navigator: { languages: ['en'] }, location: { hash: '' }, history: {}, console, addEventListener() {}, setTimeout() {}, Node: class {} });
 ctx.window = ctx;
-for (const f of ['panel.js', 'ship3d.js', 'world_editor.js']) vm.runInContext(fs.readFileSync(process.argv[2] + '/' + f, 'utf8'), ctx, { filename: f });
+for (const f of fs.readFileSync(process.argv[2] + '/index.html', 'utf8').match(/[\w]+\.js(?=")/g)) vm.runInContext(fs.readFileSync(process.argv[2] + '/' + f, 'utf8'), ctx, { filename: f });
 ctx.data = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 console.log(vm.runInContext(`QST.data = data; const find = (search, state = 'all', kind = 'all') => { Object.assign(QST, { search, state, kind }); return questsShown().map(q => q.id); };
 JSON.stringify({ blacklight: find('blacklight'), words: find('BLACKLIGHT  impulse'), name: find('mouth of prom'), number: find('117042'), none: find('no such quest'),
@@ -77,7 +77,7 @@ def main():
     assert {k: q['state'] for k, q in quests.items()} == client and len(client) > 400, len(client)
     assert v['free'] == SET.get('max_quests') and v['level'] == 17
     goal = quests[second]['goals'][0]
-    assert goal['names'] == ['Impulse II'] and goal['maps'] == ['BL-2'] and (goal['value'], goal['target']) == (0, 25), goal
+    assert goal['names'] == ['Impulse II'] and goal['icon'] == 'npc_213_icon' and goal['maps'] == ['BL-2'] and (goal['value'], goal['target']) == (0, 25), goal
     assert [(g['names'], g['items']) for g in quests[first]['goals'][1:]] == [(['Laser'], ['resource_ore_promerium']), (['Rocket'], ['resource_ore_promerium'])]
     assert quests[second]['state'] == 'locked' and quests[second]['previous'] == [{'id': first, 'name': 'Within the Limits', 'done': False}]
     print('list: ok (%d quests)' % len(quests))

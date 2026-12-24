@@ -964,20 +964,38 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
 .auc-bottom { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
 .auc-list { display: grid; gap: 4px; max-height: 320px; overflow-y: auto; }
 .auc-event { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm); background: rgba(8, 14, 28, .5); font-size: 12.5px; }
-/* quests */
-.qst-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-.qst-card.active { border-color: rgba(64, 223, 255, .4); }
-.qst-card.done { opacity: .6; }
-.qst-goals { display: grid; gap: 6px; font-size: 13px; }
-.qst-goal { display: flex; align-items: flex-start; gap: 8px; }
-.qst-goal svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--accent); }
-.qst-goal .grow { min-width: 0; overflow-wrap: anywhere; }
-.qst-goal b { flex: none; font-size: 12px; }
-.qst-goal.done svg { color: var(--ok); }
-.qst-goal.done, .qst-goal.waiting { opacity: .6; }
-.qst-missing { font-size: 12.5px; color: var(--warn); }
-.qst-rewards { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
-.qst-rewards span { display: inline-flex; align-items: center; gap: 4px; }
+/* quests: one row per quest, pictures with short numbers, the words in tooltips */
+.qst-search { flex: 1; min-width: 200px; }
+.qst-kinds svg { width: 16px; height: 16px; display: block; }
+.qst-list { display: grid; gap: 4px; }
+.qst-list > .btn { justify-self: center; margin-top: 8px; }
+.qst-row { display: flex; align-items: center; gap: 8px 14px; padding: 7px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: rgba(6, 11, 22, .55); }
+.qst-row:hover { border-color: var(--line-2); }
+.qst-row.active { border-color: rgba(64, 223, 255, .4); }
+.qst-row.locked .qst-name, .qst-row.locked .qst-chips, .qst-row.done { opacity: .55; }
+.qst-name { flex: 1; min-width: 130px; }
+.qst-name b { display: block; font: 600 13.5px var(--display); }
+.qst-name small { font-size: 11.5px; }
+.qst-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.qst-chips.rewards { flex: 0 0 250px; }
+.qst-chip { display: inline-flex; align-items: center; gap: 5px; cursor: help; }
+.qst-chip b { font: 600 12px var(--mono); }
+.qst-chip svg { width: 20px; height: 20px; color: var(--accent); }
+.qst-chip.done svg { color: var(--ok); }
+.qst-chip.done, .qst-chip.waiting { opacity: .55; }
+.rewards .qst-chip b { color: var(--muted); font-weight: 500; }
+.qst-art { width: 28px; height: 28px; object-fit: contain; }
+.qst-art.small { width: 20px; height: 20px; }
+.qst-do { flex: 0 0 84px; display: flex; justify-content: flex-end; }
+.qst-mark { display: grid; padding: 5px; color: var(--dim); cursor: help; }
+.qst-mark svg { width: 16px; height: 16px; }
+@media (max-width: 1100px) {
+  .qst-row { flex-wrap: wrap; }
+  .qst-name { flex-basis: calc(100% - 200px); }
+  .qst-do { order: 1; flex-basis: 130px; }
+  .qst-chips { order: 2; }
+  .qst-chips.rewards { flex: 0 1 auto; margin-left: auto; }
+}
 /* bottom of the sidebar: the support link (drone with a coffee cup) */
 #coffee { margin-top: 10px; }
 .coffee {

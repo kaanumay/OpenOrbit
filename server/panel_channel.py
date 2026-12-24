@@ -587,13 +587,24 @@ def quest_name(qid):
     return title if title and not title.startswith('title_') else q['name']
 
 
+def quest_aliens():
+    """npc id -> (name, its image in the client's atlas or None); an alien's variants share the id: the first one is the plain alien."""
+    out = {}
+    for tip, a in GD.load('npc.json')['types'].items():
+        if a.get('npc_id') is not None:
+            model = str(a.get('model') or tip)
+            out.setdefault(str(a['npc_id']), (a['name'].strip(' -=[]{}:.\\/'), 'npc_%s_icon' % model if model.isdigit() else None))
+    return out
+
+
 def quest_goal(book, c, flags, values, aliens, elapsed):
-    """An objective for the panel: what (names: aliens, gates ...; items: lootIds; maps) and how far. mandatory False: a restriction or a display."""
+    """An objective for the panel: what (names: aliens, gates ...; items: lootIds; maps; icon: the alien's image) and how far. mandatory False: a restriction or a display."""
     t, m = c['type'], [str(x) for x in c['matches']]
     on_map = next((s['matches'] for s in c['subConditions'] if s['type'] == QU.ON_MAP), [])
-    names, items = [], []
+    names, items, image = [], [], None
     if t in (6, 27, 29):                                  # KILL_NPC, KILL_NPCS; DAMAGE_NPCS: [count, aliens ...]
-        names = [aliens.get(x, x) for x in (GT.counted(m) if t == 29 else m)]
+        ids = GT.counted(m) if t == 29 else m
+        names, image = [aliens.get(x, (x, None))[0] for x in ids], next((aliens[x][1] for x in ids if x in aliens), None)
     elif t in (76, 80):                                   # Skylab module; [count, gates ..., maps ...]
         names = [x.replace('_', ' ').title() for x in (GT.counted(m) if t == 80 else m)]
     elif t in (67, 85, 89):
@@ -607,7 +618,7 @@ def quest_goal(book, c, flags, values, aliens, elapsed):
     active, done = flags[c['id']]
     return {'type': t, 'target': c['targetValue'], 'mandatory': bool(c['mandatory']), 'active': active, 'done': done,
             'value': elapsed(c['targetValue']) if t in (QU.HASTE, QU.REAL_TIME_HASTE) else QU.cap(c, values.get(str(c['id']), 0)),
-            'names': names, 'items': items,
+            'names': names, 'items': items, 'icon': image,
             'maps': [ML.NAMES.get(int(x), x) if x.isdigit() else x for x in book.resolve(m if t == QU.VISIT_MAP else on_map)]}
 
 
@@ -620,7 +631,7 @@ def quests(game):
     s = session(game)
     with s.packet_lock:
         book, offer, out = s.quest, QU.offered(), []
-        aliens = {str(a['npc_id']): a['name'].strip(' -=[]{}:.\\/') for a in GD.load('npc.json')['types'].values() if a.get('npc_id') is not None}
+        aliens = quest_aliens()
         for qid in sorted(QU.QUESTS):
             if not book.visible(qid, offer):
                 continue
