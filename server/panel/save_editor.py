@@ -451,8 +451,8 @@ def appearance(pr, m, original=None):
     if petd:
         pet = {'name': petd.get('name'), 'level': petd.get('level', 0), 'ep': petd.get('ep', 0), 'fuel': int(petd.get('fuel', 0)),
                'max_fuel': PETM.PET['max_fuel'], 'max_level': len(PETM.PET['levels']) - 1, 'destroyed': bool(petd.get('destroyed')),
-               'slot': {y: m.pet.open_slots(y) for y in PETM.SLOTS}, 'max_slots': dict(PETM.PET['max_slots']),
-               'heat': m.pet.heat_lv()}
+               'slot': {y: m.pet.open_slots(y) for y in PETM.PET['max_slots']}, 'max_slots': dict(PETM.PET['max_slots']),
+               'heat': m.pet.heat_lv(), 'heat_unlocked': m.pet.heat_lv() >= PETM.HEAT['slot_level']}
     ammo = [[l, int(n), next((t for pre, t in AMMO if l.startswith(pre)), 'other')] for l, n in sorted(p.d.get('ammunition', {}).items())]
     minerals = {m_['oreType']['typeValue']: m_['count'] for m_ in p.d.get('ores', [])}
     ores = [[int(t), loot, int(minerals.get(int(t), 0))] for t, loot in sorted(SHP.ITEMS['ores']['kinds'].items(), key=lambda kv: int(kv[0]))]
@@ -1457,8 +1457,8 @@ def op_pet(pr, m, o):
     if 'fuel' in o:
         d['fuel'] = _int(o['fuel'], 0, PETM.PET['max_fuel'])
     for y, n in (o.get('slot') or {}).items():
-        if y in PETM.SLOTS:
-            d.setdefault('slot', {})[y] = _int(n, 0, PETM.PET['max_slots'].get(y, 0))
+        if y in PETM.PET['max_slots']:                # HEAT slots too
+            d.setdefault('slot', {})[y] = _int(n, 0, PETM.PET['max_slots'][y])
     if o.get('repair'):
         d['destroyed'] = False
         d['hp'] = m.pet.hp_max()

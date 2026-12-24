@@ -47,6 +47,25 @@ class SaveEditorTest(unittest.TestCase):
         with open(self.k.profile(self.base), encoding='utf8') as fh:
             return json.load(fh)
 
+    def test_pet_heat_slots(self):
+        """HEAT slots open in the editor as with uridium in the game (wiki: 7, none come with the level), for lasers and shield generators only."""
+        laser, gear = 'equipment_weapon_laser_lf-px01', 'equipment_petgear_g-al1'
+        v = self.k.editor_apply(self.base, [{'operation': 'pet', 'give': True, 'level': 20},
+                                            {'operation': 'give', 'items': [[laser, 1], [gear, 1]]}])
+        self.assertEqual((v['pet']['slot']['heat'], v['pet']['max_slots']['heat']), (0, 7))
+        v = self.k.editor_apply(self.base, [{'operation': 'pet', 'slot': {'heat': 2}}])
+        self.assertEqual(v['pet']['slot']['heat'], 2)
+        self.assertFalse(v['pet']['heat_unlocked'])                   # a cold P.E.T.: the slots work from HEAT level 4
+        ship = next(g for g in v['ships'] if g['active'])['id']
+        ids = {e['lootId']: e['id'] for e in v['inventory']}
+        equip = {'operation': 'carry', 'direction': 'equip', 'ship': ship, 'config': 1, 'target': 'pet', 'set': 'heat'}
+        v = self.k.editor_apply(self.base, [dict(equip, item=ids[laser])])
+        heat = next(g for g in v['ships'] if g['active'])['pet']['1']['heat']
+        self.assertEqual((heat['capacity'], [e['id'] for e in heat['items']]), (2, [ids[laser]]))
+        v = self.k.editor_apply(self.base, [dict(equip, item=ids[gear]), {'operation': 'pet', 'slot': {'heat': 99}}])
+        heat = next(g for g in v['ships'] if g['active'])['pet']['1']['heat']
+        self.assertEqual((heat['capacity'], len(heat['items'])), (7, 1))      # the gear did not go into a HEAT slot; at most 7
+
     def test_open_without_changes_makes_no_draft(self):
         v = self.k.editor_open(self.base)
         self.assertNotIn('diff', v)

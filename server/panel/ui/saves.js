@@ -813,8 +813,9 @@ function sePet(v) {
             oninput: e => { fuelLabel.textContent = fmtN(+e.target.value); }, onchange: e => op({ fuel: +e.target.value }) }, 'fuel')),
         p.destroyed ? btn(T('Repair'), () => op({ repair: true }), 'sm primary', 'wrench', { disabled: ro }) : null)),
     seCard(T('Open slots'), 'layers', h('p', { class: 'desc' }, T("Slots unlocked with uridium in the game; you can't go below what the level gives.")),
-      h('div', { class: 'se-pet-slots' }, Object.keys(p.max_slots).filter(y => y !== 'heat').map(y => h('div', { class: 'se-pet-slot' }, h('span', null, slotName(y)),
-        stepBox(p.slot[y] || 0, p.max_slots[y], n => op({ slot: { [y]: n } })))))),
+      h('div', { class: 'se-pet-slots' }, Object.keys(p.max_slots).map(y => h('div', { class: 'se-pet-slot' }, h('span', null, slotName(y)),
+        stepBox(p.slot[y] || 0, p.max_slots[y], n => op({ slot: { [y]: n } }))))),
+      p.slot.heat && !p.heat_unlocked ? h('p', { class: 'desc', style: { margin: '10px 0 0' } }, T("HEAT slots take effect once the P.E.T.'s HEAT level is high enough.")) : null),
     h('div', { class: 'card se-card' }, h('div', { class: 'row wrap between', style: { gap: '12px' } }, h('h2', { style: { margin: 0 } }, icon('box'), T('Equipment')), shipPicker(v, g)),
       h('div', { class: 'se-slots', style: { marginTop: '12px' } }, v.pet_slots.filter(y => pc[y] && (pc[y].capacity || pc[y].items.length))
         .map(y => seSlotBox(slotName(y), pc[y], { target: 'pet', slot: y, set: y === 'heat' ? 'heat' : '' })))));
