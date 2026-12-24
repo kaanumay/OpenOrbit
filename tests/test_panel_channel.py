@@ -206,9 +206,20 @@ class PanelChannel(unittest.TestCase):
         get = panel_channel.SHP.SET.get
         with patch.object(panel_channel.SHP.SET, 'get', lambda key: key == 'drone_damage' or get(key)):
             self.assertEqual((shown()['damage'], shown()['level']), (12, 3))
+            self.assertEqual(self.call('/hangar')[1]['drone_repair'], {'price': 5000})
+            self.profile.d['pilot']['uridium'] = 4999
+            self.assertEqual(self.call('/hangar/action', {'operation': 'drone_repair'})[1], {'done': False, 'error': 'not_enough_uridium'})
+            self.profile.d['pilot']['uridium'] = 15000
             self.assertTrue(repair())
-            self.assertEqual((shown()['damage'], shown()['level']), (0, 2))
+            self.assertEqual((shown()['damage'], shown()['level'], self.profile.d['pilot']['uridium']), (0, 2, 10000))
+            self.assertNotIn('HangarShipRepairDroneCommand', [m[0] for m in self.session.sent])     # the client needs its hangar open for it
             self.assertFalse(repair())
+            other = self.profile.add_drone('drone_flax')
+            for uid in (drone, other):
+                self.profile.drone(uid)['damage'] = 3
+            self.assertTrue(self.call('/hangar/action', {'operation': 'drone_repair'})[1]['done'])     # all
+            self.assertEqual([d['damage'] for d in self.profile.d['drones']], [0] * len(self.profile.d['drones']))
+            self.assertEqual(self.profile.d['pilot']['uridium'], 0)
 
     def test_equipment_changes_only_in_safe_zone(self):
         laser = self.profile.new_item('equipment_weapon_laser_lf-4')

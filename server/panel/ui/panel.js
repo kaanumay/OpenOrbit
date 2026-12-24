@@ -88,6 +88,7 @@ const ICONS = {
   wand: '<path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h.01"/><path d="M17.8 6.2 19 5"/><path d="m3 21 9-9"/><path d="M12.2 6.2 11 5"/>',
   arrowL: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
   arrowR: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
   chevR: '<polyline points="9 18 15 12 9 6"/>',
   agenda: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="7" y1="14" x2="13" y2="14"/><line x1="10" y1="18" x2="17" y2="18"/>',
 };
@@ -2550,7 +2551,7 @@ async function renderHangar() {
   HG.ship = v.ship;
   if (!v.configs[HG.config]) HG.config = v.active_config;
   if (HG.section === 'pet' && !v.pet) HG.section = 'ship';
-  const drones = v.drones[HG.config] || [], lock = !v.in_station, iconName = (lid, size) => gameIcon(lid, size, v.company);
+  const drones = v.drones[HG.config] || [], damaged = drones.filter(d => d.damage), lock = !v.in_station, iconName = (lid, size) => gameIcon(lid, size, v.company);
   if (!drones.find(d => d.id === HG.drone)) HG.drone = drones[0]?.id ?? null;
   const ship = v.ships.find(g => g.id === v.ship);
   const lvlBadge = e => e.level ? h('span', { class: 'hg-lv' }, '+' + e.level) : null;
@@ -2582,14 +2583,15 @@ async function renderHangar() {
   // selected section
   let section;
   if (HG.section === 'ship') section = h('div', { class: 'hg-slots' }, v.slots.map(y => slotBox(y, v.configs[HG.config][y], 'ship')));
-  else if (HG.section === 'drone') section = drones.length ? h('div', { class: 'hg-drones' }, drones.map(d => h('div', { class: 'hg-drone' + (d.id === HG.drone ? ' on' : ''),
+  else if (HG.section === 'drone') section = drones.length ? h('div', { class: 'hg-drones' }, damaged.length > 1 ? btn(T('Repair all'), () => droneRepair(v, damaged),
+    'sm', 'wrench', { style: 'justify-self:end', title: T('{0} drones: {1}, one level lower each', damaged.length, formatMoney('uridium', damaged.length * v.drone_repair.price)) }) : null, drones.map(d => h('div', { class: 'hg-drone' + (d.id === HG.drone ? ' on' : ''),
     onclick: () => { if (HG.drone !== d.id) { HG.drone = d.id; renderHangar(); } } },
-    iconName(d.lootId, 40), h('div', { class: 'grow' }, h('b', null, itemName(d.lootId)),
-      d.damage ? h('div', { class: 'lbl' }, T('Level {0} · damage {1}%', d.level, d.damage)) : null, d.id === HG.drone ? h('div', { class: 'lbl' }, T('drone that gets the inventory items')) : null),
+    iconName(d.lootId, 40), h('div', { class: 'grow' }, h('b', null, itemName(d.lootId)), d.id === HG.drone ? h('div', { class: 'lbl' }, T('drone that gets the inventory items')) : null),
     h('div', { class: 'hg-grid' }, d.items.map(e => kick(e, 'drone', d.id)), empty(d.capacity - d.items.length),
       [d.design, d.appearance].map(e => e ? kick(e, 'drone', d.id) : null)),
-    d.damage ? btn(T('Repair'), async ev => { ev.stopPropagation(); if (await confirmBox(T('Repair {0}?', itemName(d.lootId)), T('It is free, but the drone loses one level.'), { ok: T('Repair') }))
-      hangarAction({ operation: 'drone_repair', drone: d.id }, T('Drone repaired.')); }, 'sm ghost') : null,
+    v.drone_repair ? h('span', { class: 'pill' + (d.damage >= 90 ? ' err' : ''), title: T('Damage: +3% per death, lost at 100%.') }, d.damage + '%') : null,
+    d.damage ? btn('', ev => { ev.stopPropagation(); droneRepair(v, [d]); }, 'sm ghost icon', 'wrench',
+      { title: T('Repair: {0}, one level lower', formatMoney('uridium', v.drone_repair.price)) }) : null,
     btn(T('Sell'), async ev => { ev.stopPropagation(); if (await confirmBox(T('Sell {0}?', itemName(d.lootId)), T('Its items go back to the inventory.'), { ok: T('Sell'), danger: true }))
       hangarAction({ operation: 'drone_sell', drone: d.id }, T('Drone sold.')); }, 'sm ghost', null, { disabled: lock })))) : h('div', { class: 'empty' }, T('No drones.'));
   else if (HG.section === 'pet') {
@@ -2705,6 +2707,11 @@ async function hangarMoveMany(requests, after) {
 }
 
 // the hangar's other actions (panel_channel.OPS): on success an info text, then refresh
+// the paid repair (drone_repair_price setting) of one drone, or of all the damaged ones
+async function droneRepair(v, list) {
+  if (await confirmBox(T('Repair drones?'), T('{0} drones: {1}, one level lower each', list.length, formatMoney('uridium', list.length * v.drone_repair.price)), { ok: T('Repair') }))
+    hangarAction(Object.assign({ operation: 'drone_repair' }, list.length === 1 ? { drone: list[0].id } : {}), T('Drones repaired.'));
+}
 async function hangarAction(request, okText, after) {
   const r = await act(() => api('/api/game/hangar/action', Object.assign({ ship: HG.ship }, request)));
   if (r && !r.done) toast(r.error === 'station' ? T('Equipment can only be changed in a safe zone.') : gameText(r.error), 'err');

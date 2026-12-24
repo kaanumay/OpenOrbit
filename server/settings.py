@@ -201,10 +201,11 @@ SCHEMA = [
                                                       "can be bought again (content you already own is skipped).", default=True),
     _b('portal_hangar', 'Hangar at portals', 'world', "You can also open the hangar and change equipment in the safe zone of portals (convenience; in the "
                                                       "real game only at the station). When off, only at the station.", default=True),
-    _b('drone_damage', 'Drone damage on death', 'world', 'Every time your ship is destroyed, each drone takes 3% damage; at 100% it is destroyed and its '
-                                                         'items return to your inventory. Repairing it in the hangar is free but costs the drone one '
-                                                         'level. A Drone Repair CPU on the ship or a drone repairs them by itself. When off, drones '
-                                                         'take no damage.'),
+    _b('drone_damage', 'Drone damage on death', 'world', 'Each time your ship is destroyed, its drones take 3% damage. At 100% a drone is lost and its '
+                                                         'items return to your inventory.'),
+    dict(_n('drone_repair_price', 'Drone repair price', 'world', 'Uridium to repair one drone, which also loses one level. A Drone Repair CPU repairs for '
+                                                                 'free. 0: free.', lo=0, hi=50000, default=5000, unit='uridium', limit=I32),
+         condition='drone_damage'),
     _b('clan_cooldown', 'Clan 48-hour rules', 'world', 'After leaving a clan you cannot found or join another clan for 48 hours; the clan name/tag can only '
                                                        'be changed every 48 hours. When off there is no waiting time.', default=True),
     _b('clan_unlimited', 'Clans without member limit', 'world', 'A clan can have any number of members (yours and the bot clans). When off, '

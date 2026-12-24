@@ -256,7 +256,8 @@ def hangar(game, q):
                     pet_info={'name': petd.get('name'), 'level': petd.get('level'), 'rename_price': shop.pet.rename_price(),
                                'heat_unlocked': shop.pet.heat_lv() >= PETM.HEAT['slot_level']} if petd else None,
                     designs=shop.designs(sid), appearance=p.ship_look(sid), inventory=inventory, cpus=cpus(s),
-                    in_station=in_station(s), portal_hangar=bool(SET.get('portal_hangar')))
+                    in_station=in_station(s), portal_hangar=bool(SET.get('portal_hangar')),
+                    drone_repair={'price': CIT.drone_repair_price()} if SET.get('drone_damage') else None)
 
 
 def carry(game, b):
@@ -309,8 +310,6 @@ OPS = {
     'sell': ('HangarShipSellItemRequest', lambda b, p: {'itemList': [{'itemId': int(i), 'quantity': 1} for i in b.get('items') or []]},
             'HangarShipSellItemCommand'),
     'drone_sell': ('HangarShipSellDroneRequest', lambda b, p: {'droneId': int(b.get('drone') or 0)}, 'HangarShipSellDroneCommand'),
-    'drone_repair': ('HangarShipRepairDroneRequest', lambda b, p: {'droneId': int(b.get('drone') or 0), 'shipId': int(p.d['active_ship'])},
-                     'HangarShipRepairDroneCommand'),
     'pet_name': ('HangarShipRenamePetRequest', lambda b, p: {'name': str(b.get('name') or '')}, 'HangarShipRenamePetCommand'),
     'pet_slot': ('HangarShipUnlockSlotRequest', lambda b, p: {'slotset': str(b.get('slot') or '')}, 'HangarShipUnlockSlotCommand'),
     'cpu_ammo': ('HangarShipAutoBuyCpuAmmoRequest', lambda b, p: {'itemId': int(b.get('item') or 0), 'ammoLootId': str(b.get('ammunition') or '')},
@@ -328,6 +327,12 @@ def hangar_action(game, b):
         handle(s, 'LegacyModule', {'message': 'S|CFG|%s|%d' % (n, s.profile.user_id)})
         ok = str(s.profile.ship()['active_config']) == n
         return {'done': ok, 'error': None if ok else 'config_change_failed_time' if str(once) != n else None}
+    if operation == 'drone_repair':             # one drone or, without 'drone', all; anywhere. Not as a client request: see shop.repair_drone
+        with s.packet_lock:
+            one = b.get('drone')
+            error, msgs = s.shop.repair_drones([x for x in s.profile.d['drones'] if one is None or x['uid'] == int(one)])
+            s.send(msgs)
+        return {'done': not error, 'error': error}
     if operation == 'cpu':                      # on/off CPU: like clicking its item in the shortcut bar
         l = str(b.get('lootId') or '')
         if l not in CIT.TOGGLES or getattr(s, 'world', None) is None:

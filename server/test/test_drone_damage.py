@@ -2,7 +2,8 @@
 - setting off (default): a death does not touch the drones, a stored damage is not shown and cannot be repaired;
 - setting on: 3% per death on every drone, in the hangar's drone list; at 99% the next death destroys the drone and its items return
   to the inventory;
-- repair by hand (HangarShipRepairDroneRequest), also away from a station: damage 0, one level lower, level 1 stays;
+- repair by hand for the drone_repair_price setting, also away from a station: damage 0, one level lower, level 1 stays; from the shortcut
+  bar's "Drone repairs" item (a second click confirms) and with HangarShipRepairDroneRequest;
 - Drone Repair CPU on the ship or on a drone: DR-02 repairs at 99%, DR-01 at 70%;
 - spared: a drone being upgraded in Assembly is not destroyed, the drones of an Astral run take no damage.
 Every frame sent is decoded with protocol.py. No real profile is used.
@@ -21,6 +22,7 @@ import game                   # noqa: E402
 import event_calendar as CAL        # noqa: E402
 CAL.configure(['x', '--event=none'])
 import settings as SET        # noqa: E402
+import combat_items as CIT    # noqa: E402
 import world                  # noqa: E402
 from player_profile import Profile     # noqa: E402
 
@@ -106,14 +108,54 @@ def main():
         die()
         assert state() == {flax: (6, 3, 250), iris: (6, 3, 250)} and shown() == [6.0, 6.0]
 
-        # by hand, in space: one level down, to that level's points
+        # by hand, in space: 5,000 uridium, one level down, to that level's points
+        pl = pr.d['pilot']
+        pl['uridium'] = 4999
         r = repair(flax)
+        assert (r['resultId'], r['level'], pl['uridium']) == (0, 3, 4999) and state()[flax] == (6, 3, 250)
+        pl['uridium'] = 12000
+        r = repair(flax)
+        assert pl['uridium'] == 7000
         assert (r['resultId'], r['droneId'], r['level'], r['damage']) == (1, flax, 2, 0.0), r
         assert abs(r['weaponEffect'] - 2) < 0.01 and abs(r['shildEffect'] - 4) < 0.01, r        # level 2: laser +2%, shield +4%
         assert state()[flax] == (0, 2, 100) and pr.d['drone_equipment'][0][0] == 2
         assert repair(flax)['resultId'] == 0 and repair(12345)['resultId'] == 0                  # undamaged, unknown
         put(6, level=1, points=40)
         assert repair(flax)['level'] == 1 and state()[flax] == (0, 1, 40)                        # level 1 stays, with its points
+
+        # the shortcut bar's item: the highest damage as counter, the total price in the tooltip
+        def click(act=1):
+            i = len(sock.msgs)
+            s.on_packet('MenuActionRequest', 0, {'menuItemId': CIT.DRONE_REPAIR, 'actionType': act, 'sourceType': 0}, None)
+            assert not sock.last(i, 'HangarShipRepairDroneCommand')        # its handler in the client needs the open hangar
+            return sock.msgs[i:]
+        item = lambda: pr.menu_status(CIT.DRONE_REPAIR)
+        put(0)
+        assert item()['visible'] and not item()['available']
+        put(6)
+        pl['uridium'] = 12000
+        i = die()
+        st = sock.last(i, 'MenuItemStatusCommand')
+        assert st['menuItemId'] == CIT.DRONE_REPAIR and st['visible'] and st['available'] and st['counterValue'] == 9, st
+        assert "'10,000'" in str(st['toolTipItemBar']) and 'ttip_price_uridium' in str(st['toolTipItemBar'])
+        click(0)                                                                                 # selecting it in the item bar does nothing
+        assert 'Repair 2 drones for 10,000 uridium' in str(click()) and pl['uridium'] == 12000
+        s.shop.repair_asked = s.shop.repair_asked[:2] + (time.time() - 1,)                       # too late: asked again
+        assert 'Repair 2 drones' in str(click()) and state()[flax] == (9, 3, 250)
+        click()
+        assert state() == {flax: (0, 2, 100), iris: (0, 2, 100)} and pl['uridium'] == 2000 and not item()['available']
+        put(9)
+        pr.drone(iris)['damage'] = 12
+        assert 'not_enough_uridium' in str(click())
+        pl['uridium'] = 9999                                                                     # enough for one: the most damaged
+        click()
+        click()
+        assert state() == {flax: (9, 3, 250), iris: (0, 2, 100)} and pl['uridium'] == 4999
+        SET._state['d']['drone_repair_price'] = 100
+        click()
+        click()
+        assert state()[flax] == (0, 2, 100) and pl['uridium'] == 4899
+        pl['uridium'] = 0                                                                        # the CPUs repair for free
 
         # CPUs: DR-02 on the ship at 99%, DR-01 on a drone at 70%
         cpu = pr.new_item(DR2)

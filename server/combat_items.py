@@ -49,6 +49,7 @@ LAUNCHER_COLOR = {'ammunition_rocketlauncher_eco-10': 4, 'ammunition_rocketlaunc
                   'ammunition_rocketlauncher_sar-01': 5, 'ammunition_rocketlauncher_sar-02': 5,
                   'ammunition_rocketlauncher_pir-100': 5, 'ammunition_rocketlauncher_cbr': 4,
                   'ammunition_rocketlauncher_obr-100': 0}
+DRONE_REPAIR = 'equipment_extra_cpu_dr'       # the client's own "Drone repairs" item (login.json; shop.repair_menu)
 TOGGLES = S['on_off']                      # menu item -> extra's property (nisan, oto_roket, oto_fircatici)
 ALIEN_CPUS = S['alien_cpu']                  # Chaos Alien CPUs, Cubi Portal -> map classes, spawned types
 ALIEN_CPUS.update(json.load(open(os.path.join(HERE, 'data', 'event_gates.json'), encoding='utf8')).get('cpu', {}))   # Bountiful (Gauntlet of Plutus; tools/event_gates.py)
@@ -301,6 +302,11 @@ def _explosive(st, loot, n):
     _tips(st, [_line('ttip_explosive', [('%TYPE%', loot, 1)]), _line('ttip_count', [('%COUNT%', n, 0)]), _line(loot, ktype=7)])
 
 
+def drone_repair_price():
+    """Uridium for the repair of one drone (the panel's setting)."""
+    return int(SET.get('drone_repair_price'))
+
+
 def menu_status(p, menu_id, st):
     """The state of this module's items (st: a copy of the template in the save) or None (another item)."""
     start_map = H.map_class(p.d['position'].get('mapId', 0)) == 'X-1'
@@ -373,6 +379,14 @@ def menu_status(p, menu_id, st):
                 lines = (st.get(tip) or {}).get('commandList')
                 if lines:
                     lines[:] = [l for l in lines if l.get('baseKey') != 'ttip_cpu_not_equipped']
+        return st
+    if menu_id == DRONE_REPAIR:                    # shown with the drone_damage setting; the counter is the highest damage (%)
+        drones = p.d['drones'] if SET.get('drone_damage') else []
+        damaged = [x for x in drones if x.get('damage')]
+        st.update(visible=bool(drones), available=bool(damaged), activatable=bool(damaged), counterStyle=4 if damaged else 1,
+                  counterValue=int(max((x['damage'] for x in damaged), default=0)))
+        _tips(st, [_line('ttip_cpu_dronerep_category')] + ([_line('ttip_price_uridium', [(
+            '%PRICE%', '{:,}'.format(drone_repair_price() * len(damaged)), 0)])] if damaged else []))
         return st
     if menu_id == REPBOT_MENU:                     # repair robot: the template is always REP-2; by the fitted robot, disabled if none is fitted
         loot = next((e for e in EX.equipped(p) if e in _E['repair_robots']), None)

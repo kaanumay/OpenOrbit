@@ -755,6 +755,8 @@ function seDrones(v) {
         h('div', { class: 'se-drone-row' }, h('span', { class: 'lbl' }, T('Upgrades')),
           slider({ min: 0, max: d.max_upgrade, value: d.upgrade, disabled: ro,
             oninput: e => { upgradeLabel.textContent = '+' + e.target.value; }, onchange: e => seApply({ operation: 'drone', drone: d.id, upgrade: +e.target.value }) }), upgradeLabel),
+        d.damage ? h('div', { class: 'se-drone-row' }, h('span', { class: 'lbl' }, T('Damage')), h('b', { class: 'small' }, d.damage + '%'),
+          btn(T('Repair'), () => seApply({ operation: 'drone', drone: d.id, repair: true }), 'sm ghost', 'wrench', { disabled: ro, title: T('Free here, and the level stays.') })) : null,
         h('div', { class: 'se-cells' }, c.items.map(e => seCell(e, tgt)), Array.from({ length: Math.max(0, d.capacity - c.items.length) }, () => seEmptyCell(tgt)),
           h('span', { class: 'se-divider' }),
           c.design ? seCell(c.design, tgtDesign) : seEmptyCell(tgtDesign, 'wand', T('Design slot')),
