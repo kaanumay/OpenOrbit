@@ -41,6 +41,10 @@ Safe zone: in game equipment changes only at the station (with the panel's "Hang
   POST /auction/auto {type, loot, maximum}  auto-bid rule (maximum 0: off; auction.auto)
   POST /auction/alarm {type, loot, when_outbid, min}  alarm rule (removed if both are empty)
   GET  /auction/events?last=<no>  events after this number (the panel's notifications)
+  GET  /quests   the quest window's list (the quests the client sees): state, missing requirements, objectives with their progress, rewards; free
+                 quest slots; whether at a quest giver
+  POST /quests/accept {quest}  QuestAcceptRequest (only at a quest giver, as in game) -> {done, error}
+  POST /quests/cancel {quest}  QuestCancelRequest -> {done, error}
   GET  /season   the seasons of the Season Pass (season.catalog: running, paused, new, finished); the panel changes the season
                  only while the game is closed (profile_tool.py season)
 """
@@ -56,6 +60,10 @@ import combat_items as CIT
 import skylab as SKY
 import inventory as INV
 import upgrades as UPG
+import game_data as GD
+import map_links as ML
+import quest as QU
+import quest_tracker as GT
 
 PORT = 8098
 KEY_NAMES = {v: k for k, v in SHP.BASEKEY.items()}      # BaseKey number -> name (message_keys.json)
@@ -568,6 +576,91 @@ def events(game, q):
     return {'events': [o for o in s.social.auction.d['events'] if o['no'] > last]}
 
 
+QUEST_STATE = {QU.NOT_ACCEPTABLE: 'locked', QU.NOT_STARTED: 'available', QU.RUNNING: 'active', QU.COMPLETED: 'done'}
+ORE_ITEM = {v: k for k, v in GT.OLD_ORE.items()}        # the client's old ore id -> lootId
+
+
+def quest_name(qid):
+    """The title given in the World Editor, else the game's (a 'title_...' value is not a text but the achievement title the quest grants)."""
+    q = QU.QUESTS[qid]
+    title = q.get('title') or ''
+    return title if title and not title.startswith('title_') else q['name']
+
+
+def quest_goal(book, c, flags, values, aliens, elapsed):
+    """An objective for the panel: what (names: aliens, gates ...; items: lootIds; maps) and how far. mandatory False: a restriction or a display."""
+    t, m = c['type'], [str(x) for x in c['matches']]
+    on_map = next((s['matches'] for s in c['subConditions'] if s['type'] == QU.ON_MAP), [])
+    names, items = [], []
+    if t in (6, 27, 29):                                  # KILL_NPC, KILL_NPCS; DAMAGE_NPCS: [count, aliens ...]
+        names = [aliens.get(x, x) for x in (GT.counted(m) if t == 29 else m)]
+    elif t in (76, 80):                                   # Skylab module; [count, gates ..., maps ...]
+        names = [x.replace('_', ' ').title() for x in (GT.counted(m) if t == 80 else m)]
+    elif t in (67, 85, 89):
+        items = m
+    elif t == 70:
+        items = m[-1:]
+    elif t == 72:
+        names, items = [x.title() for x in m[:1]], ['resource_ore_' + x.lower() for x in m[1:]]        # [LASER | ROCKET | ..., ore]
+    elif t in (23, 52):
+        items = [ORE_ITEM[x] for x in (m[4:] if t == 23 else m) if x in ORE_ITEM]
+    active, done = flags[c['id']]
+    return {'type': t, 'target': c['targetValue'], 'mandatory': bool(c['mandatory']), 'active': active, 'done': done,
+            'value': elapsed(c['targetValue']) if t in (QU.HASTE, QU.REAL_TIME_HASTE) else QU.cap(c, values.get(str(c['id']), 0)),
+            'names': names, 'items': items,
+            'maps': [ML.NAMES.get(int(x), x) if x.isdigit() else x for x in book.resolve(m if t == QU.VISIT_MAP else on_map)]}
+
+
+def near_giver(s):
+    w = getattr(s, 'world', None)
+    return w is None or bool(w.near_giver)
+
+
+def quests(game):
+    s = session(game)
+    with s.packet_lock:
+        book, offer, out = s.quest, QU.offered(), []
+        aliens = {str(a['npc_id']): a['name'].strip(' -=[]{}:.\\/') for a in GD.load('npc.json')['types'].values() if a.get('npc_id') is not None}
+        for qid in sorted(QU.QUESTS):
+            if not book.visible(qid, offer):
+                continue
+            q, state, values = QU.QUESTS[qid], QUEST_STATE[book.status(qid)[0]], book.values(qid)
+            flags = QU.evaluate(q['root'], values)[0]
+            out.append({'id': qid, 'name': quest_name(qid), 'level': q['level'], 'kinds': q['kinds'], 'state': state, 'rewards': q['rewards'],
+                        'previous': [{'id': x, 'name': quest_name(x), 'done': book.done(x)} for x in q['previous'] if x in QU.QUESTS],
+                        'exclusive': state == 'locked' and book.exclusive_running(qid),
+                        'goals': [quest_goal(book, c, flags, values, aliens, lambda target: book.elapsed_ms(qid, target))
+                                  for c in QU.conditions(q['root'])]})
+        return dict(wallet(s), quests=out, level=s.profile.d['pilot'].get('level', 1), near_giver=near_giver(s),
+                    free=book.free_slots(), free_event=book.free_slots(True))
+
+
+def quest_arg(b):
+    try:
+        qid = int(b.get('quest'))
+    except (TypeError, ValueError):
+        raise Error(400, 'quest')
+    if qid not in QU.QUESTS:
+        raise Error(400, 'quest')
+    return qid
+
+
+def quest_accept(game, b):
+    s, qid = session(game), quest_arg(b)
+    if not near_giver(s):
+        return {'done': False, 'error': 'quest_giver'}
+    if not s.quest.free_slots(QU.EVENT_QUEST in QU.QUESTS[qid]['kinds']):
+        return {'done': False, 'error': 'quest_slots'}
+    done = response(handle(s, 'QuestAcceptRequest', {'questId': qid}), 'QuestInitializationCommand') is not None
+    return {'done': done, 'error': None if done else 'quest_unavailable'}
+
+
+def quest_cancel(game, b):
+    s, qid = session(game), quest_arg(b)
+    done = response(handle(s, 'QuestCancelRequest', {'questId': qid}), 'QuestCancelledCommand') is not None
+    return {'done': done, 'error': None if done else 'quest_not_active'}
+
+
 def season_list(game):
     import season as SZN
     s = session(game)
@@ -616,6 +709,8 @@ def start(game, folder, log=print):
                 return self._handle(lambda: auction(game))
             if u.path == '/auction/events':
                 return self._handle(lambda: events(game, q))
+            if u.path == '/quests':
+                return self._handle(lambda: quests(game))
             if u.path == '/season':
                 return self._handle(lambda: season_list(game))
             self._reply(404, {'error': 'none'})
@@ -634,6 +729,7 @@ def start(game, folder, log=print):
                       '/skylab/action': skylab_action, '/skylab/robot': robot, '/auction/bid': bid, '/auction/all': all_,
                       '/auction/instant': instant, '/auction/auto': lambda g, b: rule(g, b, 'auto'),
                       '/auction/alarm': lambda g, b: rule(g, b, 'alarms'), '/bot/name_log': bot_name_log,
+                      '/quests/accept': quest_accept, '/quests/cancel': quest_cancel,
                       '/bot/detail': bot_detail, '/bot/edit': edit_bot}
             if self.path in paths and isinstance(b, dict):
                 return self._handle(lambda: paths[self.path](game, b))

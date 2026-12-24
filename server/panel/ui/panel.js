@@ -253,6 +253,7 @@ const PAGES = [
   { id: 'hangar', name: N('Hangar'), ic: 'hangar', sprite: 'hangar_normal', game: true, sub: N('Your ships and their equipment: click an item to equip or unequip it; it changes in the game right away.') },
   { id: 'skylab', name: N('Skylab'), ic: 'lab', sprite: 'skylab_normal', game: true, sub: N('Modules, production, storage and transport to your ship; the same as the Skylab in the game.') },
   { id: 'auction', name: N('Auction'), ic: 'gavel', sprite: 'auction_normal', game: true, sub: N('Bid, bid on everything, set auto-bids and alarms; they work in the game even with the panel closed.') },
+  { id: 'quests', name: N('Quests'), ic: 'target', game: true, sub: N('Search and filter every quest, see your progress, accept and cancel; the same quests as at the quest giver.') },
 ];
 const S = { state: null, page: null, sig: {}, timers: [] };
 
@@ -2447,7 +2448,7 @@ const GAME_TEXT = { not_enough_credits: N('You do not have enough credits.'), no
   assembly_materials: N('Not enough materials.'), assembly_nothing: N('Nothing to upgrade to this level.') };
 const gameText = k => GAME_TEXT[k] ? T(GAME_TEXT[k]) : k && k.includes(' ') ? k : T('Could not do that ({0}).', k || '?');
 const GAME_PAGES = [['shop', N('Shop'), 'shop_normal', 'cart'], ['hangar', N('Hangar'), 'hangar_normal', 'hangar'], ['skylab', N('Skylab'), 'skylab_normal', 'lab'],
-  ['auction', N('Auction'), 'auction_normal', 'gavel']];
+  ['auction', N('Auction'), 'auction_normal', 'gavel'], ['quests', N('Quests'), '', 'target']];
 
 // the common top bar of the three pages; extras: page-specific buttons (search, refresh)
 function gameHeader(v, page, ...extras) {
@@ -3128,8 +3129,105 @@ async function auctionEventTick() {
   } catch (e) { /* not in the game */ } finally { auctionEventTick.busy = false; }
 }
 
+// ================================================================== IN GAME: QUESTS
+// The quests of the game's quest window (panel_channel.py /quests): search by name, alien, map or item, filters, progress. Accepting and cancelling use the
+// client's own requests, so a quest is accepted only at a quest giver. Refreshed every 5 s; the search box is outside the redrawn part (keeps its focus).
+const QST_STATE = { active: N('In progress'), available: N('Available'), locked: N('Locked'), done: N('Completed') };
+const QST_KIND = { main: N('Main quests'), repeat: N('Daily and weekly'), event: N('Event'), challenge: N('Challenges') };
+const QST_PAGE = 60;
+Object.assign(GAME_TEXT, { quest_giver: N('Fly to a quest giver to accept quests.'), quest_slots: N('All quest slots are taken.'),
+  quest_unavailable: N('This quest cannot be accepted right now.'), quest_not_active: N('This quest is not in progress.') });
+const QST = { data: null, sig: '', search: '', state: 'all', kind: 'all', cap: QST_PAGE };
+const questKind = q => q.kinds.includes(5) ? 'event' : q.kinds.includes(4) ? 'challenge' : q.kinds.includes(3) || q.kinds.includes(6) ? 'repeat' : 'main';   // QuestType
+const questGoalKind = g => QU_KIND[g.type] || ['info', N('Custom condition'), null];
+// what the search looks in; the BL maps are also found as "Blacklight", as the players call them
+const questText = q => [q.name, q.id, ...q.rewards.map(r => itemName(r[0])), ...q.goals.flatMap(g => [T(questGoalKind(g)[1]), ...g.names, ...g.items.map(itemName), ...g.maps]),
+  q.goals.some(g => g.maps.some(m => m.startsWith('BL-'))) ? 'Blacklight' : ''].join(' ').toLowerCase();
+
+function questsShown() {
+  const words = QST.search.toLowerCase().split(/\s+/).filter(Boolean), order = Object.keys(QST_STATE);
+  return QST.data.quests.filter(q => (QST.state === 'all' || q.state === QST.state) && (QST.kind === 'all' || questKind(q) === QST.kind)
+    && (!words.length || (text => words.every(w => text.includes(w)))(questText(q))))
+    .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.level - b.level || a.id - b.id);
+}
+
+async function renderQuests() {
+  await loadGameImages();
+  try { QST.data = await api('/api/game/quests'); } catch (e) { return gameError(e, 'quests'); }
+  if (S.page !== 'quests') return;
+  S.timers.forEach(clearInterval); S.timers = [];
+  QST.sig = JSON.stringify(QST.data);
+  const live = h('div', { class: 'stack', id: 'qst-live' }), top = h('div', { id: 'qst-top' }), filters = h('div', { class: 'row wrap', style: { gap: '8px' } });
+  const seg = (key, entries) => h('div', { class: 'seg' }, [['all', N('All')], ...Object.entries(entries)].map(([k, t]) => h('button', { class: k === QST[key] ? 'on info' : '',
+    onclick: () => { QST[key] = k; QST.cap = QST_PAGE; drawFilters(); questsDraw(); } }, T(t))));
+  const drawFilters = () => filters.replaceChildren(seg('state', QST_STATE), seg('kind', QST_KIND));
+  drawFilters();
+  $('#content').replaceChildren(h('div', { class: 'stack' }, top,
+    h('div', { class: 'card stack', style: { gap: '10px' } },
+      h('input', { class: 'input', type: 'search', placeholder: T('Search by name, alien, map or item…'), 'aria-label': T('Search quests…'), value: QST.search,
+        oninput: e => { QST.search = e.target.value; QST.cap = QST_PAGE; questsDraw(); } }), filters), live));
+  questsDraw();
+  S.timers.push(setInterval(questsRefresh, 5000));
+}
+
+async function questsRefresh() {
+  let v;
+  try { v = await api('/api/game/quests'); } catch (e) { return gameError(e, 'quests'); }
+  const sig = JSON.stringify(v);
+  if (S.page !== 'quests' || sig === QST.sig) return;
+  QST.data = v; QST.sig = sig;
+  if ($('#qst-live')) questsDraw(); else renderQuests();        // the error card was shown in between
+}
+
+function questsDraw() {
+  const v = QST.data, shown = questsShown();
+  $('#qst-top').replaceChildren(gameHeader(v, 'quests',
+    h('span', { class: 'pill' }, T('Free slots'), h('b', null, fmtN(v.free))), h('span', { class: 'pill' }, T('Free event slots'), h('b', null, fmtN(v.free_event)))));
+  $('#qst-live').replaceChildren(...[
+    v.near_giver ? null : h('div', { class: 'hg-warning' }, icon('info'), T('Fly to a quest giver to accept quests.')),
+    h('div', { class: 'desc' }, T('{0} of {1} quests', fmtN(shown.length), fmtN(v.quests.length))),
+    h('div', { class: 'qst-grid' }, shown.length ? shown.slice(0, QST.cap).map(q => questCard(q, v)) : h('div', { class: 'empty' }, T('No matching quests.'))),
+    shown.length > QST.cap ? btn(T('{0} more quests', fmtN(shown.length - QST.cap)), () => { QST.cap += QST_PAGE; questsDraw(); }) : null].filter(Boolean));
+}
+
+function questGoal(g, running) {
+  const [ic, name, unit] = questGoalKind(g), num = unit === 'duration' ? n => fmtDur(n / 1000) : fmtN, limit = g.type === 2 || g.type === 63;
+  const what = [...g.names, ...g.items.map(itemName)].join(', '), maps = g.maps.length > 4 ? g.maps.slice(0, 3).join(', ') + ' +' + (g.maps.length - 3) : g.maps.join(', ');
+  const amount = !g.target || g.type === 10 || g.type === 34 ? '' : limit ? running ? T('{0} left', num(g.target - g.value)) : num(g.target)
+    : running ? num(g.value) + ' / ' + num(g.target) : num(g.target);
+  return h('div', { class: 'qst-goal' + (g.done ? ' done' : running && !g.active ? ' waiting' : '') }, icon(g.done ? 'check' : ic),
+    h('div', { class: 'grow' }, h('span', null, T(name) + (what ? ': ' + what : '')), maps ? h('span', { class: 'muted', title: g.maps.join(', ') }, ' · ' + maps) : null),
+    amount ? h('b', { class: 'mono' }, amount) : null);
+}
+
+function questCard(q, v) {
+  const missing = q.state !== 'locked' ? [] : [v.level < q.level ? T('Needs level {0}', q.level) : null, q.exclusive ? T('Another quest of this kind is in progress.') : null,
+    ...q.previous.filter(p => !p.done).map(p => T('First finish: {0}', p.name))].filter(Boolean);
+  const free = questKind(q) === 'event' ? v.free_event : v.free;
+  return h('div', { class: 'auc-card qst-card ' + q.state },
+    h('div', null, h('div', { class: 'shop-name', title: T('Quest {0}', q.id), style: { minHeight: 0, textAlign: 'left' } }, q.name),
+      h('div', { class: 'row wrap', style: { gap: '4px', marginTop: '6px' } }, badge(T(QST_STATE[q.state]), { active: 'info', available: 'ok', locked: 'warn', done: '' }[q.state]),
+        badge(T('Lv {0}', q.level)), badge(T(QST_KIND[questKind(q)])))),
+    h('div', { class: 'qst-goals' }, q.goals.map(g => questGoal(g, q.state === 'active'))),
+    missing.length ? h('div', { class: 'qst-missing' }, missing.map(m => h('div', null, m))) : null,
+    h('div', { class: 'qst-rewards' }, q.rewards.map(([l, n]) => h('span', { title: itemName(l) }, gameIcon(l, 22, v.company, 'star'), fmtN(n) + ' ' + itemName(l)))),
+    q.state === 'available' ? btn(T('Accept'), e => questDo(q, 'accept', e.currentTarget), 'sm primary', 'check',
+      { disabled: !v.near_giver || !free, title: !v.near_giver ? gameText('quest_giver') : !free ? gameText('quest_slots') : null }) : null,
+    q.state === 'active' ? btn(T('Cancel quest'), async e => { const b = e.currentTarget;
+      if (await confirmBox(T('Cancel {0}?', q.name), T('Its progress is lost.'), { ok: T('Cancel quest'), danger: true })) questDo(q, 'cancel', b); }, 'sm ghost', 'x') : null);
+}
+
+async function questDo(q, operation, b) {
+  b.disabled = true;
+  const r = await act(() => api('/api/game/quests/' + operation, { quest: q.id }));
+  if (r && !r.done) toast(gameText(r.error), 'err');
+  else if (r) toast(operation === 'accept' ? T('Quest accepted: {0}', q.name) : T('Quest cancelled: {0}', q.name), 'ok');
+  b.disabled = false;
+  questsRefresh();
+}
+
 const RENDER = { play: renderPlay, friend: renderFriends, saves: () => renderSaves(), settings: renderSettings, events: () => renderEvents(), client: () => renderClient(),
-  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction };
+  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction, quests: renderQuests };
 
 // ------------------------------------------------------------------ startup
 async function boot() {

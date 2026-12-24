@@ -653,7 +653,13 @@ const QU_KIND = { 6: ['alien', N('Kill'), 'npc'], 27: ['alien', N('Kill (total)'
   52: ['cart', N('Sell ore'), 'ore'], 55: ['gift', N('Collect bonus boxes'), null], 51: ['box', N('Collect cargo boxes'), null], 28: ['users', N('Defeat a player'), null],
   2: ['clock', N('Time limit'), 'duration'], 63: ['clock', N('Real-time duration'), 'duration'], 3: ['clock', N('Stay on the map'), 'duration'], 62: ['flag', N('Return to the quest giver'), null],
   53: ['star', N('Reach a level'), null], 35: ['x', N('Die'), null], 42: ['link', N('Use a portal'), null], 80: ['ring', N('Complete a Galaxy Gate'), null],
-  13: ['zap', N('Travel distance'), null], 7: ['zap', N('Deal damage'), null], 9: ['shield', N('Take damage'), null] };
+  13: ['zap', N('Travel distance'), null], 7: ['zap', N('Deal damage'), null], 9: ['shield', N('Take damage'), null],
+  8: ['shield', N('Damage limit'), null], 10: ['shield', N('Stay alive'), null], 12: ['zap', N('Travel distance'), null], 21: ['x', N('Forbidden ammunition'), null],
+  22: ['zap', N('Use ammunition'), null], 23: ['box', N('Collect ore from cargo boxes'), null], 24: ['box', N("Take another pilot's cargo"), null],
+  29: ['zap', N('Damage aliens'), null], 30: ['zap', N('Damage players'), null], 40: ['x', N("Don't damage other players"), null],
+  68: ['ring', N('Complete the starter gate'), null], 70: ['target', N('Put an item in the action bar'), null], 72: ['lab', N('Upgrade with ore in the laboratory'), null],
+  75: ['flag', N('Visit a building at the station'), null], 76: ['lab', N('Upgrade a Skylab module'), null], 85: ['box', N('Build in the Assembly'), null],
+  89: ['box', N('Use items'), null] };
 const QU_FILTER = [['all', N('All')], ['main', N('Main quests')], ['repeat', N('Daily and weekly')], ['event', N('Event')], ['changed', N('Modified')], ['new', N('New')], ['off', N('Off')]];
 const ORE_OLD = { 1: 'resource_ore_prometium', 2: 'resource_ore_endurium', 3: 'resource_ore_terbium', 4: 'resource_ore_xenomit', 11: 'resource_ore_prometid',
   12: 'resource_ore_duranium', 13: 'resource_ore_promerium', 14: 'resource_ore_seprom', 15: 'resource_ore_palladium', 42: 'resource_ore_osmium' };

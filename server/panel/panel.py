@@ -2081,6 +2081,8 @@ def h_get(path, q):
         return dict(game_channel('/auction'), visual=bool(game_image('dizin.json')))
     if path == '/api/game/auction/events':        # the auction's new events (the panel's notifications)
         return game_channel('/auction/events?last=%d' % int(q.get('last') or 0))
+    if path == '/api/game/quests':                  # in-game menus: the quest list with states and progress
+        return dict(game_channel('/quests'), visual=bool(game_image('dizin.json')))
     if path == '/api/game/skylab':                  # in-game menus: Skylab modules, storage, energy, transfer
         return dict(game_channel('/skylab'), visual=bool(game_image('dizin.json')))
     if path == '/api/live':                        # live status (the game server's live_status.json; live_status.py)
@@ -2140,6 +2142,8 @@ def h_post(path, b):
         return game_channel('/skylab/action', {k: b.get(k) for k in ('module', 'operation', 'mod', 'amounts')})
     if path.startswith('/api/game/auction/') and path.rsplit('/', 1)[1] in ('bid', 'all', 'instant', 'auto', 'alarm'):   # auction
         return game_channel('/auction/' + path.rsplit('/', 1)[1], {k: b.get(k) for k in ('type', 'loot', 'price', 'lots', 'maximum', 'when_outbid', 'min')})
+    if path in ('/api/game/quests/accept', '/api/game/quests/cancel'):      # in-game menus: quests
+        return game_channel(path[len('/api/game'):], {'quest': b.get('quest')})
     if path == '/api/game/skylab/robot':            # in-game menus: robot to the collector
         return game_channel('/skylab/robot', {'module': b.get('module'), 'tip': b.get('tip')})
     # ---- game and servers
