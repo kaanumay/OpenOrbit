@@ -180,7 +180,7 @@ function trash(entries) {
 const SE = { slot: null, name: '', v: null, tab: 'pilot', ship: null, config: null, busy: false, catalog: null, search: '', ammoFilled: false, invKind: 'all', resourceSearch: '',
   sel: new Set(), selMode: false, invGroup: true, invSort: 'name', invEquipped: false };
 const SE_TABS = [
-  ['pilot', N('Pilot'), 'user', 'pilotSheet_normal'], ['hangar', N('Hangar'), 'hangar', 'hangar_normal'], ['drones', N('Drones'), 'drone', null],
+  ['pilot', N('Pilot'), 'user', 'pilotSheet_normal'], ['skills', N('Pilot sheet'), 'layers', null], ['hangar', N('Hangar'), 'hangar', 'hangar_normal'], ['drones', N('Drones'), 'drone', null],
   ['pet', 'P.E.T.', 'paw', 'pet_normal'], ['inventory', N('Inventory'), 'box', 'assembly_normal'], ['ammunition', N('Ammunition'), 'ammo', null],
   ['sources', N('Resources'), 'gem', 'refinement_normal'], ['boosters', N('Boosters'), 'zap', 'booster_normal'], ['maintenance', N('Maintenance'), 'wrench', 'settings_normal'],
   ['stats', N('Statistics'), 'star', null],
@@ -195,7 +195,8 @@ const SE_RESET = [['hints', N('Show tips again (closed and already shown ones, e
   ['ui', N('Reset menu bars and window positions')], ['game_settings', N("Reset the game's Settings window (graphics, sound, gameplay)")],
   ['active_quests', N('Drop accepted missions (finished ones stay)')], ['history', N('Clear the logbook and account history')]];
 const SE_FIELD = { name: N('Pilot name'), company: N('Company'), level: N('Level'), ep: N('Experience (EP)'), credits: N('Credits'), uridium: N('Uridium'), honor: N('Honor'),
-  premium: 'Premium', active_ship: N('Active ship'), look: N('Look'), map: N('Map'), hp: N('Ship hit points'), shield: N('Ship shield') };
+  premium: 'Premium', active_ship: N('Active ship'), look: N('Look'), map: N('Map'), hp: N('Ship hit points'), shield: N('Ship shield'),
+  skill_points: N('Unspent pilot points'), log_disks: N('Log disks'), skill_resets: N('Skill resets done') };
 const SE_OTHER = { favorite: N('Favorite'), config: N('Config in use'), position: N('Position'), key_bindings: N('Key bindings'), cbs_stations: N('Clan Battle Stations reset'), ...Object.fromEntries(SE_RESET) };   // changes without a value to show (save_editor._other)
 
 function seOpen(k) {
@@ -263,6 +264,7 @@ function seNotes(notes) {
     else if (n.kind === 'design_all') toast(T('{0} of {1} drones done.', n.done, n.drones) + (n.made ? ' ' + T('{0} added from the catalog.', n.made) : ''), n.done ? 'ok' : 'info');
     else if (n.kind === 'reset_cbs') toast(T('{0} stations reset, {1} modules back in the inventory.', n.stations, n.modules)
       + (n.pending ? ' ' + T('{0} modules return to their owners at their next login.', n.pending) : ''), n.stations ? 'ok' : 'info', 7000);
+    else if (n.kind === 'skills') toast(T('Also removed, their prerequisites are no longer met: {0}', n.dropped.map(seSkillName).join(', ')), 'info', 7000);
     else if (n.kind === 'level_many') toast(T('{0} items changed.', n.count), n.count ? 'ok' : 'info');
   }
 }
@@ -295,7 +297,8 @@ function seRender() {
 const SE_IMAGE = new Set(['pilot', 'hangar', 'drones', 'pet', 'inventory', 'ammunition', 'sources', 'boosters', 'maintenance']);
 const seTabIcon = (s, size) => SE_IMAGE.has(s[0]) ? h('span', { class: 'se-tab-icon image' }, art('ke_' + s[0], 'se-tab-art'))
   : s[3] && GI.index?.sprite[s[3]] ? h('span', { class: 'se-tab-icon game' }, sprite(s[3], size)) : h('span', { class: 'se-tab-icon' }, icon(s[2]));
-const seTabDescription = id => T({ pilot: N('Name, company, level, experience, honor and wallet.'), hangar: N('Ships, two configs, designs and slots: click to equip or unequip.'),
+const seTabDescription = id => T({ pilot: N('Name, company, level, experience, honor and wallet.'), skills: N('Skill tree, pilot points and log disks.'),
+  hangar: N('Ships, two configs, designs and slots: click to equip or unequip.'),
   drones: N('Drones, their levels, upgrades and equipment.'), pet: N('P.E.T.: level, fuel, open slots and equipment.'),
   inventory: N('Unequipped items: equip them, change their level or delete them.'), ammunition: N('Laser ammo, rockets, mines and special ammo.'),
   sources: N('Ores in the cargo and collectible resources.'), boosters: N('Timed bonuses and their remaining time.'),
@@ -357,10 +360,10 @@ function slider(props, cls = '') {
   return el;
 }
 // small plus/minus box: [−] n / max [+]
-function stepBox(n, maximum, update, { min = 0 } = {}) {
+function stepBox(n, maximum, update, { min = 0, limit = maximum } = {}) {      // limit: the most it can go up to now, when below the maximum shown
   const ro = SE.v.read_only;
   return h('div', { class: 'se-stepper' }, h('button', { type: 'button', disabled: ro || n <= min, onclick: () => update(n - 1) }, icon('minus')),
-    h('span', null, h('b', null, n), maximum != null ? ' / ' + maximum : ''), h('button', { type: 'button', disabled: ro || (maximum != null && n >= maximum), onclick: () => update(n + 1) }, icon('plus')));
+    h('span', null, h('b', null, n), maximum != null ? ' / ' + maximum : ''), h('button', { type: 'button', disabled: ro || (limit != null && n >= limit), onclick: () => update(n + 1) }, icon('plus')));
 }
 function seShip(v) {
   let g = v.ships.find(x => x.id === SE.ship);
@@ -648,6 +651,68 @@ function sePilot(v) {
       h('div', null, T('Play time'), h('b', null, fmtDur(p.play_sec))), h('div', null, T('Created'), h('b', null, fmtWhen(p.created))),
       h('div', null, T('Uridium bank'), h('b', null, fmtN(p.bank))), h('div', null, T('Quests'), h('b', null, T('{0} taken · {1} completed', v.quests.active, v.quests.done))))),
     seAdminCard());
+}
+
+// ---- Pilot sheet: the pilot's skill tree. Names, effect texts, tech grade and type (o offender, d defender, c collector: the color) are the client's own
+// (resource_skillTree, skilltree.xml); id -> [grade, type, name, effect]. Levels, values and prerequisites come from the server (save_editor.skills)
+const SE_SKILLS = {
+  '2': [1, 'c', N('Tactics'), N('Receive {0}% more EP for each alien kill')],
+  '5a': [1, 'o', N('Detonation I'), N('Makes your mines cause {0}% more damage')],
+  '18a': [1, 'd', N('Ship Hull I'), N('Increases your HP by {0}')],
+  '1': [1, 'o', N('Explosives'), N('Increases the radius of mine explosions by {0}%')],
+  '4': [1, 'c', N('Logistics'), N('Expands your cargo bay by {0}%')],
+  '13': [1, 'd', N('Engineering'), N('Lets your repair bots repair {0}% more HP per second')],
+  '20': [1, 'o', N('Heat-seeking Missiles'), N('Increases hit probability of your rockets by {0}%')],
+  '17': [1, 'd', N('Shield Engineering'), N('Increases your shield strength by {0}%')],
+  '22a': [2, 'o', N('Bounty Hunter I'), N('Makes your lasers cause {0}% more damage in PvP battles')],
+  '23a': [2, 'c', N('Luck I'), N('Gives you {0}% more bonus-box Uridium')],
+  '16a': [2, 'd', N('Evasive Maneuvers I'), N('Reduces the probability of an enemy hit by {0}%')],
+  '6': [2, 'o', N('Rocket Fusion'), N('Makes your rockets cause {0}% more damage')],
+  '21a': [2, 'c', N('Cruelty I'), N('Gives you {0}% more honor points')],
+  '18b': [2, 'd', N('Ship Hull II'), N('Increases your HP by {0}')],
+  '11': [2, 'o', N('Alien Hunter'), N('Makes your lasers cause {0}% more damage against aliens')],
+  '14': [2, 'c', N('Tractor Beam I'), N('Increases cargo box loot by {0}%')],
+  '5b': [3, 'o', N('Detonation II'), N('Makes your mines cause {0}% more damage')],
+  '9': [3, 'c', N('Greed'), N('Receive {0}% more Credits for alien kills')],
+  '8': [3, 'd', N('Shield Mechanics'), N('Lets your shields withstand {0}% more damage')],
+  '19': [3, 'o', N('Electro-optics'), N('Increases hit probability of lasers by {0}%')],
+  '15': [3, 'c', N('Tractor Beam II'), N('Increases bonus box loot by {0}%')],
+  '16b': [3, 'd', N('Evasive Maneuvers II'), N('Reduces the probability of an enemy hit by {0}%')],
+  '22b': [3, 'o', N('Bounty Hunter II'), N('Makes your lasers cause {0}% more damage in PvP battles')],
+  '21b': [3, 'c', N('Cruelty II'), N('Gives you {0}% more honor points')],
+  '23b': [3, 'c', N('Luck II'), N('Gives you {0}% more bonus-box Uridium')],
+};
+const seSkillName = id => SE_SKILLS[id] ? T(SE_SKILLS[id][2]) : id;
+function seSkills(v) {
+  const s = v.skills, ro = v.read_only, by = Object.fromEntries(s.tree.map(k => [k.id, k]));
+  const op = x => seApply(Object.assign({ operation: 'skills' }, x));
+  const left = s.points + Math.max(0, s.cap - s.converted);            // levels that can still be bought: unspent points and those log disks can still give
+  const need = ([type, points, ids]) => T(ids.length < 2 ? N('{0} pilot points needed in: {1}') : type === 'each' ? N('{0} pilot points needed in each of these: {1}')
+    : N('{0} pilot points needed in any of these: {1}'), points, ids.map(seSkillName).join(', '));
+  const card = id => {
+    const k = by[id], [, type, name, effect] = SE_SKILLS[id], top = k.values.length, most = k.open ? Math.min(top, k.level + left) : k.level;
+    const set = n => op({ levels: { [id]: n } });
+    return h('div', { class: 'se-skill t-' + type + (k.level ? ' on' : k.open ? '' : ' closed') },
+      h('div', { class: 'row between' }, h('b', { class: 'se-skill-name' }, T(name)), h('span', { class: 'se-skill-pips' }, k.values.map((_x, i) => h('i', { class: i < k.level ? 'on' : '' })))),
+      h('div', { class: 'small' + (k.level ? '' : ' muted') }, T(effect, fmtN(k.values[Math.max(0, k.level - 1)]))),
+      k.open ? h('div', { class: 'small dim' }, k.level >= top ? T('Highest level') : k.level ? T('Next level: {0}', fmtN(k.values[k.level]) + (effect.includes('%') ? '%' : '')) : '')
+        : k.requires.map(r => h('div', { class: 'small dim se-skill-need' }, icon('lock'), h('span', null, need(r)))),
+      h('div', { class: 'row se-skill-foot' }, stepBox(k.level, top, set, { limit: most }),
+        h('button', { class: 'chip', type: 'button', disabled: ro || most <= k.level, onclick: () => set(most) }, T('Max'))));
+  };
+  const box = (label, n, key, max, quick, note) => h('div', { class: 'se-currency' },
+    h('div', { class: 'grow' }, h('label', { class: 'lbl' }, label), numberBox(n, x => op({ [key]: x }), { max, cls: 'wide' }), h('div', { class: 'small dim' }, note)),
+    h('div', { class: 'se-quick' }, quick.map(x => h('button', { class: 'chip', type: 'button', disabled: ro || n >= max, onclick: () => op({ [key]: Math.min(max, n + x) }) }, '+' + fmtShort(x)))));
+  return h('div', { class: 'stack' },
+    seCard(T('Pilot points'), 'star',
+      h('p', { class: 'desc' }, T('Every skill level takes one pilot point. A missing point is added by itself, without log disks, credits or Seprom; at most {0} in total (Game Settings: Pilot points).', fmtN(s.cap))),
+      h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '12px' } }, badge(T('Pilot points used: {0} / {1}', fmtN(s.spent), fmtN(s.cap)), 'info'),
+        h('span', { class: 'spacer' }), btn(T('Reset skills'), () => op({ levels: Object.fromEntries(s.tree.map(k => [k.id, 0])) }), 'sm', 'undo', { disabled: ro || !s.spent })),
+      h('div', { class: 'grid g3' },
+        box(T('Unspent pilot points'), s.points, 'points', left, [1, 10], s.next_price < 0 ? T('No more points can be made from log disks.') : T('Next point: {0} log disks', fmtN(s.next_price))),
+        box(T('Log disks'), s.log_disks, 'log_disks', 1e9, [100, 1000, 10000], T('Exchanged for pilot points in the game.')),
+        box(T('Skill resets done'), s.resets, 'resets', s.max_resets, [], T('Next reset in the game: {0} Uridium', fmtN(s.reset_price))))),
+    [1, 2, 3].map(g => seCard(T('Tech grade {0}', g), 'layers', h('div', { class: 'se-skills' }, Object.keys(SE_SKILLS).filter(id => by[id] && SE_SKILLS[id][0] === g).map(card)))));
 }
 
 // the save's admin settings (settings.py 'manager' group, kept in the save's settings.json): saved at once, not part of the editor's draft
@@ -1126,7 +1191,7 @@ function seCbsReset(v) {
       btn(T('Reset all stations ({0})', list.length), () => reset(list, T('Reset all Clan Battle Stations?')), 'sm danger', 'trash', { disabled: ro || !list.length })));
 }
 
-const SE_RENDER = { pilot: sePilot, hangar: seHangar, drones: seDrones, pet: sePet, inventory: seInventory, ammunition: seAmmo, sources: seResources,
+const SE_RENDER = { pilot: sePilot, skills: seSkills, hangar: seHangar, drones: seDrones, pet: sePet, inventory: seInventory, ammunition: seAmmo, sources: seResources,
   boosters: seBoosters, maintenance: seMaintenance, stats: seStats };
 
 // Statistics (read-only; save_editor.stats): rank points, kills, deaths, gates and their times, best results of the modes
@@ -1173,6 +1238,7 @@ function seChanges() {
       section(T('Amounts'), f.counts.map(([l, a, b]) => h('div', { class: 'se-diff-field' }, h('span', { class: 'row', style: { gap: '8px' } }, itemIcon(l, 26), itemName(l)), h('s', null, fmtN(a)), icon('arrowR'), h('b', null, fmtN(b))))),
       section(T('Boosters'), f.boosters.length ? h('div', { class: 'small' }, f.boosters.map(itemName).join(', ')) : null),
       section(T('Levels'), f.levels.length ? h('div', { class: 'small' }, [...new Set(f.levels)].map(l => l === 'pet' ? 'P.E.T.' : itemName(l)).join(', ')) : null),
+      section(T('Pilot sheet'), f.skills.map(([id, a, b]) => h('div', { class: 'se-diff-field' }, h('span', null, seSkillName(id)), h('s', null, a), icon('arrowR'), h('b', null, b)))),
       section(T('Equipment'), f.hardware ? h('div', { class: 'small' }, T('{0} items changed place (equipped, unequipped or moved).', f.hardware)) : null),
       section(T('Other changes'), f.other.map(k => h('div', { class: 'small' }, T(SE_OTHER[k] || k)))),
       !f.number ? h('div', { class: 'empty' }, T('No changes.')) : null],

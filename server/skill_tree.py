@@ -65,6 +65,22 @@ def requirements_met(p, sid):
     return True
 
 
+def spent(p):
+    """The pilot points in the skill levels (a reset gives them back)."""
+    return sum(sum(c['points'] for c in SKILLS[s]['cost'][:lv]) for s, lv in state(p)['level'].items() if s in SKILLS)
+
+
+def points_cap(most=None):
+    """The most pilot points log disks can be turned into: the game's 50 (its price table), or the skill_points_max setting above it."""
+    return max(len(Y['log_disk']), int(most or 0))
+
+
+def point_price(converted, cap):
+    """Log disks for the next pilot point; -1 at the cap. The points past the price table cost its last price."""
+    tbl = Y['log_disk']
+    return -1 if converted >= cap else tbl[min(converted, len(tbl) - 1)]
+
+
 class Abilities:
     def __init__(self, profile, shop, gates, log=print):
         self.p, self.m, self.k, self.log = profile, shop, gates, log
@@ -76,11 +92,7 @@ class Abilities:
         """Log disks for the next pilot point; -1 at the cap. The game's cap is 50 points (its price table); the skill_points_max setting
         (fork) raises it, the points past the table cost the table's last price."""
         import settings as SET
-        tbl = Y['log_disk']
-        n = state(self.p)['converted']
-        if n >= max(len(tbl), int(SET.get('skill_points_max') or len(tbl))):
-            return -1
-        return tbl[min(n, len(tbl) - 1)]
+        return point_price(state(self.p)['converted'], points_cap(SET.get('skill_points_max')))
 
     def reset_price(self):
         tbl, n = Y['resets'], state(self.p)['resets']
@@ -161,17 +173,17 @@ class Abilities:
         """ResetSkillTreeRequest: all levels are reset, the spent points come back; the price is uridium, doubling each time."""
         st = state(self.p)
         price = self.reset_price()
-        spent = sum(sum(c['points'] for c in SKILLS[s]['cost'][:lv]) for s, lv in st['level'].items() if s in SKILLS)
-        ok = spent > 0 and self.p.d['pilot'].get('uridium', 0) >= price
+        back = spent(self.p)
+        ok = back > 0 and self.p.d['pilot'].get('uridium', 0) >= price
         if ok:
             with self.p.lock:
                 self.p.d['pilot']['uridium'] -= price
                 st['level'] = {}
-                st['points'] += spent
+                st['points'] += back
                 st['resets'] += 1
                 self.p.dirty = True
             RT.money(self.p, 'uridium', -price, 'buy_SPECIAL')
-            self.log('   skills reset: %d points back, -%d U' % (spent, price))
+            self.log('   skills reset: %d points back, -%d U' % (back, price))
         msgs = [('ResetSkillTreeCommand', dict(resetPrice=self.reset_price(), stack=None if ok else self.m.stack('eqt_error_generic'),
                                                list=self.info_list(), logFiles=self.logs(), researchPoints=st['points'],
                                                resetCount=st['resets'], success=ok))]

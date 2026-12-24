@@ -365,6 +365,29 @@ def stats(pr):
             'play_sec': int(pr.d.get('play_sec') or 0)}
 
 
+def skill_cap(pr):
+    """The most pilot points this save can have: the save's own "Pilot points (most)" game setting (settings.json next to the profile, the
+    shared one if absent: saves.settings), never below the game's 50. Read here without binding settings.py: its multipliers stay out."""
+    import paths as PTH
+    import settings as SET
+    import skill_tree as SKILL
+    own = os.path.join(os.path.dirname(os.path.abspath(pr.path)), 'settings.json')
+    return SKILL.points_cap(SET.read(own if os.path.isfile(own) else PTH.SETTINGS).get('skill_points_max'))
+
+
+def skills(pr, m):
+    """Pilot sheet tab: the skill tree (levels, values, prerequisites), the pilot points, the log disks and the resets."""
+    import skill_tree as SKILL
+    st, cap = SKILL.state(pr), skill_cap(pr)
+    tree = []
+    for sid, s in SKILL.SKILLS.items():
+        tree.append({'id': sid, 'level': SKILL.level(pr, sid), 'values': s['values'], 'open': SKILL.requirements_met(pr, sid),
+                     'requires': [[r['type'], r['points'], r['skills']] for r in s['prerequisite']]})
+    return {'tree': tree, 'points': st['points'], 'spent': SKILL.spent(pr), 'converted': st['converted'], 'cap': cap,
+            'next_price': SKILL.point_price(st['converted'], cap), 'log_disks': int((pr.d.get('gates') or {}).get('log_disk', 0)),
+            'resets': st['resets'], 'max_resets': len(SKILL.Y['resets']), 'reset_price': SKILL.Abilities(pr, m, m.gates).reset_price()}
+
+
 def appearance(pr, m, original=None):
     import shop as SHP
     import pet as PETM
@@ -485,6 +508,7 @@ def appearance(pr, m, original=None):
         'pools': {l: rng_pool(l) for l in sorted(set(p.d['items'].values())) if rng_kind(l)},
         'all_ships': sorted(SHP.ITEMS['ships']),
         'stats': stats(p),
+        'skills': skills(p, m),
     }
     if original:
         out['diff'] = diff(original, p.d)
@@ -545,6 +569,13 @@ def diff(a, b):
     if a.get('position', {}).get('mapId') != b.get('position', {}).get('mapId'):
         import map_links as H
         fields.append(['map', H.name(a.get('position', {}).get('mapId', 0)), H.name(b.get('position', {}).get('mapId', 0))])
+    ka, kb = a.get('skills') or {}, b.get('skills') or {}          # pilot sheet
+    fields += [[k, int(ka.get(f, 0)), int(kb.get(f, 0))] for k, f in (('skill_points', 'points'), ('skill_resets', 'resets')) if ka.get(f, 0) != kb.get(f, 0)]
+    disks = [int((d.get('gates') or {}).get('log_disk', 0)) for d in (a, b)]
+    if disks[0] != disks[1]:
+        fields.append(['log_disks'] + disks)
+    lka, lkb = ka.get('level') or {}, kb.get('level') or {}
+    skill = [[s, lka.get(s, 0), lkb.get(s, 0)] for s in sorted(set(lka) | set(lkb)) if lka.get(s, 0) != lkb.get(s, 0)]
     look = lambda s: s.get('design') or s['lootId']               # the ship's chosen design (player_profile.ship_look)
     for sid, s in b.get('ships', {}).items():
         if sid in a.get('ships', {}) and look(a['ships'][sid]) != look(s):
@@ -601,8 +632,8 @@ def diff(a, b):
     layout_a, layout_b = _layout(a), _layout(b)
     hardware = len({t[-1] for t in layout_a ^ layout_b})
     return {'fields': fields, 'added': added, 'leaving': leaving, 'counts': counts, 'boosters': boost, 'levels': level,
-            'hardware': hardware, 'other': other,
-            'number': len(fields) + len(added) + len(leaving) + len(counts) + len(boost) + len(level) + (1 if hardware else 0) + len(other)}
+            'hardware': hardware, 'other': other, 'skills': skill,
+            'number': len(fields) + len(skill) + len(added) + len(leaving) + len(counts) + len(boost) + len(level) + (1 if hardware else 0) + len(other)}
 
 
 # ------------------------------------------------------------------ operations
@@ -1465,6 +1496,50 @@ def op_pet(pr, m, o):
     pr.dirty = True
 
 
+def op_skills(pr, m, o):
+    """Pilot sheet: skill levels {id: level}, unspent pilot points, log disks, resets done. The tree's rules stay the game's (prerequisites,
+    the cap of pilot points), only the credits and the Seprom are not charged. A raised level spends an unspent pilot point first; the
+    missing ones are given as if converted from log disks (state 'converted' follows, so the next point's price and the cap stay right).
+    A lowered level gives its point back and takes the skills that no longer meet their prerequisites down to 0."""
+    import skill_tree as SKILL
+    st, cap = SKILL.state(pr), skill_cap(pr)
+    if 'levels' in o:
+        used, lv = SKILL.spent(pr), st['level']
+        target = {}
+        for sid, n in (o['levels'] or {}).items():
+            if sid not in SKILL.SKILLS:
+                raise ValueError('Unknown item: %s', str(sid))
+            target[sid] = lv[sid] = _int(n, 0, len(SKILL.SKILLS[sid]['values']))
+        closed = [None]
+        dropped = []
+        while closed:                                 # a closed skill can close the ones that need it
+            closed = [sid for sid, n in lv.items() if n and sid in SKILL.SKILLS and not SKILL.requirements_met(pr, sid)]
+            if any(sid in target for sid in closed):
+                raise ValueError('This skill needs points in other skills first.')
+            for sid in closed:
+                lv[sid] = 0
+            dropped += closed
+        st['level'] = {sid: n for sid, n in lv.items() if n}
+        free = st['points'] + used - SKILL.spent(pr)
+        if free < 0:
+            if st['converted'] - free > cap:
+                raise ValueError('Not enough pilot points: this save can have at most %s.', str(cap))
+            st['converted'] -= free
+        st['points'] = max(0, free)
+        if dropped:
+            NOTES.append({'kind': 'skills', 'dropped': dropped})
+    if 'points' in o:
+        n = _int(o['points'], 0, st['points'] + max(0, cap - st['converted']))
+        st['converted'] = max(0, st['converted'] + n - st['points'])
+        st['points'] = n
+    if 'log_disks' in o:
+        m.gates.d['log_disk'] = _int(o['log_disks'], 0, 10 ** 9)
+    if 'resets' in o:
+        st['resets'] = _int(o['resets'], 0, len(SKILL.Y['resets']))
+    m.apply_stats()                                   # Ship Hull, Shield Engineering ...
+    pr.dirty = True
+
+
 def op_rng(pr, m, o):
     """Record of an item with random attributes: attributes [[name, value]] (from the pool, without repeats; fraction in a module, percent in the others), the module's
     ships, the QFC's linked ship and level, the reroll uses, the cannon's star. If there is no record it is first drawn as in the game."""
@@ -1547,7 +1622,7 @@ def op_keybinds(pr, m, o):
 OPS = {'pilot': op_pilot, 'give': op_give, 'carry': op_move, 'delete': op_delete, 'active_ship': op_active_ship, 'config': op_config,
             'design': op_design, 'favorite': op_favorite, 'clean_up': op_clear, 'import_action': op_import, 'delete_ship': op_delete_ship, 'drone': op_drone,
             'drone_delete': op_delete_drone, 'item_level': op_item_level, 'ammunition': op_ammo, 'ore': op_ore, 'source': op_resource,
-            'booster': op_booster, 'pet': op_pet, 'repair': op_repair, 'home_base': op_home_base, 'keybinds': op_keybinds, 'reset': op_reset,
+            'booster': op_booster, 'pet': op_pet, 'skills': op_skills, 'repair': op_repair, 'home_base': op_home_base, 'keybinds': op_keybinds, 'reset': op_reset,
             'rng': op_rng, 'cpu_charges': op_cpu_charges, 'duplicate': op_duplicate, 'match': op_match, 'copy_config': op_copy_config,
             'equip_many': op_equip_many, 'unequip_many': op_unequip_many, 'remove': op_remove, 'remove_cbs': op_remove_cbs, 'reset_cbs': op_reset_cbs, 'replace': op_replace, 'level_many': op_level_many,
             'duplicate_many': op_duplicate_many, 'trim': op_trim, 'design_all': op_design_all}
