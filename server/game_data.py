@@ -17,6 +17,9 @@ DELETE = '$delete'
 # shop.py: {lootId: {price, currency ('C' | 'U'), on_sale}}; upgrades.py: the Assembly's item upgrades (classes: {upgrade class: {max_level,
 # growth}}, bonus: {lootId: {upgrade type: percent per level}})
 VIRTUAL = {'shop': {'products': {}}, 'upgrades': {'classes': {}, 'bonus': {}}}
+# in the client's item list, but only a button of the shortcut bar: the Smart Bomb CPU (SMB-01) is paid with ACM-01 mines and Xenomit, there is
+# no SMB-01 mine to own (wiki SMB-01). The panel does not list or give it.
+MENU_ONLY = frozenset({'ammunition_mine_smb-01'})
 LIVE = ('shop', 'social.json')        # applied while the game is running: shop prices and sales, auction lots
 _WORLD = None
 _MTIME = None                            # modification time of the world file that was read

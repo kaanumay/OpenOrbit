@@ -453,7 +453,8 @@ def appearance(pr, m, original=None):
                'max_fuel': PETM.PET['max_fuel'], 'max_level': len(PETM.PET['levels']) - 1, 'destroyed': bool(petd.get('destroyed')),
                'slot': {y: m.pet.open_slots(y) for y in PETM.SLOTS}, 'max_slots': dict(PETM.PET['max_slots']),
                'heat': m.pet.heat_lv()}
-    ammo = [[l, int(n), next((t for pre, t in AMMO if l.startswith(pre)), 'other')] for l, n in sorted(p.d.get('ammunition', {}).items())]
+    ammo = [[l, int(n), next((t for pre, t in AMMO if l.startswith(pre)), 'other')] for l, n in sorted(p.d.get('ammunition', {}).items())
+            if l not in PA.MENU_ONLY]
     minerals = {m_['oreType']['typeValue']: m_['count'] for m_ in p.d.get('ores', [])}
     ores = [[int(t), loot, int(minerals.get(int(t), 0))] for t, loot in sorted(SHP.ITEMS['ores']['kinds'].items(), key=lambda kv: int(kv[0]))]
     now = time.time()
@@ -677,7 +678,7 @@ def op_give(pr, m, o):
     equip = o.get('equip')
     for loot, n in o.get('items') or []:
         loot = str(loot)
-        if loot not in known and not loot.startswith(('ammunition_', 'resource_', 'ship_', 'drone_', 'booster_')):
+        if loot in PA.MENU_ONLY or loot not in known and not loot.startswith(('ammunition_', 'resource_', 'ship_', 'drone_', 'booster_')):
             raise ValueError('Unknown item: %s', loot)
         if '_design_' not in loot and any(s['lootId'] == loot for s in pr.d['ships'].values()):
             raise ValueError('This ship is already in the hangar: %s', loot)        # one of each ship in the game (the reward path skips)
@@ -1392,7 +1393,7 @@ def op_item_level(pr, m, o):
 def op_ammo(pr, m, o):
     c = pr.d.setdefault('ammunition', {})
     for loot, n in (o.get('counts') or {}).items():
-        if not str(loot).startswith('ammunition_'):
+        if not str(loot).startswith('ammunition_') or loot in PA.MENU_ONLY:
             raise ValueError('Unknown item: %s', loot)
         c[loot] = _int(n, 0, 10 ** 12)
         pr.item_id(loot)                              # the client's counter id (a new ammo type)

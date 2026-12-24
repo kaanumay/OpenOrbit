@@ -23,6 +23,7 @@ import json, os, sys, time
 
 SERVER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SERVER)
+from game_data import MENU_ONLY  # noqa: E402
 DATA = os.path.join(SERVER, 'data')
 HOME_MAP = {1: 1, 2: 5, 3: 9}             # game.py HOME_MAP: company -> X-1
 START_AMMO = {'laser': 'ammunition_laser_lcb-10', 'rocket': 'ammunition_rocket_r-310'}     # starting ammo of a new save (in the seed too)
@@ -129,7 +130,7 @@ def known_loots():
         for k in (es.get(sec) or {}):
             if isinstance(k, str) and not k.startswith('_') and k.split('_', 1)[0] in prefixes | {'package', 'deal'}:
                 out.setdefault(k, sec)
-    return out
+    return {k: v for k, v in out.items() if k not in MENU_ONLY}
 
 
 def give(path, items, pr=None):
@@ -142,7 +143,8 @@ def give(path, items, pr=None):
     from shop import Shop
     known = known_loots()
     items = [(str(l), max(1, min(10 ** 9, int(n)))) for l, n in items]
-    bad = [l for l, n in items if l not in known and not l.startswith(('ammunition_', 'resource_', 'ship_', 'drone_', 'booster_'))]
+    bad = [l for l, n in items if l in MENU_ONLY
+           or l not in known and not l.startswith(('ammunition_', 'resource_', 'ship_', 'drone_', 'booster_'))]
     if bad:
         raise ValueError('Unknown item: %s', ', '.join(bad))
     notes = []

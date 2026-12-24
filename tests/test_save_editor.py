@@ -183,6 +183,25 @@ class SaveEditorTest(unittest.TestCase):
         self.k.editor_commit(self.base)
         self.assertEqual(self.profile()['ships'][sid]['design'], design)
 
+    def test_the_smart_bomb_button_is_not_an_ammo(self):
+        """The Smart Bomb uses 10 ACM-01 mines and 100 Xenomit (wiki SMB-01): 'ammunition_mine_smb-01' is only its button, so there is no
+        such mine to see, set or give, also with a stock from an older version. The Insta-Shield's button is its CPU."""
+        smb = 'ammunition_mine_smb-01'
+        p = self.profile()
+        p['ammunition'][smb] = 500
+        with open(self.k.profile(self.base), 'w', encoding='utf8', newline='\n') as fh:
+            json.dump(p, fh)
+        ammo = [a[0] for a in self.k.editor_open(self.base)['ammunition']]
+        self.assertNotIn(smb, ammo)
+        self.assertIn('ammunition_mine_acm-01', ammo)
+        catalog = [i[0] for i in self.k.editor_catalog()['items']]
+        self.assertNotIn(smb, catalog)
+        for loot in ('ammunition_mine_acm-01', 'equipment_extra_cpu_smb-01', 'equipment_extra_cpu_ish-01'):
+            self.assertIn(loot, catalog)
+        for op in ({'operation': 'ammunition', 'counts': {smb: 5}}, {'operation': 'give', 'items': [[smb, 5]]}):
+            with self.subTest(op['operation']), self.assertRaises(SAV.SaveError):
+                self.k.editor_apply(self.base, [op])
+
     def test_every_other_operation_counts_as_a_change(self):
         """Changes without a value to show are counted too: the panel can save only when the number is not 0."""
         p = self.profile()

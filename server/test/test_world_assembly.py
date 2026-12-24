@@ -29,6 +29,7 @@ if PHASE == 'panel':
            ('/recipes/recipe_custom_2', {'parts': {'equipment_fake_x': 1}, 'result': {'ammunition_laser_ucb-100': 1}}),   # not an ingredient
            ('/recipes/recipe_custom_2', {'parts': {'currency_credits': 1}, 'result': {}}),
            ('/recipes/recipe_custom_2', {'parts': {'currency_credits': 1}, 'result': {'ammunition_laser_ucb-100': 1, 'ammunition_laser_mcb-25': 1, 'ammunition_laser_mcb-50': 1}}),
+           ('/recipes/recipe_custom_2', {'parts': {'currency_credits': 1}, 'result': {'ammunition_mine_smb-01': 1}}),   # the Smart Bomb's button
            ('/recipes/recipe_custom_x', {'parts': {'currency_credits': 1}, 'result': {'ammunition_laser_ucb-100': 1}})]
     for route, v in bad:
         try:
@@ -36,6 +37,8 @@ if PHASE == 'panel':
             raise AssertionError('accepted: %s %s' % (route, v))
         except WLD.WorldError as e:
             pass
+    for items in (WLD.item_list(), WLD.recipe_items()[1], WLD.loot_ids()):       # the pickers: ACM-01 yes, an SMB-01 mine does not exist
+        assert 'ammunition_mine_acm-01' in items and 'ammunition_mine_smb-01' not in items
     s = WLD.summary(did)['sections']
     assert s['assembly'] == 3, s
     rows = {r['key']: r for r in WLD.assembly(did)}
@@ -45,7 +48,7 @@ if PHASE == 'panel':
     WLD.patch(did, 'recipes.json', '/recipes/recipe_custom_3', {'parts': {'currency_credits': 1}, 'result': {'ship_goliath': 1} if 'ship_goliath' in WLD.recipe_items()[1] else {'ammunition_laser_ucb-100': 1}, 'duration_sec': 10 ** 9})
     c3 = WLD.world_data(did, 'recipes.json')['recipes']['recipe_custom_3']
     assert c3['duration_sec'] == 30 * 86400, c3
-    print('panel: ok (3 changes, 5 refused, clamp, rows); custom_3 stackable =', c3['stackable'], c3['result'])
+    print('panel: ok (3 changes, 6 refused, clamp, rows); custom_3 stackable =', c3['stackable'], c3['result'])
     WLD.revert(did, 'recipes.json', '/recipes/recipe_custom_3')
     env = dict(os.environ, OO_WORLD=WLD.file_path(did))
     r = subprocess.run([sys.executable, '-I', __file__, 'server'], env=env, capture_output=True, text=True, encoding='utf8')
