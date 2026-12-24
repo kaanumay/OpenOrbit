@@ -171,12 +171,28 @@ def reset_targets():
     assert 'UISettingsSystem.__c' not in reset
 
 
+def quest_list_colors():
+    # Mission Control showed quests waiting for a previous quest like acceptable ones. The client's own rule (QuestListItem.SetQuestActive,
+    # client 1.1.121): white if acceptable or in progress, else #9b9b9b. Rows are colored when filled and again after a selection.
+    folder = os.path.dirname(Y.PLUGIN)
+    with open(os.path.join(folder, 'Patches.cs'), encoding='utf8') as f:
+        assert 'QuestListColors.Apply(h)' in f.read()
+    with open(os.path.join(folder, 'QuestList.cs'), encoding='utf8') as f:
+        colors = f.read().split('static class QuestListColors', 1)[1]
+    for target, postfix in [('OnGetItemByIndex', 'fill, postfix: new HarmonyMethod(typeof(QuestListColors), nameof(Filled))'),
+                            ('SetToggleItem', 'select, postfix: new HarmonyMethod(typeof(QuestListColors), nameof(Selected))')]:
+        assert 'nameof(UIMissionSystem.%s)' % target in colors and postfix in colors
+    assert 'new(0x9b, 0x9b, 0x9b, 0xff)' in colors
+    assert 'quest.Acceptable || quest.GetQuestActive() ? Color.white : (Color)Grey' in colors
+
+
 def main():
     try:
         setup()
         errors()
         warmup()
         reset_targets()
+        quest_list_colors()
         assert b'openorbit.patch' in open(Y.PLUGIN, 'rb').read()
         print('plugin: ok')
     finally:
