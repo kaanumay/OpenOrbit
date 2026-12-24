@@ -14,6 +14,7 @@ import test_pve_events as T          # noqa: E402  (temporary save, profile, wor
 from bot import ship as BG              # noqa: E402
 from bot import personality as PS            # noqa: E402
 from bot import manager as MGR           # noqa: E402
+import swarm as SW                       # noqa: E402
 
 CUBIKON, BATTLERAY, INVOKE, STREUNER, KAMIKAZE, STROKELIGHT = '80', '115', '221', '85', 'event_kamikaze_mimesis', '320'
 
@@ -33,6 +34,7 @@ def advance_time(w, sec=20, step=1.0):
         w.timers = [t for t in w.timers if t[0] > now]
         for _, fn in is_due:
             fn()
+        SW.tick(w, now)                                # the Cubikon's swarm (world.step)
 
 
 def rate():
@@ -73,7 +75,8 @@ def main():
     assert child, 'the Cubikon did not summon Protegits when a bot hit it'
     for p in child:
         px, py = p.mover.pos(time.time())
-        assert p.bot_target == n.id and not p.engaged, (p.bot_target, p.engaged)
+        w.think(p, time.time())
+        assert p.prey == ('b', n.id) and p.bot_target == n.id and not p.engaged, (p.prey, p.bot_target, p.engaged)
         assert math.hypot(px - bx, py - by) < math.hypot(px - hx, py - hy), ('the swarm spawned next to the player', (px, py), (bx, by), (hx, hy), n.mover.pos(time.time()))
     print('Cubikon: %d Protegits around the bot, attacking the bot: OK' % len(child))
 
@@ -137,6 +140,8 @@ def main():
     w.hit_npc(c2.id, 1000, 1)
     advance_time(w)
     child = [w.npcs[i] for i in c2.children if i in w.npcs]
+    for p in child:
+        w.think(p, time.time())
     assert child and all(p.engaged and p.bot_target is None for p in child)
     print("the player's hit: the Cubikon's swarm goes for the player: OK")
     aggro(w, n)

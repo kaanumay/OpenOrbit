@@ -44,6 +44,7 @@ import upgrades as UPG
 import tips as IP
 import shared_maps as OH
 import skill_tree as SKL
+import swarm as SW
 import player_combat as PVP
 import player_profile as PF
 
@@ -248,6 +249,9 @@ class NPC:
     bot = None                              # bot ship (bot/ship.BotShip): looks like a player, its mind is ship.think
     bot_target = None                        # the id of the bot ship this alien answers with (ship.npc_to_bot)
     bot_scan = 0.0                           # next look for a bot ship nearby (aggressive alien: ship.notice_bot)
+    swarm = None                             # the defense of a mothership that was damaged (Cubikon: swarm.Swarm)
+    defends = None                           # the Swarm this one belongs to (Protegit); its own target in it: prey
+    prey, fails, due = None, 0, 0.0          # ('h' | 'b', id); failed attacks in a row on it; the next attack is due (swarm.py)
 
     def __init__(self, uid, tip, x, y, wave=False):
         self.id, self.tip, self.d = uid, tip, CFG['types'][tip]
@@ -774,6 +778,7 @@ class World:
                 n.engaged, n.flee, n.children, n.foe, n.park, n.firing = False, False, set(), None, None, False
                 n.pend_dmg = 0                   # their timers went with the world: if they stayed, the alien never dealt damage again (npc_hit_tick)
                 n.ab.pop('summon_queued', None)
+            SW.forget(npcs, time.time())
             c = dict(an=time.time(), npcs=npcs, boxes=dict(self.boxes), ores=dict(self.ores),
                      pending=list(self.pending), ore_fields=list(self.ore_fields), next_uid=self.next_uid)
         with CACHE_LOCK:
@@ -2592,7 +2597,9 @@ class World:
                 record_damage(n, ('h', self.hid), dmg)
             if attacker and self.hidden(now):
                 engage = False                   # a cloaked player's P.E.T. (kamikaze, laser) does not lock the alien onto the player (report 2026-10-28)
-            if engage and not n.engaged:
+            if engage and dmg > 0:
+                SW.hit(self, n, ('h', self.hid), now)            # the Cubikon's defense starts with damage only
+            if engage and not n.engaged and n.defends is None:   # a Protegit fights those who damaged its Cubikon
                 n.engaged = True
                 n.next_think = min(n.next_think, time.time())   # an attacked NPC reacts at once
                 if self.shared:
@@ -3545,7 +3552,7 @@ class World:
         if hit:                         # so that the HP threshold and periodic summons know too (alien.summoner_bot)
             n.ab['summoner'] = hitter.id if hitter is not None else None
         v = n.behavior.get('summon_on_hit')
-        if not v:
+        if not v or v.get('defense'):       # the Cubikon: swarm.py
             return
         if hit and v.get('first_cooldown_sec'):
             quiet = now - n.ab.get('summon_hit', -1e9) > v.get('calm_sec', 15)
@@ -4403,7 +4410,10 @@ class World:
         return [('CombatStateCommand', {'combatState': state})]
 
     def ward_of(self, n):
-        """The living summoner of a guard (NPC.guard) or None: when the summoner dies it wanders like an ordinary alien."""
+        """The living summoner of a guard (NPC.guard) or None: when the summoner dies it wanders like an ordinary alien. A Protegit keeps
+        the last place of its Cubikon (swarm.Swarm.post)."""
+        if n.defends is not None:
+            return n.defends.post()
         p = self.npcs.get(n.guard[0]) if n.guard else None
         return p if p and p.alive else None
 
@@ -4420,7 +4430,12 @@ class World:
             r = random.uniform(*hit_run['nearby' if near else 'far'])
             a = math.atan2(ny - hy, nx - hx) + random.uniform(-1.2, 1.2)        # stays by itself: the swarm does not gather on the ship
             n.ab['wait'] = random.uniform(*hit_run['near_sec' if near else 'far_sec'])
-            return hx + math.cos(a) * r, hy + math.sin(a) * r
+            tx, ty = hx + math.cos(a) * r, hy + math.sin(a) * r
+            if n.defends is not None:
+                if near:
+                    n.defends.approach(self, n, hx, hy, now)
+                tx, ty = n.defends.inside(tx, ty, now)
+            return tx, ty
         px, py = post.mover.pos(now)
         lo, hi = n.guard[1]['radius']
         b = math.atan2(hy - py, hx - px)
@@ -4434,8 +4449,7 @@ class World:
 
     def leashed(self, n, post, hx, hy, now):
         """A guard's leash (guard.leash; otherwise outside the perimeter + firing range): if the player is this far from the summoner it lets go,
-        wanders around the summoner (user report 2026-10-25: the Protegits chased the player very far from Cubikon).
-        When the attack is dropped it does not return: it fights until Cubikon dies (player report 2026-10-28)."""
+        wanders around the summoner (user report 2026-10-25: the Protegits chased the player very far from Cubikon)."""
         px, py = post.mover.pos(now)
         return math.hypot(hx - px, hy - py) > n.guard[1].get('leash', n.guard[1]['radius'][1] + self.npc_range(n))
 
@@ -4476,6 +4490,8 @@ class World:
             except Exception:
                 self.step_error('bot %s' % n.bot.name)    # one bot's error must not stop the other aliens and the step
                 return None
+        if n.defends is not None and SW.direct(self, n, now):
+            return                              # a Protegit without a target, or after a bot or another player
         if n.bot_target is not None and BG.npc_to_bot(self, n, now):
             return                              # answering back to a bot
         if n.d.get('friendly') or n.d.get('managed'):
@@ -4546,7 +4562,7 @@ class World:
             n.engaged = True
             n.next_think = min(n.next_think, now)      # start chasing at once (even if frozen with --yakin-npc)
             self.log('   %s attacking (distance %d)' % (n.d['name'], dist))
-        if n.engaged and (hero_safe or tied or (dist > 2500 and not hunt)):
+        if n.engaged and (hero_safe or tied or (dist > 2500 and not hunt and n.defends is None)):
             self.disengage(n, now, flee=not hunt)   # the player fled to a safe zone: let go of the chase
             if zoned and not hidden and not hunt:
                 self.park_at_zone(n, hx, hy, nx, ny, now)       # waits at the zone's edge (does not flee far); if not possible it moves away
@@ -4600,8 +4616,12 @@ class World:
                 if n.next_shot == 0.0:
                     self.send([legacy('0|n|LSH|%d|%d' % (self.hid, n.id))])
                 self.npc_shoot(n, now)
+                if n.defends is not None:
+                    n.defends.attacked(n)
             elif dist > reach:
                 self.alien_ceasefire(n)         # went out of range: the laser state closes on the client
+                if n.defends is not None:
+                    n.defends.out_of_range(self, n, dist, now)
             return
         if hunt:
             return                              # a wave alien does not wander: it goes after the player again once reachable
@@ -4722,6 +4742,7 @@ class World:
         self.particle.tick(now)
         self.alien.tick(now)
         if leader:
+            SW.tick(self, now)                 # the Cubikons' defense (swarm.py)
             self.event.tick(now)
         self.rules_tick(now)
         self.ach_tick(now)

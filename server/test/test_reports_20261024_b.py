@@ -190,19 +190,22 @@ def aliens(pr):
     w.hit_npc(s0.id, 100, 1)
     assert sh - s0.shield == 70
 
-    # Cubikon: 5.4 s after the first hit 20 Protegits (official server recording 2026-10-27); when it dies it wanders instead of chasing, vanishes after 10-20 s (user report
-    # 2026-10-25; the first wait is in test_alien)
+    # Cubikon: when it dies and nobody who attacked it is near, its Protegits wander instead of chasing and vanish after 10-20 s (user
+    # report 2026-10-25; the encounter: test_cubikon_swarm)
     c = npc('80')
-    c.ab['summon_hit'] = time.time()                                 # the first wait has passed
     w.hit_npc(c.id, 1000, 1)
-    run_timers(w)                                                     # the swarm comes out one after another (interval_sec)
+    while c.swarm.phase != 'watch':
+        c.swarm.next = 0
+        c.swarm.tick(w, time.time())
     kids = [w.npcs[k] for k in c.children]
-    assert len(kids) == 20
+    assert len(kids) == 30
+    here, w.hero = w.hero, type(w.hero)(3000, 3000)
     kill(c)
     now = time.time()
     assert all(getattr(k, 'passive', False) and not k.engaged and now + 9 <= k.ab['lifetime'] <= now + 21 for k in kids)
     w.alien.tick(now + 21)
     assert not any(k.id in w.npcs for k in kids)
+    w.hero = here
 
     # Barracuda: glows red at 20% health and freezes; after the wait it approaches, explodes if in range (no reward, respawns)
     b = npc('112', 2000, 0)
