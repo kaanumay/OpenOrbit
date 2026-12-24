@@ -183,6 +183,39 @@ class SaveEditorTest(unittest.TestCase):
         self.k.editor_commit(self.base)
         self.assertEqual(self.profile()['ships'][sid]['design'], design)
 
+    def test_fill_drones(self):
+        """One laser on every empty drone slot of a config: owned copies first (most upgraded), then new ones; what is fitted stays."""
+        laser, shield = 'equipment_weapon_laser_lf-3', 'equipment_generator_shield_sg3n-b02'
+        self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['drone_iris', 2], ['drone_flax', 1], [shield, 1], [laser, 2]]}])
+        self.k.editor_commit(self.base)
+        p = self.profile()
+        sid, drones = p['active_ship'], [d['uid'] for d in p['drones']]
+        for c in p['ships'][sid].get('drone_config', {}).values():
+            c.clear()
+        lasers = [int(i) for i, l in p['items'].items() if l == laser]
+        p.setdefault('upgrade_level', {})[str(lasers[-1])] = 5
+        with open(self.k.profile(self.base), 'w', encoding='utf8', newline='\n') as fh:
+            json.dump(p, fh)
+        own = next(int(i) for i, l in p['items'].items() if l == shield)
+        fill = {'operation': 'fill_drones', 'ship': sid, 'config': 2, 'lootId': laser}
+        v = self.k.editor_apply(self.base, [{'operation': 'carry', 'ship': sid, 'config': 2, 'item': own, 'direction': 'equip', 'target': 'drone',
+                                             'drone': drones[0]}, fill])
+        ship = next(g for g in v['ships'] if g['id'] == sid)
+        fitted = {d['id']: ship['drones']['2'][str(d['id'])]['items'] for d in v['drones']}
+        self.assertTrue(all(len(fitted[d['id']]) == d['capacity'] for d in v['drones']))
+        ids = [e['id'] for d in v['drones'] for e in fitted[d['id']]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(ids[:2], [own, lasers[-1]])
+        self.assertEqual({e['lootId'] for es in fitted.values() for e in es if e['id'] != own}, {laser})
+        note = v['notes'][-1]
+        self.assertEqual((note['kind'], note['done']), ('fill_drones', len(ids) - 1))
+        self.assertLess(note['made'], note['done'])
+        self.assertFalse(any(ship['drones']['1'].get(str(u), {}).get('items') for u in drones))       # the other config stays as it was
+        self.assertEqual(self.k.editor_apply(self.base, [fill])['notes'][-1]['done'], 0)                 # no empty slot left
+        for bad in ('equipment_generator_speed_g3n-7900', 'equipment_extra_cpu_alb-x', 'equipment_weapon_laser_lf-p01', 'x_unknown'):
+            with self.subTest(bad), self.assertRaises(Exception):
+                self.k.editor_apply(self.base, [dict(fill, config=1, lootId=bad)])
+
     def test_every_other_operation_counts_as_a_change(self):
         """Changes without a value to show are counted too: the panel can save only when the number is not 0."""
         p = self.profile()
