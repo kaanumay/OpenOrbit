@@ -283,6 +283,22 @@ class SaveEditorTest(unittest.TestCase):
         self.assertEqual(list(st['pending']['friend']), ['158500002'])
         self.assertEqual(len(st['pending']['@klan:9']), 3)                               # its slot module and its two race modules
 
+    def test_design_on_all_drones_reuses_the_other_configs_copies(self):
+        # as in the game, one item can be in both configs of a ship: the second config must not use up the free copies
+        design = 'drone_designs_havoc'
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['drone_iris', 2], [design, 4]]}])
+        ship = next(g for g in v['ships'] if g['active'])['id']
+        ids = sorted(e['id'] for e in v['inventory'] if e['lootId'] == design)
+        self.assertEqual((len(ids), len(v['drones'])), (4, 2))
+        # config 1 has the last two, so the free ones come first in the item list
+        worn = ids[2:]
+        self.k.editor_apply(self.base, [{'operation': 'carry', 'ship': ship, 'config': 1, 'target': 'drone', 'drone': d['id'],
+                                         'direction': 'equip', 'item': i} for d, i in zip(v['drones'], worn)])
+        v = self.k.editor_apply(self.base, [{'operation': 'design_all', 'lootId': design, 'ship': ship, 'config': 2}])
+        self.assertEqual([(n['done'], n['made']) for n in v['notes'] if n['kind'] == 'design_all'], [(2, 0)])
+        self.assertEqual({e['id']: e['configs'] for e in v['inventory'] if e['lootId'] == design},
+                         {ids[0]: [], ids[1]: [], ids[2]: ['1', '2'], ids[3]: ['1', '2']})
+
     def test_item_info_for_tooltips(self):
         info = self.k.item_info()
         self.assertIn(['damage', 200, 'n'], info['equipment_weapon_laser_lf-4']['stats'])

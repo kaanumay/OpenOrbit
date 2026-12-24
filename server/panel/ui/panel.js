@@ -2638,24 +2638,26 @@ function hangarInventory(v, lock, iconName, lvlBadge) {
   const kinds = [...new Set(eligible.map(e => e.slot))], key = sell ? 'sell' : HG.section;
   if (!kinds.includes(HG.slot[key])) HG.slot[key] = kinds[0];
   const group = {};
-  for (const e of eligible.filter(e => e.slot === HG.slot[key])) (group[e.lootId] = group[e.lootId] || []).push(e);
-  for (const es of Object.values(group)) es.sort((a, b) => elsewhere(b) - elsewhere(a));      // items of the other config first: free copies stay free
+  // those of the other config are a marked box of their own, before the free copies: in one box the count looked as if each config used up its own
+  for (const e of eligible.filter(e => e.slot === HG.slot[key])) { const k = e.lootId + '|' + (e.configs || []).join(','); (group[k] = group[k] || []).push(e); }
   for (const id of Object.keys(HG.selected)) if (!v.inventory.find(e => String(e.id) === id && e.selling && !elsewhere(e))) delete HG.selected[id];
   for (const id of Object.keys(HG.picked)) if (!eligible.find(e => String(e.id) === id)) delete HG.picked[id];
   const picks = multi ? HG.picked : HG.selected;
   const picked = eligible.filter(e => HG.picked[e.id]);
   const selected = v.inventory.filter(e => HG.selected[e.id]), total = {};
   for (const e of selected) total[e.selling[0]] = (total[e.selling[0]] || 0) + e.selling[1];
-  const boxes = Object.entries(group).sort((a, b) => itemName(a[0]).localeCompare(itemName(b[0]))).map(([lid, es]) => {
+  const boxes = Object.values(group).sort((a, b) => itemName(a[0].lootId).localeCompare(itemName(b[0].lootId)) || elsewhere(b[0]) - elsewhere(a[0])).map(es => {
+    const lid = es[0].lootId, where = elsewhere(es[0]) ? T('Config {0}', es[0].configs[0]) : '';
     const n = es.filter(e => picks[e.id]).length, choosing = sell || multi;
-    const b = h('button', { class: 'hg-item' + (n ? ' on' : ''), type: 'button', disabled: !sell && lock,
-      title: itemName(lid) + (sell ? ' — ' + T('sale value {0}', formatMoney(es[0].selling[0], es[0].selling[1])) + ' · ' + T('click to select, right-click to deselect')
+    const b = h('button', { class: 'hg-item' + (n ? ' on' : '') + (where ? ' fitted' : ''), type: 'button', disabled: !sell && lock,
+      title: itemName(lid) + (where ? ' · ' + where : '') + (sell ? ' — ' + T('sale value {0}', formatMoney(es[0].selling[0], es[0].selling[1])) + ' · ' + T('click to select, right-click to deselect')
         : multi ? ' — ' + T('click to select, right-click to deselect') : ' — ' + T('click to equip')),
       onclick: ev => { if (!choosing) return hangarMove({ item: es[0].id, direction: 'equip', target: HG.section, drone: HG.drone, set: HG.section === 'pet' ? HG.set : '' }, ev.currentTarget);
         const e = es.find(x => !picks[x.id]); if (e) { picks[e.id] = true; renderHangar(); } },
       oncontextmenu: ev => { if (!choosing) return; ev.preventDefault(); const e = es.find(x => picks[x.id]); if (e) { delete picks[e.id]; renderHangar(); } },
       ondblclick: ev => { if (!multi) return; es.forEach(x => { picks[x.id] = true; }); renderHangar(); } },
-      iconName(lid, 44), lvlBadge(es[0]), es.length > 1 ? h('span', { class: 'hg-count' }, (n ? n + '/' : '') + fmtN(es.length)) : n ? h('span', { class: 'hg-count' }, '✓') : null);
+      iconName(lid, 44), lvlBadge(es[0]), es.length > 1 ? h('span', { class: 'hg-count' }, (n ? n + '/' : '') + fmtN(es.length)) : n ? h('span', { class: 'hg-count' }, '✓') : null,
+      where ? h('span', { class: 'hg-where' }, where) : null);
     b._item = es[0].level ? { upgrade: es[0].level } : null;        // item tooltip: upgrade level
     return b;
   });
