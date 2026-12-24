@@ -238,7 +238,7 @@ class Voyagers(Arena):
         self.p.ach('gate', type='VOYAGERS_GATE')
         msgs += [GALAXY.screen('key:log_msg_gg_completed_voyagersascentrial', big=True),          # the client's text; time and stars
                  GALAXY.screen("Voyagers' Ascent %s completed in %s: %d star%s" % (z['name'], fmt(secs), stars, '' if stars == 1 else 's'))]
-        w.add_gate(self.exit_portal(w))
+        msgs += GALAXY.completed(w, "Voyagers' Ascent", self.exit_portal(w))
         w.send(msgs + [self.reward_pass.cmd('VoyagersPassCommand')])
         self.log('   Voyagers %s: %d s, %d stars; %s' % (z['name'], secs, stars, ', '.join(got) or '-'))
         self.run = None
@@ -364,7 +364,7 @@ class Trinity(Arena):
         self.p.ach('gate', type='TRINITY_GATE')
         msgs += [GALAXY.screen('key:log_msg_gg_completed_trinitytrials', big=True),
                  GALAXY.screen('Trinity Trials %s completed! Equipment: %d' % (z['name'], len(got)))]
-        w.add_gate(self.exit_portal(w))
+        msgs += GALAXY.completed(w, 'Trinity Trials', self.exit_portal(w))
         self.log('   Trinity %s finished: %s' % (z['name'], ', '.join(got) or 'no equipment'))
         self.run = None
         return msgs + [self.reward_pass.cmd('TrinityTrialsPassCommand')]

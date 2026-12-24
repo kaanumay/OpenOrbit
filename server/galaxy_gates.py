@@ -62,6 +62,7 @@ XENOMIT, XENOMIT_ITEM = 3, 4              # the server's ore type; the client's 
 PORTAL_BASE = 150900000                   # gate portal ids: + gate id (X-1), + 50 + id (exit from the gate),
 NEXT_PORTAL = 100                         # + 100 + id (the next map in a multi-map gate)
 NEUTRAL_SEC = 300                         # a cleared map of a multi-map gate: home after 5 min (client text msg_gg_move_next_gate)
+LEAVE_SEC = 30                            # event gates and PvE modes: from completion to the automatic exit (adaptation: time to collect the last boxes)
 HOME_MAP = {1: 1, 2: 5, 3: 9}
 # shield absorption of gate aliens (if the type has none of its own): player report 2026-10-27, in the real game gate aliens have 50% (map
 # aliens 70%, npc.json savas.npc_kalkan_emme); with the Moth formation they die before their shield runs out. No number in the source
@@ -87,6 +88,16 @@ def rings(profile):
 
 
 DISPLAY_BOTH, STYLE_BIG, STYLE_NORMAL = 2, 0, 1       # MessageCommand.DisplayTarget / DisplayStyle (client)
+
+
+def completed(w, name, portal, sec=LEAVE_SEC, to='home'):
+    """A gate or mode map is won: its exit portal opens and takes the player out by itself after sec s -> the notice. Plain text: it shows
+    even where the client has no text of its own for this gate."""
+    w.add_gate(portal)
+    w.auto_jump(portal, sec)
+    return [screen('%s completed! You will be sent %s in %d seconds.' % (name, to, sec))]
+
+
 VM_SHIELD = 33                                        # VisualModifier INVINCIBILITY: the shielded boss's Insta-Shield (Kosu.shield)
 
 
@@ -1314,11 +1325,11 @@ class Run:
                 record_duration(k.p.d, self.key, time.time() - t0)
                 k.p.dirty = True
         msgs, info = k.finish(self.key, w.reward_msgs)
-        out = k.exit_portal(self.key, self.map)
-        w.add_gate(out)
-        w.auto_jump(out, K.get('exit_wait_sec', 5))      # forum 127543: to X-1 by itself after the rewards
         msgs += [('GalaxyGateBuilderGateCompleteCommand', dict(gateId=self.g['uid'], currPart=len(info['new']['parts'])))]
-        msgs += self.say('wave_finished', wave=len(self.g['waves']), sec=0)[:1] + self.say('done')
+        # one big notification, the completion (as in the event gates): "Attack wave N survived!" was a second big one right before it
+        msgs.append(screen(self.messages()['wave_finished']['caps'].format(wave=len(self.g['waves']))))
+        msgs += self.say('done')
+        msgs += completed(w, self.g['name'], k.exit_portal(self.key, self.map), K.get('exit_wait_sec', 5))      # forum 127543: to X-1 by itself
         if info['kronos']:
             got, total = info['kronos']
             msgs += self.say('kronos_part', sk='s' if got == 1 else 'p', wild=dict(COUNT=got))
