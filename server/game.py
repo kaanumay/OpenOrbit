@@ -749,6 +749,7 @@ class Session:
         self.world.lang = lambda: self.shop.lang        # the client's language (set by the chat login, maybe after this: read it when needed)
         self.world.drone_msgs = self.shop.drone_msgs
         self.world.drone_item = self.shop.drone_item
+        self.world.death_hooks.append(self.shop.drones_worn)       # drone damage on death (setting drone_damage)
         self.world.unit_msgs = lambda: (self.achievement.title_msgs() + self.shop.drone_msgs()
                                         + [self.shop.module_update(), self.profile.generate('@formasyon')])
         self.world.quest_event = self.quest_event

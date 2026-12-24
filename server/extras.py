@@ -8,6 +8,7 @@ Passive effects (this module queries them, the relevant modules apply them):
   auto_repair      when HP drops, the repair robot runs by itself (NC-RRB-X)                                         world.auto_tick
   auto_pickup      {type: laser|rocket|fuel, threshold, count}: buys when it falls below the threshold (ALB-X, RB-X, FB-X) world.auto_tick
   auto_lab         [part]: when the upgrade finishes, again with the same ore or (best) the best ore (NC-AWL/AWR/AWB/AGB)
+  drone_repair     the damage (%) at which the drones are repaired by themselves (DR-01 70, DR-02 99)                  shop.drones_worn
   sell_anywhere    ore can be sold anywhere, count limit (HM-7, 100 sales)                                           world.at_trade
 Active ones (from the shortcut bar; combat_items.py):
   jump             {maps | ban}: jump to the main map (JP-01 10, JP-02 20 uses); advanced_jump: AJP-01 to the map of choice

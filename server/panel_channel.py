@@ -224,7 +224,8 @@ def hangar(game, q):
         drones, pet = {}, {}
         for cid in sorted(ship['configs']):
             dcfg = p.drone_config(cid, sid)
-            drones[cid] = [{'id': x['uid'], 'lootId': x['lootId'], 'capacity': SHP.DRONES.get(x['lootId'], {}).get('slot', 1),
+            drones[cid] = [{'id': x['uid'], 'lootId': x['lootId'], 'level': x['level'], 'damage': shop.drone_damage(x),
+                             'capacity': SHP.DRONES.get(x['lootId'], {}).get('slot', 1),
                              'items': [item(i) for i in dcfg.get(str(x['uid']), []) if item(i)],
                              'design': item(p.drone_design_id(x, 'design', cid, sid)), 'appearance': item(p.drone_design_id(x, 'visual', cid, sid))}
                             for x in p.d['drones']]
@@ -308,6 +309,8 @@ OPS = {
     'sell': ('HangarShipSellItemRequest', lambda b, p: {'itemList': [{'itemId': int(i), 'quantity': 1} for i in b.get('items') or []]},
             'HangarShipSellItemCommand'),
     'drone_sell': ('HangarShipSellDroneRequest', lambda b, p: {'droneId': int(b.get('drone') or 0)}, 'HangarShipSellDroneCommand'),
+    'drone_repair': ('HangarShipRepairDroneRequest', lambda b, p: {'droneId': int(b.get('drone') or 0), 'shipId': int(p.d['active_ship'])},
+                     'HangarShipRepairDroneCommand'),
     'pet_name': ('HangarShipRenamePetRequest', lambda b, p: {'name': str(b.get('name') or '')}, 'HangarShipRenamePetCommand'),
     'pet_slot': ('HangarShipUnlockSlotRequest', lambda b, p: {'slotset': str(b.get('slot') or '')}, 'HangarShipUnlockSlotCommand'),
     'cpu_ammo': ('HangarShipAutoBuyCpuAmmoRequest', lambda b, p: {'itemId': int(b.get('item') or 0), 'ammoLootId': str(b.get('ammunition') or '')},

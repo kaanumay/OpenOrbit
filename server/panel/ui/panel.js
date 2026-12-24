@@ -2584,9 +2584,12 @@ async function renderHangar() {
   if (HG.section === 'ship') section = h('div', { class: 'hg-slots' }, v.slots.map(y => slotBox(y, v.configs[HG.config][y], 'ship')));
   else if (HG.section === 'drone') section = drones.length ? h('div', { class: 'hg-drones' }, drones.map(d => h('div', { class: 'hg-drone' + (d.id === HG.drone ? ' on' : ''),
     onclick: () => { if (HG.drone !== d.id) { HG.drone = d.id; renderHangar(); } } },
-    iconName(d.lootId, 40), h('div', { class: 'grow' }, h('b', null, itemName(d.lootId)), d.id === HG.drone ? h('div', { class: 'lbl' }, T('drone that gets the inventory items')) : null),
+    iconName(d.lootId, 40), h('div', { class: 'grow' }, h('b', null, itemName(d.lootId)),
+      d.damage ? h('div', { class: 'lbl' }, T('Level {0} · damage {1}%', d.level, d.damage)) : null, d.id === HG.drone ? h('div', { class: 'lbl' }, T('drone that gets the inventory items')) : null),
     h('div', { class: 'hg-grid' }, d.items.map(e => kick(e, 'drone', d.id)), empty(d.capacity - d.items.length),
       [d.design, d.appearance].map(e => e ? kick(e, 'drone', d.id) : null)),
+    d.damage ? btn(T('Repair'), async ev => { ev.stopPropagation(); if (await confirmBox(T('Repair {0}?', itemName(d.lootId)), T('It is free, but the drone loses one level.'), { ok: T('Repair') }))
+      hangarAction({ operation: 'drone_repair', drone: d.id }, T('Drone repaired.')); }, 'sm ghost') : null,
     btn(T('Sell'), async ev => { ev.stopPropagation(); if (await confirmBox(T('Sell {0}?', itemName(d.lootId)), T('Its items go back to the inventory.'), { ok: T('Sell'), danger: true }))
       hangarAction({ operation: 'drone_sell', drone: d.id }, T('Drone sold.')); }, 'sm ghost', null, { disabled: lock })))) : h('div', { class: 'empty' }, T('No drones.'));
   else if (HG.section === 'pet') {
