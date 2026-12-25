@@ -1,12 +1,13 @@
 /* Achievements page (in-game menus): every achievement of the client with the pilot's progress, to search, filter and sort, and the title above
    the ship. Rows from the game server (panel_channel.py /achievements), names, descriptions and icons the client's own (achievement_panel.py).
-   After panel.js: a classic script in the same global scope. The list refreshes by itself; the filters stay while the panel is open. */
+   A card shows only what is needed to choose; the exact numbers, rewards and notes are in its tooltip, all the levels in its window.
+   After panel.js and saves.js (fmtShort): a classic script in the same global scope. The filters stay while the panel is open. */
 'use strict';
 
-const AC_REFRESH = 5000;
-const AC = { data: null, sig: '', search: '', status: 'all', category: '', sort: 'default', open: true, els: null };
+const AC_REFRESH = 5000, AC_ICONS = 1000;
+const AC = { data: null, sig: '', search: '', status: 'all', category: '', sort: 'default', open: true, els: null, pending: new Set(), tip: null, tipEl: null, tipTime: 0 };
 const AC_STATUS = [['all', N('All')], ['progress', N('In progress')], ['new', N('Not started')], ['done', N('Completed')]];
-const AC_SORT = [['default', N('By category')], ['progress', N('Closest to the next level')], ['recent', N('Latest progress')], ['points', N('Most points left')], ['name', N('Name')]];
+const AC_SORT = [['default', N('Category')], ['progress', N('Closest to done')], ['recent', N('Recent')], ['points', N('Points')], ['name', N('Name')]];
 
 const acStatus = r => r.level >= r.levels.length ? 'done' : r.level || r.score ? 'progress' : 'new';
 const acLevel = r => r.levels[Math.min(r.level, r.levels.length - 1)];             // the level being worked on (all done: the last)
@@ -15,13 +16,71 @@ const acPoints = (r, from, to) => r.levels.slice(from, to).reduce((n, x) => n + 
 const acText = x => x.description.replace(/%COUNT%/g, fmtN(x.target)).replace(/%TIME%/g, x.time == null ? '?' : fmtN(x.time));
 const acFold = s => s.toLocaleLowerCase(LOC()).normalize('NFD').replace(/\p{M}/gu, '');           // "épée" is found by "epee"
 const acCategory = id => AC.data.categories.find(c => c.id === id)?.name || id;
+const acBar = share => h('span', { class: 'ac-bar' }, h('span', { style: { width: share * 100 + '%' } }));
 
-function acIcon(x, size) {
-  return h('span', { class: 'ac-icon', style: { width: size + 'px', height: size + 'px' } },
-    x.icon ? h('img', { src: '/achievement_icon/' + x.icon, alt: '', loading: 'lazy', width: size, height: size }) : icon('award'));   // null: still downloading
+// ---- icons: an empty frame until the download is there, then the image in place (nothing else is redrawn)
+const acImage = (name, size) => h('img', { src: '/achievement_icon/' + name, alt: '', loading: 'lazy', width: size, height: size });
+const acIcon = (x, size) => h('span', { class: 'ac-icon', 'data-icon': AC.pending.has(x.icon) ? x.icon : null, style: { width: size + 'px', height: size + 'px' } },
+  AC.pending.has(x.icon) ? null : acImage(x.icon, size));
+function acIconState(v) {
+  AC.pending = new Set(v.pending);
+  document.querySelectorAll('.ac-icon[data-icon]').forEach(el => {
+    if (!AC.pending.has(el.dataset.icon)) { el.append(acImage(el.dataset.icon, parseInt(el.style.width, 10))); el.removeAttribute('data-icon'); }
+  });
+  clearTimeout(acIconState.timer);
+  if (v.loading && S.page === 'achievements') acIconState.timer = setTimeout(acIconTick, AC_ICONS);
+}
+async function acIconTick() {
+  const first = [...document.querySelectorAll('.ac-icon[data-icon]')].filter(el => { const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight; }).map(el => el.dataset.icon);
+  try { acIconState(await api('/api/achievement_icons?first=' + encodeURIComponent(first.join(',')))); } catch (e) { /* the next refresh asks again */ }
 }
 
-// rows that match everything but the status (the status buttons count them), then those of the chosen status in the chosen order
+// ---- tooltip (the item tooltip's look, panel.css .tooltip): on hover and on keyboard focus
+const acTip = (el, build) => { el.classList.add('ac-tip'); el._tip = build; return el; };
+function acTipClose() { clearTimeout(AC.tipTime); AC.tip?.remove(); AC.tip = AC.tipEl = null; }
+function acTipOpen(e) {
+  const el = e.target.closest?.('.ac-tip') || null;
+  if (el === AC.tipEl) return;
+  acTipClose();
+  if (!el) return;
+  AC.tipEl = el;
+  AC.tipTime = setTimeout(() => {
+    if (!el.isConnected) return;
+    AC.tip = h('div', { class: 'tooltip ac-tooltip', role: 'tooltip' }, el._tip());
+    document.body.append(AC.tip);
+    const r = el.getBoundingClientRect(), t = AC.tip, below = r.bottom + 8 + t.offsetHeight < innerHeight;
+    t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, r.left)) + 'px';
+    t.style.top = Math.max(8, below ? r.bottom + 8 : r.top - t.offsetHeight - 8) + 'px';
+  }, 300);
+}
+document.addEventListener('mouseover', acTipOpen);
+document.addEventListener('focusin', e => { if (e.target.matches?.(':focus-visible')) acTipOpen(e); });
+for (const k of ['mousedown', 'scroll', 'focusout', 'keydown']) document.addEventListener(k, acTipClose, true);
+const acRow = (name, value, cls = '') => value == null || value === '' ? null : h('div', { class: 'tip-row ' + cls }, h('span', null, name), h('b', null, value));
+
+function acNote(r) {
+  if (acStatus(r) === 'done' || r.state === 'open') return null;
+  return r.state === 'event' ? T('Only progresses during its event.') : T('Not available in OpenOrbit yet.');
+}
+function acCardTip(r) {
+  const x = acLevel(r), n = r.levels.length, done = acStatus(r) === 'done', note = acNote(r);
+  return [h('div', { class: 'tip-head' }, h('div', null, h('b', null, x.name), h('div', { class: 'tip-kind' }, r.event || acCategory(r.category)))),
+    h('div', { class: 'tip-description' }, acText(x)),
+    h('div', { class: 'tip-block' },
+      done || r.state === 'none' ? null : acRow(T('Progress'), fmtN(r.score) + ' / ' + fmtN(x.target) + ' · ' + Math.floor(acShare(r) * 100) + '%'),
+      n > 1 ? acRow(T('Level'), r.level + ' / ' + n) : null,
+      acRow(T('Points'), done ? fmtN(acPoints(r, 0)) : '+' + fmtN(x.points), 'bonus'), acRow(T('Pilot title'), x.title),
+      acRow(T('Last progress'), r.date ? fmtWhen(r.date) : null)),
+    note ? h('div', { class: 'ip-not' }, icon('info'), note) : null];
+}
+function acTotalTip() {
+  const rows = AC.data.rows, sum = f => rows.reduce((n, r) => n + f(r), 0), of = (a, b) => fmtN(a) + ' / ' + fmtN(b);
+  return h('div', { class: 'tip-block' }, acRow(T('Points'), of(sum(r => acPoints(r, 0, r.level)), sum(r => acPoints(r, 0)))),
+    acRow(T('Achievements'), of(rows.filter(r => acStatus(r) === 'done').length, rows.length)), acRow(T('Levels'), of(sum(r => r.level), sum(r => r.levels.length))));
+}
+
+// ---- list
+// rows that match everything but the status (the status buttons' counts), then those of the chosen status in the chosen order
 function acMatch() {
   const words = acFold(AC.search).split(/\s+/).filter(Boolean);
   return AC.data.rows.filter(r => {
@@ -32,106 +91,98 @@ function acMatch() {
   });
 }
 function acSorted(rows) {
-  const order = AC.data.categories.map(c => c.id), name = r => acLevel(r).name, byName = (a, b) => name(a).localeCompare(name(b), LOC());
-  const left = r => acPoints(r, r.level), by = {
-    default: (a, b) => order.indexOf(a.category) - order.indexOf(b.category),                    // within a category the client's own order
+  const name = r => acLevel(r).name, byName = (a, b) => name(a).localeCompare(name(b), LOC()), left = r => acPoints(r, r.level), by = {
+    default: () => 0,                                                                 // as the panel sends them: by category
     progress: (a, b) => (acStatus(a) === 'done') - (acStatus(b) === 'done') || acShare(b) - acShare(a) || byName(a, b),
     recent: (a, b) => (b.date || '').localeCompare(a.date || '') || byName(a, b),
     points: (a, b) => left(b) - left(a) || byName(a, b), name: byName };
   return [...rows].sort(by[AC.sort]);
 }
-
-function acProgress(r) {
-  const done = acStatus(r) === 'done', x = acLevel(r);
-  if (r.state === 'none' && !done) return null;                                      // nothing on this server counts it
-  return h('div', { class: 'ac-progress' }, h('div', { class: 'sk-bar' }, h('span', { style: { width: acShare(r) * 100 + '%' } })),
-    h('span', { class: 'ac-count' }, done ? T('Completed') : fmtN(r.score) + ' / ' + fmtN(x.target)));
-}
-const acStateBadge = r => acStatus(r) === 'done' || r.state === 'open' ? null : r.state === 'event'
-  ? h('span', { class: 'badge orange', title: T('It only progresses while its event is running.') }, T('Event closed'))
-  : h('span', { class: 'badge', title: T('Nothing in OpenOrbit advances this achievement yet.') }, T('Not available'));
-
 function acCard(r) {
-  const x = acLevel(r), n = r.levels.length;
-  return h('button', { class: 'ac-card ' + acStatus(r), type: 'button', onclick: () => acOpen(r.id) }, acIcon(x, 56),
+  const x = acLevel(r), n = r.levels.length, st = acStatus(r);
+  return acTip(h('button', { class: 'ac-card ' + st + (acNote(r) ? ' off' : ''), type: 'button', onclick: () => acOpen(r.id) }, acIcon(x, 44),
     h('span', { class: 'ac-body' },
-      h('span', { class: 'ac-head' }, h('b', null, x.name), h('span', { class: 'ac-points' }, T('{0} pts', fmtN(x.points)))),
-      h('span', { class: 'ac-text' }, acText(x)), acProgress(r),
-      h('span', { class: 'ac-foot' }, h('span', { class: 'dim small' }, r.event || acCategory(r.category)), acStateBadge(r),
-        n > 1 ? h('span', { class: 'ac-pips', title: T('Level {0} of {1}', r.level, n) }, r.levels.map((_, i) => h('i', { class: i < r.level ? 'on' : null }))) : null)));
+      h('span', { class: 'ac-head' }, h('b', null, x.name), st === 'done' ? icon('check') : n > 1 && r.level ? h('small', null, r.level + '/' + n) : null),
+      h('span', { class: 'ac-text' }, acText(x)),
+      st === 'progress' && r.state !== 'none' ? h('span', { class: 'ac-progress' }, acBar(acShare(r)), h('small', null, fmtShort(r.score) + ' / ' + fmtShort(x.target))) : null)),
+    () => acCardTip(r));
 }
-
-function acOpen(id) {
-  const r = AC.data.rows.find(x => x.id === id);
-  const m = modal({ title: acLevel(r).name, sub: [acCategory(r.category), r.event, r.date ? T('Last progress: {0}', fmtWhen(r.date)) : null].filter(Boolean).join(' · '), wide: true,
-    body: [acStateBadge(r), h('div', { class: 'ac-levels' }, r.levels.map((x, i) => h('div', { class: 'ac-level' + (i < r.level ? ' on' : '') }, acIcon(x, 48),
-      h('div', { class: 'grow' }, h('b', null, x.name), h('div', { class: 'muted small' }, acText(x)), i === r.level ? acProgress(r) : null,
-        x.title ? h('div', { class: 'ac-title small' }, icon('award'), T('Title: {0}', x.title)) : null),
-      h('span', { class: 'ac-points' }, T('{0} pts', fmtN(x.points))), i < r.level ? icon('check') : null)))],
-    foot: [btn(T('Close'), () => m.close(), 'ghost')] });
-}
-
-async function acTitle(key) {
-  const r = await act(() => api('/api/game/achievements/title', { title: key || null }));
-  if (r?.done) { AC.data.title = key || null; toast(key ? T('Title shown above your ship: {0}', AC.data.titles.find(t => t.key === key)?.name || key) : T('Title removed.'), 'ok'); }
-  else if (r) toast(T('You do not have this title.'), 'err');
-  acSummary();
-}
-
-function acSummary() {
-  const rows = AC.data.rows, sum = f => rows.reduce((n, r) => n + f(r), 0), stat = (label, a, b) => h('div', { class: 'ac-stat' }, h('div', { class: 'lbl' }, label),
-    h('div', null, h('b', null, fmtN(a)), h('span', { class: 'dim' }, ' / ' + fmtN(b))), h('div', { class: 'sk-bar' }, h('span', { style: { width: 100 * a / Math.max(1, b) + '%' } })));
-  AC.els.stats.replaceChildren(stat(T('Achievement points'), sum(r => acPoints(r, 0, r.level)), sum(r => acPoints(r, 0))),
-    stat(T('Achievements completed'), sum(r => acStatus(r) === 'done'), rows.length), stat(T('Levels completed'), sum(r => r.level), sum(r => r.levels.length)));
-  const titles = [...AC.data.titles].sort((a, b) => a.name.localeCompare(b.name, LOC()));
-  const sig = JSON.stringify([titles, AC.data.title]);
-  if (AC.els.title.dataset.sig === sig && AC.els.title.value === (AC.data.title || '')) return;                       // an open list is not rebuilt
-  AC.els.title.dataset.sig = sig;
-  AC.els.title.replaceChildren(h('option', { value: '' }, T('No title')), ...titles.map(t => h('option', { value: t.key }, t.name)));
-  AC.els.title.value = AC.data.title || '';
-  AC.els.title.disabled = !titles.length;
-}
-
 function acList() {
+  acTipClose();
   const match = acMatch(), rows = acSorted(match.filter(r => AC.status === 'all' || acStatus(r) === AC.status));
-  AC.els.status.replaceChildren(...AC_STATUS.map(([k, name]) => h('button', { class: k === AC.status ? 'on info' : '', type: 'button', onclick: () => { AC.status = k; acList(); } },
-    T(name), ' ', h('span', { class: 'dim' }, fmtN(k === 'all' ? match.length : match.filter(r => acStatus(r) === k).length)))));
-  AC.els.found.textContent = T('{0} of {1} achievements', fmtN(rows.length), fmtN(AC.data.rows.length));
-  AC.els.list.replaceChildren(...rows.map(acCard));
-  if (!rows.length) AC.els.list.append(h('div', { class: 'empty' }, icon('search'), h('p', null, T('No achievement matches these filters.')), btn(T('Clear filters'), acClear, 'sm')));
+  AC.els.status.replaceChildren(...AC_STATUS.map(([k, name]) => h('button', { class: k === AC.status ? 'on info' : '', type: 'button',
+    title: fmtN(k === 'all' ? match.length : match.filter(r => acStatus(r) === k).length), onclick: () => { AC.status = k; acList(); } }, T(name))));
+  const grid = list => h('div', { class: 'ac-list' }, list.map(acCard));
+  AC.els.list.replaceChildren(...!rows.length ? [h('div', { class: 'empty' }, h('p', null, T('Nothing matches.')), btn(T('Clear filters'), acClear, 'sm'))]
+    : AC.sort !== 'default' ? [grid(rows)] : AC.data.categories.map(c => [c, rows.filter(r => r.category === c.id)]).filter(([, list]) => list.length)
+      .map(([c, list]) => h('section', null, h('h2', { class: 'ac-group' }, c.name, h('small', null, list.filter(r => acStatus(r) === 'done').length + ' / ' + list.length)), grid(list))));
 }
 function acClear() {
   Object.assign(AC, { search: '', status: 'all', category: '', open: false });
   acFrame();
 }
 
+function acOpen(id) {
+  acTipClose();
+  const r = AC.data.rows.find(x => x.id === id), note = acNote(r);
+  const m = modal({ title: acLevel(r).name, sub: r.event || acCategory(r.category),
+    body: [note ? h('div', { class: 'ip-not' }, icon('info'), note) : null,
+      h('div', { class: 'ac-levels' }, r.levels.map((x, i) => h('div', { class: 'ac-level' + (i < r.level ? ' done' : i > r.level ? ' later' : '') }, acIcon(x, 40),
+        h('div', { class: 'ac-body' }, h('b', null, x.name), h('span', { class: 'ac-text' }, acText(x)),
+          i === r.level && r.score && r.state !== 'none' ? h('span', { class: 'ac-progress' }, acBar(acShare(r)), h('small', null, fmtN(r.score) + ' / ' + fmtN(x.target))) : null),
+        x.title ? h('span', { class: 'badge orange', title: x.title }, T('Pilot title')) : null,
+        h('span', { class: 'ac-points', title: T('Points') }, i < r.level ? icon('check') : null, '+' + fmtN(x.points)))))],
+    foot: [btn(T('Close'), () => m.close(), 'ghost')] });
+}
+
+// ---- top bar: points and title
+async function acTitle(key) {
+  const r = await act(() => api('/api/game/achievements/title', { title: key || null }));
+  if (r?.done) AC.data.title = key || null;
+  else if (r) toast(T('You do not have this title.'), 'err');
+  acTop();
+}
+function acTop() {
+  AC.els.points.textContent = fmtN(AC.data.rows.reduce((n, r) => n + acPoints(r, 0, r.level), 0));
+  const titles = [...AC.data.titles].sort((a, b) => a.name.localeCompare(b.name, LOC())), sig = JSON.stringify([titles, AC.data.title]);
+  if (AC.els.title.dataset.sig === sig && AC.els.title.value === (AC.data.title || '')) return;                       // an open list is not rebuilt
+  AC.els.title.dataset.sig = sig;
+  AC.els.title.replaceChildren(h('option', { value: '' }, T('No pilot title')), ...titles.map(t => h('option', { value: t.key }, t.name)));
+  AC.els.title.value = AC.data.title || '';
+  AC.els.title.disabled = !titles.length;
+}
+
 function acFrame() {
-  const choice = (value, options, on) => h('select', { class: 'input', onchange: e => { on(e.target.value); acList(); } },
+  const choice = (label, value, options, on) => h('select', { class: 'input', title: label, 'aria-label': label, onchange: e => { on(e.target.value); acList(); } },
     options.map(([k, name]) => h('option', { value: k, selected: k === value }, name)));
-  AC.els = { stats: h('div', { class: 'ac-stats' }), title: h('select', { class: 'input', onchange: e => acTitle(e.target.value) }),
-    status: h('div', { class: 'seg' }), found: h('span', { class: 'dim small' }), list: h('div', { class: 'ac-list' }) };
-  const search = h('input', { class: 'input', type: 'search', placeholder: T('Search by name, description or title…'), value: AC.search, oninput: e => { AC.search = e.target.value; acList(); } });
+  AC.els = { points: h('b'), title: h('select', { class: 'input ac-title', title: T('Title above your ship'), 'aria-label': T('Title above your ship'), onchange: e => acTitle(e.target.value) }),
+    status: h('div', { class: 'seg' }), list: h('div', { class: 'ac-groups' }) };
   $('#content').replaceChildren(h('div', { class: 'stack' },
-    gameHeader(AC.data, 'achievements', btn(null, () => renderAchievements(), 'icon', 'refresh', { title: T('Refresh') })),
-    h('div', { class: 'card ac-summary' }, AC.els.stats, field(T('Title above your ship'), AC.els.title)),
-    h('div', { class: 'card ac-filters' },
-      h('div', { class: 'ac-row' }, search,
-        choice(AC.category, [['', T('All categories')], ...AC.data.categories.map(c => [c.id, c.name])], v => { AC.category = v; }),
-        choice(AC.sort, AC_SORT.map(([k, name]) => [k, T(name)]), v => { AC.sort = v; })),
-      h('div', { class: 'row between wrap', style: { gap: '10px' } }, AC.els.status,
-        h('label', { class: 'row', style: { gap: '8px', cursor: 'pointer' }, title: T('Hides achievements of closed events and those nothing in OpenOrbit advances yet. Completed ones always show.') },
-          h('span', { class: 'switch' }, h('input', { type: 'checkbox', checked: AC.open, onchange: e => { AC.open = e.target.checked; acList(); } }), h('span')), T('Only those you can progress now')),
-        AC.els.found)),
+    gameHeader(AC.data, 'achievements', acTip(h('span', { class: 'pill', tabindex: 0 }, icon('star'), AC.els.points), acTotalTip), AC.els.title),
+    h('div', { class: 'ac-filters' },
+      h('input', { class: 'input', type: 'search', placeholder: T('Search…'), 'aria-label': T('Search…'), value: AC.search, oninput: e => { AC.search = e.target.value; acList(); } }),
+      choice(T('Category'), AC.category, [['', T('All categories')], ...AC.data.categories.map(c => [c.id, c.name])], v => { AC.category = v; }),
+      choice(T('Sort'), AC.sort, AC_SORT.map(([k, name]) => [k, T('Sort') + ': ' + T(name)]), v => { AC.sort = v; }),
+      AC.els.status,
+      h('label', { class: 'ac-switch', title: T('Hides closed events and what OpenOrbit cannot count yet.') },
+        h('span', { class: 'switch' }, h('input', { type: 'checkbox', checked: AC.open, onchange: e => { AC.open = e.target.checked; acList(); } }), h('span')), T('Available now'))),
     AC.els.list));
-  acSummary();
+  acTop();
   acList();
 }
 
+// the icon state changes with every download: not part of what a redraw depends on
+function acTake(d) {
+  const { icons, ...rest } = d, sig = JSON.stringify(rest), changed = sig !== AC.sig;
+  AC.data = rest; AC.sig = sig;
+  acIconState(icons);
+  return changed;
+}
 async function renderAchievements() {
   let d;
   try { d = await api('/api/game/achievements'); } catch (e) { return gameError(e, 'achievements'); }
   if (S.page !== 'achievements') return;
-  AC.data = d; AC.sig = JSON.stringify(d);
+  acTake(d);
   acFrame();
   S.timers.forEach(clearInterval);
   S.timers = [setInterval(acTick, AC_REFRESH)];
@@ -141,9 +192,7 @@ async function acTick() {
   if (acTick.busy || document.hidden) return;
   acTick.busy = true;
   try {
-    const d = await api('/api/game/achievements'), sig = JSON.stringify(d);
-    if (S.page !== 'achievements' || sig === AC.sig) return;
-    AC.data = d; AC.sig = sig;
-    acSummary(); acList();
+    const d = await api('/api/game/achievements');
+    if (S.page === 'achievements' && acTake(d)) { acTop(); acList(); }
   } catch (e) { /* the game is closing: the status poll leaves the page */ } finally { acTick.busy = false; }
 }

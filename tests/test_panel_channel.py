@@ -182,6 +182,19 @@ class PanelChannel(unittest.TestCase):
         ids = {r['id'] for r in self.call('/achievements')[1]['rows']}
         self.assertEqual(ids, {k for k, a in ACH.items() if a['enabled']})
 
+    def test_achievement_asking_for_a_part_of_a_set(self):
+        aid = 'achievement_event_winterevent2013-quests-31'              # the client's XML: CheckSet match ATLEAST value 31, 62 quests
+        c = ACH[aid]['levels'][0]
+        ach = self.session.achievement
+        self.assertEqual(next(r for r in self.call('/achievements')[1]['rows'] if r['id'] == aid)['levels'][0]['target'], 31)
+        sets = self.profile.d['achievements']['set']
+        sets[aid] = c['set'][:30]
+        self.assertFalse(ach.met(aid, c))
+        sets[aid] = c['set'][:31]
+        self.assertTrue(ach.met(aid, c))
+        whole = ACH['achievement_discover_homemaps']['levels'][0]        # match ALL
+        self.assertFalse(ach.met('achievement_discover_homemaps', whole))
+
     def test_achievement_without_levels_left(self):
         aid = 'achievement_collect_bonusboxes'
         self.session.achievement.level(aid)

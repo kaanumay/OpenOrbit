@@ -1,12 +1,11 @@
 """The panel's Achievements page (server/panel/achievement_panel.py): the client's texts and icons for the game server's rows."""
-import io
 import os
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
-from urllib.error import HTTPError, URLError
 
 os.environ.setdefault('OO_SAVE_DIR', tempfile.mkdtemp())
 os.environ.setdefault('OO_LOG_DIR', tempfile.mkdtemp())
@@ -25,7 +24,8 @@ class Base(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        for name, value in (('CDN_DIR', tmp.name), ('urlopen', mock.Mock(side_effect=URLError('no network in tests')))):
+        self.fetch = {'thread': None, 'order': [], 'queue': [], 'now': None, 'missing': set(), 'wait': 0.0}
+        for name, value in (('CDN_DIR', tmp.name), ('_FETCH', self.fetch), ('_connection', mock.Mock(side_effect=OSError('no network in tests')))):
             p = mock.patch.object(AP, name, value)
             p.start()
             self.addCleanup(p.stop)
@@ -55,52 +55,93 @@ class Page(Base):
         self.assertEqual(self.page('en', ['title_%s-1' % BOXES])['titles'], [{'key': 'title_%s-1' % BOXES, 'name': 'Boxful of riches'}])
 
 
+class Cdn:
+    """The CDN's answers instead of a connection: reply(path) -> (status, body) or raises."""
+
+    def __init__(self, reply):
+        self.reply, self.asked, self.opened = reply, [], 0
+
+    def open(self):
+        self.opened += 1
+        return self
+
+    def request(self, method, path, headers=None):
+        self.asked.append(path)
+        self.answer = self.reply(path)
+
+    def getresponse(self):
+        return mock.Mock(status=self.answer[0], read=lambda: self.answer[1])
+
+    def close(self):
+        pass
+
+
 class Icons(Base):
-    def setUp(self):
-        super().setUp()
-        self.fetch = {'thread': None, 'missing': set(), 'wait': 0.0}
-        p = mock.patch.object(AP, '_FETCH', self.fetch)
-        p.start()
-        self.addCleanup(p.stop)
+    PATH = '/do_img/global/achievements/%s_%d_63x63.png'
 
-    def open(self, reply):
-        """Opens the page with this answer of the CDN, waits for the downloads -> the file names asked."""
-        with mock.patch.object(AP, 'urlopen', side_effect=reply) as net:
+    def open(self, reply, **k):
+        """Opens the page with this CDN and waits for the downloads -> (CDN, the state of the icons afterwards)."""
+        cdn = Cdn(reply)
+        with mock.patch.object(AP, '_connection', cdn.open):
             self.page('en')
-            if self.fetch['thread']:
-                self.fetch['thread'].join(30)
-            self.fetch['thread'] = None
-            return [c.args[0].full_url for c in net.call_args_list]
+            if k:
+                AP.icons(**k)
+            thread = self.fetch['thread']
+            if thread:
+                thread.join(30)
+            return cdn, AP.icons() if not cdn.asked else dict(pending=[n for n in self.fetch['order'] if not AP.icon(n)], loading=bool(self.fetch['thread']))
 
-    def level(self, n=0):
-        return next(r for r in self.page('en')['rows'] if r['id'] == BOXES)['levels'][n]
-
-    def test_downloaded_once(self):
-        asked = self.open(lambda *a, **k: io.BytesIO(PNG))
+    def test_downloaded_once_on_one_connection(self):
+        cdn, state = self.open(lambda path: (200, PNG))
         levels = sum(len(a['levels']) for a in ACV.ACH.values() if a['enabled'])
-        self.assertEqual((len(asked), len(set(asked))), (levels, levels))
-        self.assertIn('https://darkorbit-22.bpsecure.com/do_img/global/achievements/%s_1_63x63.png' % BOXES, asked[:levels // 2 + 10])   # the list's first
-        self.assertEqual(self.level()['icon'], BOXES + '_1.png')
+        self.assertEqual((len(cdn.asked), len(set(cdn.asked)), cdn.opened), (levels, levels, 1))
+        self.assertLess(cdn.asked.index(self.PATH % (BOXES, 1)), 80)                  # the level on the list before the other levels
+        self.assertGreater(cdn.asked.index(self.PATH % (BOXES, 2)), 200)
+        self.assertEqual(state, {'pending': [], 'loading': False})
         path = AP.icon(BOXES + '_1.png')
         self.assertEqual(Path(path).read_bytes(), PNG)
         self.assertTrue(path.endswith(os.path.join('do_img', 'global', 'achievements', BOXES + '_1_63x63.png')))      # the game's own CDN copy
-        self.assertEqual(self.open(lambda *a, **k: io.BytesIO(PNG)), [])
+        self.assertEqual(self.open(lambda path: (200, PNG))[0].asked, [])
+
+    def test_those_on_the_screen_first(self):
+        gate = threading.Event()
+        def reply(path):
+            gate.wait(30)
+            return 200, PNG
+        cdn = Cdn(reply)
+        with mock.patch.object(AP, '_connection', cdn.open):
+            self.page('en')
+            self.assertTrue(AP.icons([BOXES + '_5.png'])['loading'])
+            thread = self.fetch['thread']
+            gate.set()
+            thread.join(30)
+        self.assertIn(self.PATH % (BOXES, 5), cdn.asked[:2])                          # [0]: the one already on its way
+        self.assertEqual(len(cdn.asked), len(set(cdn.asked)))
 
     def test_missing_image_is_not_asked_again(self):
-        def reply(request, **k):
-            if '_1_' in request.full_url:
-                raise HTTPError(request.full_url, 404, 'none', None, None)
-            return io.BytesIO(b'<!DOCTYPE html>')
-        self.assertTrue(self.open(reply))
-        self.assertEqual(self.open(reply), [])
+        reply = lambda path: (404, b'none') if '_1_' in path else (200, b'<!DOCTYPE html>')
+        self.assertTrue(self.open(reply)[0].asked)
+        cdn, state = self.open(reply)
+        self.assertEqual((cdn.asked, state['loading']), ([], False))
+        self.assertIn(BOXES + '_1.png', state['pending'])
+
+    def test_closed_idle_connection(self):
+        answers = iter([(200, PNG), OSError('closed')])
+        def reply(path):
+            a = next(answers, (200, PNG))
+            if isinstance(a, Exception):
+                raise a
+            return a
+        cdn, state = self.open(reply)
+        self.assertEqual((cdn.opened, state['pending']), (2, []))
 
     def test_offline_waits(self):
-        def offline(*a, **k):
-            raise URLError('no internet')
-        self.assertEqual(len(self.open(offline)), 1)
-        self.assertEqual(self.open(offline), [])
+        def offline(path):
+            raise OSError('no internet')
+        self.assertEqual(len(self.open(offline)[0].asked), 2)
+        self.assertEqual(self.open(offline)[0].asked, [])
         self.fetch['wait'] = 0.0
-        self.assertEqual(len(self.open(offline)), 1)
+        self.assertEqual(self.open(lambda path: (200, PNG))[1]['pending'], [])
 
     def test_only_icons_are_served(self):
         for name in ('../../save/panel.json', '..\\achievement_x_1.png', BOXES + '_1.png/../x', BOXES + '_1.xml'):

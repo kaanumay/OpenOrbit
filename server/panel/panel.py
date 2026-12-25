@@ -2086,6 +2086,8 @@ def h_get(path, q):
         return dict(game_channel('/skylab'), visual=bool(game_image('dizin.json')))
     if path == '/api/game/achievements':            # in-game menus: achievements and titles (achievement_panel.py)
         return ACH.page(game_channel('/achievements'), D.current())
+    if path == '/api/achievement_icons':            # the icons still downloading (?first=: those wanted first)
+        return ACH.icons(str(q.get('first') or '').split(','))
     if path == '/api/live':                        # live status (the game server's live_status.json; live_status.py)
         p = os.path.join(PTH.LOGS, 'live_status.json')
         d = read_json(p, None)

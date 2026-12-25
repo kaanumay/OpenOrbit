@@ -1,5 +1,5 @@
 {
- "_source": "Client's achievement XMLs (tools/achievements.py). levels: condition class, operator/value or set (CheckSet items, match ALL), event (achievementEvent), parameters, inner (inner conditions), stored (store), reset_on_death (resetOnDeath); points, title, reward (actions); grade: if it differs from the XML's grade order (win line 0|A|ACG|<achievement>_<grade>). titles: title key -> id (recorded ones are kept, the rest start from 1000).",
+ "_source": "Client's achievement XMLs (tools/achievements.py). levels: condition class, operator/value or set (CheckSet items; matches ALL, or ATLEAST value of them), event (achievementEvent), parameters, inner (inner conditions), stored (store), reset_on_death (resetOnDeath); points, title, reward (actions); grade: if it differs from the XML's grade order (win line 0|A|ACG|<achievement>_<grade>). titles: title key -> id (recorded ones are kept, the rest start from 1000).",
  "achievements": {
   "achievement_seasonpass_202307": {
    "group": "SEASONPASS_Q2",
@@ -1566,6 +1566,7 @@
       "511011"
      ],
      "matches": "ATLEAST",
+     "value": 11,
      "incident": "QUEST",
      "points": 25,
      "title": "title_achievement_event_domination-2"
@@ -5859,6 +5860,7 @@
       "1352"
      ],
      "matches": "ATLEAST",
+     "value": 10,
      "incident": "QUEST",
      "points": 100,
      "title": "title_achievement_summerevent-2013-humanitys-hero-1",
@@ -5891,6 +5893,7 @@
       "1334"
      ],
      "matches": "ATLEAST",
+     "value": 10,
      "incident": "QUEST",
      "points": 50,
      "title": "title_achievement_summerevent-2013-humanitys-savior-1",
@@ -5923,6 +5926,7 @@
       "1374"
      ],
      "matches": "ATLEAST",
+     "value": 11,
      "incident": "QUEST",
      "points": 100,
      "title": "title_achievement_summerevent-2013-space-regiment-1",
@@ -5952,6 +5956,7 @@
       "1311"
      ],
      "matches": "ATLEAST",
+     "value": 7,
      "incident": "QUEST",
      "points": 100,
      "title": "title_achievement_summerevent-2013-war-veteran-1",
@@ -6809,6 +6814,7 @@
       "1185"
      ],
      "matches": "ATLEAST",
+     "value": 24,
      "incident": "QUEST",
      "points": 5,
      "reward": "package_event_reward-winterquests"
@@ -6912,6 +6918,7 @@
       "109400"
      ],
      "matches": "ATLEAST",
+     "value": 31,
      "incident": "QUEST",
      "points": 100,
      "title": "title_achievement_event_winterevent2012-full-pull-1",
@@ -6960,6 +6967,7 @@
       "109300"
      ],
      "matches": "ATLEAST",
+     "value": 31,
      "incident": "QUEST",
      "points": 100,
      "title": "title_achievement_event_winterevent2012-the-whole-ten-yards-1",
@@ -7085,6 +7093,7 @@
       "21093"
      ],
      "matches": "ATLEAST",
+     "value": 31,
      "incident": "QUEST",
      "points": 100,
      "title": "title_achievement_event_winterevent2013-quests-31",
@@ -7164,6 +7173,7 @@
       "21093"
      ],
      "matches": "ATLEAST",
+     "value": 62,
      "incident": "QUEST",
      "points": 200,
      "title": "title_achievement_event_winterevent2013-quests-62",
@@ -7221,6 +7231,7 @@
       "516027"
      ],
      "matches": "ATLEAST",
+     "value": 1,
      "incident": "QUEST",
      "points": 1500,
      "title": "title_achievement_event_winterevent2014-the-melter",

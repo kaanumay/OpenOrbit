@@ -240,7 +240,7 @@ def state(p):
 
 
 def target(c):
-    return len(c['set']) if 'set' in c else c.get('value', 1)
+    return c.get('value') or len(c['set']) if 'set' in c else c.get('value', 1)
 
 
 def title_id(key):

@@ -254,7 +254,7 @@ const PAGES = [
   { id: 'hangar', name: N('Hangar'), ic: 'hangar', sprite: 'hangar_normal', game: true, sub: N('Your ships and their equipment: click an item to equip or unequip it; it changes in the game right away.') },
   { id: 'skylab', name: N('Skylab'), ic: 'lab', sprite: 'skylab_normal', game: true, sub: N('Modules, production, storage and transport to your ship; the same as the Skylab in the game.') },
   { id: 'auction', name: N('Auction'), ic: 'gavel', sprite: 'auction_normal', game: true, sub: N('Bid, bid on everything, set auto-bids and alarms; they work in the game even with the panel closed.') },
-  { id: 'achievements', name: N('Achievements'), ic: 'award', game: true, sub: N('Every achievement of the game with your progress: search, filter and sort them, and choose the title above your ship.') },
+  { id: 'achievements', name: N('Achievements'), ic: 'award', sprite: 'pilotSheet_normal', game: true, sub: N('Your progress, and the title above your ship.') },
 ];
 const S = { state: null, page: null, sig: {}, timers: [] };
 
@@ -2449,17 +2449,17 @@ const GAME_TEXT = { not_enough_credits: N('You do not have enough credits.'), no
   assembly_materials: N('Not enough materials.'), assembly_nothing: N('Nothing to upgrade to this level.') };
 const gameText = k => GAME_TEXT[k] ? T(GAME_TEXT[k]) : k && k.includes(' ') ? k : T('Could not do that ({0}).', k || '?');
 const GAME_PAGES = [['shop', N('Shop'), 'shop_normal', 'cart'], ['hangar', N('Hangar'), 'hangar_normal', 'hangar'], ['skylab', N('Skylab'), 'skylab_normal', 'lab'],
-  ['auction', N('Auction'), 'auction_normal', 'gavel'], ['achievements', N('Achievements'), null, 'award']];
+  ['auction', N('Auction'), 'auction_normal', 'gavel'], ['achievements', N('Achievements'), 'pilotSheet_normal', 'award']];
 
-// the common top bar of the three pages; extras: page-specific buttons (search, refresh)
+// the common top bar of the in-game pages; extras: page-specific buttons (search, refresh); no wallet on a page without one (achievements)
 function gameHeader(v, page, ...extras) {
   const currency = (name, n) => h('span', { class: 'pill shop-currency' }, art('source_' + name, 'shop-resource'), h('b', null, fmtN(n)));
   return h('div', { class: 'card game-top' },
     h('div', { class: 'game-tabs' }, GAME_PAGES.map(([id, name, sp, iconEl]) => h('button', { class: 'game-tab' + (id === page ? ' on' : ''), type: 'button',
       onclick: () => id !== page && go(id) }, GI.index?.sprite[sp] ? sprite(sp, 22) : icon(iconEl), h('span', null, T(name))))),
-    h('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } }, currency('credits', v.credits), currency('uridium', v.uridium),
+    h('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } }, v.credits == null ? null : [currency('credits', v.credits), currency('uridium', v.uridium),
       h('span', { class: 'pill ' + (v.in_station ? 'game-safe' : 'game-space'), title: v.in_station ? T('Equipment can be changed.') : T('Equipment can only be changed in a safe zone.') },
-        dot(v.in_station ? 'ok' : 'warn'), v.in_station ? T('In a safe zone') : T('In space')), ...extras));
+        dot(v.in_station ? 'ok' : 'warn'), v.in_station ? T('In a safe zone') : T('In space'))], ...extras));
 }
 function gameError(e, page) {
   if (S.page !== page) return;                     // the answer came after the user left the page

@@ -576,7 +576,7 @@ def achievements(game):
     with s.packet_lock:
         s.achievement.sync()                            # levels and fitted items first, like the client's AchievementListRequest
         st = ACV.state(s.profile)
-        return dict(wallet(s), rows=s.achievement.overview(), titles=[t for t in st['titles'] if t in ACV.TITLES], title=ACV.TITLE_KEYS.get(st['title']))
+        return {'rows': s.achievement.overview(), 'titles': [t for t in st['titles'] if t in ACV.TITLES], 'title': ACV.TITLE_KEYS.get(st['title'])}
 
 
 def achievement_title(game, b):
