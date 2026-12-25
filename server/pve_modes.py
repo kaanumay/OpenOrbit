@@ -1,15 +1,13 @@
 """Session level of the endless and rogue-lite PvE modes (roadmap stage 8): portals, windows, requests, gate CPUs,
 indicators on login and map ownership.
 
-Modes: Voyagers' Ascent and Trinity Trials (arena.py), Astral Ascension (astral.py), Deep Space Echoes (echoes.py), Eternal Black
-Light (ebl.py). Quarantine Zone and Compromising Invasion in the form of event gates (event_gate.py, no calendar).
+Modes: Voyagers' Ascent and Trinity Trials (arena.py), Astral Ascension (astral.py), Eternal Black Light (ebl.py). Quarantine Zone and Compromising Invasion in the form of event gates (event_gate.py, no calendar).
 Portal with a window (the portal's 'window'): on jumping (J) the world calls gate_window; the mode sends its window or changes the map itself.
 Gate CPUs (ammunition_ggportal_*): from the shortcut bar; the Eternal CPU opens its own gate on X-BL, Astral CPU on X-1, Immunizer CPU
 on X-7, Subglacial CPU on X-1 (the event gates' rule.cpu: gate_cpu; Subglacial adds 2 lives to an open gate).
 """
 import arena as AR
 import astral as AS
-import echoes as EC
 import event_gate as EKP
 import map_links as H
 import galaxy_gates as GALAXY
@@ -19,13 +17,11 @@ try:
 except ImportError:                   # if Eternal Black Light has no data
     EB = None
 
-WINDOWS = ('voyagers', 'trinityTrials', 'expedition', 'eternal_blacklight', 'rogue_lite')    # feature bar windows
+WINDOWS = ('voyagers', 'trinityTrials', 'eternal_blacklight', 'rogue_lite')    # feature bar windows
 REQUESTS = {
     'VoyagersUIRequest', 'VoyagersGateEnterRequest', 'VoyagersClaimPassRewardRequest',
     'TrinityTrialsUIRequest', 'TrinityTrialsGateEnterRequest', 'TrinityTrialsDropLevelOptionalRequest', 'TrinityTrialsClaimPassRewardRequest',
     'RogueLiteSelectShipRequest', 'RogueLiteSelectRewardRequest', 'RogueLiteChangeEquipmentRequest',
-    'ExpeditionInfoRequest', 'ExpeditionShipListRequest', 'ExpeditionSelectShipRequest', 'ExpeditionActivateShipRequest',
-    'ExpeditionBuyTicketRequest', 'ExpeditionJumpTargetLevelRequest', 'ExpeditionResetRequest', 'ExpeditionBackRequest',
     'EternalBlacklightChooseOptionRequest'}
 
 
@@ -41,7 +37,6 @@ class PveModes:
         if shop is not None:
             shop.on_bought.append(self.bought)
         self.astral = AS.Astral(profile, shop, log)
-        self.echoes = EC.Echoes(profile, shop, log)
         self.ebl = EB.Ebl(profile, shop, log) if EB else None
         self.send = lambda msgs: None          # the session binds it
         self.change_map = None                 # the session binds it: (target, portal, position)
@@ -52,7 +47,6 @@ class PveModes:
         for ids in self.trinity.D['maps'].values():
             self.maps.update({m: self.trinity for m in ids})
         self.maps.update({m: self.astral for m in AS.D['maps']})
-        self.maps.update({m: self.echoes for m in [EC.D['hall']] + EC.D['maps']})
         if self.ebl:
             self.maps.update({m: self.ebl for m in self.ebl.maps()})
 
@@ -65,8 +59,7 @@ class PveModes:
 
     # ------------------------------------------------------------ world
     def portals(self, map_id, station):
-        out = self.voyagers.portals(map_id, station) + self.trinity.portals(map_id, station) + self.astral.portals(map_id) \
-            + self.echoes.portals(map_id)
+        out = self.voyagers.portals(map_id, station) + self.trinity.portals(map_id, station) + self.astral.portals(map_id)
         if self.ebl:
             out += self.ebl.portals(map_id)
         return out
@@ -76,21 +69,10 @@ class PveModes:
         self.world = world
         world.portal_cpu = self.portal_cpu
         world.gate_window = self.window
-        world.mode_resend = self.resend_msgs           # world.resend: the Echoes hall's hangar again on reload
         mode = self.maps.get(int(world.map_id))
         if mode:
             mode.attach(world)
-            if mode is self.echoes and int(world.map_id) == EC.D['hall']:
-                jump = self.echoes.jump_info_cmd()
-                world.send([self.echoes.info_cmd()] + ([jump] if jump[1]['levels'] else []))
         return mode
-
-    def resend_msgs(self, world):
-        """world.resend (a ship change in the Echoes Command Hall): the hall's hangar building (attach sent it once). A mode map's run
-        (world.gate) resends its own; the portals come with the world's resend."""
-        if world is self.world and int(world.map_id) == EC.D['hall']:
-            return [self.echoes.hangar_cmd()]
-        return []
 
     def portal_cpu(self, item):
         """Gate CPU from the shortcut bar (under the world lock)."""
@@ -155,20 +137,6 @@ class PveModes:
                 go(dest)
         elif kind == 'astral_reward':
             go(self.astral.choose_gate(g))
-        elif kind == 'echoes_entry':
-            dest, msgs = self.echoes.enter_hall()
-            w.send(msgs)
-            if dest:
-                go(dest, EC.HALL_ARRIVAL)
-        elif kind == 'echoes_start':
-            if not self.echoes.st['roster']:
-                w.send([GALAXY.screen('Choose your ships first (hangar).'), self.echoes.ship_list()])
-            else:
-                w.send([self.echoes.roster_cmd()])
-        elif kind == 'echoes_ship':
-            w.send([self.echoes.ship_list()])
-        elif kind == 'echoes_exit':
-            w.send([('ExpeditionShowUiCommand', dict(type=EC.UI_LEAVE, param0='', param1=''))])
         elif kind == 'ebl' and self.ebl:
             dest, msgs = self.ebl.gate_jump()
             w.send(msgs)
@@ -185,7 +153,7 @@ class PveModes:
     # ------------------------------------------------------------ requests
     def handle(self, name, f):
         """Mode requests -> messages (change_map is called if a map change is needed)."""
-        v, t, a, e = self.voyagers, self.trinity, self.astral, self.echoes
+        v, t, a = self.voyagers, self.trinity, self.astral
         if name == 'VoyagersUIRequest':
             return [v.reward_pass.cmd('VoyagersPassCommand')]
         if name == 'VoyagersClaimPassRewardRequest':
@@ -209,25 +177,6 @@ class PveModes:
             return a.select_reward(f)
         if name == 'RogueLiteChangeEquipmentRequest':
             return a.change_equipment(f)
-        if name == 'ExpeditionInfoRequest':
-            # ExpeditionJumpLevelInfoCommand is not here: the client opens the jump window when it receives it (live test H49: the Echoes
-            # window brought an empty "Note" window on every open); on entering the hall, if there is a block to jump
-            return [e.info_cmd()]
-        if name == 'ExpeditionShipListRequest':
-            return [e.ship_list()]
-        if name == 'ExpeditionSelectShipRequest':
-            return e.select_ships(f)
-        if name == 'ExpeditionActivateShipRequest':
-            dest, msgs = e.start_level(f)
-            return msgs + self.jump(dest) if dest else msgs        # first closing the window, then jumping (H74)
-        if name == 'ExpeditionBuyTicketRequest':
-            return e.buy_ticket()
-        if name == 'ExpeditionJumpTargetLevelRequest':
-            return e.jump(f)
-        if name == 'ExpeditionResetRequest':
-            return e.reset()
-        if name == 'ExpeditionBackRequest':
-            return self.jump(GALAXY.HOME_MAP.get(self.p.d['pilot'].get('factionId'), 5), 'station')       # from Echoes home: to the station
         if name == 'EternalBlacklightChooseOptionRequest' and self.ebl:
             return self.ebl.choose(f)
         return []

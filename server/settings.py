@@ -58,7 +58,7 @@ HIDEABLE_BUTTONS = (
     ('user', 'User'), ('ship', 'Ship'), ('ship_warp', 'Ship warp'), ('chat', 'Chat'), ('group', 'Group'), ('minimap', 'Minimap'),
     ('spacemap', 'Space map'), ('quests', 'Quests'), ('refinement', 'Refinement'), ('assembly', 'Assembly'), ('log', 'Log'),
     ('pet', 'P.E.T.'), ('contacts', 'Contacts'), ('booster', 'Boosters'), ('dispatch', 'Dispatch'), ('ggBuilder', 'Galaxy Gates'),
-    ('rankings', 'Rankings'), ('battle_pass', 'Objectives'), ('trinityTrials', 'Trinity Trials'), ('expedition', 'Deep Space Echoes'),
+    ('rankings', 'Rankings'), ('battle_pass', 'Objectives'), ('trinityTrials', 'Trinity Trials'),
     ('rogue_lite', 'Astral Ascension'), ('voyagers', 'Voyagers'), ('eternal_blacklight', 'Eternal Black Light'),
     ('xeno_resonator', 'Xeno Resonator'), ('pilotSheet', 'Pilot sheet'), ('skylab', 'Skylab'), ('clan', 'Clan'),
     ('auction', 'Auction'), ('nova', 'Captain'), ('message', 'Messages'), ('new_shop', 'Shop'), ('logbook', 'Logbook'),
@@ -220,7 +220,7 @@ SCHEMA = [
                                                'for most gates).', lo=0.2, hi=10.0, limit=1000.0),
     _b('infinite_lives', 'No lives lost in gates', 'gate', 'Being destroyed in a Galaxy Gate or an event gate costs no life: the gate is never lost.'),
     _c('wave_aliens', 'Aliens per wave', 'gate', 'Number of aliens in the waves of Galaxy Gates, event gates and modes (Astral, EBL, Voyagers, '
-                                                 'Trinity, Echoes). Guarding bosses stay single.', lo=0.1, hi=5.0, limit=20.0),
+                                                 'Trinity). Guarding bosses stay single.', lo=0.1, hi=5.0, limit=20.0),
     _c('wave_wait', 'Pause between waves', 'gate', 'Start, sub-wave and break times of gate and mode waves (Galaxy Gate: start 6 s, break 30 s). 0: no '
                                                    'waiting.', hi=5.0, limit=100.0),
     _b('no_entry_limit', 'No gate and mode entry limits', 'gate', 'Event gates have no daily, yearly or one-time entry limits and no cooldowns; the free entries of '
@@ -341,7 +341,7 @@ _BOX = ('box', 'Boxes and chests', 'Bonus boxes, event boxes and booty chests.')
 _QUEST = ('quest', 'Quests', 'Quests from the quest window and Urgent Missions.')
 _GATE = ('gate', 'Gates', "When you complete Galaxy Gates (Dispatch gate runs included) and event gates (Plutus, Quarantine "
                           "…).")
-_MOD = ('mod', 'Modes and events', 'Rewards of Astral, EBL, Galaxy Trek, Mimesis, Apotheosis, Voyagers, Trinity, Deep Space Echoes, the '
+_MOD = ('mod', 'Modes and events', 'Rewards of Astral, EBL, Galaxy Trek, Mimesis, Apotheosis, Voyagers, Trinity, the '
                                    'Labyrinth, world bosses, Battle Station, Dispatch and events.')
 _EXTRA = ('extra', 'Extra alien rewards', 'Palladium, event currency and resources you get for destroying an alien.')
 _PLACE = (('map', 'On maps', 'Aliens and bosses roaming the maps.'),

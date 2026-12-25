@@ -430,7 +430,7 @@ DESIGN_TIPS = {87: 'ttip_jumpgate_astralascension_weapon_1', 88: 'ttip_jumpgate_
                95: 'ttip_jumpgate_astralascension_upgrademodule_1', 96: 'ttip_jumpgate_astralascension_upgrademodule_2',
                97: 'ttip_jumpgate_astralascension_resource_1', 98: 'ttip_jumpgate_astralascension_resource_2',
                99: 'ttip_jumpgate_astralascension_hp_1', 100: 'ttip_jumpgate_astralascension_finalboss'}
-MODE_NAMES = {'echoes': 'window_dse_title', 'plutus': 'title_plutus', 'plutus_easy': 'title_plutus', 'invasion': 'title_invasion'}
+MODE_NAMES = {'plutus': 'title_plutus', 'plutus_easy': 'title_plutus', 'invasion': 'title_invasion'}
 _CLIENT_MAPS = {}
 
 
@@ -479,7 +479,12 @@ def parked(map_id):
     return map_id in NAMES and map_id not in SPECIAL
 
 
+# Deep Space Echoes (Command Hall 473, DSE 1-8 474-481) was shut down on the official servers on 2026-12-20 (board-en 130726): no portal
+# leads in or out, a save left there goes on at the home station (game.Session.leave_closed_map)
+CLOSED_MAPS = frozenset(range(473, 482))
+
+
 def center(map_id):
-    """The middle of the map; if the middle is blocked, the layout's 'center' (DSE 3: landing, friendly ship, return portal to the hall)."""
+    """The middle of the map; if the middle is blocked, the layout's 'center'."""
     w, h = map_size(map_id)
     return tuple(ML.of(map_id).get('center') or (w // 2, h // 2))

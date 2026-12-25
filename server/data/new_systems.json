@@ -1483,52 +1483,7 @@
    0.1
   ],
   "max_multiplier": 2.0,
-  "echo": {
-   "GREEN_ECHO_BOX": {
-    "name": "Common Echo Chest",
-    "key": "resource_echo-key-green",
-    "qualities": [
-     10,
-     20
-    ]
-   },
-   "BLUE_ECHO_BOX": {
-    "name": "Rare Echo Chest",
-    "key": "resource_echo-key-blue",
-    "qualities": [
-     20,
-     30
-    ]
-   },
-   "PURPLE_ECHO_BOX": {
-    "name": "Epic Echo Chest",
-    "key": "resource_echo-key-purple",
-    "qualities": [
-     30,
-     40
-    ]
-   },
-   "RED_ECHO_BOX": {
-    "name": "Legendary Echo Chest",
-    "key": "resource_echo-key-red",
-    "qualities": [
-     40
-    ]
-   }
-  },
-  "echo_level": {
-   "5": "GREEN_ECHO_BOX",
-   "10": "GREEN_ECHO_BOX",
-   "15": "GREEN_ECHO_BOX",
-   "20": "GREEN_ECHO_BOX",
-   "25": "BLUE_ECHO_BOX",
-   "30": "BLUE_ECHO_BOX",
-   "35": "BLUE_ECHO_BOX",
-   "40": "PURPLE_ECHO_BOX",
-   "45": "PURPLE_ECHO_BOX",
-   "50": "RED_ECHO_BOX"
-  },
-  "_adaptation": "Linked ship: random among the player's ships (otherwise the active ship). Extra attribute pools, the first value of an extra attribute (half the range), the increase per level (10-25% of the range), the max value (twice the top of the range), the costs of 30/40 after the 5th level (in the same ratio as 20's), the chest quality probabilities (low quality 2/3), which boss level drops which chest."
+  "_adaptation": "Linked ship: random among the player's ships (otherwise the active ship). Extra attribute pools, the first value of an extra attribute (half the range), the increase per level (10-25% of the range), the max value (twice the top of the range), the costs of 30/40 after the 5th level (in the same ratio as 20's)."
  },
  "autopilot": {
   "premium_sec": 2592000,

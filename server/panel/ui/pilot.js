@@ -80,8 +80,7 @@ const PIL_STOP = {
   time: N('Time limit reached.'), kills: N('Number of aliens reached.'), ammo: N('Out of laser ammo.'), dead: N('Ship destroyed (no repair left).'),
   players: N('Enemy pilot nearby.'), gate_done: N('Galaxy gate completed.'), gate_not_built: N('The galaxy gate is not built.'),
   gate_lives: N('No life left for the galaxy gate.'), gate_lives_low: N("The gate's lives fell to the limit set: the gate is kept for later."), gate_no_route: N('No route to the galaxy gate.'), gate_none: N('No galaxy gate chosen.'),
-  gate_closed: N('The gate cannot be entered now.'), echoes_ships: N('Deep Space Echoes: no usable ship, choose your ships in the Command Hall.'),
-  echoes_permit: N('Deep Space Echoes: no Travel Permit.'), echoes_failed: N('Deep Space Echoes: the same level failed three times.'),
+  gate_closed: N('The gate cannot be entered now.'),
   no_quest: N('No quest to play.'), quest_done: N('The chosen quest is done.'), quest_gone: N('The chosen quest is no longer accepted.'),
   no_repair: N('Low HP and no repair robot.'),
 };
@@ -1176,8 +1175,7 @@ PILC.push({ id: 'gates', tab: 'mode:gate', order: 10, build: () => {
   const keys = pilGet('gates.keys') || [];
   if (!keys.length && pilGet('gates.key')) pilSet('gates.keys', [pilGet('gates.key')]);       // the old single gate becomes the list's first
   const cur = gates.find(g => g.key === (keys[0] || pilGet('gates.key')));
-  const label = g => g.name + ' · ' + (g.echoes ? T('level {0}', g.level) + (g.why ? ' · ' + T(PIL_STOP[g.why]) : '')
-    : g.event ? (g.open ? T('open, {0} lives', g.lives) : T('not open now')) : g.ready ? T('ready, {0} lives', g.lives) : g.built ? T('built') : T('parts {0}/{1}', g.parts, g.need));
+  const label = g => g.name + ' · ' + (g.event ? (g.open ? T('open, {0} lives', g.lives) : T('not open now')) : g.ready ? T('ready, {0} lives', g.lives) : g.built ? T('built') : T('parts {0}/{1}', g.parts, g.need));
   return pilCard('star', T('Galaxy gate'),
     T("Builds the gate with the Galaxy Gate Generator's spins when parts are missing (free energy first, then uridium within the build budget), prepares it, buys lives, enters through its portal on X-1 and plays every wave; on the other maps it does not hunt. After a death it repairs at the base and goes back in. Careful: when the last life is lost the gate and its parts are gone."),
     gates.length ? h('div', null, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, T('Gates to play (one after the other)')), pilGateList(gates, label)) : null,
@@ -1189,7 +1187,7 @@ PILC.push({ id: 'gates', tab: 'mode:gate', order: 10, build: () => {
       pilGauge(T('Parts'), cur.parts, cur.need, 'var(--violet)', cur.parts + ' / ' + cur.need),
       pilGauge(T('Lives'), cur.lives, Math.max(cur.lives, 10), 'var(--ok)', String(cur.lives))) : null,
     pilCheck('gates.repeat', T('Play the list again and again (each gate built again within the build budget)')),
-    h('p', { class: 'muted small' }, T('Event gates are played while the game lets you enter them (event running, level, daily limit); gates opened by a CPU once you have used it. Deep Space Echoes plays level after level: choose your ships in its Command Hall and buy the Travel Permit yourself first. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active.')),
+    h('p', { class: 'muted small' }, T('Event gates are played while the game lets you enter them (event running, level, daily limit); gates opened by a CPU once you have used it. Devolarium Attack, the starter gate, is played by Quests mode while its quest (Preemptive Strike Force) is active.')),
     h('p', { class: 'desc', style: { marginTop: '12px' } }, T('When the gate is done or cannot be played (not built, no life left, no route):')),
     pilThen('gates', 'gate'));
 } });

@@ -91,16 +91,6 @@ class FeverStatus(Base):
         self.assertNotIn('ShipBoostEventBoostInfoCommand', names)
 
 
-class EchoesRoster(Base):
-    """K4b-3: a failed roster selection also opens the client's SELECT_ERR tip (ExpeditionSelectShipCommand has an empty handler)."""
-
-    def test_failed_selection_shows_error(self):
-        import echoes as EC
-        msgs = EC.Echoes(self.p, self.shop).select_ships({'hangarId': []})
-        ui = [f['type'] for m, f in msgs if m == 'ExpeditionShowUiCommand']
-        self.assertEqual(ui, [6])
-
-
 class AstralRank(Base):
     """K4b-4: lastUpdateTime is 0 for the placeholder row (the client shows "-"), the player's real time otherwise."""
 

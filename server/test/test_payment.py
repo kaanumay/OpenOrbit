@@ -73,8 +73,8 @@ def texts():
     rt(*msgs[1])
     # when the shop opens the product is first in the requested Extras list (the client opens with the first product selected), for a short time
     lst = [it['lootId'] for it in m.shop_list('extras')[1]['itemList']]
-    assert lst[0] == 'resource_battle-pass' and 'resource_key_access-dse' not in lst   # the client would have selected the ticket
-    assert 'resource_key_access-dse' in extras
+    assert lst[0] == 'resource_battle-pass'
+    assert 'resource_key_access-dse' not in extras + lst       # the client would have selected the ticket (the DSE permit is not sold)
     assert m.shop_list('ship')[1]['itemList'][0]['lootId'] != 'resource_battle-pass'
     m.featured = ('extras', 'resource_battle-pass', time.time() - 1)
     assert m.shop_list('extras')[1]['itemList'][0]['lootId'] != 'resource_battle-pass'

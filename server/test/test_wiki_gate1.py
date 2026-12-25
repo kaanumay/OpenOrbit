@@ -3,8 +3,7 @@
   (health, reward, cargo, count); Kappa MultiBooster chance, Assembly resources (Diametrion + one of three resources) and gate titles;
 - gate.finish: no event gate reward or Schism in Dispatch, lucky resources, the gate title (titles callback), the first-completion bonus
   pool (amount range, Cyborg / Hammerclaw / Mimesis ship or 10,000 uridium), a full Nano Hull does not drop;
-- PvE modes (data/pve_modes.json <- tools/pve_modes.py): Deep Space Echoes CC-C first rewards and ranking titles (Cosmic Tyrant to the
-  first at the end of the period), Trinity Trials pass points (the Pass advances) and Xyralith, the pm_* cargo, the Voyagers VIP rows (the same as the official
+- PvE modes (data/pve_modes.json <- tools/pve_modes.py): Trinity Trials pass points (the Pass advances) and Xyralith, the pm_* cargo, the Voyagers VIP rows (the same as the official
   recording), Fiesta Gate Epoch Lit;
 - event gates (data/event_gates.json): Invasion VII Evil Clone = Kronos Evil You, Gygerim Overlord Indoctrine Oil,
   Plutus Cubi Portal chance, Demon Drone Box Inferno design; Hitac ranking XT10 (extra_events.json title_hunt);
@@ -29,7 +28,6 @@ import shop as SHP           # noqa: E402
 import achievement as BS          # noqa: E402
 import event_gate as EKP   # noqa: E402
 import arena as AR            # noqa: E402
-import echoes as EC           # noqa: E402
 import fiesta as FS           # noqa: E402
 import ranks as RT            # noqa: E402
 import rankings as RK         # noqa: E402
@@ -289,32 +287,6 @@ def nano():
 
 
 # ------------------------------------------------------------------ PvE modes
-def echoes():
-    L = EC.LEVELS
-    assert L[44]['first'] == [['ammunition_laser_spacecup_group-c', 7000]] and L[49]['first'] == [['ammunition_laser_spacecup_group-c', 9000]]
-    assert all(L[n]['first'] for n in range(1, 51))                                    # every level has a first reward
-    rows = {r['from_']: r.get('title') for r in EC.D['ranking']}
-    assert (rows[1], rows[2], rows[3], rows[4], rows[6]) == ('title_expedition_202505_01', 'title_expedition_202505_02',
-                                                          'title_expedition_202505_02', 'title_expedition_202505_03', 'title_expedition_202505_03')
-    assert not rows[11] and not rows[26] and not rows[51] and not rows[101]
-    # end of period: the player who passed a level last month (1st in the single-player ranking) gets Cosmic Tyrant, once
-    pr, m, k = setup('echoes')
-    pr.d.setdefault('pve', {})['echoes'] = dict(period='2000-01', level=9, highest=12, duration=100, first=[], roster=[], none=[], order={}, run=False)
-    e = EC.Echoes(pr, m, lambda s: None)
-    titles = []
-    e.titles = lambda key: titles.append(key) or []
-    e.info_cmd()
-    e.info_cmd()
-    assert titles == ['title_expedition_202505_01'] and e.st['highest'] == 0 and 'title_pending' not in e.st
-    pr2 = setup('echoes2')[0]
-    e2 = EC.Echoes(pr2, None, lambda s: None)
-    e2.titles = lambda key: titles.append('wrong') or []
-    pr2.d.setdefault('pve', {})['echoes'] = dict(period='2000-01', level=1, highest=0, duration=0, first=[], roster=[], none=[], order={}, run=False)
-    e2.info_cmd()
-    assert titles == ['title_expedition_202505_01']                                  # no title for one who did not pass a level
-    print('Deep Space Echoes: ok (level 44 and 49 CC-C, ranking titles, Cosmic Tyrant at the end of the period)')
-
-
 def trinity():
     t = AR.Trinity(setup('trinity')[0])
     want = {'Easy': [42, 42, 43, 43], 'Normal': [43, 43, 44, 45], 'Hard': [44, 45, 45, 46], 'Expert': [46, 47, 48, 49],
@@ -442,7 +414,6 @@ def main():
     bonus_pool()
     dispatch()
     nano()
-    echoes()
     trinity()
     pm_cargo()
     voyagers_vip()
@@ -451,7 +422,7 @@ def main():
     hitac_ranking()
     monthly_ranking()
     print('OK: wiki audit GATE1 (Delta, Zeta, Kappa, Kronos, Kuiper values, lucky resources, titles, bonus pool, Dispatch, '
-          'Nano Hull, Echoes, Trinity, pm_ cargo, Fiesta, Invasion VII, Overlord, Plutus, Demon Box, monthly ranking)')
+          'Nano Hull, Trinity, pm_ cargo, Fiesta, Invasion VII, Overlord, Plutus, Demon Box, monthly ranking)')
 
 
 if __name__ == '__main__':

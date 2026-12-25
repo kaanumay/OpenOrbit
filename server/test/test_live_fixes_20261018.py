@@ -81,7 +81,6 @@ def gate_hints():
         (dict(gateId=1, target=461, gate='ebl', designId=14, x=0, y=0), ('ttip_jumpgate_eternal_blacklight', [])),
         (dict(gateId=1, target=433, gate='labyrinth', designId=83, x=0, y=0), ('ttip_jumpgate_frozenLabyrinth', [])),
         (dict(gateId=1, target=1, gate='labyrinth', designId=1, x=0, y=0), ('ttip_jumpgate', [('1', 6)])),          # return home
-        (dict(gateId=1, target=473, gate='echoes', designId=300, x=0, y=0), ('ttip_jumpgate', [('window_dse_title', 5)])),
         (dict(gateId=1, target=410, gate='plutus', designId=24, x=0, y=0), ('ttip_jumpgate', [('title_plutus', 5)])),
         (dict(gateId=1, target=51, gate='alpha', designId=2, x=0, y=0), ('ttip_jumpgate', [('51', 6)])),
         (dict(gateId=1, target=230, gate='vortex', designId=81, x=0, y=0), ('ttip_jumpgate', [('230', 6)])),

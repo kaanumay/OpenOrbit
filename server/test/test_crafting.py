@@ -143,16 +143,14 @@ def data_checks():
     assert set(LOOT.BOXES) == {'PIRATE_BOOTY', 'PIRATE_BOOTY_GOLD', 'PIRATE_BOOTY_RED', 'PIRATE_BOOTY_BLUE', 'BLACK_BOOTY_BOX',
                              'PIRATE_BOOTY_SILVER', 'UNSTABLE_BLACKLIGHT_CACHE', 'BLACKLIGHT-CRYPT',
                              'EMPYRIAN_BOOTY_BOX', 'PROSPEROUS_BOOTY_BOX', 'LUCENT_ALIEN_EGG_BOOTY_BOX',      # event boxes (stage 7b)
-                             'GREEN_ECHO_BOX', 'BLUE_ECHO_BOX', 'PURPLE_ECHO_BOX', 'RED_ECHO_BOX',            # Echo chests (stage 9)
                              'ASTRAL_BOOTY_BOX', 'ASTRAL_PRIME_BOOTY_BOX', 'MASQUE_BOOTY_BOX', 'PERSEUS_BLESSING_BOOTY_BOX',
                              'PROMETHEUS_BOOTY_BOX', 'LAUREL_BOX', 'BATTLEPASS',                               # E7, E8
                              'APOTHEOSIS'}                                                                     # 1.1.115
     assert not any(k in ('EMPYRIAN_BOOTY_BOX', 'PROSPEROUS_BOOTY_BOX', 'LUCENT_ALIEN_EGG_BOOTY_BOX') for k, n in LOOT.spawns('1-2'))
     assert LOOT.CODES['BK'] == 'PIRATE_BOOTY' and LOOT.BOXES['PIRATE_BOOTY_GOLD']['key'] == 'resource_booty-key'
-    # the client's AssembleBootyKeysUpdate (Hero.BootyKeys*Amount): BK green, BKP Prosperous, BKPR Prometheus, BKE* Echo (the green BKP
+    # the client's AssembleBootyKeysUpdate (Hero.BootyKeys*Amount): BK green, BKP Prosperous, BKPR Prometheus (the green BKP
     # was going out, the User window's hint said "Prosperous Fragment": user report 2026-10-24)
-    assert (LOOT.CODES['BKP'], LOOT.CODES['BKPR'], LOOT.CODES['BKEG'], LOOT.CODES['BKER']) == ('PROSPEROUS_BOOTY_BOX', 'PROMETHEUS_BOOTY_BOX',
-                                                                                    'GREEN_ECHO_BOX', 'RED_ECHO_BOX')
+    assert (LOOT.CODES['BKP'], LOOT.CODES['BKPR']) == ('PROSPEROUS_BOOTY_BOX', 'PROMETHEUS_BOOTY_BOX')
     red = LOOT.BOXES['PIRATE_BOOTY_RED']['reward']
     assert abs(sum(r[2] for r in red) - 100) < 0.01 and ['ammunition_laser_mcb-25', 30000, 7.0] in red
     assert len(LOOT.BOXES['UNSTABLE_BLACKLIGHT_CACHE']['reward']) == 50
@@ -561,8 +559,6 @@ def shop_checks():
     assert pr.d['pilot']['uridium'] < u0 and not any(l.startswith('tech_') for l in pr.d['items'].values())
     enc(m.buy('package_event-deal-dmg-npc-boosters', 1))
     assert 10 * 3600 - 5 <= BOOSTER.left(pr, 'booster_npc-b01') <= 10 * 3600
-    enc(m.buy('package_event-deal-dse-key-b-m', 1))
-    assert pr.resource('resource_echo-key-blue') == 5 and pr.resource('resource_collectable_luminaflux-alloy') == 3500
     # a design package without a ship: the designs wait in storage, given when the ship arrives
     enc(m.buy('package_deal-spectrumChroma', 1))
     assert pr.resource('ship_spectrum_design_spectrum-blaze') == 1

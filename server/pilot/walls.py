@@ -1,4 +1,4 @@
-"""Walls (map_layout.json obstacles: 5-1, 5-2, 5-3, the Black Light maps, LoW, DSE 3): the client stops the ship at a wall's edge, so the
+"""Walls (map_layout.json obstacles: 5-1, 5-2, 5-3, the Black Light maps, LoW): the client stops the ship at a wall's edge, so the
 bot flies around them. A grid of CELL units, a cell blocked when a wall reaches into it (the free centers are half a cell, more than
 PAD, away from every wall); A* on it (8 directions, no corner cut),
 then the path is pulled tight (straight lines between the corners that see each other). Pure: map_layout gives the walls.

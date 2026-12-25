@@ -8,7 +8,7 @@ the server listens there, closes the connection (the client writes "Cannot conne
 opens on the Extras tab and the product's name and price are written on screen. The product is found from the last window the player opened (UIButtonTriggerRequest,
 UIWindowUpdateRequest maximized); opening the shop is harmless, so even if the guess is wrong nothing is lost.
 The command that opens the shop is ExpeditionBuyTicketCommand {result False}: the client's handler opens the shop on Extras ("extras,
-resource_key_access-dse"; this also happens when there is not enough uridium for an Echoes ticket). In the shop's product list paid products are bought with uridium (shop.py).
+resource_key_access-dse"). In the shop's product list paid products are bought with uridium (shop.py).
 Since the server does not send MileageMarketBuyCommand, VIPMerchantExchangeBuyCommand, ReturneeLoginBundleBuyCommand, UridiumBankClaimCommand
 (the client opens a payment request with these too), every request of the client to 443 is the player pressing a payment button; the coupon code and
 image upload also go to 443, and they are told apart by the last opened window (CEVRIMDISI). Other local programs connect to 443 too (a Linux

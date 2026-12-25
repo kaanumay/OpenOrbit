@@ -3,8 +3,7 @@ Quantum Fluid Core and Hyperforge (qfc.py), Omega AutoTactic (autopilot.py).
 
 Hooks into the session: requests (REQUESTS), the profile's values in place of the recorded replies at login (login_replace: N.O.V.A.
 roster, Evocation Chip count, energy in the indicator; login_msgs: QFC list), the shop's reward path (reward: N.O.V.A. and QFC items),
-the profile's bonuses (mods: equipped N.O.V.A.), the world (attach: at the station?, laser range). Echo chests drop at Deep Space Echoes'
-boss levels (echoes.py, qfc.py).
+the profile's bonuses (mods: equipped N.O.V.A.), the world (attach: at the station?, laser range).
 Stage 9b: Synthesis window (synthesis.py), cannon/breaker/drive/lens rewards and moving from storage, re-rolling the sub-attributes of
 drives/lenses (LockAttributeItemRerollRequest; particle.py). The in-flight shot is in the world's own module (parcacik.Atis).
 """

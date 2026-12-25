@@ -8,7 +8,7 @@
 - CPUs: Chaos Alien CPU (map rule, the spawned alien, the single CPU alien, cooldown), the Ghostifier look; the Saturn Transmitter recipe
   is hidden, the Serum/Radar CPU is not sold;
 - boosters (KAPPA-B01, AS-B01 ...), shop: ships/modules/items without a source in the extras shop, tabs capped at 255, SL-01 sale
-  value, Shop Discount, DSE Travel Permit.
+  value, Shop Discount.
 Every message sent is encoded and decoded with protocol.py. No real profile is used.
 
 Usage: python -I test_equipment_gaps.py
@@ -362,7 +362,7 @@ def shop_test():
     for l in ('ship_tempest', 'ship_holo', 'ship_retiarus', 'ship_disruptor', 'ship_n-diplomat', 'ship_n-envoy',
               'equipment_shipupgrade_dmg-a01', 'equipment_shipupgrade_spc-zpvp', 'tech_explosive-charging-blob',
               'ammunition_rocketlauncher_pir-100', 'ammunition_mine_agl-m01', 'ammunition_specialammo_rc-100',
-              'equipment_extra_repbot_rep-s', 'booster_kappa-b01', 'resource_key_access-dse'):
+              'equipment_extra_repbot_rep-s', 'booster_kappa-b01'):
         assert l in shown, l
     for l in ('booster_rc-b01', 'booster_rm-b01'):         # no effect point: not sold
         assert l not in shown, l
@@ -371,10 +371,9 @@ def shop_test():
     u0 = pr.d['pilot']['uridium']
     send(m.buy('ship_tempest', 1, 'ship', 'ship'))
     send(m.buy('tech_explosive-charging-blob', 2, 'extras', 'extras'))
-    send(m.buy('resource_key_access-dse', 1, 'extras', 'extras'))
     assert any(s['lootId'] == 'ship_tempest' for s in pr.d['ships'].values())
     assert TECH.count(pr, 'tech_explosive-charging-blob') == 2
-    assert pr.resource('resource_key_access-dse') == 1 and pr.d['pilot']['uridium'] == u0 - 250000 - 4000 - 8000
+    assert pr.d['pilot']['uridium'] == u0 - 250000 - 4000
     # SL-01: not sold for more than its purchase price
     assert m.sale_value('equipment_weapon_laser_sl-01') == ('credits', int(3000 * SHP.EXCHANGE_RATE * E['sale_ratio']))
     assert m.sale_value('equipment_weapon_laser_lf-3') == ('credits', 25000)
@@ -396,7 +395,7 @@ def shop_test():
     assert [f['activePremiumDiscount'] for n, f in msgs if n == 'UserInventoryModule'] == [30]
     sent = {f['item']['lootId'] for n, f in msgs if n == 'InventoryItemUpdatedCommand'} | {x['lootId'] for x in m.inventory_items()}
     assert not sent & {'resource_gold-pass', 'resource_trinity-vip-badge'} and 'resource_gold-pass' in SHP.NO_TRAITS
-    print('shop: ships/modules/items without a source, tab cap, SL-01 sale value, Shop Discount, DSE Travel Permit')
+    print('shop: ships/modules/items without a source, tab cap, SL-01 sale value, Shop Discount')
 
 
 def main():

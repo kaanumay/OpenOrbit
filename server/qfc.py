@@ -65,11 +65,6 @@ def cost(loot, lv):
     return row[lv - 1] if 1 <= lv < MAX_LV else None
 
 
-def echo_box(level):
-    """The Echo chest (boxes.json type) dropped by Deep Space Echoes' boss level, or None."""
-    return D['echo_level'].get(str(level))
-
-
 def mods(p, ship_loot, iids):
     """The fitted QFCs' bonuses (only on the ship they are bound to)."""
     out = {}
@@ -157,7 +152,7 @@ class Qfc:
         return iid
 
     def grant(self, loot, n=1, rng=random):
-        """Reward (Echo chest, package): QFCs to the inventory; not fitted (the bound ship and type rule is in the hangar)."""
+        """Reward (chest, package): QFCs to the inventory; not fitted (the bound ship and type rule is in the hangar)."""
         if loot not in TYPES:
             return None
         msgs = []
