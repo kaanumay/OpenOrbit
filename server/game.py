@@ -502,10 +502,17 @@ class Session:
         log('   exit: in %.1f s' % LOGOUT_SEC)
 
     def logout_cancel(self):
-        if self.logout_timer:
-            self.logout_timer.cancel()
-            self.logout_timer = None
+        t, self.logout_timer = self.logout_timer, None      # taken once: the world's and the timer's threads get here too
+        if t:
+            t.cancel()
             log('   exit cancelled')
+        return bool(t)
+
+    def logout_attacked(self):
+        """The hero is under attack: the exit countdown is interrupted. 0|t without the player's own cancel is the client's "Logout not
+        possible" (flashres logoutbreak; logoutbreak_user is the cancel button's text)."""
+        if self.logout_cancel():
+            self.send([legacy('0|t')], 'exit interrupted: under attack')
 
     def logout_done(self):
         self.logout_timer = None
@@ -737,6 +744,7 @@ class Session:
         self.world.appearance = self.appearance
         self.world.is_group_member = lambda uid: uid in GR.members(self.profile.user_id)
         self.world.death = lambda: GR.died(TP.person(self.profile))
+        self.world.on_attacked = self.logout_attacked
         if CO.is_open() and not shared:                                  # the player's own copy: the stored state is its own too
             self.world.cache_key = '%s:%s' % (map_id, self.profile.user_id)
         self.world.invulnerable = '--invulnerable' in sys.argv or self.gm.god
