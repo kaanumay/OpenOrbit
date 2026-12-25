@@ -22,6 +22,7 @@ from shop import Shop
 from skylab import Skylab
 from auction import Auction
 from assembly import Assembly
+from achievement import Achievements, ACH
 import inventory
 import upgrades
 import auction
@@ -40,6 +41,8 @@ class FakeSession:
         self.social.auction.m = shop
         self.assembly = Assembly(profile, lambda *args: None)
         self.assembly.m = shop
+        self.achievement = Achievements(profile, lambda *args: None)
+        self.achievement.send = self.send
         self.packet_lock = threading.Lock()
         self.sent = []
 
@@ -162,6 +165,44 @@ class PanelChannel(unittest.TestCase):
         base = next(m for m in self.call('/skylab')[1]['modules'] if m['id'] == 'BASE_MODULE')
         self.assertIsNotNone(base['remaining'])                                   # upgrade running
         self.assertIn('SkylabUnifiedReceiptCommand', [m[0] for m in self.session.sent if isinstance(m, tuple)])
+
+    def test_achievements(self):
+        self.session.achievement.event('box', tip='BONUS_BOX')
+        row = lambda aid: next(r for r in self.call('/achievements')[1]['rows'] if r['id'] == aid)
+        aid = 'achievement_collect_bonusboxes'
+        first = ACH[aid]['levels'][0]
+        r = row(aid)
+        self.assertEqual((r['level'], r['score'], r['state']), (0, 1, 'open'))
+        self.assertEqual((r['levels'][0]['target'], r['levels'][0]['points']), (first['value'], first['points']))
+        for _ in range(first['value'] - 1):
+            self.session.achievement.event('box', tip='BONUS_BOX')
+        self.assertEqual(row(aid)['level'], 1)
+        self.assertEqual(row('achievement_misc_legacy_cosmicadmiral')['state'], 'none')           # no condition in the client's data
+        self.assertEqual(row('achievement_event_winterevent2011-quests')['state'], 'event')       # its event is not running
+        ids = {r['id'] for r in self.call('/achievements')[1]['rows']}
+        self.assertEqual(ids, {k for k, a in ACH.items() if a['enabled']})
+
+    def test_achievement_without_levels_left(self):
+        aid = 'achievement_collect_bonusboxes'
+        self.session.achievement.level(aid)
+        self.profile.d['achievements']['level'][aid] = len(ACH[aid]['levels'])
+        r = next(r for r in self.call('/achievements')[1]['rows'] if r['id'] == aid)
+        self.assertEqual((r['level'], r['score']), (len(ACH[aid]['levels']), None))
+
+    def test_achievement_title(self):
+        title = 'title_achievement_collect_bonusboxes-1'
+        self.assertEqual(self.call('/achievements/title', {'title': title})[1], {'done': False})               # not earned
+        self.profile.d['achievements']['titles'].append(title)
+        self.session.sent.clear()
+        self.assertEqual(self.call('/achievements/title', {'title': title})[1], {'done': True})
+        out = self.call('/achievements')[1]
+        self.assertEqual((out['titles'], out['title']), ([title], title))
+        self.assertIn('|%s' % title, str(self.session.sent))                                      # 0|n|t|<user>|<id>|<key>: the ship's title
+        self.assertEqual(self.call('/achievements/title', {'title': None})[1], {'done': True})
+        self.assertIsNone(self.call('/achievements')[1]['title'])
+        self.assertIn('0|n|trm|', str(self.session.sent))
+        # an AchievementListCommand the client did not ask for crashes it while its pilot page has never been opened (achievement.advance)
+        self.assertNotIn('AchievementListCommand', str(self.session.sent))
 
     def test_drone_equip_and_ship_look(self):
         self.profile.d['pilot']['credits'] = 10 ** 9

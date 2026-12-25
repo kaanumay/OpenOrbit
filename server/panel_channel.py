@@ -41,6 +41,8 @@ Safe zone: in game equipment changes only at the station (with the panel's "Hang
   POST /auction/auto {type, loot, maximum}  auto-bid rule (maximum 0: off; auction.auto)
   POST /auction/alarm {type, loot, when_outbid, min}  alarm rule (removed if both are empty)
   GET  /auction/events?last=<no>  events after this number (the panel's notifications)
+  GET  /achievements  every achievement of the client with the pilot's progress (achievement.overview), the owned titles and the selected one
+  POST /achievements/title {title}  the title above the ship (null: none), like the save button of the client's pilot page -> {done}
   GET  /season   the seasons of the Season Pass (season.catalog: running, paused, new, finished); the panel changes the season
                  only while the game is closed (profile_tool.py season)
 """
@@ -48,6 +50,7 @@ import json, os, secrets, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import achievement as ACV
 import settings as SET
 import shop as SHP
 import auction as MZ
@@ -568,6 +571,29 @@ def events(game, q):
     return {'events': [o for o in s.social.auction.d['events'] if o['no'] > last]}
 
 
+def achievements(game):
+    s = session(game)
+    with s.packet_lock:
+        s.achievement.sync()                            # levels and fitted items first, like the client's AchievementListRequest
+        st = ACV.state(s.profile)
+        return dict(wallet(s), rows=s.achievement.overview(), titles=[t for t in st['titles'] if t in ACV.TITLES], title=ACV.TITLE_KEYS.get(st['title']))
+
+
+def achievement_title(game, b):
+    """Not through on_packet: its reply is the whole list, and a list the client did not ask for crashes it while the pilot page has never been
+    opened (achievement.advance). Only the ship's title goes to the client; its page asks for the list when it opens."""
+    s = session(game)
+    key = b.get('title')
+    with s.packet_lock:
+        st = ACV.state(s.profile)
+        if key and (key not in st['titles'] or key not in ACV.TITLES):
+            return {'done': False}
+        msgs = s.achievement.select_title(ACV.TITLES[key] if key else -1)
+        if msgs:
+            s.send(msgs, 'title (panel)')
+    return {'done': True}
+
+
 def season_list(game):
     import season as SZN
     s = session(game)
@@ -616,6 +642,8 @@ def start(game, folder, log=print):
                 return self._handle(lambda: auction(game))
             if u.path == '/auction/events':
                 return self._handle(lambda: events(game, q))
+            if u.path == '/achievements':
+                return self._handle(lambda: achievements(game))
             if u.path == '/season':
                 return self._handle(lambda: season_list(game))
             self._reply(404, {'error': 'none'})
@@ -634,6 +662,7 @@ def start(game, folder, log=print):
                       '/skylab/action': skylab_action, '/skylab/robot': robot, '/auction/bid': bid, '/auction/all': all_,
                       '/auction/instant': instant, '/auction/auto': lambda g, b: rule(g, b, 'auto'),
                       '/auction/alarm': lambda g, b: rule(g, b, 'alarms'), '/bot/name_log': bot_name_log,
+                      '/achievements/title': achievement_title,
                       '/bot/detail': bot_detail, '/bot/edit': edit_bot}
             if self.path in paths and isinstance(b, dict):
                 return self._handle(lambda: paths[self.path](game, b))

@@ -56,6 +56,7 @@ import bots as BT            # noqa: E402  (Bots page: bot packs)
 import llm_setup as LLMS     # noqa: E402  (language model of the Advanced bot mode)
 import discord_rp as DRP       # noqa: E402  (Discord Rich Presence)
 from bot import llm_provider as PRV  # noqa: E402  (the language model's provider: built-in or the user's choice)
+import achievement_panel as ACH     # noqa: E402  (Achievements page: texts and icons)
 import pilot_panel as PP     # noqa: E402  (Auto Mode page; local feature)
 
 VERSION = '1.0'
@@ -2083,6 +2084,8 @@ def h_get(path, q):
         return game_channel('/auction/events?last=%d' % int(q.get('last') or 0))
     if path == '/api/game/skylab':                  # in-game menus: Skylab modules, storage, energy, transfer
         return dict(game_channel('/skylab'), visual=bool(game_image('dizin.json')))
+    if path == '/api/game/achievements':            # in-game menus: achievements and titles (achievement_panel.py)
+        return ACH.page(game_channel('/achievements'), D.current())
     if path == '/api/live':                        # live status (the game server's live_status.json; live_status.py)
         p = os.path.join(PTH.LOGS, 'live_status.json')
         d = read_json(p, None)
@@ -2140,6 +2143,8 @@ def h_post(path, b):
         return game_channel('/skylab/action', {k: b.get(k) for k in ('module', 'operation', 'mod', 'amounts')})
     if path.startswith('/api/game/auction/') and path.rsplit('/', 1)[1] in ('bid', 'all', 'instant', 'auto', 'alarm'):   # auction
         return game_channel('/auction/' + path.rsplit('/', 1)[1], {k: b.get(k) for k in ('type', 'loot', 'price', 'lots', 'maximum', 'when_outbid', 'min')})
+    if path == '/api/game/achievements/title':      # in-game menus: the title above the ship (None: none)
+        return game_channel('/achievements/title', {'title': b.get('title')})
     if path == '/api/game/skylab/robot':            # in-game menus: robot to the collector
         return game_channel('/skylab/robot', {'module': b.get('module'), 'tip': b.get('tip')})
     # ---- game and servers
@@ -2590,6 +2595,11 @@ class Handler(BaseHTTPRequestHandler):
             if not p:
                 return self._send(404, b'none', 'text/plain')
             return self._send(200, open(p, 'rb').read(), 'image/jpeg', {'Cache-Control': 'max-age=3600'})
+        if u.path.startswith('/achievement_icon/'):
+            p = ACH.icon(u.path[len('/achievement_icon/'):])
+            if not p:
+                return self._send(404, b'none', 'text/plain')
+            return self._send(200, open(p, 'rb').read(), 'image/png', {'Cache-Control': 'max-age=86400'})
         if u.path.startswith('/game_models/'):     # the plugin's model dump (ship_models.py): meshes and textures, cached like the atlas pages
             p = SHM.file(client_folder(), u.path[len('/game_models/'):])
             if not p:

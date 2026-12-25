@@ -77,6 +77,7 @@ const ICONS = {
   more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>',
   star: '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
+  award: '<circle cx="12" cy="8" r="6"/><path d="M8.2 12.9 7 22l5-3 5 3-1.2-9.1"/>',
   note: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
@@ -253,6 +254,7 @@ const PAGES = [
   { id: 'hangar', name: N('Hangar'), ic: 'hangar', sprite: 'hangar_normal', game: true, sub: N('Your ships and their equipment: click an item to equip or unequip it; it changes in the game right away.') },
   { id: 'skylab', name: N('Skylab'), ic: 'lab', sprite: 'skylab_normal', game: true, sub: N('Modules, production, storage and transport to your ship; the same as the Skylab in the game.') },
   { id: 'auction', name: N('Auction'), ic: 'gavel', sprite: 'auction_normal', game: true, sub: N('Bid, bid on everything, set auto-bids and alarms; they work in the game even with the panel closed.') },
+  { id: 'achievements', name: N('Achievements'), ic: 'award', game: true, sub: N('Every achievement of the game with your progress: search, filter and sort them, and choose the title above your ship.') },
 ];
 const S = { state: null, page: null, sig: {}, timers: [] };
 
@@ -2447,7 +2449,7 @@ const GAME_TEXT = { not_enough_credits: N('You do not have enough credits.'), no
   assembly_materials: N('Not enough materials.'), assembly_nothing: N('Nothing to upgrade to this level.') };
 const gameText = k => GAME_TEXT[k] ? T(GAME_TEXT[k]) : k && k.includes(' ') ? k : T('Could not do that ({0}).', k || '?');
 const GAME_PAGES = [['shop', N('Shop'), 'shop_normal', 'cart'], ['hangar', N('Hangar'), 'hangar_normal', 'hangar'], ['skylab', N('Skylab'), 'skylab_normal', 'lab'],
-  ['auction', N('Auction'), 'auction_normal', 'gavel']];
+  ['auction', N('Auction'), 'auction_normal', 'gavel'], ['achievements', N('Achievements'), null, 'award']];
 
 // the common top bar of the three pages; extras: page-specific buttons (search, refresh)
 function gameHeader(v, page, ...extras) {
@@ -3129,7 +3131,8 @@ async function auctionEventTick() {
 }
 
 const RENDER = { play: renderPlay, friend: renderFriends, saves: () => renderSaves(), settings: renderSettings, events: () => renderEvents(), client: () => renderClient(),
-  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction };
+  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction,
+  achievements: () => renderAchievements() };
 
 // ------------------------------------------------------------------ startup
 async function boot() {

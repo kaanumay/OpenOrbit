@@ -225,6 +225,16 @@ def wb_edition(now=None):
     return max([x for x in ys if x <= y], default=y)
 
 
+def counted(aid):
+    """Something on this server advances the achievement (a MetaAchievement: one of those it refers to)."""
+    for c in ACH[aid]['levels']:
+        if aid in SERVER_SIDE or c['class_name'] in KINDS:
+            return True
+        if c['class_name'] == 'MetaAchievement' and any(r in ACH and r != aid and ACH[r]['enabled'] and counted(r) for r in param(c, 'achievementId')):
+            return True
+    return False
+
+
 def state(p):
     return p.d.setdefault('achievements', {'score': {}, 'set': {}, 'level': {}, 'date': {}, 'titles': [], 'title': -1})
 
@@ -389,6 +399,23 @@ class Achievements:
         done += self.event('display', use2d=d.get('settings', {}).get('displaySettingsModule', {}).get('displayUse2d'))
         return done + self.event('equip', items=[x for x in items if x])
 
+    # ------------------------------------------------------------ panel
+    def overview(self):
+        """Every achievement of the client with the pilot's progress (panel_channel.py /achievements). state: 'open' progresses now, 'event' only
+        while its event runs, 'none' has no counterpart on this server (KINDS). score: the counter of the next level (None: all levels done)."""
+        rows = []
+        for aid, a in ACH.items():
+            if not a['enabled']:
+                continue
+            c = self.current(aid)
+            rows.append({'id': aid, 'group': a['group'], 'level': min(self.level(aid), len(a['levels'])), 'date': state(self.p)['date'].get(aid),
+                         'score': int(self.score(aid, c)) if c else None,
+                         'state': 'none' if not counted(aid) else 'open' if in_season(a) else 'event',
+                         'levels': [{'grade': x.get('grade', n), 'points': x.get('points', 0), 'target': target(x), 'title': x.get('title'),
+                                     'time': next((int(t['time']) for t in param(x, 'timeLimit') if isinstance(t, dict) and t.get('time')), None)}
+                                    for n, x in enumerate(a['levels'], 1)]})
+        return rows
+
     # ------------------------------------------------------------ client
     def info(self, aid, level, score):
         return mod('AchievementInfoCommand', lastUpdate=state(self.p)['date'].get(aid, ''), achievementId=aid, level=level,
@@ -416,10 +443,9 @@ class Achievements:
         t = state(self.p)['title']
         return [legacy('0|n|t|%d|%d|%s' % (self.p.user_id, t, TITLE_KEYS[t]))] if t in TITLE_KEYS else []
 
-    def request(self, f):
-        """AchievementListRequest {displayTitleId}: 0 list; -1 remove the title; the id of an owned title selects it."""
+    def select_title(self, t):
+        """-1 removes the title, the id of an owned title selects it (0: no change) -> the ship's title message."""
         st = state(self.p)
-        t = int(f.get('displayTitleId') or 0)
         msgs = []
         if t and t != st['title']:
             if t == -1 or TITLE_KEYS.get(t) in st['titles']:
@@ -430,5 +456,10 @@ class Achievements:
                 self.log('   unvan: %s' % (TITLE_KEYS.get(t) or 'none'))
             else:
                 self.log('   title not selected: %d is not owned' % t)
+        return msgs
+
+    def request(self, f):
+        """AchievementListRequest {displayTitleId}: 0 list; -1 remove the title; the id of an owned title selects it."""
+        msgs = self.select_title(int(f.get('displayTitleId') or 0))
         self.sync()
         return [self.list_cmd()] + msgs
