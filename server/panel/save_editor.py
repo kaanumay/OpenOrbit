@@ -1250,6 +1250,42 @@ def op_level_many(pr, m, o):
     NOTES.append({'kind': 'level_many', 'count': n})
 
 
+def op_level_count(pr, m, o):
+    """count items of the edited item's kind (itself included) end up at the same upgrade level. The others are chosen in this order: already at that
+    level, at the edited item's old level, at another lower level, and higher ones last. With add, the ones the save doesn't have are made as
+    copies of the edited item (to the inventory); without it, only the items there are change."""
+    import upgrades as UPG
+    i = str(int(o.get('item') or 0))
+    loot = pr.d['items'].get(i)
+    if not loot:
+        raise ValueError('Item not found.')
+    level = _int(o.get('upgrade') or 0, 0, UPG.max_level(loot))
+    levels_ = pr.d.setdefault('upgrade_level', {})
+    at = lambda j: int(levels_.get(j) or 0)
+    old = at(i)
+    others = sorted((j for j, l in pr.d['items'].items() if l == loot and j != i),
+                    key=lambda j: (at(j) != level, at(j) != old, at(j) > level, int(j)))
+    count = _int(o.get('count') or 1, 1, 1 + len(others) + 500)     # at most 500 copies at once, as in op_duplicate
+    changed = 0
+    for j in [i] + others[:count - 1]:
+        if at(j) == level:
+            continue
+        if level:
+            levels_[j] = level
+        else:
+            levels_.pop(j, None)
+        changed += 1
+    NOTES.append({'kind': 'level_many', 'count': changed})
+    missing = count - 1 - len(others)
+    if o.get('add') and missing > 0:
+        for _k in range(missing):
+            _clone(pr, i)
+        NOTES.append({'kind': 'duplicate', 'made': missing, 'fitted': 0})
+    pr.sync_equipment()
+    m.apply_stats()
+    pr.dirty = True
+
+
 def op_duplicate_many(pr, m, o):
     """count copies of every selected item (to the inventory)."""
     n = _int(o.get('count') or 1, 1, 500)
@@ -1550,6 +1586,7 @@ OPS = {'pilot': op_pilot, 'give': op_give, 'carry': op_move, 'delete': op_delete
             'booster': op_booster, 'pet': op_pet, 'repair': op_repair, 'home_base': op_home_base, 'keybinds': op_keybinds, 'reset': op_reset,
             'rng': op_rng, 'cpu_charges': op_cpu_charges, 'duplicate': op_duplicate, 'match': op_match, 'copy_config': op_copy_config,
             'equip_many': op_equip_many, 'unequip_many': op_unequip_many, 'remove': op_remove, 'remove_cbs': op_remove_cbs, 'reset_cbs': op_reset_cbs, 'replace': op_replace, 'level_many': op_level_many,
+            'level_count': op_level_count,
             'duplicate_many': op_duplicate_many, 'trim': op_trim, 'design_all': op_design_all}
 
 

@@ -226,6 +226,31 @@ class SaveEditorTest(unittest.TestCase):
         self.assertIn(gear, self.edit({'operation': 'item_level', 'item': item[gear], 'level': 3})['levels'])
         self.assertIn(cannon, self.edit({'operation': 'rng', 'item': item[cannon], 'right': 1})['levels'])
 
+    def test_a_number_of_items_gets_the_same_upgrade_level(self):
+        """The Edit item window: how many items of a kind should be at a level; the missing ones are added only when asked for."""
+        loot = 'equipment_weapon_laser_lf-4'
+        v = self.k.editor_apply(self.base, [{'operation': 'give', 'items': [[loot, 6]]}])
+        ids = sorted(e['id'] for e in v['inventory'] if e['lootId'] == loot)
+        n = len(ids)
+        levels = lambda v: {e['id']: e.get('upgrade', 0) for e in v['inventory'] if e['lootId'] == loot}
+        others = {e['id']: e.get('upgrade', 0) for e in v['inventory'] if e['lootId'] != loot}
+        self.k.editor_apply(self.base, [{'operation': 'item_level', 'item': ids[0], 'upgrade': 12},
+                                        {'operation': 'item_level', 'item': ids[1], 'upgrade': 5}])
+        op = {'operation': 'level_count', 'item': ids[-1], 'upgrade': 5}
+        v = self.k.editor_apply(self.base, [dict(op, count=3)])          # the edited one, the one already at +5 and one more; not the +12 one
+        self.assertEqual(levels(v), dict.fromkeys(ids, 0) | {ids[0]: 12, ids[1]: 5, ids[2]: 5, ids[-1]: 5})
+        self.assertEqual(v['notes'], [{'kind': 'level_many', 'count': 2}])
+        v = self.k.editor_apply(self.base, [dict(op, count=n + 4)])      # more than there are, without add: only those change
+        self.assertEqual(levels(v), dict.fromkeys(ids, 5))
+        v = self.k.editor_apply(self.base, [dict(op, count=n + 4, upgrade=7, add=True)])
+        self.assertEqual(sorted(levels(v).values()), [7] * (n + 4))
+        self.assertEqual(v['notes'][-1], {'kind': 'duplicate', 'made': 4, 'fitted': 0})
+        self.assertEqual({e['id']: e.get('upgrade', 0) for e in v['inventory'] if e['lootId'] != loot}, others)
+        v = self.k.editor_apply(self.base, [dict(op, count=2, upgrade=0)])
+        self.assertEqual(sorted(levels(v).values()), [0] * 2 + [7] * (n + 2))
+        with self.assertRaises(SAV.SaveError):
+            self.k.editor_apply(self.base, [dict(op, item=10 ** 9, count=2)])
+
     def test_reset_clan_battle_stations(self):
         """Maintenance > Clan Battle Stations (player request: stale station records were hard to recover from): the stations on the pilot's
         map or all of them become empty asteroids; the player's modules come back to the inventory as they were, other owners' wait in
