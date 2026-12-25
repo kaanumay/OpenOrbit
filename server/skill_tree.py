@@ -57,6 +57,14 @@ def mods(p):
     return out
 
 
+def stacked(p, key, total):
+    """The bonus multiplier of a mods() key: the Pilot Bio skill (Alien Hunter, Bounty Hunter, Shield Engineering) is a factor of its own on top
+    of the other bonuses, as in the official damage and shield charts (board-en topics 888, 889): Shield Engineering +25% with two
+    boosters +50% is 1.25 x 1.5. total: the sum of all bonuses, the skill included (profile.mods adds them up)."""
+    skill = mods(p).get(key, 0)
+    return (1 + total - skill) * (1 + skill)
+
+
 def requirements_met(p, sid):
     for r in SKILLS[sid]['prerequisite']:
         pts = [level(p, x) for x in r['skills']]

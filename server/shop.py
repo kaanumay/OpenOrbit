@@ -2006,7 +2006,7 @@ class Shop:
         hp = self.p.ship_row(sid).get('hp')
         total *= 1 + ((active and self.p.lab_bonus(3)) or 0)     # shield upgrade (Duranium, Promerium, Seprom, Osmium)
         # the panel's ship HP and shield multipliers; the shield goes to the client as 32 bits (AttributeShieldUpdateCommand)
-        shield_max = min(SET.I32, int(total * (1 + form.get('shield', 0)) * SET.multiplier('ship_shield')))
+        shield_max = min(SET.I32, int(total * SKL.stacked(self.p, 'shield', form.get('shield', 0)) * SET.multiplier('ship_shield')))
         hp_max = max(1, int(hp * (1 + form.get('hp', 0)) * SET.multiplier('ship_hp') + form.get('hp_flat', 0))) if hp else None
         if hp_max and active:
             hp_max = max(1, int(hp_max * form.get('hp_multiplier', 1.0)))   # infection: 15% of the total hull, Pilot Bio included

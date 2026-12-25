@@ -3053,8 +3053,9 @@ class World:
                        for j, l in enumerate(loots) if l in lasers)
             base += (hits * (1 + DRONE_LEVELS[level - 1]['laser'] + mods.get('drone_laser', 0))      # Havoc, Cerberus: to the drone laser
                      * UPG.factor(dloot, dup, UPG.DRONE_DAMAGE))
-        base *= ((1 + mods.get('laser', 0) + (mods.get('home_laser', 0) if ev else 0)                 # Leonov home advantage (not against a friend)
-                  + ((mods.get('pvp_laser', 0) + mods.get('pvp_damage', 0)) if pvp else (mods.get('npc', 0) + mods.get('npc_laser', 0))))       # formation, drone design
+        bonus = (mods.get('laser', 0) + (mods.get('home_laser', 0) if ev else 0)                      # Leonov home advantage (not against a friend)
+                 + ((mods.get('pvp_laser', 0) + mods.get('pvp_damage', 0)) if pvp else (mods.get('npc', 0) + mods.get('npc_laser', 0))))        # formation, drone design
+        base *= (SKL.stacked(self.p, 'pvp_laser' if pvp else 'npc_laser', bonus)                       # Bounty Hunter / Alien Hunter multiply the rest
                  * (1 + self.p.lab_bonus(0)))                                                   # laser upgrade
         a = ITEMS['laser_ammo'].get(ammo, {'multiplier': 1})
         r = random.uniform(*ITEMS['damage_random'])

@@ -2,7 +2,8 @@
 
 The client's own data: 17 upgrade classes (upgrade_upgrade-class0 ... class10, drone, cbs) and 8 Disassembly classes; each class's
 items and the time and cost of each level (ABR, credits/uridium, at some levels Diametrion, Indoctrine Oil/Accelerator). The item's
-"upgradable" property gives the bonus per level (LF-3 damage 0.5%, SG3N-B02 shield 1%, Iris's shield 1% and damage 0.4% ...).
+"upgradable" property gives the bonus per level (LF-3 damage 0.5%, SG3N-B02 shield 1%, Iris's shield 1% ...); where the official Assembly FAQ
+has a newer rate, OFFICIAL_PERCENT replaces it (drone laser damage 0.5% on all drones, SG3N-A01/A02 1%).
 The level starts at 0 in the protocol (the client shows 1; all items in the save have upgradeLevel 0); at most the class's level count (16 or
 20 are shown). Bonus = level x percent (LINEAR_CALCULATION).
 
@@ -90,6 +91,12 @@ DIS_OF = {loot: k for k, c in DIS.items() for loot in c['items']}
 HOUR = DATA.shared('items.json')['upgrade_hour']
 LASER, SHIELD, ROCKET = 'LASER_DAMAGE_UPGRADE', 'GENERATOR_SHIELD_UPGRADE', 'ROCKETLAUNCHER_DAMAGE_UPGRADE'
 DRONE_DAMAGE, DRONE_SHIELD = 'DRONE_DAMAGE_UPGRADE', 'DRONE_SHIELD_UPGRADE'
+# standard bonus per level where the official Assembly FAQ (board-de topic 123239, May 2026) differs from the client's item data, which still has
+# 0.4% drone damage (Flax 0.2%) and 0.4% for the A generators. Kept here because client_items.json is generated from the client;
+# client_overrides sends these too, so the client's windows show the applied percent
+OFFICIAL_PERCENT = {'drone_flax': {DRONE_DAMAGE: 0.5}, 'drone_iris': {DRONE_DAMAGE: 0.5}, 'drone_apis': {DRONE_DAMAGE: 0.5},
+                    'drone_zeus': {DRONE_DAMAGE: 0.5}, 'equipment_generator_shield_sg3n-a01': {SHIELD: 1.0},
+                    'equipment_generator_shield_sg3n-a02': {SHIELD: 1.0}}
 # the level badge of a hangar item (HangarShipEquipmentInventoryItem.UpgradeLevel, "key,displayed level"): the client
 # (UINewHangarSystem.SetTypeIdentification) shows the badge when there is a row in the list and takes the text from TooltipPreparerFactory.ReturnItemLevelNum
 # (the first of the keys in this order whose value is greater than 1); in the tooltip "Damage level" / "Shield level". When the list is empty the level field
@@ -160,12 +167,16 @@ def busy(p, tid, drone=False):
     return any(k.endswith('|%d' % int(tid)) and ('-drone' in k) == drone for k in p.d.get('assembly', {}).get('upgrade', {}))
 
 
+def standard_percents(loot):
+    """The item's standard bonus per level {upgrade type: percent}: the client's item data with OFFICIAL_PERCENT on top."""
+    own = {u['type']: u['percent'] for u in ITEMS.get(loot, {}).get('upgrade', [])}
+    return {**own, **OFFICIAL_PERCENT.get(loot, {})}
+
+
 def percent(loot, kind):
-    """The item's bonus per level of that type (World Editor's value, otherwise the client's), or None if the item has no such bonus."""
-    for u in ITEMS.get(loot, {}).get('upgrade', []):
-        if u['type'] == kind:
-            return float(BONUS.get(loot, {}).get(kind, u['percent']))
-    return None
+    """The item's bonus per level of that type (World Editor's value, otherwise the standard), or None if the item has no such bonus."""
+    own = standard_percents(loot)
+    return float(BONUS.get(loot, {}).get(kind, own[kind])) if kind in own else None
 
 
 def factor(loot, level, kind):
@@ -192,10 +203,10 @@ def client_overrides():
             # the Upgrade window also stops at the item's own highest level (UpgradableTrait.Levels, 16 or 20; UpgradeViewSystem.ShowCollect):
             # '0|OOU|items|<highest level as the client shows it>|<loot>,...' raises it for the class's items
             out.append(legacy('0|OOU|items|%d|%s' % (len(c['levels']) + 1, ','.join(c['items']))))
-    # the world's bonus per level: the client shows the item's own percent (UpgradableTrait.BonusPerLevel) in the Upgrade window and tooltip,
-    # '0|OOU|bonus|<loot>|<upgrade type>|<percent>' sets it to the value factor() applies
-    for loot in sorted(BONUS):
-        for kind in sorted(BONUS[loot]):
+    # the bonus per level that differs from the client's data (OFFICIAL_PERCENT, the world's): the client shows the item's own percent
+    # (UpgradableTrait.BonusPerLevel) in the Upgrade window and tooltip, '0|OOU|bonus|<loot>|<upgrade type>|<percent>' sets it to the value factor() applies
+    for loot in sorted(set(OFFICIAL_PERCENT) | set(BONUS)):
+        for kind in sorted(set(OFFICIAL_PERCENT.get(loot, {})) | set(BONUS.get(loot, {}))):
             pct = percent(loot, kind)
             if pct is not None:
                 out.append(legacy('0|OOU|bonus|%s|%s|%r' % (loot, kind, pct)))
