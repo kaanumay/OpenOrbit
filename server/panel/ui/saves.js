@@ -301,7 +301,7 @@ const seTabDescription = id => T({ pilot: N('Name, company, level, experience, h
   inventory: N('Unequipped items: equip them, change their level or delete them.'), ammunition: N('Laser ammo, rockets, mines and special ammo.'),
   sources: N('Ores in the cargo and collectible resources.'), boosters: N('Timed bonuses and their remaining time.'),
   maintenance: N('Repair, home station, key bindings and state resets.'),
-  titles: N('The title over the ship, the 18 stealable titles and all the others with their colors.'),
+  titles: N('The title over your ship.'),
   stats: N('Rank point breakdown, destroyed aliens and players, deaths, gate times.') }[id]);
 
 function seBar(v) {
@@ -1129,41 +1129,45 @@ function seCbsReset(v) {
       btn(T('Reset all stations ({0})', list.length), () => reset(list, T('Reset all Clan Battle Stations?')), 'sm danger', 'trash', { disabled: ro || !list.length })));
 }
 
-// Titles (save_editor.titles, data/titles.json): the one over the ship as the client draws it (its colour; yellow unless the client has its own),
-// the 18 stealable ones with their holder, and every other title. The kinds are the filter's; the pilot page in the game picks from the owned ones
-const SE_TITLE_KIND = { all: N('All'), owned: N('Owned'), coloured: N('Custom color'), achievement: N('Achievements'), event: N('Events and rankings') };
-const SE_TITLE_MAX = 120;                 // rows drawn at once: the search narrows the list
+// Titles (save_editor.titles, data/titles.json): the worn one on top, below it one list with a filter. A row is a button (take, add or wear);
+// the rules and where a title comes from are in tooltips. Colours: the client's own per title (yellow unless it has one)
+const SE_TITLE_FILTER = { stealable: N('Stealable'), owned: N('Owned'), coloured: N('Custom color'), all: N('All') };
+const SE_TITLE_MAX = 60;                  // rows drawn before "Show all"
 const titleName = k => { const t = SE.titles?.titles[k]; return t ? t.name[I18N.lang] || t.name.en : k; };
 const titleColor = k => '#' + (SE.titles?.titles[k]?.colour || SE.titles?.default_colour || 'ffff00');
 const seTitle = k => k ? h('span', { class: 'se-title', style: { color: titleColor(k) } }, '<' + titleName(k) + '>') : h('span', { class: 'muted' }, T('No title worn'));
+const seInfo = (...lines) => h('span', { class: 'se-info', tabindex: 0, role: 'note' }, icon('info'), h('span', { class: 'se-info-text' }, lines.map(x => h('span', null, x))));
 function seTitles(v) {
-  const ro = v.read_only, t = v.titles, all = SE.titles?.titles || {}, q = (SE.titleSearch || '').toLowerCase(), kind = SE.titleKind || 'all';
-  const held = t.stealable.filter(x => x.holder === 'me').map(x => x.key), owned = new Set(t.owned), mine = [...held, ...t.owned];
-  const wear = k => btn(k === t.worn ? T('Worn') : T('Wear'), () => seApply({ operation: 'title', title: k }), k === t.worn ? 'sm' : 'sm ghost', 'check', { disabled: ro || k === t.worn });
-  const holder = x => x.holder === 'me' ? T('You') : !x.holder ? T('On a random alien when the server starts')
-    : x.holder === 'npc' ? T('Alien {0} on {1}', x.name, x.map) : T('{0} on {1}', x.name, x.map || '?');
-  const row = (k, sub, mark, ...buttons) => h('div', { class: 'se-title-row' + (mark ? ' own' : '') }, h('div', { class: 'grow' }, seTitle(k), h('div', { class: 'small muted' }, sub)), ...buttons);
-  const list = [...t.owned.filter(k => !all[k]), ...Object.keys(all).filter(k => all[k].kind !== 'stealable')].filter(k => (kind === 'all' || (kind === 'owned' ? owned.has(k)
-    : kind === 'coloured' ? all[k]?.colour : all[k]?.kind === kind)) && (!q || k.toLowerCase().includes(q) || titleName(k).toLowerCase().includes(q)));
-  return h('div', { class: 'stack' },
-    seCard(T('Title over the ship'), 'user',
-      h('div', { class: 'se-title-stage' }, shipImage(v.ships.find(g => g.active)?.appearance, 120, companyLower(v.pilot.company)), h('b', null, v.pilot.name), t.worn ? seTitle(t.worn) : null),
-      h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '12px' } }, h('select', { class: 'input', disabled: ro, 'aria-label': T('Title over the ship'), onchange: e => seApply({ operation: 'title', title: e.target.value }) },
-        h('option', { value: '', selected: !t.worn }, T('No title worn')), mine.map(k => h('option', { value: k, selected: k === t.worn }, titleName(k)))),
-      h('span', { class: 'small muted grow' }, T('In the game: pilot page > Achievements. The colors are the ones the game gives each title.')))),
-    seCard(T('Stealable titles'), 'crown',
-      h('p', { class: 'small muted', style: { marginTop: 0 } }, T('There is one of each on the server. Destroy the alien, bot or player wearing one to take it. You lose it when you are destroyed (not in a Galaxy Gate), after 48 hours without playing, after 2 hours in a safe zone or gate, or without 8 daily quests every 48 hours after the first 48.')),
-      h('div', { class: 'se-titles' }, t.stealable.map(x => row(x.key, holder(x), x.holder === 'me', x.holder === 'me' ? wear(x.key) : null,
-        ro ? null : x.holder === 'me' ? btn('', () => seApply({ operation: 'hold_title', title: x.key, hold: false }), 'ghost sm icon', 'x', { title: T('Give up: it goes to a random alien') })
-          : btn(T('Take'), () => seApply({ operation: 'hold_title', title: x.key, hold: true }), 'sm', 'plus'))))),
-    seCard(null, null, h('div', { class: 'row wrap between', style: { gap: '10px', marginBottom: '12px' } }, h('h2', { style: { margin: 0 } }, icon('star'), T('All titles')),
+  const ro = v.read_only, t = v.titles, all = SE.titles?.titles || {}, q = (SE.titleSearch || '').toLowerCase(), kind = SE.titleFilter || 'stealable';
+  const holders = Object.fromEntries(t.stealable.map(x => [x.key, x])), mine = new Set([...t.stealable.filter(x => x.holder === 'me').map(x => x.key), ...t.owned]);
+  const bare = name => name.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, '') || name;          // "-=[ Streuner ]=-"
+  const list = [...t.owned.filter(k => !all[k]), ...Object.keys(all)].filter(k => (kind === 'all' || (kind === 'owned' ? mine.has(k) : kind === 'coloured' ? all[k]?.colour : holders[k]))
+    && (!q || k.toLowerCase().includes(q) || titleName(k).toLowerCase().includes(q)));
+  const row = k => {
+    const x = holders[k], own = mine.has(k), worn = k === t.worn;
+    const drop = x ? { operation: 'hold_title', title: k, hold: false } : { operation: 'titles', remove: [k] };
+    const get = own ? { operation: 'title', title: k } : x ? { operation: 'hold_title', title: k, hold: true } : { operation: 'titles', give: [k] };
+    const from = x ? (!own && x.holder ? bare(x.name) + ' · ' + x.map : '') : '';
+    return h('div', { class: 'se-title-row' + (own ? ' own' : '') },
+      h('button', { type: 'button', class: 'se-title-pick', disabled: ro || worn, onclick: () => seApply(get),
+        title: x ? (own ? '' : from ? T('Held by {0} on {1}', bare(x.name), x.map) : T('On a random alien when the server starts')) : all[k]?.kind === 'achievement' ? T('Achievement title') : T('Event or ranking title') },
+      seTitle(k), from ? h('span', { class: 'se-title-from' }, from) : null,
+      h('span', { class: 'se-title-act' }, worn ? T('Worn') : ro ? '' : own ? T('Wear') : x ? T('Take') : T('Add'))),
+      own && !ro ? btn('', () => seApply(drop), 'ghost sm icon', 'x', { title: x ? T('Give up: it goes to a random alien') : T('Remove') }) : null);
+  };
+  return h('div', { class: 'card se-card' },
+    h('div', { class: 'se-title-worn' }, h('b', null, v.pilot.name), seTitle(t.worn),
+      t.worn && !ro ? btn('', () => seApply({ operation: 'title', title: '' }), 'ghost sm icon', 'x', { title: T('Take off') }) : null),
+    h('div', { class: 'row wrap', style: { gap: '10px', margin: '14px 0 12px' } },
+      h('div', { class: 'seg' }, Object.entries(SE_TITLE_FILTER).map(([k, name]) => h('button', { type: 'button', class: k === kind ? 'on info' : '',
+        title: k === 'coloured' ? T('The game sets the color of each title.') : '', onclick: () => { SE.titleFilter = k; SE.titleAll = false; seRender(); } }, T(name) + (k === 'owned' && mine.size ? ' ' + mine.size : '')))),
+      kind === 'stealable' ? seInfo(T('Destroy the holder to take a title. There is one of each.'), T('You lose it when destroyed, except in a Galaxy Gate.'),
+        T('Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).')) : null,
+      h('span', { class: 'spacer' }),
       h('input', { class: 'input game-search', placeholder: T('Search…'), value: SE.titleSearch || '', oninput: e => seSearch(e, x => { SE.titleSearch = x; }) })),
-    h('div', { class: 'seg', style: { marginBottom: '12px' } }, Object.entries(SE_TITLE_KIND).map(([k, name]) => h('button', { type: 'button', class: k === kind ? 'on info' : '',
-      onclick: () => { SE.titleKind = k; seRender(); } }, T(name)))),
-    list.length ? h('div', { class: 'se-titles' }, list.slice(0, SE_TITLE_MAX).map(k => row(k, T(SE_TITLE_KIND[all[k]?.kind] || SE_TITLE_KIND.event), owned.has(k), owned.has(k) ? wear(k) : null,
-      ro ? null : owned.has(k) ? btn('', () => seApply({ operation: 'titles', remove: [k] }), 'ghost sm icon', 'x', { title: T('Remove') })
-        : btn(T('Add'), () => seApply({ operation: 'titles', give: [k] }), 'sm', 'plus')))) : h('div', { class: 'empty' }, T('No titles match.')),
-    list.length > SE_TITLE_MAX ? h('div', { class: 'small muted', style: { marginTop: '10px' } }, T('{0} more: use the search or a filter.', fmtN(list.length - SE_TITLE_MAX))) : null));
+    list.length ? h('div', { class: 'se-titles' }, (SE.titleAll ? list : list.slice(0, SE_TITLE_MAX)).map(row)) : h('div', { class: 'empty' }, T('No titles match.')),
+    list.length > SE_TITLE_MAX && !SE.titleAll ? h('div', { class: 'row', style: { justifyContent: 'center', marginTop: '10px' } },
+      btn(T('Show all ({0})', fmtN(list.length)), () => { SE.titleAll = true; seRender(); }, 'ghost sm')) : null);
 }
 
 const SE_RENDER = { pilot: sePilot, hangar: seHangar, drones: seDrones, pet: sePet, inventory: seInventory, ammunition: seAmmo, sources: seResources,
