@@ -26,7 +26,7 @@ def bounds():
     D = E['drone_designs']
     assert D['drone_designs_demon-silver']['set_group'] == D['drone_designs_demon-epic']['set_group'] == 'demon'
     hb = E['ships']['ship_leonov']['map_bonus']['bonus']
-    assert hb['home_laser'] == 0.5 and hb['enemy_rocket'] == 1.0 and 'laser' not in hb
+    assert hb['home_laser'] == hb['home_shield'] == 1.0 and hb['enemy_rocket'] == 1.0 and not {'laser', 'shield'} & set(hb)
     assert SA.ABILITIES['ability_zephyr_tbr']['effect']['triangle_blast']['radius'] == 200
     print('Evasion/cooldown 75% cap, Demon set, Leonov home keys, Zephyr 200: ok')
 

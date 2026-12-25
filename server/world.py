@@ -3041,11 +3041,13 @@ class World:
         self.crit = bool(ship) and random.random() < LASERS.crit_chance(ship)
         if self.crit:
             base += LASERS.crit_damage(ship)                       # Odysseus crit
-        extra = LASERS.overdrive(ship + drones, target, pvp)
+        mods = self.p.mods()
+        home = 1 + (mods.get('home_laser', 0) if ev else 0)       # Leonov home advantage: ship lasers only (not against a friend)
+        base *= home
+        extra = LASERS.overdrive(ship, target, pvp) * home + LASERS.overdrive(drones, target, pvp)
         if extra and now >= self.next_overdrive:                  # SL-01 +38, Caucasus +100, Prometheus +200 (x3.5 Black Light): every 5 s
             base += extra
             self.next_overdrive = now + LASERS.OVERDRIVE_SEC
-        mods = self.p.mods()
         dlv = self.p.d.get('drone_equipment_level', [])
         for k, (level, loots) in enumerate(self.p.d.get('drone_equipment', [])):
             dloot, dup, ilv = dlv[k] if k < len(dlv) else (None, 0, [])
@@ -3053,9 +3055,8 @@ class World:
                        for j, l in enumerate(loots) if l in lasers)
             base += (hits * (1 + DRONE_LEVELS[level - 1]['laser'] + mods.get('drone_laser', 0))      # Havoc, Cerberus: to the drone laser
                      * UPG.factor(dloot, dup, UPG.DRONE_DAMAGE))
-        bonus = (mods.get('laser', 0) + (mods.get('home_laser', 0) if ev else 0)                      # Leonov home advantage (not against a friend)
-                 + ((mods.get('pvp_laser', 0) + mods.get('pvp_damage', 0)) if pvp else (mods.get('npc', 0) + mods.get('npc_laser', 0))))        # formation, drone design
-        base *= (SKL.stacked(self.p, 'pvp_laser' if pvp else 'npc_laser', bonus)                       # Bounty Hunter / Alien Hunter multiply the rest
+        keys = ('laser', 'pvp_laser', 'pvp_damage') if pvp else ('laser', 'npc', 'npc_laser')
+        base *= (max(0.0, SKL.stacked(self.p, sum(mods.get(k, 0) for k in keys), *keys))               # Pilot Bio x ship x formation x drone design x rest
                  * (1 + self.p.lab_bonus(0)))                                                   # laser upgrade
         a = ITEMS['laser_ammo'].get(ammo, {'multiplier': 1})
         r = random.uniform(*ITEMS['damage_random'])

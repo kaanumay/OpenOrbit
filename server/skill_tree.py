@@ -57,12 +57,19 @@ def mods(p):
     return out
 
 
-def stacked(p, key, total):
-    """The bonus multiplier of a mods() key: the Pilot Bio skill (Alien Hunter, Bounty Hunter, Shield Engineering) is a factor of its own on top
-    of the other bonuses, as in the official damage and shield charts (board-en topics 888, 889): Shield Engineering +25% with two
-    boosters +50% is 1.25 x 1.5. total: the sum of all bonuses, the skill included (profile.mods adds them up)."""
-    skill = mods(p).get(key, 0)
-    return (1 + total - skill) * (1 + skill)
+def stacked(p, total, *keys):
+    """The bonus multiplier of these mods() keys. Bonuses of one source add up, the sources multiply. Official charts (board-en topics 888, 889):
+    the Pilot Bio skill (Alien Hunter, Bounty Hunter, Shield Engineering), the ship's or design's own bonus and the boosters are a factor each
+    (LF-4 upgraded 212 with a 5% design, Hunter 12% and two boosters 20% = 299; B02 11,500 with a 10% design and two boosters 50% = 18,975).
+    Adaptation: no official text says how a formation or a whole-ship drone design bonus (Spartan, Hermes, Cerberus ...) stacks; they follow the
+    same rule, which also keeps 3D X at no damage to players with any booster. The rest (boosters, modules, abilities, events) stays one sum.
+    total: the sum of all bonuses of the keys (profile.mods adds them up)."""
+    out = 1.0
+    for part in (mods(p), p.ship_bonus(), p.formation(), p.design_mods()):
+        own = sum(part.get(k, 0) for k in keys)
+        total -= own
+        out *= 1 + own
+    return out * (1 + round(total, 9))
 
 
 def requirements_met(p, sid):
