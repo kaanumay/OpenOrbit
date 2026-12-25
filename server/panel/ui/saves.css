@@ -409,3 +409,12 @@ body.se-busy .se-main { opacity: .75; transition: opacity .2s .15s; pointer-even
 .se-admin-row.lead { border-color: rgba(64, 223, 255, .45); }
 .se-admin-row.off { opacity: .5; }
 .se-admin { display: grid; gap: 10px; align-content: start; }
+
+/* Titles tab: the title as the client draws it over a ship (black outline, its own colour) */
+.se-title { font-weight: 600; letter-spacing: .02em; text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .8); overflow-wrap: anywhere; }
+.se-title-stage { display: grid; justify-items: center; gap: 2px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: radial-gradient(ellipse at 50% 35%, rgba(40, 78, 130, .45), rgba(3, 7, 15, .95) 70%); }
+.se-titles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+.se-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(4, 9, 18, .55); }
+.se-title-row > .grow { min-width: 0; }
+.se-title-row.own { border-color: var(--line-hi); background: var(--accent-soft); }

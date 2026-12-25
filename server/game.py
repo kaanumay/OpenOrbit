@@ -79,6 +79,7 @@ import panel_channel as PCH   # noqa: E402
 import event_maps as EVM  # noqa: E402
 import live_status as CD   # noqa: E402
 import extra_events as EXE  # noqa: E402
+import stealable_titles as ST  # noqa: E402
 import galactic_strife as GS  # noqa: E402
 import pilot as PILOT  # noqa: E402  (Auto Mode)
 import cbs as CBS
@@ -644,6 +645,7 @@ class Session:
                 self.profile.d['name_change'] = time.time()
                 self.profile.dirty = True
             KL.name_changed(old, name)
+            ST.renamed(self.profile, old, name)              # the transferable titles know a guest by name
             import name_log as NL                          # other players' contact lists (friends, requests, blocked) and the bots' memory
             NL.add([{'type': 'name', 'old': old, 'new': name}])
             from bot import manager as MGR

@@ -4,9 +4,10 @@ The results are drawn with noise from catalog.evaluate_map's expected values: tw
 but not identical progress in the same time (luck, attention, "played well that day"). A bot's daily efficiency also varies with its personality: a patient bot
 grinds steadily, an impatient one unevenly.
 """
-import math, time
+import math, random, time
 
 import map_links as H
+import stealable_titles as ST
 from . import catalog as K
 from . import personality as PS
 
@@ -153,6 +154,7 @@ def farm(bot, dt, y, target_kind=None):
                 bot.add_cargo({t: int(v * n * take) for t, v in K.npc_cargo(tip, bot.level, bot.game_map).items()})
             if y is not None:
                 y.npc_killed(bot, tip, n)
+            ST.bot_farmed(bot, tip, n)
     if total:
         bot.ist('npc', total)
         bot.mood.it(morale=0.002 * total)
@@ -160,6 +162,8 @@ def farm(bot, dt, y, target_kind=None):
     LT.abstract(bot, dt, y)                                 # the map's keyed boxes
     IX.abstract(bot, dt, y, dps)                            # event aliens, their drops and boxes
     if bot.r.random() < r['deaths_per_hour'] * dt / 3600.0 * (0.6 + 0.8 * (1 - bot.o('patience')) * 0.5) * PL.death_factor(bot):
+        if kills:                                           # by an alien it hunts here: a transferable title it holds passes to one
+            ST.bot_destroyed(bot, npc=str(random.choice(sorted(kills))))
         death(bot, y, reason='npc', now=y.now if y is not None else None)
 
 
@@ -276,6 +280,7 @@ def encounter(a, b, y, now=None):
     winner, loser = (a, b) if a.r.random() < pa else (b, a)
     pvp_reward(winner, loser, y, now)
     strife(winner, loser, now)
+    ST.bot_destroyed(loser, by_bot=winner)
     death(loser, y, reason='player', killer=winner.name, now=now)
     return ('won', winner, loser)
 

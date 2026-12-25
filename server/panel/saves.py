@@ -659,6 +659,12 @@ class Saves:
             self._catalog = self.run_tool('catalog', tool='save_editor.py')
         return {'items': self._catalog['items'], 'categories': self._catalog['categories']}
 
+    def editor_titles(self):
+        """Every title of the client with its colour and names (data/titles.json) for the editor's Titles tab."""
+        with open(os.path.join(SERVER, 'data', 'titles.json'), encoding='utf8') as fh:
+            d = json.load(fh)
+        return {'titles': d['titles'], 'default_colour': d['default_colour']}
+
     def item_info(self):
         """Values for the item tooltip (save_editor.py info; in memory after the first request): the panel's Hangar, Shop and editor pages."""
         if getattr(self, '_info', None) is None:
