@@ -253,6 +253,7 @@ const PAGES = [
   { id: 'hangar', name: N('Hangar'), ic: 'hangar', sprite: 'hangar_normal', game: true, sub: N('Your ships and their equipment: click an item to equip or unequip it; it changes in the game right away.') },
   { id: 'skylab', name: N('Skylab'), ic: 'lab', sprite: 'skylab_normal', game: true, sub: N('Modules, production, storage and transport to your ship; the same as the Skylab in the game.') },
   { id: 'auction', name: N('Auction'), ic: 'gavel', sprite: 'auction_normal', game: true, sub: N('Bid, bid on everything, set auto-bids and alarms; they work in the game even with the panel closed.') },
+  { id: 'quests', name: N('Quests'), ic: 'target', game: true, sub: N('Find, accept and cancel quests.') },
 ];
 const S = { state: null, page: null, sig: {}, timers: [] };
 
@@ -2447,7 +2448,7 @@ const GAME_TEXT = { not_enough_credits: N('You do not have enough credits.'), no
   assembly_materials: N('Not enough materials.'), assembly_nothing: N('Nothing to upgrade to this level.') };
 const gameText = k => GAME_TEXT[k] ? T(GAME_TEXT[k]) : k && k.includes(' ') ? k : T('Could not do that ({0}).', k || '?');
 const GAME_PAGES = [['shop', N('Shop'), 'shop_normal', 'cart'], ['hangar', N('Hangar'), 'hangar_normal', 'hangar'], ['skylab', N('Skylab'), 'skylab_normal', 'lab'],
-  ['auction', N('Auction'), 'auction_normal', 'gavel']];
+  ['auction', N('Auction'), 'auction_normal', 'gavel'], ['quests', N('Quests'), '', 'target']];
 
 // the common top bar of the three pages; extras: page-specific buttons (search, refresh)
 function gameHeader(v, page, ...extras) {
@@ -3130,8 +3131,122 @@ async function auctionEventTick() {
   } catch (e) { /* not in the game */ } finally { auctionEventTick.busy = false; }
 }
 
+// ================================================================== IN GAME: QUESTS
+// The quests of the game's quest window (panel_channel.py /quests): search by name, alien, map or item, filters, progress. Accepting and cancelling use the
+// client's own requests, so a quest is accepted only at a quest giver. Refreshed every 5 s; the search box is outside the redrawn part (keeps its focus).
+const QST_STATE = { active: N('In progress'), available: N('Available'), locked: N('Locked'), done: N('Completed') };
+const QST_KIND = { main: ['target', N('Main quests')], repeat: ['refresh', N('Daily and weekly')], event: ['calendar', N('Event')], challenge: ['zap', N('Challenges')] };
+// a goal's picture (ui/images) by condition type; the game's own image of the alien or item replaces it once the images are prepared. Not here: a line icon
+const QST_ART = { 6: 'ed_alien_spawns', 27: 'ed_alien_spawns', 29: 'ed_alien_spawns', 28: 'ke_pilot', 30: 'ke_pilot', 34: 'ed_maps', 42: 'map_portal', 80: 'ed_gates', 68: 'ed_gates',
+  55: 'ed_boxes', 51: 'ed_shop', 23: 'ed_shop', 24: 'ed_shop', 67: 'ke_sources', 52: 'ke_sources', 72: 'ke_maintenance', 76: 'ke_maintenance', 75: 'map_station',
+  62: 'map_quest_giver', 53: 'source_level', 85: 'ed_assembly', 22: 'ke_ammunition', 70: 'ke_inventory', 89: 'ke_inventory' };
+const QST_CURRENCY = { currency_credits: 'source_credits', currency_uridium: 'source_uridium', currency_experience: 'source_experience', currency_honour: 'source_honor' };
+const QST_LOOT = [['ammunition_', 'ke_ammunition'], ['booster_', 'ke_boosters'], ['drone_', 'ke_drones'], ['pet_', 'ke_pet'], ['ship_', 'ke_hangar'], ['resource_', 'ke_sources']];
+const QST_PAGE = 60;
+Object.assign(GAME_TEXT, { quest_giver: N('Fly to a quest giver to accept quests.'), quest_slots: N('All quest slots are taken.'),
+  quest_unavailable: N('This quest cannot be accepted right now.'), quest_not_active: N('This quest is not in progress.') });
+const QST = { data: null, sig: '', search: '', state: 'all', kind: 'all', cap: QST_PAGE };
+const questKind = q => q.kinds.includes(5) ? 'event' : q.kinds.includes(4) ? 'challenge' : q.kinds.includes(3) || q.kinds.includes(6) ? 'repeat' : 'main';   // QuestType
+const questGoalKind = g => QU_KIND[g.type] || ['info', N('Custom condition'), null];
+// what the search looks in; the BL maps are also found as "Blacklight", as the players call them
+const questText = q => [q.name, q.id, ...q.rewards.map(r => itemName(r[0])), ...q.goals.flatMap(g => [T(questGoalKind(g)[1]), ...g.names, ...g.items.map(itemName), ...g.maps]),
+  q.goals.some(g => g.maps.some(m => m.startsWith('BL-'))) ? 'Blacklight' : ''].join(' ').toLowerCase();
+
+function questsShown() {
+  const words = QST.search.toLowerCase().split(/\s+/).filter(Boolean), order = Object.keys(QST_STATE);
+  return QST.data.quests.filter(q => (QST.state === 'all' || q.state === QST.state) && (QST.kind === 'all' || questKind(q) === QST.kind)
+    && (!words.length || (text => words.every(w => text.includes(w)))(questText(q))))
+    .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.level - b.level || a.id - b.id);
+}
+
+async function renderQuests() {
+  await loadGameImages();
+  try { QST.data = await api('/api/game/quests'); } catch (e) { return gameError(e, 'quests'); }
+  if (S.page !== 'quests') return;
+  S.timers.forEach(clearInterval); S.timers = [];
+  QST.sig = JSON.stringify(QST.data);
+  const live = h('div', { id: 'qst-live' }), top = h('div', { id: 'qst-top' }), filters = h('div', { class: 'row wrap', style: { gap: '8px' } });
+  const pick = (key, k) => { QST[key] = k; QST.cap = QST_PAGE; drawFilters(); questsDraw(); };
+  const drawFilters = () => filters.replaceChildren(
+    h('div', { class: 'seg' }, [['all', N('All')], ...Object.entries(QST_STATE)].map(([k, t]) => h('button', { class: k === QST.state ? 'on info' : '', onclick: () => pick('state', k) }, T(t)))),
+    h('div', { class: 'seg qst-kinds' }, Object.entries(QST_KIND).map(([k, [ic, t]]) => h('button', { class: k === QST.kind ? 'on info' : '', title: T(t), 'aria-label': T(t),
+      'aria-pressed': String(k === QST.kind), onclick: () => pick('kind', k === QST.kind ? 'all' : k) }, icon(ic)))));      // a second click: every kind again
+  drawFilters();
+  $('#content').replaceChildren(h('div', { class: 'stack' }, top, h('div', { class: 'card stack' },
+    h('div', { class: 'row wrap', style: { gap: '8px' } },
+      h('input', { class: 'input qst-search', type: 'search', placeholder: T('Search quests…'), title: T('Search by name, alien, map or item…'), value: QST.search,
+        oninput: e => { QST.search = e.target.value; QST.cap = QST_PAGE; questsDraw(); } }), filters), live)));
+  questsDraw();
+  S.timers.push(setInterval(questsRefresh, 5000));
+}
+
+async function questsRefresh() {
+  let v;
+  try { v = await api('/api/game/quests'); } catch (e) { return gameError(e, 'quests'); }
+  const sig = JSON.stringify(v);
+  if (S.page !== 'quests' || sig === QST.sig) return;
+  QST.data = v; QST.sig = sig;
+  if ($('#qst-live')) questsDraw(); else renderQuests();        // the error card was shown in between
+}
+
+function questsDraw() {
+  const v = QST.data, shown = questsShown(), slots = T('Free slots') + ': ' + v.free + '\n' + T('Free event slots') + ': ' + v.free_event;
+  $('#qst-top').replaceChildren(gameHeader(v, 'quests', h('span', { class: 'pill', title: slots }, art('ed_quests', 'shop-resource'), h('b', null, fmtN(v.free))),
+    h('span', { class: 'pill ' + (v.near_giver ? 'game-safe' : 'game-space'), title: v.near_giver ? T('Quest giver') : gameText('quest_giver') },
+      art('map_quest_giver', 'shop-resource'), icon(v.near_giver ? 'check' : 'x'))));
+  $('#qst-live').replaceChildren(h('div', { class: 'qst-list' }, shown.length ? shown.slice(0, QST.cap).map(q => questRow(q, v)) : h('div', { class: 'empty' }, T('No matching quests.')),
+    shown.length > QST.cap ? btn(T('{0} more quests', fmtN(shown.length - QST.cap)), () => { QST.cap += QST_PAGE; questsDraw(); }, 'sm ghost') : null));
+}
+
+// picture + short number; the words are in the tooltip
+const questChip = (image, text, title, cls = '') => h('span', { class: 'qst-chip ' + cls, title, role: 'img', 'aria-label': title }, image, text ? h('b', null, text) : null);
+const questMore = (titles, max) => titles.length > max ? questChip(null, '+' + (titles.length - max), titles.slice(max).join('\n')) : null;
+
+function questGoalChip(g, running) {
+  const [ic, , unit] = questGoalKind(g), sp = [g.icon, g.type === 55 ? 'bonus_box' : null, g.items.length ? itemSprite(g.items[0]) : null].find(x => x && GI.index?.sprite[x]);
+  const num = unit === 'duration' ? n => fmtDur(n / 1000) : fmtShort, limit = g.type === 2 || g.type === 63;
+  const amount = !g.target || [10, 34, 62].includes(g.type) ? '' : limit ? num(running ? g.target - g.value : g.target) : running ? num(g.value) + '/' + num(g.target) : num(g.target);
+  return questChip(g.done ? icon('check') : sp ? sprite(sp, 26) : QST_ART[g.type] ? art(QST_ART[g.type], 'qst-art') : icon(ic), amount, questGoalText(g, running), g.done ? 'done' : running && !g.active ? 'waiting' : '');
+}
+function questGoalText(g, running) {
+  const [, name, unit] = questGoalKind(g), num = unit === 'duration' ? n => fmtDur(n / 1000) : fmtN, what = [...g.names, ...g.items.map(itemName)].join(', ');
+  return T(name) + (what ? ': ' + what : '') + (g.target ? '\n' + (running ? num(g.value) + ' / ' : '') + num(g.target) : '') + (g.maps.length ? '\n' + g.maps.join(', ') : '');
+}
+const questRewardText = ([l, n]) => fmtN(n) + ' ' + itemName(l);
+function questRewardChip(r) {
+  const [l, n] = r, sp = GI.index && !QST_CURRENCY[l] && itemSprite(l, QST.data.company);
+  return questChip(sp ? sprite(sp, 22) : art(QST_CURRENCY[l] || (QST_LOOT.find(([pre]) => l.startsWith(pre)) || [0, 'ke_inventory'])[1], 'qst-art small'), n > 1 ? fmtShort(n) : '', questRewardText(r));
+}
+
+function questRow(q, v) {
+  const running = q.state === 'active', maps = [...new Set(q.goals.flatMap(g => g.maps))];
+  const missing = q.state !== 'locked' ? [] : [v.level < q.level ? T('Needs level {0}', q.level) : null, q.exclusive ? T('Another quest of this kind is in progress.') : null,
+    ...q.previous.filter(p => !p.done).map(p => T('First finish: {0}', p.name))].filter(Boolean);
+  const blocked = !v.near_giver ? 'quest_giver' : !(questKind(q) === 'event' ? v.free_event : v.free) ? 'quest_slots' : null;
+  const mark = (ic, title) => h('span', { class: 'qst-mark', title, role: 'img', 'aria-label': title }, icon(ic));
+  return h('div', { class: 'qst-row ' + q.state },
+    h('span', { class: 'we-lv', title: T('Level {0}.', q.level) }, String(q.level)),
+    h('div', { class: 'qst-name', title: T(QST_KIND[questKind(q)][1]) + ' · ' + T('Quest {0}', q.id) }, h('b', null, q.name),
+      maps.length ? h('small', { class: 'muted', title: maps.join(', ') }, maps.slice(0, 3).join(', ') + (maps.length > 3 ? ' +' + (maps.length - 3) : '')) : null),
+    h('div', { class: 'qst-chips goals' }, q.goals.slice(0, 5).map(g => questGoalChip(g, running)), questMore(q.goals.map(g => questGoalText(g, running).replace(/\n/g, ' · ')), 5)),
+    h('div', { class: 'qst-chips rewards' }, q.rewards.slice(0, 4).map(questRewardChip), questMore(q.rewards.map(questRewardText), 4)),
+    h('div', { class: 'qst-do' }, q.state === 'available' ? h('span', { title: blocked ? gameText(blocked) : null }, btn(T('Accept'), e => questDo(q, 'accept', e.currentTarget), 'sm primary', null, { disabled: !!blocked }))
+      : running ? btn(null, async e => { const b = e.currentTarget;
+        if (await confirmBox(T('Cancel {0}?', q.name), T('Its progress is lost.'), { ok: T('Cancel quest'), danger: true })) questDo(q, 'cancel', b); }, 'sm ghost icon', 'x', { title: T('Cancel quest'), 'aria-label': T('Cancel quest') })
+        : q.state === 'locked' ? mark('lock', missing.join('\n') || T('Locked')) : mark('check', T('Completed'))));
+}
+
+async function questDo(q, operation, b) {
+  b.disabled = true;
+  const r = await act(() => api('/api/game/quests/' + operation, { quest: q.id }));
+  if (r && !r.done) toast(gameText(r.error), 'err');
+  else if (r) toast(operation === 'accept' ? T('Quest accepted: {0}', q.name) : T('Quest cancelled: {0}', q.name), 'ok');
+  b.disabled = false;
+  questsRefresh();
+}
+
 const RENDER = { play: renderPlay, friend: renderFriends, saves: () => renderSaves(), settings: renderSettings, events: () => renderEvents(), client: () => renderClient(),
-  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction };
+  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction, quests: renderQuests };
 
 // ------------------------------------------------------------------ startup
 async function boot() {
