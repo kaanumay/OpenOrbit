@@ -4,7 +4,7 @@
   - Galaxy Gates: a wave whose last alien died while the player was dead was played again; a cleared map of a multi-map gate had no
     5-minute limit (client text msg_gg_move_next_gate);
   - Vortex of Greed: the session's end sent a dead player home (0 HP jump); Mimesis Mutiny: leaving mid-run dropped the run's score;
-  - Echoes: a roster with one hangar twice; Fiesta: a request without its level raised;
+  - Fiesta: a request without its level raised;
   - Team Deathmatch: the event ending mid-match settled the company reward without that match's points; CTB: the hour slot repeated on
     the DST fall-back day; Spaceball: a ball brought back by the map's saved state after the event stayed;
   - clans: names with control characters, DELETED without bound, a war ended at once from one side (official forum FAQ 127471: an
@@ -245,16 +245,6 @@ class MimesisLeave(Base):
 
 
 class SmallRequests(Base):
-    def test_echoes_roster_with_a_hangar_twice(self):
-        """S5 S7: the roster cannot hold one hangar twice."""
-        import echoes as EC
-        hid = int(self.p.d['ships'][self.p.d['active_ship']]['hangarId'])
-        e = EC.Echoes(self.p, self.sh)
-        e.select_ships({'hangarId': [hid, hid]})
-        self.assertEqual(e.st['roster'], [])
-        e.select_ships({'hangarId': [hid]})
-        self.assertEqual(e.st['roster'], [hid])
-
     def test_fiesta_enter_without_level(self):
         """S5 S8: Birthday2025GateEnterRequest without a level field (a truncated message) does not raise."""
         import fiesta as FS

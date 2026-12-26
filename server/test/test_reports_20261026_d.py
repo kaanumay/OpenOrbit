@@ -63,8 +63,6 @@ def return_from_gate():
         assert calls, f
         for c in calls:
             assert ("arrival='station'" in c) == (f != 'ebl.py'), (f, c)
-    pm = open(os.path.join(SERVER, 'pve_modes.py'), encoding='utf8').read()
-    assert re.search(r"ExpeditionBackRequest':\s+return self\.jump\(GALAXY\.HOME_MAP[^\n]*, 'station'\)", pm)       # from Echoes home
     homes = [g for g in LAB.portals(430, 5) if g['target'] == 5]            # the return-home portal in the middle of each zone
     assert len(homes) == len(LAB.ZONES) and all(g['arrival'] == 'station' for g in homes), homes
     assert all(g['arrival'] != 'station' for g in LAB.portals(430, 5) if g['target'] != 5)

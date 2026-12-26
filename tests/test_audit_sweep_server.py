@@ -374,7 +374,7 @@ class WorldFixes(WorldBase):
         self.assertFalse(self.w.jumping)
 
     def test_friendly_ship_cannot_be_attacked(self):
-        """S2-17: the Echoes/Mimesis friendly ship could be targeted; hit_npc refused the damage but every salvo spent ammo."""
+        """S2-17: the Mimesis friendly ship could be targeted; hit_npc refused the damage but every salvo spent ammo."""
         n = self.npc(5100, 5000)
         n.d = dict(n.d, friendly=True)
         self.w.laser_start({'targetId': n.id})

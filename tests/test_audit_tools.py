@@ -241,14 +241,14 @@ class ToolsInputPaths(unittest.TestCase):
 
 class GateQuestConditions(unittest.TestCase):
     """FINISH_GALAXY_GATES (type 80) names must be ones the server emits: galaxy_gates.py / event_gate.py send '<KEY>_GATE' (event gates:
-    their gate_kind), arena/echoes VOYAGERS/TRINITY/EXPEDITION; quest_tracker strips '_GATE'. Quest 122106 matched 'ISTILA' (the old
+    their gate_kind), arena VOYAGERS/TRINITY; quest_tracker strips '_GATE'. Quest 122106 matched 'ISTILA' (the old
     Turkish key), so "Complete Compromising Invasion Galaxy Gate" could never complete."""
 
     @classmethod
     def setUpClass(cls):
         data = os.path.join(ROOT, 'server', 'data')
         J = lambda f: json.load(open(os.path.join(data, f), encoding='utf8'))
-        cls.emitted = {k.upper() for k in J('gates.json')['gates']} | {'VOYAGERS', 'TRINITY', 'EXPEDITION'}
+        cls.emitted = {k.upper() for k in J('gates.json')['gates']} | {'VOYAGERS', 'TRINITY'}
         cls.emitted |= {(g.get('gate_kind') or k.upper() + '_GATE').replace('_GATE', '') for k, g in J('event_gates.json')['gates'].items()}
         cls.conds = []
 

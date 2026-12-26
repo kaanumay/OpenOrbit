@@ -6,7 +6,7 @@
   Cubikon summons 20 Protegits, when it dies the Protegits scatter and vanish; Barracuda glows red at 20% health, waits, approaches and
   explodes (the one in Kappa does not explode); Boss StreuneR reverses the controls for 5 s when its shield runs out; Uber StreuneR
   fires PLT-2021;
-- maps: the 2-8 base at the top centre, 1-8 and 3-8 at the middle of an edge, the 5-2 market in the centre; the Trinity Trials, Echoes
+- maps: the 2-8 base at the top centre, 1-8 and 3-8 at the middle of an edge, the 5-2 market in the centre; the Trinity Trials
   and event gate portals in the map's middle column.
 Every message sent is encoded and decoded with protocol.py. No real profile is used.
 
@@ -298,7 +298,6 @@ def maps(pr):
         assert [(g['x'], g['y']) for g in s.pve.voyagers.portals(5, station)] == [(9300, 3000)]
         if H.company(24) == pr.d['pilot'].get('factionId'):
             assert s.pve.trinity.portals(24, game.TEMPLATE.station(24))[0]['y'] == 13100 - 3000   # the base is top centre: bottom centre
-        assert [(g['x'], g['y']) for g in s.pve.echoes.portals(5)] == [(11210, 6310)]
         pr.d['pilot']['level'] = 22
         extra = EKP.EventGates(pr, lambda m: None)
         ps = extra.entry_portals(5, station)
@@ -317,7 +316,7 @@ def main():
     maps(pr)
     print('OK: R&D visuals (thick laser, rocket trail and homing, blue robot, shield look, mine, blue miss), aliens (spore, '
           'aggression, shield absorption, Cubikon, Barracuda kamikaze, reversed controls, Uber StreuneR rocket), maps (2-8, 1-8, 3-8, '
-          '5-2, Trinity/Voyagers/Echoes and event gate portals) (%d messages)' % len(SENT))
+          '5-2, Trinity/Voyagers and event gate portals) (%d messages)' % len(SENT))
 
 
 if __name__ == '__main__':

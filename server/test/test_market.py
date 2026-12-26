@@ -43,7 +43,7 @@ def rules():
     fam = lambda pre, suf: [u_of(F[pre + s]) for s in suf]
     for pre, suf in (('package_event-deal-mileage-coin-', ['starter', 's', 'm', 'l', 'xl', 'xxl', 'xxxl']),
                      ('package_event-deal-returnee-', ['s', 'm', 'l', 'xl']), ('package_event-deal-pre-bf-', ['1', '2', '3', '4', '5']),
-                     ('package_event-deal-dse-key-r-', ['s', 'm', 'l']), ('package_event-deal-levelup-', ['s', 'm', 'l', 'xl']),
+                     ('package_event-deal-levelup-', ['s', 'm', 'l', 'xl']),
                      ('package_event-deal-special-gear-', ['s', 'm', 'l', 'xl']), ('package_event-deal-mileage-gg-', ['s', 'm', 'l'])):
         v = fam(pre, suf)
         assert v == sorted(v) and len(set(v)) == len(v), (pre, v)

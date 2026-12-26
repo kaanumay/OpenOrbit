@@ -83,7 +83,6 @@ def menu_status(p, item, st):
         return st
     maps = ITEMS[item].get('map_only')
     usable = not maps or str(p.d['position'].get('mapId', 0)) in map(str, maps)        # Versus Laser Overdrive: only on the Vortex of Greed map
-    usable = usable and not echoes_map(p.d['position'].get('mapId', 0))              # forum 177095: no technology in Echoes
     lines = [{'_': 'MessageKeyListWildcardModule', 'baseKey': item, 'baseKeyType': {'_': 'ReplacementTypeModule', 'typeValue': 3},
               'textStyle': 0, 'wildCardReplacements': []},
              {'_': 'MessageKeyListWildcardModule', 'baseKey': 'ttip_count', 'baseKeyType': {'_': 'ReplacementTypeModule', 'typeValue': 5},
@@ -95,12 +94,6 @@ def menu_status(p, item, st):
     st.update(visible=True, available=usable, activatable=usable and timer_fields(p, item)['activatable'], counterValue=n,
               counterStyle=0)
     return st
-
-
-def echoes_map(map_id):
-    """Echoes in the Depths of Space maps and hall: technology items cannot be used (official forum 177095)."""
-    import echoes as EC
-    return int(map_id or 0) in set(EC.D['maps']) | {EC.D['hall']}
 
 
 # Burning Trail's charge on the map: AssetType BURNING_TRAIL (61), the client draws burning_trail_entity_<designId> (AssetCreateHelper;
@@ -183,7 +176,7 @@ class Technology:
         w, p = self.w, self.p
         now = now or time.time()
         c = ITEMS.get(item)
-        if not c or count(p, item) <= 0 or w.hero_dead or w.jumping or echoes_map(w.map_id) or                 (c.get('map_only') and str(w.map_id) not in map(str, c['map_only'])):
+        if not c or count(p, item) <= 0 or w.hero_dead or w.jumping or (c.get('map_only') and str(w.map_id) not in map(str, c['map_only'])):
             w.log('   technology unavailable: %s' % item)
             return False
         if is_active(p, item, now) or now < state(p).get(item, {}).get('ready', 0):

@@ -1,13 +1,8 @@
 """Auto Mode: galaxy gates from the builder to the last wave (galaxy_gates.py: the session's Gates, the gate map's Run, the gate portal on
-the company's X-1), the event gates (event_gate.py: no parts, a portal on the entry map while the gate is open) and Deep Space Echoes
-(echoes.py: from the Command Hall, level after level)."""
-import echoes as EC
+the company's X-1) and the event gates (event_gate.py: no parts, a portal on the entry map while the gate is open)."""
 import event_gate as EKP
 import galaxy_gates as GG
 from bot import catalog as K
-
-ECHOES = EC.Echoes.key
-ACTIVATE_SEC = 1.5            # Echoes: the start window is on screen this long before the ship is chosen in it
 
 
 class Gates:
@@ -20,10 +15,9 @@ class Gates:
 
     def gate_portal(self):
         """In a galaxy gate once the wave is over: the portal to the next wave (galaxy_gates.next_portal, the left one in the middle; the
-        right one, exit=True, goes home). An event gate or an Echoes level that is over (or lost) has no automatic way home: its exit
-        (an Echoes level map has a portal only then; its run ends in 'hold'). None otherwise."""
+        right one, exit=True, goes home). An event gate that is over (or lost) has no automatic way home: its exit. None otherwise."""
         run = self.gate_run()
-        if run is not None and (run.key == ECHOES or run.key in EKP.GATES and run.phase in ('move', 'void', 'done')):
+        if run is not None and run.key in EKP.GATES and run.phase in ('move', 'void', 'done'):
             return min((g for g in self.w.gates if g.get('gate')), key=lambda g: bool(g.get('exit')), default=None)
         if run is None or getattr(run, 'phase', None) not in ('move', 'void'):
             return None
@@ -40,8 +34,6 @@ class Gates:
     def gate_info(self, key):
         if key in EKP.GATES:
             return self.event_info(key)
-        if key == ECHOES:
-            return self.echoes_info()
         g = self.gate_book()
         if g is None or key not in GG.GATES:
             return None
@@ -90,7 +82,7 @@ class Gates:
     def gates_catalog(self):
         if self.gate_book() is None:
             return []
-        return [self.gate_info(k) for k in GG.GATES] + [i for i in map(self.gate_info, self.event_keys() + [ECHOES]) if i]
+        return [self.gate_info(k) for k in GG.GATES] + [i for i in map(self.gate_info, self.event_keys()) if i]
 
     # ------------------------------------------------------------ event gates
     def event_book(self):
@@ -129,49 +121,3 @@ class Gates:
                 if g['gate'] == key:
                     w.add_gate(g)
         return self.event_gate_portal(key)
-
-    # ------------------------------------------------------------ Deep Space Echoes
-    def echoes(self):
-        return getattr(getattr(self.session, 'pve', None), 'echoes', None)
-
-    def echoes_info(self):
-        """Echoes for the bot: 'why' says what keeps the next level from starting (a stop reason key) or is empty. The roster (final for the
-        run) and the Travel Permit (uridium) are the player's to choose and buy."""
-        e = self.echoes()
-        if e is None:
-            return None
-        st = e.st
-        why = ('gate_closed' if self.level() < EC.D['level_requirement'] else 'gate_done' if st['level'] > len(EC.LEVELS)
-               else 'echoes_ships' if self.echoes_ship() is None else 'echoes_permit' if not st['run'] and e.permits() < 1 else '')
-        return dict(key=ECHOES, event=True, echoes=True, name=e.name, open=not why, why=why, level=int(st['level']), levels=len(EC.LEVELS),
-                    permits=int(e.permits()))
-
-    def echoes_ship(self):
-        """The roster ship for the next level: the active one if it is still usable, else the first usable one -> hangar id or None."""
-        e = self.echoes()
-        ok = [h for h in e.st['roster'] if h not in e.st['none'] and e.sid_of(h)]
-        return next((h for h in ok if e.sid_of(h) == self.p.d['active_ship']), ok[0] if ok else None)
-
-    def in_hall(self):
-        return self.map_id() == EC.D['hall']
-
-    def echoes_portal(self):
-        """The way on: X-1 -> the hall, the hall's left portal -> the start window, a level map without a level -> the hall."""
-        gid = EC.PORTAL + (1 if self.in_hall() else 4 if self.map_id() in EC.D['maps'] else 0)
-        return next((g for g in self.w.gates if g['gateId'] == gid), None)
-
-    def echoes_leave(self):
-        """Out of the Command Hall, as its exit window does."""
-        w = self.w
-        w.later(0.2, lambda: self.session.send(self.session.pve.handle('ExpeditionBackRequest', {}), 'auto mode: echoes'))
-
-    def echoes_start(self, now):
-        """At the hall's left portal: its window opens, then the ship is chosen in it as the player would -> whether it was asked for."""
-        w, g = self.w, self.echoes_portal()
-        if g is None or w.near_gate != g['gateId'] or now - self.last_jump_try < ACTIVATE_SEC * 4:
-            return False
-        self.last_jump_try = now
-        w.jump()
-        w.later(ACTIVATE_SEC, lambda: self.session.send(
-            self.session.pve.handle('ExpeditionActivateShipRequest', {'hangarId': self.echoes_ship()}), 'auto mode: echoes level'))
-        return True

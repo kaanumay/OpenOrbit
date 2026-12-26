@@ -5,7 +5,7 @@ an Escort Key. The EM Freighter spawns every full hour (10:00-23:00); it can be 
 45 minutes (with the panel's "Seasonal events always open" setting the run starts once entered). The ship advances only while it is inside the
 player's protection area (1,200); outside the area is radiation (the reverse RADIATION POI). The route is four points and a beacon: at each point
 a Mimesis wave, the ship stops until it is cleared (msg_mutiny_escort_disrupted); on the way an Assailant/Raider now and then. Half of the aliens'
-shots go to the ship (Deep Space Echoes' escort pattern). At the beacon a Marker and turrets; once cleared and arrived, 5 s later the ship and
+shots go to the ship. At the beacon a Marker and turrets; once cleared and arrived, 5 s later the ship and
 beacon explode, the exit portal opens, the map becomes radiation. Score: kills (the type's score), points (400), arrival (3,000 x the ship's HP
 ratio); a run's score is kept even on a failed run. On a successful run the run tier's rewards (1,000-8,000+). Total score is the sum of the best
 10 runs; the window's reward tab has ranking bands (RankRewardRequest rankType 5; single player: the player is 1st). If the ship is destroyed or
@@ -392,7 +392,7 @@ class MmRun:
         w.log('   Mimesis Mutiny: EM Freighter %d HP' % hp)
 
     def ship_hp(self):
-        """The ship withstands the strongest wave's fire for endure_sec (Echoes' toughen_ally; with the single-player damage multiplier)."""
+        """The ship withstands the strongest wave's fire for endure_sec (with the single-player damage multiplier)."""
         T = world_module.CFG['types']
         waves = D['waves']['waypoints'] + [D['waves']['beacon']]
         dps = max(sum(c * float(T.get(t, {}).get('damage', 0)) for t, c in wv) for wv in waves)
@@ -416,7 +416,7 @@ class MmRun:
         return math.hypot(x - sx, y - sy) <= D['ship']['protection_radius']
 
     def take_shot(self, n, now):
-        """Does the alien's shot go to the ship (half and half if in range; Echoes' pattern) -> True."""
+        """Does the alien's shot go to the ship (half and half if in range) -> True."""
         a, w = self.ship, self.w
         if not a or not a.alive or self.phase == 'finished' or random.random() > 0.5:
             return False

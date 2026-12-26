@@ -26,8 +26,6 @@ import world_boss as WB          # noqa: E402
 import mimesis as MM             # noqa: E402
 import apotheosis as APO         # noqa: E402
 import title_hunt as TH          # noqa: E402
-import echoes as EC              # noqa: E402
-import pve_modes as PM           # noqa: E402
 
 H.JUMP_DELAY_SEC = 0.3
 
@@ -101,14 +99,6 @@ class Reload(unittest.TestCase):
         i = o.mark()
         w.reload_ship()
         self.assertIn(WB.POI_HEAL, pois(ready(o, i)))
-
-    def test_echoes_hall_hangar_after_ship_change(self):
-        """The hall's hangar building (pve_modes.attach sent it once): world.resend -> world.mode_resend -> PveModes.resend_msgs."""
-        o = enter(self, [], EC.D['hall'])
-        w = o.w
-        i = o.mark()
-        w.reload_ship()
-        self.assertIn(EC.HANGAR_ID, [f.get('assetId') for n, f in ready(o, i) if n == 'AssetCreateCommand'])
 
     def mimesis(self):
         """Through the X-1 portal (portal_window sets pending) to the company's Escort map."""
@@ -197,17 +187,6 @@ class Headless(unittest.TestCase):
         getattr(th, 'resend_msgs', lambda w: [])(w)          # the reload (ExtraEvents.resend_msgs)
         got = th.carriers(time.time() + 3)
         self.assertIn('0|n|t|%d|%d|' % (n.id, TH.TITLE_ID_BASE), str(got))
-
-    def test_echoes_hall_hangar_after_reload(self):
-        pr = T.new_profile('ev1_ec', level=30)
-        pm = PM.PveModes(pr, None, EKP.EventGates(pr, lambda s: None), lambda s: None)
-        w, sent = T.world(pr, EC.D['hall'])
-        self.addCleanup(w.stop)
-        with w.lock:
-            pm.attach(w)
-        self.assertIn(EC.HANGAR_ID, [f.get('assetId') for n, f in sent if n == 'AssetCreateCommand'])
-        msgs = getattr(pm, 'resend_msgs', lambda w: [])(w)
-        self.assertIn(EC.HANGAR_ID, [f.get('assetId') for n, f in msgs if n == 'AssetCreateCommand'])
 
 
 if __name__ == '__main__':

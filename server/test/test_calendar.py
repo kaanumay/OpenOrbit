@@ -379,7 +379,7 @@ def decorations():
     finally:
         SET.configure(path=False)
     types = lambda t: {m['type'] for m in CAL.event_cmd(t)[1]['activeCommands']}
-    assert {'RogueLiteRanking', 'RogueLiteJumpGate', 'Expedition', 'TrinityTrials', 'ArmoryUnlock', 'BonusGGReward'} <= types(ts(2026, 10, 22, 12))
+    assert {'RogueLiteRanking', 'RogueLiteJumpGate', 'TrinityTrials', 'ArmoryUnlock', 'BonusGGReward'} <= types(ts(2026, 10, 22, 12))
     assert 'StrikeAndExit' in types(ts(2026, 10, 10, 12)) and 'StrikeAndExit' not in types(ts(2026, 10, 22, 12))   # VoG Oct 1-15
     print('map decorations and permanent mode types: OK')
 

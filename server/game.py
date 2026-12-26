@@ -248,8 +248,8 @@ USED_RESPONSES = {'CommandCenterGetDontShowRequest', 'CommandCenterNewsInfoReque
 # looked like a plain grey scan instead of asteroids/debris (user report 2026-10-25). After the map's ready bundle as in the record.
 DEAD_TEMPLATE = {'CTBMatchStateCommand'}
 DEAD_LEGACY = {'0|TR', '0|8'}
-# the mode portals in the record (2-1: Deep Space Echoes 300, Trinity Trials 304): the server's own portals (echoes.py, arena.py) went a second
-# time at the same place (reference comparison 2026-10-25)
+# the mode portals in the record (2-1): Trinity Trials 304 (the server's own portal, arena.py, went a second time at the same place;
+# reference comparison 2026-10-25) and Deep Space Echoes 300 (shut down on the official servers on 2026-12-20: it leads nowhere)
 SERVER_GATE_DESIGNS = {300, 304}
 # requests the real server does not answer either (record): so they do not show up as "unanswered" in the log
 SILENT = {'TrackVariableRequest',
@@ -486,7 +486,6 @@ class Session:
         self.extra.send = lambda m: self.send(m, 'event')
         self.extra.title.base_title = lambda: self.achievement.title_msgs()
         self.gates.titles = self.extra.title.grant_title           # gate completion title (wiki: All-Star, Boss Of Bosses, Emperor Of Hades Gate)
-        self.pve.echoes.titles = self.extra.title.grant_title        # Deep Space Echoes end-of-period ranking title (Cosmic Tyrant)
         self.extra_next = 0.0
         self.profile.hint = self.hint.show
         self.shop.rescue_depot()   # in place of rewards that landed in the invisible storage (drone design, P.E.T. protocol, Season Pass reserve)
@@ -971,6 +970,21 @@ class Session:
         st = TEMPLATE.station(dest)
         self.change_map(dest, None, pos=(st['posX'], st['posY']) if st else None)
 
+    def leave_closed_map(self):
+        """A save left on a map that no longer exists in the game (map_links.CLOSED_MAPS): the pilot is at the station of the home map."""
+        k = self.profile.d['position']
+        if int(k['mapId']) not in H.CLOSED_MAPS:
+            return
+        old = k['mapId']
+        pl = self.profile.d['pilot']
+        k['mapId'] = HOME_MAP.get(pl.get('factionId'), 5)
+        st = TEMPLATE.station(k['mapId'])
+        if st:
+            k.update(x=st['posX'], y=st['posY'])
+        k.pop('at_portal', None)
+        self.profile.dirty = True
+        log('   map %s is closed: at the %s station' % (old, H.name(k['mapId'])))
+
     def revive_on_login(self):
         """If the player left the game while the ship was destroyed: free repair at the station (in the real game after leaving the repair at the portal
         and on the spot options are gone, the client's ttip_killscreen_logout_1 text)."""
@@ -1092,6 +1106,7 @@ class Session:
             if self.profile is None and not self.bind_login(f):
                 self.close()
                 return
+            self.leave_closed_map()
             self.revive_on_login()
             RT.daily_rank(self.profile)                     # daily rank (ShipInitializationCommand.dailyRank)
             self.shop.trim_equipment()

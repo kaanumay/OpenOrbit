@@ -115,7 +115,7 @@ desktop shortcut.
 - **Equipment:** shop, hangar, ships and designs, drones and formations, P.E.T., boosters. Items sold for real money on the
   official servers can be bought with uridium.
 - **Galaxy Gates and modes:** Galaxy Gates (Kronos included), event gates, Voyagers' Ascent, Trinity Trials, Astral
-  Ascension, Deep Space Echoes, Eternal Black Light and more.
+  Ascension, Eternal Black Light and more.
 - **Systems:** Assembly, Dispatch, Skylab, Uridium Bank, Synthesis, N.O.V.A., Armory, Quantum Fluid Cores, unstable
   modules, particle cannons and refractors, Singularity Drive, Omega AutoTactic, pilot skills, achievements and titles,
   ranks, daily login.

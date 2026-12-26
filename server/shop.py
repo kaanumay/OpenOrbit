@@ -342,7 +342,7 @@ def fast_copy(x):
     return x
 
 
-# a purchase limit with its countdown (limitType 1: Luminaflux Alloy 1000, the Echo keys) belongs to its own product: a row copied from it
+# a purchase limit with its countdown (limitType 1: Luminaflux Alloy 1000) belongs to its own product: a row copied from it
 # for another item gets none (the 69 extra-shop rows on the Luminaflux template showed "Limit 1000/1000" and the client cut purchases to it)
 NO_LIMIT = dict(limitType=0, limitMax=0, limitAmount=0, expiresSeconds=0)
 
@@ -1003,8 +1003,7 @@ class Shop:
                 it['price'] = [FREE_PRICE] + it['price'][1:]
         if self.featured and self.featured[0] == category and time.time() < self.featured[2]:
             # the shop opened from the payment button (payment.py): the client opens the shop with 'extras,resource_key_access-dse' and selects that product, or the first
-            # product if it is not in the list (ExpeditionBuyTicketCommandHandler, CreateItem): the ticket is not in this list (live round 2)
-            t['itemList'] = [it for it in t['itemList'] if it['lootId'] != 'resource_key_access-dse']
+            # product if it is not in the list (ExpeditionBuyTicketCommandHandler, CreateItem): the ticket is not sold (contents)
             t['itemList'].sort(key=lambda it: it['lootId'] != self.featured[1])
         if len(t['itemList']) > SHOP_MAX:
             # the list counter is one byte (the client's reading): the excess cannot be encoded, the tab would never open; those at the end (extra products) are not shown.
@@ -1162,8 +1161,6 @@ class Shop:
         if BOOSTER.is_booster(loot):
             return [(loot, amount)]
         if loot == 'resource_logfile' or loot in LOOT.KEYS or loot in ASSEMBLY_PARTS:   # log disc; loot keys; Assembly ingredient
-            return [(loot, amount)]
-        if loot == 'resource_key_access-dse':        # DSE Travel Permit: Deep Space Echoes'un bileti (echoes.py)
             return [(loot, amount)]
         if loot == PET_FUEL:                         # P.E.T.'in deposuna (_reward)
             return [(loot, amount)]

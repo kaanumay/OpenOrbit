@@ -1,4 +1,4 @@
-"""Official Turkish forum (board-tr FAQ) findings: aliens, maps, the 5-2 trader, Echoes, Saturn Transmitter, Sunburst Lordakium, Invasion.
+"""Official Turkish forum (board-tr FAQ) findings: aliens, maps, the 5-2 trader, Saturn Transmitter, Sunburst Lordakium, Invasion.
 Findings: belgeler/forum_tr/karsilastirma/UZAYLI.md, SILAH.md, ILERLEME.md, KAPI.md, BAG3.md, BAG6.md, ARAYUZ.md;
 result belgeler/forum_tr/_uygulama/UZAYLI_I.json.
 
@@ -10,8 +10,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_pve_events as T   # noqa: E402
 import world                      # noqa: E402
-import technology as TECH           # noqa: E402
-import echoes as EC               # noqa: E402
 import shop as SHP               # noqa: E402
 import assembly as ASM            # noqa: E402
 
@@ -46,18 +44,17 @@ def data():
 
 
 def game():
-    """5-2 pirate trader x1.05; no technology in Echoes; Saturn Transmitter is open and counts for the PvP quest."""
+    """5-2 pirate trader x1.05; Saturn Transmitter is open and counts for the PvP quest."""
     pr = T.new_profile('fu_trader', map_id=world.PIRATE_MARKET)
     w, sent = T.world(pr, world.PIRATE_MARKET)
     base = world.ore_prices(pr.d['pilot'].get('honourPoints', 0))
     w.at_trade = lambda: True
     info = w.trade_info()[1]
     assert info['prometiumPrice'] == int(base[0] * 1.05) and info['type'] == world.TRADE_PIRATE
-    assert TECH.echoes_map(EC.D['hall']) and TECH.echoes_map(EC.D['maps'][0]) and not TECH.echoes_map(1)
     assert 'recipe_blueprint-ss-cpu' not in ASM.BOT
     c = SHP.ITEMS['combat_items']['alien_cpu']['ammunition_specialammo_ss-cpu']
     assert c['counts_as_player'] and len(c['kinds']) == 9 and all(t in world.CFG['types'] for t in c['kinds'])
-    print('5-2 trader, Echoes technology ban, Saturn Transmitter: ok')
+    print('5-2 trader, Saturn Transmitter: ok')
 
 
 if __name__ == '__main__':

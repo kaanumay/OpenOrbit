@@ -114,16 +114,6 @@ class HitacEasyBoxes(unittest.TestCase):
                                         'event_hitac2_minion': ['HITAC_MINION'], 'event_hitac2_mothership': ['HITAC']})
 
 
-class EchoesExpeditionHome(unittest.TestCase):
-    """IMP-3: the Command Hall's ship selection is AssetType 74 EXPEDITION_HOME (AssetCreateHelper: expedition_home_<faction>;
-    AssetClickOpenWindow: click -> ExpeditionShipListRequest), not 48 HANGAR_HOME (click opens the Hangar feature)."""
-
-    def test_asset_type(self):
-        import echoes as EC
-        n, f = EC.Echoes.hangar_cmd(None)
-        self.assertEqual((n, f['type']['typeValue'], f['factionId'], (f['posX'], f['posY'])), ('AssetCreateCommand', 74, 2, EC.HALL_SHIPS))
-
-
 class CtbBeacons(unittest.TestCase):
     """IMP-4: the beacon at rest is the client's beacon_<id> collectable (AddBeaconCommandHandler -> UnitFactory.CreateCollectables;
     Unit.IsBeacon; a click sends CollectBoxRequest, MoveHelper.MoveHeroToCoordinates). Taken by the click, not by flying into the zone."""

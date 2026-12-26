@@ -648,14 +648,14 @@ def season_pool():
     CAL.configure(['x'])
     d = [q for q, m in SZN.MISSIONS.items() if m['type'] == SZN.DAILY]
     w = [q for q, m in SZN.MISSIONS.items() if m['type'] == SZN.WEEKLY]
-    assert len(d) == 48 and len(w) == 51 and len(SZN.MISSIONS) == 119                 # wiki: 48 daily, 50 weekly (+ 700061 in the recording)
-    assert len(SZN.pool(SZN.DAILY, True)) == 18 and len(SZN.pool(SZN.WEEKLY, True)) == 22
+    assert len(d) == 45 and len(w) == 47 and len(SZN.MISSIONS) == 112                 # wiki: 48 daily, 50 weekly, without the Deep Space Echoes ones
+    assert len(SZN.pool(SZN.DAILY, True)) == 15 and len(SZN.pool(SZN.WEEKLY, True)) == 18
     pts = {}
     for q in d:
         pts[SZN.points_of(q)] = pts.get(SZN.points_of(q), 0) + 1
-    assert pts == {15: 15, 20: 1, 25: 16, 30: 16}, pts                                # the points of the wiki table (pass_points)
-    assert {q for q in SZN.MISSIONS if q in (701002, 701005, 701008, 701059, 700040, 701011, 701012, 701014, 701021, 701022, 701045, 702020)} \
-        == {701002, 701005, 701008, 701059, 700040, 701011, 701012, 701014, 701021, 701022, 701045, 702020}      # the missions in the recording are kept
+    assert pts == {15: 14, 25: 16, 30: 15}, pts                                       # the points of the wiki table (pass_points)
+    assert {q for q in SZN.MISSIONS if q in (701002, 701005, 701008, 700040, 701011, 701012, 701014, 701021, 701022, 701045, 702020)} \
+        == {701002, 701005, 701008, 700040, 701011, 701012, 701014, 701021, 701022, 701045, 702020}      # the missions in the recording are kept
     assert not {701901, 701902, 701951, 702901, 702951} & set(SZN.MISSIONS)          # the old guess templates are gone
     # choose-one mission (wiki "Complete 1 of the following tasks"): one of three conditions is enough
     cs = list(GR.conditions(SZN.MISSIONS[703022]['definition']['rootCase']))
@@ -685,7 +685,7 @@ def season_pool():
     assert all(q in SZN.MISSIONS for q in s.missions()) and len(st['daily']) == 5 and len(st['weekly']) == 8
     assert '701901' not in st['value'] and '702901' not in st['value'] and 701901 not in st['done'] and 702901 not in st['done']
     rts(s.login_msgs())
-    print('Season Pass pool: ok (48 daily, 51 weekly, choose-one mission, migration of old ids)')
+    print('Season Pass pool: ok (45 daily, 47 weekly, choose-one mission, migration of old ids)')
 
 
 # ------------------------------------------------------------------ Mini Client

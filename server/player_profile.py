@@ -6,7 +6,7 @@ On first run the profile is built from the "seed" in data/login.json (from the r
 Field names are the same as the protocol's, so the profile turns directly into a message.
 """
 import json, os, threading, time
-MODE_WINDOWS = ('voyagers', 'trinityTrials', 'expedition', 'eternal_blacklight', 'rogue_lite',     # feature bar (stage 8)
+MODE_WINDOWS = ('voyagers', 'trinityTrials', 'eternal_blacklight', 'rogue_lite',     # feature bar (stage 8)
                 'xeno_resonator')                                                           # always visible (client 1.1.119)
 # event window -> the calendar's events (visible while one runs; live test H47). Plutus: PlutusInfoCommand; labyrinth:
 # FrozenLabyrinthInfoCommand; Agatus and NPC events: the indicator of event_maps.py (the 'info' command in events.json)
@@ -42,7 +42,8 @@ INDICATOR_WINDOWS = {'AgatusEventInfoCommand': 'agatus_event', 'NpcEventInfoComm
 # never shown in the menu: R-Zone (hidden in every real record; refraction_zone.py answers its standby requests as the real server). Stellar Pathfinder cannot be hidden: on login the client
 # (UIMainCenterNewSystem.ShowMenuList) looks up the "hangar", "stellar_pathfinder" and "vouchers" items by name, and if an item is missing
 # the login does not complete with a KeyNotFoundException (live test stage 1); the client sets its visibility by level itself
-HIDDEN_WINDOWS = ('rzone',)
+# Deep Space Echoes ('expedition') was shut down on the official servers on 2026-12-20 (board-en 130726).
+HIDDEN_WINDOWS = ('rzone', 'expedition')
 
 
 def hide_buttons(msgs, hidden):

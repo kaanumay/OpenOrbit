@@ -1,5 +1,5 @@
 """Endless and rogue-lite PvE modes test (roadmap Phase 8; no client, session level):
-- data: the modes' aliens, Voyagers/Trinity difficulties, the OS module, passes, Astral rifts, Echoes levels, EBL waves,
+- data: the modes' aliens, Voyagers/Trinity difficulties, the OS module, passes, Astral rifts, EBL waves,
   Quarantine Zone and Compromising Invasion gates; mode items bought with uridium in the shop;
 - pass (mode_passes.py): level, VIP lock, claiming rewards, reset when the month changes;
 - Voyagers' Ascent: portal on X-1 (306), gate window after the jump, entry, 20 waves, stars by time and rewards, with 3 stars the next
@@ -8,8 +8,6 @@
   every 5 waves, gear at the end; the pass package;
 - Astral Ascension: gate on X-1 with the CPU, ship choice, rented ship/drone/ammo, rift and reward gates, reward choice, on exit
   the player's gear returning and continuing on re-entry, ending by death and rewards;
-- Deep Space Echoes: X-1 portal, Command Hall, ticket, roster, level (destroy), friendly ship (guard: takes the shots, when it is destroyed the level
-  is lost), reset, jump;
 - Eternal Black Light: CPU on X-BL, room map, lap multiplier, checkpoint (booster points, options, portals), booster
   choice and effect, Blacklight Shard reward on death, Hall of Fame;
 - Quarantine Zone (Immunizer CPU) and Compromising Invasion (level 22, once); Hybrid Alloy box; login batch.
@@ -37,7 +35,6 @@ import event_gate as EKP   # noqa: E402
 import mode_passes as GC            # noqa: E402
 import arena as AR            # noqa: E402
 import astral as AS           # noqa: E402
-import echoes as EC           # noqa: E402
 import ebl as EB              # noqa: E402
 import ranks as RT            # noqa: E402
 import shop as SHP           # noqa: E402
@@ -183,15 +180,12 @@ def data():
     assert [z['os_level'] for z in t['difficulties']] == [1, 6, 11, 21, 31]
     assert len(t['reward_pass']['free']) == 40 and len(t['reward_pass']['vip']) == 40
     assert len(D['astral']['rifts']) == 15 and [r['boss'] for r in D['astral']['rifts']].count(True) == 3
-    assert len(D['echoes']['levels']) == 50 and all(l['waves'] for l in D['echoes']['levels'])
     assert len(D['ebl']['waves']) == 51 and D['ebl']['kind_multiplier'] == 1.8 and D['ebl']['control']['51'] == 2
     for k, v in D['kinds'].items():
         assert k in world.CFG['types'] and v['hp'] > 0, k
     used = set()
     for z in D['voyagers']['difficulties']:
         used |= {r[0] for w in z['waves'] for g in w['groups'] for r in g}
-    for l in D['echoes']['levels']:
-        used |= {r[0] for w in l['waves'] for g in w['groups'] for r in g}
     for w in D['ebl']['waves']:
         used |= {r[0] for g in w['groups'] for r in g}
     for r in D['astral']['rifts']:
@@ -434,137 +428,6 @@ def astral():
     print('Astral Ascension: ok')
 
 
-# ------------------------------------------------------------------ Deep Space Echoes
-def echoes():
-    pr = new_profile('echoes', level=20)
-    hid = pr.ship()['hangarId']
-    o = Session(pr)
-    e = o.s.pve.echoes
-    try:
-        g = o.gate(EC.PORTAL)
-        assert g and g['designId'] == 300
-        o.jump(EC.PORTAL)
-        assert o.w.map_id == '473' and {x['gateId'] for x in o.w.gates} >= {EC.PORTAL + 1, EC.PORTAL + 2, EC.PORTAL + 3}
-        i = len(o.sock.msgs)
-        o.req('ExpeditionInfoRequest')
-        info = o.sock.last(i, 'ExpeditionInfoCommand')
-        assert info['curLevel'] == 1 and info['keyCount'] == 0 and len(info['rankRewards']) == 9
-        assert not o.sock.last(i, 'ExpeditionJumpLevelInfoCommand')        # the jump window does not open unless asked (live test H49)
-        o.req('ExpeditionBuyTicketRequest')
-        assert pr.resource(EC.D['ticket']) == 1
-        o.jump(EC.PORTAL + 2, changes=False)
-        assert o.sock.last(i, 'ExpeditionShipListCommand')
-        o.req('ExpeditionSelectShipRequest', hangarId=[hid])
-        assert e.st['roster'] == [hid]
-        assert o.sock.last(i, 'ExpeditionShowUiCommand')['type'] == EC.UI_CLOSE_ROSTER     # the roster window closes (H74)
-        o.req('ExpeditionSelectShipRequest', hangarId=[hid])               # the roster does not change
-        assert o.sock.last(i, 'ExpeditionSelectShipCommand')['result'] is False
-        o.jump(EC.PORTAL + 1, changes=False)
-        assert o.sock.last(i, 'ExpeditionSelectedShipListCommand')['shipCommands'][0]['hangarId'] == hid
-        # level 1: the block's random order; force the destroy level
-        e.st['order']['0'] = [1, 2, 3, 4]
-        old = o.w
-        o.req('ExpeditionActivateShipRequest', hangarId=hid)
-        o.moved(old)
-        assert int(o.w.map_id) in EC.D['maps'] and e.level['type'] == 'destroy' and pr.resource(EC.D['ticket']) == 0
-        assert o.sock.last(i, 'ExpeditionStartInstanceCommand')['seconds'] > 0
-        assert o.sock.last(i, 'ExpeditionShowUiCommand')['type'] == EC.UI_CLOSE_START      # the start window closes (H74)
-        sep0 = pr.ore_count(7) if hasattr(pr, 'ore_count') else 0
-        run_waves(o, len(e.waves()))
-        assert wait_for(lambda: e.st['level'] == 2)
-        assert 1 in e.st['first'] and e.st['highest'] == 1 and o.gate(EC.PORTAL + 4)
-        assert 'Level 1 completed! You will be sent back to the hall in 30 seconds.' in o.sock.screen(0) and any(getattr(fn, '__qualname__', '').startswith('World.auto_jump') for _, fn in o.w.timers)
-        # level 2: guard (friendly ship)
-        o.jump(EC.PORTAL + 4)
-        assert o.w.map_id == '473'
-        old = o.w
-        o.req('ExpeditionActivateShipRequest', hangarId=hid)
-        o.moved(old)
-        assert e.level['type'] == 'guard'
-        ally = e.ally_npc
-        assert ally and ally.d['friendly'] and o.w.ally is e
-        # the friendly ship's health by the level's firepower: the strongest wave at half fire destroys it in at least ~3 min (H75; before, 6 s)
-        assert ally.d['hp'] + ally.d['shield'] > EC.D['friendly']['hp'] + EC.D['friendly']['shield'] and ally.hp == ally.d['hp']
-        assert ally.d['hp'] + ally.d['shield'] >= 0.99 * 180 * 0.5 * 0.85 / world.COMBAT['npc_attack_interval_sec'] * max(
-            sum(c * world.CFG['types'][str(t)]['damage'] for grp in wv['groups'] for t, c, *_ in grp) for wv in e.waves())
-        with o.w.lock:
-            o.w.hit_npc(ally.id, 10 ** 9, 1)                                   # the player cannot hit
-        assert ally.alive and ally.hp == ally.d['hp']
-        run = o.w.gate
-        with o.w.lock:
-            run.t = 0
-        assert wait_for(lambda: run.phase == 'fight')
-        with o.w.lock:
-            att = next(o.w.npcs[x] for x in run.npcs if x in o.w.npcs)
-            att.mover = world.Mover(*ally.mover.pos(time.time()))
-            random.seed(1)
-            hits = sum(1 for _ in range(30) if e.take_shot(att, time.time()))
-        assert hits and ally.hp < ally.d['hp']
-        with o.w.lock:
-            ally.hp, ally.shield = 1, 0
-            while e.level and not e.take_shot(att, time.time()):
-                pass
-        assert e.level is None and not ally.alive and any(k.startswith('Level 2 failed') for k in o.sock.screen(0))
-        # escort: the friendly ship advances, on arrival the level is won
-        o.jump(EC.PORTAL + 4)
-        e.st['order']['0'] = [2, 4, 1, 3]                     # the 2nd run level is the 4th map of the block (escort)
-        old = o.w
-        o.req('ExpeditionActivateShipRequest', hangarId=hid)
-        o.moved(old)
-        assert e.level['type'] == 'escort' and e.ally_npc and e.ally_npc.d['speed'] == 90
-        i = len(o.sock.msgs)
-        with o.w.lock:
-            e.tick(time.time())
-        assert e.ally_npc.next_move > time.time() and e.ally_npc.mover.x1 > 2500     # set off toward the target (out of sight: no MoveCommand)
-        with o.w.lock:
-            o.w.gate.phase = 'hold'
-            tx, ty = e.level['target']
-            e.ally_npc.mover = world.Mover(tx - 100, ty)
-        assert wait_for(lambda: e.st['level'] == 3)                          # advances in hold too: arrived
-        # escort: a pause between waves, and after the last wave the level is still won only when the ship arrives
-        o.jump(EC.PORTAL + 4)
-        e.st['order']['0'] = [2, 1, 4, 3]
-        old = o.w
-        o.req('ExpeditionActivateShipRequest', hangarId=hid)
-        o.moved(old)
-        run = o.w.gate
-        assert e.level['type'] == 'escort' and e.wave_count() > 1
-        with o.w.lock:
-            run.t = 0
-        o.kill_wave()
-        assert wait_for(lambda: run.phase == 'break') and run.i == 1
-        assert run.t - time.time() > 0.5 * run.break_sec > 1, run.t - time.time()
-        run_waves(o, 1, skip_to=e.wave_count() - 1)
-        assert wait_for(lambda: run.phase == 'hold') and e.st['level'] == 3 and e.ally_npc.alive
-        with o.w.lock:
-            tx, ty = e.level['target']
-            e.ally_npc.mover = world.Mover(tx - 100, ty)
-        assert wait_for(lambda: e.st['level'] == 4)
-        assert e.level is None and e.ally_npc is None and o.w.ally is None and o.gate(EC.PORTAL + 4)
-        # reset and jump
-        i = len(o.sock.msgs)
-        o.req('ExpeditionResetRequest')
-        assert e.st['level'] == 1 and e.st['roster'] == [] and 1 in e.st['first']
-        e.st['highest'] = 12
-        u0 = pr.d['pilot']['uridium']
-        o.req('ExpeditionJumpTargetLevelRequest', jumpTargetLevel=11)
-        assert e.st['level'] == 11 and pr.d['pilot']['uridium'] == u0 - 4000
-        o.req('ExpeditionJumpTargetLevelRequest', jumpTargetLevel=16)
-        assert o.sock.last(i, 'ExpeditionJumpTargetLevelCommand')['result'] is False
-        # when progress is beyond the highest level (finished 6 and on 7) the jump-back window does not appear, no jumping back
-        e.st.update(level=7, highest=6)
-        assert not e.jump_info_cmd()[1]['levels']
-        e.jump({'jumpTargetLevel': 6})
-        assert e.st['level'] == 7
-        e.st.update(level=1)
-        assert e.jump_info_cmd()[1]['levels'] == [6]
-    finally:
-        o.stop()
-    pr2 = new_profile('echoes_low', level=10)
-    assert EC.Echoes(pr2, None).enter_hall()[0] is None                      # level 15
-    print('Deep Space Echoes: ok')
-
-
 # ------------------------------------------------------------------ Eternal Black Light
 def ebl():
     pr = new_profile('ebl', map_id=306, level=20)
@@ -694,8 +557,8 @@ def login():
         assert names.count('EternalBlacklightRankingEventInfoCommand') == 1                 # the Rank tab is full at login (H76)
         ui = next(f for t, n, f in o.sock.msgs if n == 'UILayoutCommand')
         vis = {it['itemId']: it['visible'] for bar in ui['featureBars'] for it in bar['featureBarItems'] if it.get('itemId') in
-               ('voyagers', 'trinityTrials', 'eternal_blacklight', 'rogue_lite', 'expedition', 'xeno_resonator')}
-        assert len(vis) == 6 and all(vis.values()), vis
+               ('voyagers', 'trinityTrials', 'eternal_blacklight', 'rogue_lite', 'xeno_resonator')}
+        assert len(vis) == 5 and all(vis.values()), vis
         # the mode windows are on the second row; the left of the top row fits 1280 width (live test H45: the excess was not visible in the client)
         bars = {b['featureBarType']: b for b in ui['featureBars']}
         assert {it['itemId'] for it in bars[3]['featureBarItems']} >= set(vis)
@@ -718,7 +581,6 @@ def main():
     voyagers()
     trinity()
     astral()
-    echoes()
     ebl()
     gates()
     print('ALL OK')

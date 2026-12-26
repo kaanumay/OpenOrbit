@@ -8,7 +8,7 @@ use up the lives; kill rewards are those of the waves reached, the finishing rew
 the mode's map (leaves your map; goals/mode_run.py).
 
 Modes: event gates (Gauntlet of Plutus, Trial of Terrors, Birthday, Quarantine Zone, Compromising Invasion, Permafrost,
-The Breach, Devolarium Attack), Voyagers' Ascent, Trinity Trials, Astral Ascension, Eternal Black Light, Deep Space Echoes,
+The Breach, Devolarium Attack), Voyagers' Ascent, Trinity Trials, Astral Ascension, Eternal Black Light,
 Battle of LoW, Vortex of Greed, Mimesis Mutiny, World Boss, Kristallon Apotheosis, Frozen Labyrinth. Passes (Dispatch,
 Galaxy Trek) via pasif() at decision time.
 """
@@ -421,40 +421,6 @@ class Ebl(Mod):
             grant_list(bot, [['resource_collectable_blacklight-shard', row.get('part', 0)]], rng)
 
 
-class Echoes(Mod):
-    uid, name = 'echoes', 'Deep Space Echoes'
-    E = PVE['echoes']
-    game_map = E['maps'][0]
-    level = E['level_requirement']
-    time_limit = E['duration_sec']
-
-    def level_no(self, bot):
-        return min(len(self.E['levels']) - 1, state(bot, self.uid).get('cleared', 0))
-
-    def cost(self, bot):
-        return _spend_or_take(bot, self.E['ticket'], self.E['ticket_price'])
-
-    def affordable(self, bot):
-        return _has_or_can_buy(bot, self.E['ticket'], self.E['ticket_price'])
-
-    def waves(self, bot):
-        s = self.E['levels'][self.level_no(bot)]
-        k = 1 + self.E['scale_level'] * s['level']
-        return [wave(d['groups'], k, k) for d in s['waves']]
-
-    def finish(self, bot, reached, total, duration, rng):
-        if reached < total:
-            return
-        st = state(bot, self.uid)
-        s = self.E['levels'][self.level_no(bot)]
-        t = self.E['repeat']
-        if st.get('cleared', 0) <= self.level_no(bot):
-            grant_list(bot, s.get('first'), rng)
-            st['cleared'] = self.level_no(bot) + 1
-        grant_list(bot, [['currency_uridium', t['uridium_base'] + t['uridium_level'] * s['level']],
-                        ['ammunition_laser_ucb-100', t['ucb_base'] + t['ucb_level'] * s['level']]], rng)
-
-
 class Low(Mod):
     uid, name = 'low', 'Battle of LoW'
     game_map = LOW['map']
@@ -676,7 +642,7 @@ MODES = []
 
 def modes():
     if not MODES:
-        MODES.extend(_gates() + [Voyagers(), Trinity(), Astral(), Ebl(), Echoes(), Low(), VortexGreed(), Mimesis(),
+        MODES.extend(_gates() + [Voyagers(), Trinity(), Astral(), Ebl(), Low(), VortexGreed(), Mimesis(),
                                     WorldBoss(), Apotheosis(), Labyrinth()])
     return MODES
 

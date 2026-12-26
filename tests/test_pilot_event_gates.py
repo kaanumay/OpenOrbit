@@ -1,4 +1,4 @@
-"""Auto Mode in Galaxy gate mode on the event gates and Deep Space Echoes, and the panel's map list: a real session without a client.
+"""Auto Mode in Galaxy gate mode on the event gates, and the panel's map list: a real session without a client.
 The bot's step runs in the world loop as in the game; the test only answers the map changes and destroys the waves."""
 import os
 import sys
@@ -15,7 +15,6 @@ sys.path.insert(0, str(SERVER))
 _argv, sys.argv = sys.argv, ['game.py', TMP]
 import game                               # noqa: E402
 sys.argv = _argv
-import echoes as EC                       # noqa: E402
 import event_calendar as CAL              # noqa: E402
 import event_gate as EKP                  # noqa: E402
 import galaxy_gates as GG                 # noqa: E402
@@ -142,49 +141,6 @@ class EventGates(Case):
         self.assertTrue(all(act.event_map(k) for k in keys))
         self.assertFalse(act.gate_info('quarantine')['open'])                      # its CPU was not used
         self.assertEqual(act.gate_info('alpha')['name'], GG.GATES['alpha']['name'])
-
-
-class Echoes(Case):
-    def setUp(self):
-        super().setUp()
-        self.e = self.s.pve.echoes
-        self.hid = int(self.p.ship()['hangarId'])
-
-    def test_levels_are_played_until_none_can_be_started(self):
-        self.p.add_resource(EC.D['ticket'], 1)
-        self.e.select_ships({'hangarId': [self.hid]})
-        self.e.st['order']['0'] = [1, 2, 3, 4]                     # destroy, guard ...
-        self.start([EC.Echoes.key])
-        maps = self.play(lambda: self.e.st['level'] == 3 and self.s.world and int(self.s.world.map_id) == EC.D['hall'])
-        self.assertEqual(maps, ['5', '473', '474', '473', '475', '473'])
-        self.assertEqual(self.p.resource(EC.D['ticket']), 0)
-        self.e.st['none'].append(self.hid)                         # the roster's only ship is lost: home, then the end
-        self.play(self.stopped)
-        self.assertEqual((self.s.world.map_id, self.reason()), ('5', 'echoes_ships'))
-
-    def test_roster_and_permit_are_left_to_the_player(self):
-        self.assertEqual(self.pilot.act.echoes_info()['why'], 'echoes_ships')
-        self.e.select_ships({'hangarId': [self.hid]})
-        self.start([EC.Echoes.key])
-        self.assertEqual(self.play(self.stopped), ['5'])
-        self.assertEqual((self.reason(), self.p.d['pilot']['uridium']), ('echoes_permit', 10 ** 6))
-
-    def test_the_same_level_is_not_tried_for_ever(self):
-        self.p.add_resource(EC.D['ticket'], 1)
-        self.e.select_ships({'hangarId': [self.hid]})
-        self.start([EC.Echoes.key])
-        tries = []
-
-        def lose():
-            lv, w = self.e.level, self.s.world
-            if lv and lv.get('end_time') and w is not None and w.gate:
-                with w.lock:
-                    if self.e.level is lv:
-                        self.e.fail('Time is up.')
-                        tries.append(lv['no'])
-            return self.stopped()
-        self.play(lose)
-        self.assertEqual((tries, self.reason()), ([1, 1, 1], 'echoes_failed'))
 
 
 class MapList(Case):

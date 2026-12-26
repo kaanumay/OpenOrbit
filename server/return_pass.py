@@ -136,6 +136,10 @@ class ReturnPass:
             self.reset_list('seasonal', SE.SEASON)
             with self.p.lock:
                 st.update(version=VERSION, day=None, week=None)
+        # quests removed from the season's pool (a refresh draws from it): the list is drawn again
+        for key, stamp in (('daily', 'day'), ('weekly', 'week')):
+            if any(q not in MISSIONS for q in st.get(key, [])):
+                st[stamp] = None
         if st.get('day') != SE.day_id(now):
             self.reset_list('daily', SE.DAILY, 'day', SE.day_id(now))
         if st.get('week') != SE.week_id(now):

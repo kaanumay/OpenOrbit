@@ -6,13 +6,12 @@
 - EMP-01: drops the lock at any distance, not usable in a safe zone; the radiation damage number (AttackHitCommand RADIATION);
 - hangar: every ship stays where it was left, on activation it comes there; the teleport window is the ship's map; the P.E.T. launches passive;
 - Protegits return to Cubikon when the attack is dropped; no attack on a cloaked player after a kamikaze; Battleray rage (RSB-75);
-- Echoes: the Command Hall portals are close, the level 45 boss is strong, obstacle and ambush in DSE 3;
 - Season Pass / Battle Pass specific to the record (duration, day 1, progress order); overlapping events; record-specific game settings.
 Evidence and decisions: bildirimler/2026-10-28/RAPOR.md (archived: belgeler/arsiv/OZET.md).
 
 Usage: python -I test_reports_20261028.py
 """
-import math, os, random, sys, tempfile, time
+import os, random, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -21,10 +20,8 @@ import test_pve_events as T   # common layout: new_profile, world, shop
 import world                      # noqa: E402
 import settings as SET                 # noqa: E402
 import dispatch as DSP            # noqa: E402
-import echoes as EC               # noqa: E402
 import galaxy_trek as GTR         # noqa: E402
 import map_links as H                # noqa: E402
-import map_layout as ML        # noqa: E402
 import galaxy_gates as GALAXY               # noqa: E402
 import alien as ALN               # noqa: E402
 import battle_pass as BPS        # noqa: E402
@@ -160,31 +157,6 @@ def hangar():
     print('hangar positions: ok')
 
 
-def echoes():
-    pts = (EC.HALL_START, EC.HALL_SHIPS, EC.HALL_EXIT)                       # img1: start on the left, ship in the middle, exit on the right; close
-    assert pts[0][0] < pts[1][0] < pts[2][0] and max(math.dist(p, q) for p in pts for q in pts) < 1600
-    pr = T.new_profile('bg_ec')
-    w, sent = T.world(pr, EC.D['hall'])
-    try:
-        ec = EC.Echoes(pr, T.shop(pr), lambda s: None)
-        for g in ec.portals(EC.D['hall']):
-            w.add_gate(g)
-        ec.attach(w)
-        made = [f['gateId'] for n_, f in sent if n_ == 'JumpgateCreateCommand']
-        hangar = [f for n_, f in sent if n_ == 'AssetCreateCommand' and f['assetId'] == EC.HANGAR_ID]
-        assert EC.PORTAL + 2 not in made and EC.PORTAL + 1 in made                # ship selection is not a portal: the EXPEDITION_HOME building
-        assert hangar and hangar[0]['type']['typeValue'] == 74 and (hangar[0]['posX'], hangar[0]['posY']) == EC.HALL_SHIPS
-        got = [(g['x'], g['y']) for g in w.gates if g['gateId'] in (EC.PORTAL + 1, EC.PORTAL + 2, EC.PORTAL + 3)]
-        assert got == list(pts), got                                          # they stay side by side (fit_gate does not shift)
-    finally:
-        w.stop()
-    assert EC.LEVELS[45]['hp'] > 1                                           # Emperor Sibelon: more health
-    d = ML.of(476)
-    assert ML.blocked(476, 10000, 6000) and not ML.blocked(476, *H.center(476)) and len(d['ambush']['waypoints']) == 2
-    assert H.arrival(473, 476) == tuple(d['center'])
-    print('Echoes: ok')
-
-
 def tickets_and_conflict():
     # Season Pass: in the record from day 1, the newest season; the first season in the progressive one
     pr = T.new_profile('bg_sp')
@@ -246,7 +218,6 @@ if __name__ == '__main__':
     combat()
     aliens()
     hangar()
-    echoes()
     tickets_and_conflict()
     record_specific_settings()
     print('ALL OK')

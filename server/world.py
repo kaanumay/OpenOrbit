@@ -500,7 +500,6 @@ class World:
         self.quick_buy = None          # when money changes, the state of the quick-buy items in the shortcut bar (shop.py)
         self.map_msgs = None           # the map's objects on entry (station, turrets): sent again on reload
         self.event_resend = None       # the events' map objects (zones, beacons, doors) again on reload (extra_events.ExtraEvents.resend_msgs)
-        self.mode_resend = None        # the PvE modes' map objects again on reload (pve_modes.PveModes.resend_msgs)
         self.on_home = None            # repair at the station on a map without one: the session takes the player to the company's home map
         self.money_msgs = None         # UI update when money changes (shop.py)
         self.death_pos = None          # place of death (the nearest portal for repair on the spot, repair at the portal)
@@ -518,9 +517,9 @@ class World:
         self.givers = []               # quest givers (id, x, y)
         self.near_giver = None         # the nearby quest giver
         self.pet = None                # the session's P.E.T. (pet.py)
-        self.ally = None               # a friendly that can take aliens' shots (echoes.py: the protected/escorted ship)
+        self.ally = None               # a friendly that can take aliens' shots (mimesis.py: the escorted ship)
         self.portal_cpu = None         # mode gate CPU (Eternal, Astral, Immunizer; pve_modes.py)
-        self.gate_window = None        # windowed portal (Voyagers, Trinity, Astral, Echoes): a window instead of jumping
+        self.gate_window = None        # windowed portal (Voyagers, Trinity, Astral): a window instead of jumping
         self.last_hurt = 0.0           # when the ship last took damage (the C-SR gear repairs while no damage is being taken)
         self.rules = (CFG['maps'].get(self.map_id) or {})          # the map's rules (npc.json; graveyard, wormhole …)
         self.next_rules = 0.0
@@ -1205,12 +1204,12 @@ class World:
         """The portal is within the map bounds and not on top of another portal. Portals lined up on an arc next to the base (event
         gates, labyrinth, Voyagers/Trinity/arena) fell off the map (into the radiation zone) when the base is in a corner (live test H46:
         in 2-1 Plutus x=21,681, Voyagers y=-1,806). On a map with a recording, the gate and mode portal is at its place on the official server according to its design
-        (map_layout.json design_spot: 2-1, 2-8). in_place: those deliberately lined up side by side are not shifted (Echoes Command Hall)."""
+        (map_layout.json design_spot: 2-1, 2-8)."""
         m = self.PORTAL_MARGIN
         x, y = ML.design_pos(self.map_id, g.get('designId')) or (g['x'], g['y'])
         x = min(max(int(x), m), self.map_w - m)
         y = min(max(int(y), m), self.map_h - m)
-        for _ in range(0 if g.get('in_place') else 12):
+        for _ in range(12):
             hit = next((o for o in self.gates if o['gateId'] != g['gateId'] and math.hypot(o['x'] - x, o['y'] - y) < self.PORTAL_GAP), None)
             if not hit:
                 break
@@ -1231,7 +1230,7 @@ class World:
             return
         g = self.fit_gate(g)
         self.gates.append(g)
-        if 'designId' in g:                      # no design: there is no portal on the client, works with J (Echoes hangar)
+        if 'designId' in g:                      # no design: there is no portal on the client, works with J
             self.send([H.jumpgate_create(g)])
 
     def remove_gate(self, gid):
@@ -1863,7 +1862,7 @@ class World:
         """Approaching/leaving a portal: BeaconCommand(nearJumpGate) + MapAssetActionAvailableCommand (as in the recording)."""
         hx, hy = self.hero_pos(now)
         g = min((g for g in self.gates if math.hypot(g['x'] - hx, g['y'] - hy) <= H.JUMP_RADIUS),
-                key=lambda g: math.hypot(g['x'] - hx, g['y'] - hy), default=None)      # nearby portals (Echoes hall): the nearest
+                key=lambda g: math.hypot(g['x'] - hx, g['y'] - hy), default=None)      # nearby portals: the nearest
         gid = g['gateId'] if g else None
         peace = self.near_gate_peace(hx, hy) or self.near_giver_peace(hx, hy) or ML.in_safe(self.map_id, hx, hy)
         s = self.station_at(hx, hy)
@@ -1961,8 +1960,7 @@ class World:
                    [self.box_cmd(h, b) for h, b in self.boxes.items()] + \
                    [self.ore_msg(h) for h in self.ores] + [H.jumpgate_create(g) for g in self.gates if 'designId' in g] + \
                    self.alien.capsule_msgs() + (self.low.asset_msgs() if self.low else []) + self.items.mine_msgs() + \
-                   (self.event_resend(self) if self.event_resend else []) + \
-                   (self.mode_resend(self) if self.mode_resend else [])       # Sector Control zones, CTB beacons, the Echoes hangar ...
+                   (self.event_resend(self) if self.event_resend else [])       # Sector Control zones, CTB beacons ...
             for o in (self.gate, self.labyrinth):           # a run's own map objects (resend_msgs() -> messages; optional)
                 if getattr(o, 'resend_msgs', None):
                     msgs += o.resend_msgs()
@@ -2071,7 +2069,7 @@ class World:
                 self.send([('ShipDeselectionCommand', {})])     # stopped (pet.deactivate), a stale id from the client does not fire at it
                 return
             if (not asset and not pet and not player and (not n or not n.alive or n.d.get('friendly'))) or self.hero_dead or self.jumping:
-                return                                      # friendly ship (Echoes, Mimesis escort): hit_npc refuses it, every salvo only spent ammo
+                return                                      # friendly ship (Mimesis escort): hit_npc refuses it, every salvo only spent ammo
             if asset:                                       # entity (double click: AttackLaserRequest) - cannot be hit while the deflector is on
                 err = self.asset_targets.asset_attackable(f.get('targetId'))
                 if err:
@@ -2448,7 +2446,7 @@ class World:
             msgs.append(legacy(LOOT.key_line(self.p, kind)))
         for loot, n in got:
             msgs += self.grant_loot(loot, n)      # money (Prime Astral's EP/honor …) to the account, the rest with the shop's reward function; the panel's multipliers
-        if box.get('renew_sec'):                                       # Echo chest: dropped by the boss, does not respawn
+        if box.get('renew_sec'):                                       # a box without it does not respawn
             self.schedule(LOOT.respawn_delay(kind) * SET.multiplier('box_respawn'), 'booty', kind)
         self.send(msgs)
         self.abilities.reveal()
@@ -2533,7 +2531,7 @@ class World:
         'ammo_only' only that ammo does damage (Referee-Bot: CBO-100 and CBR; the P.E.T., mines and abilities cannot hit it either)."""
         with self.lock:
             n = self.npcs.get(uid)
-            if not n or not n.alive or n.d.get('friendly'):         # a friendly ship (Deep Space Echoes: protected/escorted) cannot be hit
+            if not n or not n.alive or n.d.get('friendly'):         # a friendly ship (Mimesis: escorted) cannot be hit
                 return
             if n.bot is not None and not BG.was_hit(self, n, attacker):    # bot: PvP rules (DMZ, starting map)
                 return
@@ -3857,11 +3855,11 @@ class World:
             self.send([('AttributeShieldUpdateCommand', {'shieldNow': int(g['shield']), 'shieldMax': mx})])
 
     def npc_shoot(self, n, now):
-        """The alien's shot: at a friendly ship (echoes.py) or the ship. It does not fire at the P.E.T., and Mindfire Behemoth's extra target at critical HP
+        """The alien's shot: at a friendly ship (mimesis.py) or the ship. It does not fire at the P.E.T., and Mindfire Behemoth's extra target at critical HP
         (alien.extra_target) is absent too: in the real game only enemy players attack the P.E.T. (user report 2026-10-24)."""
         n.firing = True                         # laser state on (a shot at a friendly ship too): on release alien_ceasefire sends AttackAbortLaserCommand
         if self.ally and self.ally.take_shot(n, now):
-            return                              # the shot went to a friendly ship (echoes.py, mimesis.py)
+            return                              # the shot went to a friendly ship (mimesis.py)
         ddol = n.effect.get('shot_disrupted', now)          # Disruptor DDoL: laser cooldown 3-5 s
         n.next_shot = now + (random.uniform(*ddol[0]['interval']) if ddol else n.d.get('shot_interval_sec', COMBAT['npc_attack_interval_sec']))
         memo = self.shot_memo               # once per alien loop (~50-115 us a call): nothing in the loop changes the evasion or laser_taken read here
@@ -4504,7 +4502,7 @@ class World:
         if n.bot_target is not None and BG.npc_to_bot(self, n, now):
             return                              # answering back to a bot
         if n.d.get('friendly') or n.d.get('managed'):
-            return                              # the mode manages the friendly ship (echoes.py) / the Spaceball (spaceball.py)
+            return                              # the mode manages the friendly ship (mimesis.py) / the Spaceball (spaceball.py)
         if n.d.get('fugitive'):                    # the Plutus turret's runaway alien: moves away from the player, does not fire (forum 143902)
             n.engaged, n.next_think = False, now + 3
             tx, ty = self.alien.flee_spot(n, now)
@@ -4539,12 +4537,6 @@ class World:
             elif n.firing and (dist > self.npc_range(n) or hero_safe):
                 self.alien_ceasefire(n)
             return
-        if getattr(n, 'ambush', None):                # ambush wave group (echoes.lair): in place until the player approaches or hits one
-            if not (n.engaged or n.ambush['on'] or (not spared and dist <= n.ambush['r'])):
-                return
-            n.ambush['on'] = True
-            n.ambush, n.engaged, n.hunt = None, True, True
-            n.next_think = now
         phase = self.alien.low_health(n, now)
         if phase:                               # low HP (alien.low_health): flees; on arrival parks (does not fire). If in range while fleeing it fires
             if (phase == 'flee' and n.engaged and not hero_safe and not n.effect.frozen(now) and dist <= self.alien.flee_range(n)

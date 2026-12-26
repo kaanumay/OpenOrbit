@@ -117,7 +117,7 @@ class Run:
     def spawn(self, now):
         w = self.w
         hx, hy = w.hero_pos(now)
-        for j, row in enumerate(self.wave()['groups'][self.sub]):
+        for row in self.wave()['groups'][self.sub]:
             tip, count = row[0], row[1]
             keep = len(row) > 2 and row[2]
             if tip not in w.CFG_TYPES:
@@ -126,17 +126,11 @@ class Run:
             angle, dist = random.uniform(0, 2 * math.pi), random.uniform(1100, 1500)
             cx = min(max(hx + math.cos(angle) * dist, 500), w.map_w - 500)
             cy = min(max(hy + math.sin(angle) * dist, 500), w.map_h - 500)
-            lair = self.m.lair(j) if hasattr(self.m, 'lair') else None      # ambush: waits at a fixed point (echoes.lair)
-            if lair:
-                cx, cy = lair[:2]
-                lair = {'r': lair[2], 'on': False}                   # the group's shared ambush state: when one is attacked, all
             if not keep:
                 count = SET.count('wave_aliens', count)            # panel: the alien count in the waves (one protector)
             for x, y in GALAXY.spread(cx, cy, count, w.map_w, w.map_h):
                 n = w.spawn_npc_at(tip, x, y, prep=lambda n: self.m.scale(n, self.i, self.wave()), wave=True)   # strengthened and reported
                 n.gate, n.engaged, n.hunt = True, True, True
-                if lair:
-                    n.engaged, n.hunt, n.ambush = False, False, lair
                 n.next_think = now
                 self.npcs.add(n.id)
                 if keep:

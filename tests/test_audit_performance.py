@@ -56,7 +56,7 @@ class SharedData(unittest.TestCase):
 
     def test_readers_share_one_parse_and_writers_keep_their_own(self):
         import shop, lasers, pet, extras, technology, upgrades, inventory, ship_module, qfc, particle, assembly
-        import season, battle_pass, return_pass, daily_rewards, reward_renewal, arena, astral, ebl, echoes
+        import season, battle_pass, return_pass, daily_rewards, reward_renewal, arena, astral, ebl
         import chromin, hitac_lottery, fever, title_hunt, galaxy_trek, fiesta, infiltration, urgent_quests, invasion, galactic_strife
         import event_schedule, booster, combat_items, player_profile, world, resonator
         ex, it, ci, tk, pv = (GD.shared(f) for f in FILES)
@@ -79,7 +79,7 @@ class SharedData(unittest.TestCase):
         same(battle_pass.B, tk['battle_pass'], 'battle_pass')
         same(return_pass.R, tk['return_pass'], 'return_pass')
         same(arena.D, pv, 'arena')
-        for m, k in ((astral, 'astral'), (ebl, 'ebl'), (echoes, 'echoes')):
+        for m, k in ((astral, 'astral'), (ebl, 'ebl')):
             same(m.D, pv[k], k)
         for m in (chromin, hitac_lottery, fever, title_hunt, galaxy_trek, fiesta, infiltration, urgent_quests, invasion, galactic_strife):
             same(m.D, ex[m.__name__], m.__name__)

@@ -1,6 +1,6 @@
 """Test of the new systems in this client (roadmap stage 9; no client, at session level):
-- data: N.O.V.A. sections and abilities, Armory pools (the recorded reply) and season ships, QFC types and costs, Echo chests
-  (boxes.json), token/key packages bought with uridium in the shop, Evocation Chip, U.P.S. N.O.V.A.;
+- data: N.O.V.A. sections and abilities, Armory pools (the recorded reply) and season ships, QFC types and costs,
+  token/key packages bought with uridium in the shop, Evocation Chip, U.P.S. N.O.V.A.;
 - Omega AutoTactic: info (Premium, laser range), keeping the settings, the START/STOP notice; the selected aliens and boxes are kept
   independent of the map (not reset when the map changes, they go with each map's key, a removed one does not come back, an old record
   is carried over, the size limit, the maps with a selection first); the window and the autopilot do not change the view distance;
@@ -10,8 +10,7 @@
 - Armory Unlock: window, a draw without tokens, Lucky Draw x10, the Mega Draw ship lock, the accumulated reward, the ship change rule,
   the reward pending at 1,200, the Nidhogg season, the token of the Season Pass daily mission;
 - Quantum Fluid Core and Hyperforge: the QFC that comes as a reward (bound ship, first attribute), the list message, the fitting rules in
-  the hangar (bound ship, one AX/DF each), its effect, upgrade (a new attribute at 5 and 10, the last at 12), recycling; the Echo chest and
-  key of the Echoes boss;
+  the hangar (bound ship, one AX/DF each), its effect, upgrade (a new attribute at 5 and 10, the last at 12), recycling;
 - login bundle: the profile's N.O.V.A./QFC messages instead of the recorded ones.
 Every frame sent is decoded with protocol.py. No real profile is used.
 
@@ -34,12 +33,10 @@ import nova as NV             # noqa: E402
 import qfc as QF              # noqa: E402
 import ship_module as GM       # noqa: E402
 import autopilot as OP         # noqa: E402
-import loot as LOOT          # noqa: E402
 import season as SZN           # noqa: E402
 import galaxy_gates as GT             # noqa: E402
 import pet as PETM            # noqa: E402
 import shop as SHP           # noqa: E402
-import echoes as EC           # noqa: E402
 import world                  # noqa: E402
 from player_profile import Profile     # noqa: E402
 
@@ -141,14 +138,8 @@ def data():
     assert AU.fill('equipment_weapon_cannon_ul-{top}-{ship}', 'venom', 'nidhogg') == 'equipment_weapon_cannon_ul-nidhogg-venom'
     assert len(QF.TYPES) == 8 and all(len(v) == 11 and None not in v for v in QF.D['upgrade_cost'].values())
     assert QF.cost('equipment_core_ax-10', 4) == 9200 and QF.cost('equipment_core_ax-10', 12) is None
-    for kind, code in (('GREEN_ECHO_BOX', 'BKEG'), ('BLUE_ECHO_BOX', 'BKEB'), ('PURPLE_ECHO_BOX', 'BKEP'), ('RED_ECHO_BOX', 'BKER')):
-        b = LOOT.BOXES[kind]
-        assert b['key'].startswith('resource_echo-key-') and all(r[0] in QF.TYPES for r in b['reward']) and not b['renew_sec']
-        assert b['code'] == code                     # HUD counter (AssembleBootyKeysUpdate): the User window's key tooltip
-    assert QF.echo_box(5) == 'GREEN_ECHO_BOX' and QF.echo_box(50) == 'RED_ECHO_BOX' and QF.echo_box(7) is None
     m = SHP.Shop(new_profile('data'), game.TEMPLATE.replies, lambda *a: None)
     assert m.payment['package_event-deal-armory-token'] == SHP.PRICE['package_event-deal-armory-token']['price']    # market dengesi
-    assert m.payment['package_event-deal-dse-key-r-s'] == SHP.PRICE['package_event-deal-dse-key-r-s']['price']
     for loot in ('resource_collectable_evocation-chip', 'resource_collectable_calling-chip', 'captain_captain-gen3-ups'):
         assert loot in m.catalog, loot
     assert m.catalog['captain_captain-generic']['price'] == [100000.0]
@@ -510,29 +501,6 @@ def qfc():
         assert str(ax2) not in pr.d['items'] and str(ax2) not in pr.d['qfc'] and pr.resource(QF.LUMI) == lum + 450
         assert o.sock.last(i, 'InventoryItemRemovedCommand') == {'itemId': ax2}
         assert '0|A|STM|log_message_core_recycle_finished|%NAME%|QFC-AX10|%COUNT%|450' in o.sock.legacy(i)
-        # Echoes boss: the Echo chest; not opened without a key, with the key a QFC
-        e = o.s.pve.echoes
-        e.world = o.w
-        with o.w.lock:
-            o.w.gate = types.SimpleNamespace(phase='fight', npcs=set(), keep=set())
-            e.level = {'no': 25, 'type': 'boss', 'start': time.time() - 90}
-            e.win(time.time())
-            h, b = next((h, b) for h, b in o.w.boxes.items() if b['tip'] == 'BLUE_ECHO_BOX')
-            assert b.get('keyed')
-            pr.add_resource('resource_echo-key-blue', -pr.resource('resource_echo-key-blue'))     # the first pass reward of level 25
-            i = o.mark()
-            assert o.w.open_booty(h, b) is False
-        assert '0|A|STM|msg_loot_failed_no_echo-key-blue' in o.sock.legacy(i)
-        pr.add_resource('resource_echo-key-blue', 1)
-        n0 = len(pr.d['qfc'])
-        with o.w.lock:
-            assert o.w.open_booty(h, b) is True and len(pr.d['qfc']) == n0      # opening started (booty.OPEN_SEC)
-            o.w.hero = world.Mover(b['x'], b['y'])
-            o.w.opening['end_time'] = 0
-            o.w.booty_tick(time.time())
-        assert len(pr.d['qfc']) == n0 + 1 and pr.resource('resource_echo-key-blue') == 0 and h not in o.w.boxes
-        new = max(int(k) for k in pr.d['qfc'])
-        assert pr.d['items'][str(new)] in ('equipment_core_ax-20', 'equipment_core_df-20', 'equipment_core_ax-30', 'equipment_core_df-30')
     finally:
         o.stop()
     print('QFC and Hyperforge: ok')
