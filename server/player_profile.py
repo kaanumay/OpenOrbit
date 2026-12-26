@@ -25,6 +25,8 @@ EVENT_WINDOWS = {'plutus': ('plutus',), 'frozen_labyrinth': ('labyrinth',), 'aga
                  'spaceball': ('spaceball',),            # Spaceball goals (the session's hook: only during a match)
                  'ctb': ('capture_the_beacon',),         # Capture the Beacon scores and beacons (capture_beacon.py)
                  'battle_pass': ()}      # Objectives: while the save's pass runs (battle_pass.py; the session binds the hook), otherwise it opened empty
+# those that come and go with a match or a quest, not with the calendar: at the very end of the second row (second_row)
+MATCH_WINDOWS = ('spaceball', 'sectorcontrol', 'tdm', 'diminish_quests')
 # the 1.1.115 windows are not in the interface in the recording: added to the profile as a copy of the Return of Hero item (title, size from game.xml);
 # before opening a window the client looks up the menu item by name (FeatureMenuHelper.GetFeatureItemById)
 NEW_WINDOWS = {'apotheosis': ('title_kristallon_apotheosis', 728, 460), 'recallBattlePass': ('return_pass_name', 800, 440),
@@ -44,6 +46,15 @@ INDICATOR_WINDOWS = {'AgatusEventInfoCommand': 'agatus_event', 'NpcEventInfoComm
 # the login does not complete with a KeyNotFoundException (live test stage 1); the client sets its visibility by level itself
 # Deep Space Echoes ('expedition') was shut down on the official servers on 2026-12-20 (board-en 130726).
 HIDDEN_WINDOWS = ('rzone', 'expedition')
+
+
+def second_row(items):
+    """The second row's order (feature bar type 3): the buttons that are always there, then the modes, then the event windows, then those of a
+    match. The client places the visible icons one after another in this order (FeatureBar.RefreshMenuItems, in the grid layout zigzag over
+    several rows), so a window that comes or goes moves every icon behind it: with the events between them Synthesis, Astral Ascension and
+    Voyagers changed places when an event started or a match ended (player report 2026-12-26)."""
+    ends = list(MODE_WINDOWS) + [k for k in EVENT_WINDOWS if k not in MATCH_WINDOWS] + list(MATCH_WINDOWS)
+    return sorted(items, key=lambda it: ends.index(it['itemId']) + 1 if it.get('itemId') in ends else 0)      # sorted keeps the others' order
 
 
 def hide_buttons(msgs, hidden):
@@ -633,7 +644,7 @@ class Profile:
                 second = set(MODE_WINDOWS) | set(EVENT_WINDOWS)
                 moving = [it for it in bars[1]['featureBarItems'] if it.get('itemId') in second]
                 bars[1]['featureBarItems'] = [it for it in bars[1]['featureBarItems'] if it.get('itemId') not in second]
-                bars[3]['featureBarItems'] = bars[3]['featureBarItems'] + moving
+                bars[3]['featureBarItems'] = second_row(bars[3]['featureBarItems'] + moving)
             ws = self.bar_layout()
             for bar in ui.get('featureBars', []):          # feature bars the player dragged (WindowSettingsRequest)
                 pos, order = FEATURE_BAR_KEYS.get(bar.get('featureBarType'), (None, None))
