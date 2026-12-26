@@ -3554,7 +3554,7 @@ class World:
         return bool(n.children)
 
     def npc_summon(self, n, now, hit=True, hitter=None):
-        """summon_on_hit {type, count, max_count, cooldown_sec, first_cooldown_sec, calm_sec}: when hit, summons helpers around itself (Cubikon ->
+        """summon_on_hit {type, count, max_count, cooldown_sec, first_cooldown_sec, calm_sec, when_all_dead}: when hit, summons helpers around itself (Cubikon ->
         Protegit …). first_cooldown_sec: on the first hit after calm_sec (15) of not being hit, the summon comes that much later (user report 2026-10-25:
         the Protegits came out right at the first shot). hit: not a hit, the pending first summon. hitter: the hitting bot ship (the helpers spawn around the
         bot and attack it: alien.summoner_bot); None for the player's hit."""
@@ -3574,7 +3574,7 @@ class World:
             return
         n.children = {c for c in n.children if c in self.npcs and self.npcs[c].alive}
         if v.get('when_all_dead') and n.ab.get('summoned'):
-            # replacements only once all the helpers are destroyed, cooldown_sec later (Hitac; player report 2026-10-30: the cooldown was counted from every
+            # replacements only once all the helpers are destroyed, cooldown_sec later (Hitac, Battleray; player report 2026-10-30: the cooldown was counted from every
             # summon, and a new helper came within 1-2 minutes in place of each one that died)
             if n.children or n.ab.get('summon_queued', 0):
                 n.ab.pop('vacant', None)
@@ -3584,11 +3584,12 @@ class World:
                 return
             n.ab.pop('vacant')
         n.ab['summoned'] = True
-        room = (v.get('max_count', v.get('count', 1)) + (self.alien.extra_summons(n, now) if 'anger' in n.behavior else 0) - len(n.children)
-                - n.ab.get('summon_queued', 0))
+        extra = self.alien.extra_summons(n, now) if 'anger' in n.behavior else 0
+        room = v.get('max_count', v.get('count', 1)) + extra - len(n.children) - n.ab.get('summon_queued', 0)
         if room <= 0:
             return
-        count, gap = min(room, v.get('count', 1)), v.get('interval_sec', 0)
+        # when_all_dead: nothing is added to a living wave, so the rage's extra ones come with the wave itself
+        count, gap = min(room, v.get('count', 1) + (extra if v.get('when_all_dead') else 0)), v.get('interval_sec', 0)
         # interval_sec: the swarm comes out one after another (when Cubikon's 25 Protegits came out at once the client froze for a moment; user report
         # 2026-10-25); group [min, max]: one group every interval_sec (Cubikon: 2-3 per second; user report 2026-10-27).
         # Those waiting in the queue count toward en_cok. The next summon after the whole swarm is out
