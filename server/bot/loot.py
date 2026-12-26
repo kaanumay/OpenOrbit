@@ -61,7 +61,7 @@ def box_value(kind, depth=0):
         if loot == LOOT.PACKAGE:
             v += w * sum(value(l, c, depth) for l, c in n)
         else:
-            v += w * value(loot, n, depth)
+            v += w * value(loot, sum(n) / 2 if isinstance(n, list) else n, depth)     # [min, max]: loot.pick_all
     _ev[kind] = v / total
     return _ev[kind]
 
@@ -154,7 +154,7 @@ def open_box(bot, kind, rng=random):
     if not rows:
         return []
     r = rng.choices(rows, weights=[x[2] for x in rows])[0]
-    out = list(r[1]) if r[0] == LOOT.PACKAGE else [(r[0], r[1])]
+    out = list(r[1]) if r[0] == LOOT.PACKAGE else [(r[0], rng.randint(*r[1]) if isinstance(r[1], list) else r[1])]
     for loot, n in out:
         found(bot, loot, n)
     bot.ist('box_opened')
