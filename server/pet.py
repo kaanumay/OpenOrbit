@@ -529,6 +529,9 @@ class Pet:
     def activation_msg(self, x, y):
         pl = self.p.d['pilot']
         self.look = self.ship_type()
+        # the client starts a new, empty P.E.T. entry (UnitFactory.CreatePet): it forgets the cooldown buffs, and a tooltip still open froze at its
+        # last number after every kamikaze, repair and launch (player report). The next tick sends the ones still running with the seconds left
+        self.buffs_sent = dict.fromkeys(self.buffs_sent)
         return ('PetHeroActivationCommand', dict(
             ownerId=self.p.user_id, petId=self.pid, shipType=self.ship_type(), expansionStage=1, petName=self.d['name'],
             factionId=pl.get('factionId', 1), clanId=0, petLevel=self.d['level'], clanTag='', x=int(x), y=int(y), petSpeed=self.speed(),
