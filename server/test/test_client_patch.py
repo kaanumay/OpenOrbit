@@ -186,6 +186,23 @@ def quest_list_colors():
     assert 'quest.Acceptable || quest.GetQuestActive() ? Color.white : (Color)Grey' in colors
 
 
+def engine_flames():
+    # The engines of a ship standing still burned. In the client (1.1.121) ApplyMovementVisualState only switches the 19th engine, and
+    # RefreshEngineVisibility turns the flames on again at any time: the plugin must filter the switches themselves, not only the stop.
+    folder = os.path.dirname(Y.PLUGIN)
+    with open(os.path.join(folder, 'Patches.cs'), encoding='utf8') as f:
+        patches = f.read()
+    assert 'EngineFlames.Apply(h);' in patches and 'AddComponent<EngineFlameLoop>();' in patches
+    with open(os.path.join(folder, 'EngineFlames.cs'), encoding='utf8') as f:
+        flames = f.read()
+    for target, hook in [('ShipAsset.SetEngineVisible', 'engines, prefix: new HarmonyMethod(typeof(EngineFlames), nameof(BeforeVisible))'),
+                         ('ShipAsset.SetSpeedEngineVisible', 'speed, prefix: new HarmonyMethod(typeof(EngineFlames), nameof(BeforeVisible))'),
+                         ('MoveComponentSystem.ApplyMovementVisualState', 'visual, postfix: new HarmonyMethod(typeof(EngineFlames), nameof(Moved))'),
+                         ('ShipComponentSystem.ResetShipTrail', 'created, postfix: new HarmonyMethod(typeof(EngineFlames), nameof(Created))')]:
+        assert 'nameof(%s)' % target in flames and hook in flames, target
+    assert '__0 = true' not in flames       # only ever turns flames off: the display setting and the low-FPS mode stay in charge
+
+
 def main():
     try:
         setup()
@@ -193,6 +210,7 @@ def main():
         warmup()
         reset_targets()
         quest_list_colors()
+        engine_flames()
         assert b'openorbit.patch' in open(Y.PLUGIN, 'rb').read()
         print('plugin: ok')
     finally:
