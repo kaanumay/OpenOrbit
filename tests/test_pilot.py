@@ -621,6 +621,24 @@ class QuestMode(Live):
         self.step()
         self.assertNotEqual(self.pilot.target, near.id)
 
+    def test_a_cargo_box_quest_takes_the_quickest_aliens_and_no_bonus_box(self):
+        """User report ("The Duke's Lair", 25 cargo boxes on X-6): the bot attacked everything, Cubikons included, and kept leaving for
+        bonus boxes."""
+        self.quest(990009, cond(1, 51, 25, (), [(77, ['@1-1'])]))
+        self.enable(mode='quest', kite_min=0.3, kite_max=0.99)
+        cubikon = self.w.spawn_npc_at('80', 10300, 6000)
+        plagued = self.w.spawn_npc_at('252', 10300, 6100)                        # leaves no cargo box
+        kristallin = self.w.spawn_npc_at('78', 14000, 6000)
+        self.w.drop_box('BONUS_BOX', 10200, 6000, {}, None)
+        self.step()
+        self.assertEqual((self.pilot.mode, self.pilot.target), ('fight', kristallin.id))
+        self.assertTrue(self.pilot.cfg['boxes']['bonus'])                        # the player's setting is untouched
+        s = self.pilot.act.snapshot(self.t, self.pilot.hunt_cfg(self.t))
+        self.assertEqual({n['id'] for n in s['npcs'] if n['allowed']}, {cubikon.id, kristallin.id})
+        blacklight = self.w.spawn_npc_at('221', 14000, 7000)                      # only Assembly materials: a cargo box all the same
+        self.assertTrue(self.pilot.act.leaves_cargo(blacklight))
+        self.assertFalse(self.pilot.act.leaves_cargo(plagued))
+
     def test_a_goal_without_aliens_hunts_nothing_but_fights_back(self):
         self.quest(990002, cond(1, 3, 600000))                                   # spend 10 minutes
         self.enable(mode='quest', roam=False)

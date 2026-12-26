@@ -288,6 +288,7 @@ def pick_target(s, cfg):
     """The allowed alien with the best score: its distance, plus (avoid_aggressive) a penalty for standing inside other aggressive aliens'
     zones. A group next to the ship is taken before a lone alien across the map (player report: it killed one of four Lordakium sitting
     side by side near aggressive aliens, then flew off to a "clear" one far away); a clear target nearly as close is still preferred.
+    A quest's cargo boxes (cargo_hunt): any alien will do, so the time to destroy it counts too, as the distance flown meanwhile.
     Only inside the drawn work area and outside the areas to avoid; a priority alien counts as PRIORITY_W closer. Behind walls: by_way."""
     ignore = cfg.get('ignore') or ()
     cand = [n for n in s['npcs'] if n['ok'] and n['allowed'] and n['id'] not in ignore and takes(n['x'], n['y'], cfg)]
@@ -299,6 +300,8 @@ def pick_target(s, cfg):
 
     def score(n, d):
         d -= PRIORITY_W if n.get('priority') else 0
+        if cfg.get('cargo_hunt'):
+            d += (n['hp'] + n.get('shield', 0)) / max(1.0, s.get('dps') or 0) * s.get('speed', 300)
         if zones and danger(n['x'], n['y'], zones):
             d += DANGER_W * danger(n['x'], n['y'], zones) + (LURE_W if needs_lure(s, cfg, n) else 0)
         return d + DANGER_W * other(n['x'], n['y'], n['id']) if cfg['avoid_aggressive'] else d
