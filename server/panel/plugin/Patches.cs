@@ -126,6 +126,12 @@ public class Plugin : BasePlugin
             CbsInventory.Apply(h, Config);
             AddComponent<CbsWatcher>();
         });
+        Apply("CBS installation timers", () =>
+        {
+            CbsTimers.Log = Log;
+            CbsTimers.Apply(h);
+            AddComponent<CbsTimerWatcher>();
+        });
         Apply("görsel dökümü", () =>
         {
             ImageDump.Log = Log;
