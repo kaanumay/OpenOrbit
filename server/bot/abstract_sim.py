@@ -184,6 +184,9 @@ def pick_repair(bot, y, killer=None):
     m = bot.game_map
     if m not in K.MAPS or y is not None and y.mode == 'simple':
         return 'station'
+    import settings as SET
+    if not SET.get('paid_repair') or SET.get('death_level_loss') and H.level_required(m, bot.company) > 1:
+        return 'station'                           # switched off on the panel; or at level 1 it could not leave this map
     route = K.route(m, K.ev(bot.company), bot.company, bot.level)
     far = len(route) - 1 if route else 0
     if far < 1:
@@ -209,6 +212,8 @@ def death(bot, y, reason='npc', killer=None, now=None):
     if killer:
         bot.memory.event(killer, 'killed_me', now)
     repair = pick_repair(bot, y, killer)
+    if y is None or y.mode != 'simple':             # simple mode's ships belong to their map, those bots have no hangar or shop
+        bot.lose(repaired=repair != 'station')
     bot.event('death', now, reason=reason, killer=killer, map=H.name(bot.game_map), repair=repair)
     bot.en_route = None
     bot.__dict__.pop('carry', None)                 # the next ship is repaired (ship.resume)
