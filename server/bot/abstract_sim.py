@@ -140,6 +140,8 @@ def farm(bot, dt, y, target_kind=None):
     box = BONUS_URIDIUM_PER_HOUR * (1 + lv / 6.0) * k * x1 * PL.box_factor(bot) / max(0.3, PL.combat_efficiency(bot))
     bot.reward('box', uridium=box)
     WP.box_ammo(bot, box / BOX_URIDIUM)                # the ammo and credits of the bonus boxes
+    from . import passes as PASS
+    PASS.note(bot, 'bonus', box / BOX_URIDIUM)
     total = 0
     for tip, hour in kills.items():
         n = _poisson(bot.r, hour * k)
@@ -153,6 +155,7 @@ def farm(bot, dt, y, target_kind=None):
                 take = (0.55 + 0.4 * bot.o('patience')) * bot.game_settings.multiplier('collecting', 'cargo') * (1 + LT.booster_share(bot, 'COLLECT_RESOURCES')) \
                     * PL.cargo_care(bot)                 # many pilots leave most ore boxes, an ore trader takes them all (playstyle.py)
                 bot.add_cargo({t: int(v * n * take) for t, v in K.npc_cargo(tip, bot.level, bot.game_map).items()})
+                PASS.note(bot, 'cargo', n * min(1.0, take))
             if y is not None:
                 y.npc_killed(bot, tip, n)
             ST.bot_farmed(bot, tip, n)
@@ -283,6 +286,12 @@ def encounter(a, b, y, now=None):
     pa = 0.08 + 0.84 * pa                          # a surprise is always possible
     winner, loser = (a, b) if a.r.random() < pa else (b, a)
     pvp_reward(winner, loser, y, now)
+    from . import passes as PASS                         # the fight's damage: what the loser had, the winner took by how close it was
+    PASS.note(winner, 'damage_player', loser.value()['ehp'])
+    PASS.note(loser, 'damage_taken', loser.value()['ehp'])
+    close = min(ga, gb) / max(ga, gb)
+    PASS.note(loser, 'damage_player', winner.value()['ehp'] * 0.8 * close)
+    PASS.note(winner, 'damage_taken', winner.value()['ehp'] * 0.8 * close)
     strife(winner, loser, now)
     ST.bot_destroyed(loser, by_bot=winner)
     death(loser, y, reason='player', killer=winner.name, now=now)

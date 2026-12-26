@@ -33,6 +33,7 @@ from . import appearance as GR
 from . import society as T
 from . import manager as MGR
 from . import abilities as AB
+from . import passes as PASS
 from .goals.pvp import order_grudge
 
 CARRIER = next(iter(WD.CFG['types']))       # a type that exists for NPC.__init__ (later replaced with the bot's values)
@@ -742,6 +743,9 @@ def bot_damage(w, t, dmg, source_id, now, killer_bot=None, npc=None, laser=False
     melt = t.effect.shield_damage(now) * (1 + (AB.mods(t, now).get('shield_damage_taken', 0) if t.__dict__.get('ab_on') else 0))
     t.shield -= min(int(t.shield), int(to_shield * melt)) if melt != 1.0 else to_shield     # the shield melts faster / slower
     t.hp = max(0, t.hp - (dmg - to_shield))
+    if killer_bot is not None:                            # an alien's damage is counted with its kill (passes.killed)
+        PASS.note(killer_bot, 'damage_player', dmg)
+        PASS.note(t.bot, 'damage_taken', dmg)
     if t.hp <= 0 and AB.floor(t):
         t.hp = 1
         AB.at_floor(t, now)
@@ -935,6 +939,7 @@ def fire(w, n, now):
         msgs = [run]
         if landed:
             dmg = int(_fire(n.bot, pvp=True, ammo=ammo) * boost)     # Sector Control's underdog bonus, abilities
+            PASS.note(n.bot, 'damage_player', dmg)
             AC.leech(n, dmg, n.bot.value()['hp'], now)
             msgs += o.hurt_hero(dmg, killer=n, cause=0, source_asset=True, now=now)
         else:
@@ -2029,6 +2034,7 @@ def collect_box(w, n, now):
         claimed = b.add_cargo(k.get('contents') or {}, refine=True)
         remaining = {t: int(v) - claimed.get(int(t), 0) for t, v in (k.get('contents') or {}).items() if int(v) - claimed.get(int(t), 0) > 0}
         b.ist('cargo_box')
+        PASS.note(b, 'cargo')
         owner_tag = k.get('owner_tag')
         if owner_tag is not None and tuple(owner_tag) != own and not k.get('stolen') and WD.SET.get('cargo_ownership'):
             k['stolen'] = True
@@ -2044,6 +2050,7 @@ def collect_box(w, n, now):
         w.schedule(random.uniform(30, 60) * WD.SET.multiplier('box_respawn'), 'bonus')     # panel: box respawn time (as world.take_box)
         b.reward('box', ep=random.randint(0, 100), credits=random.choice((0, 0, 100, 500, 1000)), uridium=random.choice((0, 0, 10, 20, 50, 100)))
         b.ist('box')
+        PASS.note(b, 'bonus')
     n.next_think = now + random.uniform(0.3, 1.0)
     return True
 

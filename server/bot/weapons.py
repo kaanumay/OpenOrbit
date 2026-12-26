@@ -94,13 +94,16 @@ def rocket_dps(bot, rocket):
 def spend(bot, loot, n):
     """Spends n units (as many as available) -> spent. Not spent if "infinite ammo" is on in the bots' game settings profile."""
     s = stock(bot)
+    from . import passes as PASS
     if bot.game_settings.get('infinite_ammo'):
+        PASS.note(bot, 'ammo', int(n) if s.get(loot, 0) > 0 else 0, loot=loot)
         return min(n, s.get(loot, 0)) if s.get(loot, 0) > 0 else 0
     fractions = bot.__dict__.setdefault('_spend_fraction', {})
     v = n + fractions.get(loot, 0.0)
     fractions[loot] = v - int(v)
     n = min(int(v), s.get(loot, 0))
     if n > 0:
+        PASS.note(bot, 'ammo', n, loot=loot)
         s[loot] -= n
         if not s[loot]:
             del s[loot]

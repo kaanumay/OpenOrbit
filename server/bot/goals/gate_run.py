@@ -65,7 +65,9 @@ class GateRun(Goal):
         return bot.level >= 10 and GT.can_run(bot) is not None
 
     def points(self, bot, b):
-        return 0.9 + 0.4 * bot.o('ambition') + 0.2 * bot.o('rivalry') - 0.5 * bot.mood['fatigue']
+        from .. import passes as PASS
+        p = 0.9 + 0.4 * bot.o('ambition') + 0.2 * bot.o('rivalry') - 0.5 * bot.mood['fatigue']
+        return p + (0.2 if PASS.wanted_gates(bot) & set(GT.state(bot)['built']) else 0)      # a Season Pass quest asks for it
 
     def start(self, bot, b):
         k = GT.can_run(bot)

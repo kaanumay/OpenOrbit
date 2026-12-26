@@ -141,8 +141,10 @@ def target_gate(bot):
     st = state(bot)
     times = bot.k.get('gate_times', {})
     completed = st.get('done', ())
+    from . import passes as PASS
+    wanted = PASS.wanted_gates(bot)                      # a gate that an open pass quest asks for first
     # Keep the normal unlock order for ties, then explore other passable gates.
-    for k in sorted(ORDER, key=lambda key: times.get(key, {}).get('number', int(key in completed))):
+    for k in sorted(ORDER, key=lambda key: (key not in wanted, times.get(key, {}).get('number', int(key in completed)))):
         if k in st['built'] or GATES[k].get('not_producible'):
             continue
         duration, death = estimate(bot, k)
@@ -205,6 +207,8 @@ def grant_reward(bot, gate, speed=1.0):
     if gate not in st.setdefault('done', []):
         st['done'].append(gate)                      # gate ring (appearance.rings)
     bot.ist('gate_done')
+    from . import passes as PASS
+    PASS.note(bot, 'gate', 1, type='%s_GATE' % gate.upper())
     bot.event('gate_done', gate=GATES[gate]['name'])
 
 
@@ -218,8 +222,10 @@ def record_duration(save, key, sec):
 
 def can_run(bot):
     """A built and passable gate or None."""
-    st = state(bot)
-    for k in st['built']:
+    from . import passes as PASS
+    built = state(bot)['built']
+    wanted = PASS.wanted_gates(bot) if len(built) > 1 else ()
+    for k in sorted(built, key=lambda k: k not in wanted):
         if estimate(bot, k)[1] < GATES[k]['hp']:
             return k
     return None

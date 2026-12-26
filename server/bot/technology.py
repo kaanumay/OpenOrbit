@@ -34,6 +34,7 @@ def produce(bot):
     """Assembly: produces the useful technology items not in stock with the money recipe (from level 8, if its uridium suffices)."""
     if not allowed(bot) or bot.level < 8:
         return {}
+    from . import passes as PASS
     s = _stock(bot)
     t = bot.o('frugality')
     wanted = ['tech_precision-targeter'] if bot.permission.get('rocket', True) else []
@@ -49,6 +50,7 @@ def produce(bot):
             s[e] = s.get(e, 0) + 1
             out[e] = 1
             bot.ist('assembly')
+            PASS.note(bot, 'assembly_collect', 1, recipe=e)
     return out
 
 

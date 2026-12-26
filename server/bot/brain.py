@@ -19,6 +19,7 @@ from . import catalog as K
 from . import personality as PS
 from . import playstyle as PL
 from . import group_orders as GO
+from . import passes as PASS
 
 GOALS = {}            # name -> Goal instance
 
@@ -227,6 +228,7 @@ def decision(bot, y, now=None):
         TECH.resupply(bot)                               # launcher rocket
         from . import loot as LT, galaxy_gates as GT
         LT.assembly(bot)                                # Assembly: the most valuable recipe whose materials it has (key, item ...)
+        PASS.chores(bot)                                  # a pass quest done in the hangar (lab load, mines)
         GT.generator(bot)                                 # Galaxy Gate generator: a spin if it has energy (or uridium)
         from . import modes as MD
         MD.passive(bot, now)                              # Dispatch, Galaxy Trek

@@ -1174,16 +1174,19 @@ class LootGatesPasses(unittest.TestCase):
         self.assertEqual(GT.state(b)['kronos'], 1)
 
     def test_battle_pass_season_pass_and_event_boxes(self):
-        from bot import events as IX
+        from bot import events as IX, passes as PASS
         b = self.bot(ambition=0.9)
-        with patch.object(IX, 'active_pass', return_value='halloween'):
-            IX.battle_pass(b, IX.PASS_QUEST_SEC * 3)
-        self.assertEqual(b.k['pass']['done'], 3)
+        with patch.object(PASS, 'active_pass', return_value='halloween'):
+            PASS.tick(b, 5)
+            PASS.killed(b, '84', 2000)                             # what it does, not play time (details: server/test/test_bot_passes.py)
+            PASS.note(b, 'damage_taken', 10 ** 6)
+            b._pass_time = 0
+            PASS.tick(b, 5)
+        self.assertGreater(len(b.k['pass']['done']), 0)
+        self.assertGreater(len(b.k['season']['done']), 0)
         b.k['stock']['resource_battle-pass-key'] = 30
-        IX.exchange(b, b.k['pass'])
+        PASS.exchange(b, b.k['pass'])
         self.assertLess(b.k['stock'].get('resource_battle-pass-key', 0), 30)
-        IX.season_pass(b, 3600 * 10)
-        self.assertGreater(b.k['season']['level'], 1)
         spec = {'mod': 'one_of', 'contents': [['resource_collectable_candy-corn', [20, 60], 100]]}
         IX.open_box(b, spec)
         self.assertGreaterEqual(b.k['stock']['resource_collectable_candy-corn'], 20)
