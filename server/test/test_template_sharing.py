@@ -105,6 +105,7 @@ def layout():
             assert {k: {sub: [m['_m'] for m in vv] for sub, vv in v.items()} for k, v in a.items()} == \
                    {k: {sub: [m['_m'] for m in vv] for sub, vv in v.items()} for k, v in b.items()}
         else:
+            a.pop('ExpeditionInfoRequest', None)             # Deep Space Echoes was shut down: the tool leaves its answer out
             assert {k: [[m['_m'] for m in e['response']] for e in v] for k, v in a.items()} == \
                    {k: [[m['_m'] for m in e['response']] for e in v] for k, v in b.items()}
     print('structure: OK (message kinds and counts are the same)')

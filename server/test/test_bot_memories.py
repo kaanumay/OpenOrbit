@@ -183,7 +183,8 @@ def main():
     assert wait(y, hour, lambda: a['followup'].get('result') and invite(), sec=30, step=8), ('follow-up did not run', a['followup'], session.got[-3:])
     followup_prompt = next(k for p, k, _ in PROMPTS if 'because of this memory' in k)
     assert 'Kaan asked me to group up later' in followup_prompt and 'inviting him to your group' in followup_prompt
-    assert any(s[1] == b.name and 'gorevlerini yapalim' in s[3] for s in y.chat.lines), 'follow-up whisper was not sent'
+    assert wait(y, hour, lambda: any(s[1] == b.name and 'gorevlerini yapalim' in s[3] for s in y.chat.lines), step=1), \
+        ('follow-up whisper was not sent', a['followup'], y.pending_texts())      # typed at its own pace: it can go out after the invite
     print('follow-up (whisper + group invite): ok')
 
     # revenge on an unreachable map: it makes a promise but does not go (does not say "coming")
