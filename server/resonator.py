@@ -14,7 +14,8 @@ Client requests (window xeno_resonator 153, and the Synthesis window's group "xe
       equipped; success upgradeSuccessBasisPoints(T); on success the main becomes level T (and at T 6/7 may gain a random special attribute),
       on failure the main stays; the four are consumed either way -> XenoResonatorUpgradeResult (the client then re-reads the inventory)
   XenoResonatorEffectRequest {itemId, operation, materialLootId}: on a max-level resonator; ACTIVATE (Activation Chip: a random attribute,
-      tier 1), SELECT (the attribute's own item: that attribute, replaces), CALIBRATE (Calibration Chip: +1 tier) -> XenoResonatorEffectResult
+      random tier), SELECT (the attribute's own item: that attribute at a random tier, replaces), CALIBRATE (Calibration Chip: +1 tier)
+      -> XenoResonatorEffectResult
   DisassemblyRequest {disassemble_disassemble-xenoresonator}: recycle -> Xeno-Tech Fragments (upgrades.py, the client's table)
 C resonators come from Assembly (10 fragments, the client's recipes); the higher ones from the Vortex of Greed (boss drops, shops).
 """
@@ -287,6 +288,10 @@ class Xeno:
         rows = D['effects'][kind]
         return self.rng.choices(rows, weights=[max(e['weight'], 0) or 1 for e in rows])[0]
 
+    def random_tier(self, e):
+        """FAQ 130532: the chip's and the attribute items' "values are randomized" (tiers equally likely, adaptation)."""
+        return self.rng.randrange(1, e['max_level'] + 1)
+
     def effect(self, f):
         p = self.p
         iid, op = int(f.get('itemId') or 0), int(f.get('operation') or 0)
@@ -304,13 +309,13 @@ class Xeno:
         if op == ACTIVATE:
             if cur:
                 return [result(E_EXISTS, cur['effect'], st['tier'])]
-            need, new, tier, text = CHIPS['activation'], self.random_effect(kind), 1, 'xeno_resonator_activated'
+            need, new, text = CHIPS['activation'], self.random_effect(kind), 'xeno_resonator_activated'
+            tier = self.random_tier(new)
         elif op == SELECT:
             k, new = BY_MATERIAL.get(material, (None, None))
             if k != kind:
                 return [result(E_INVALID_EFFECT)]
-            need, tier, text = material, (st.get('tier') or 1) if cur else 1, 'xeno_resonator_selected'
-            tier = min(tier, new['max_level'])
+            need, tier, text = material, self.random_tier(new), 'xeno_resonator_selected'
         elif op == CALIBRATE:
             if not cur:
                 return [result(E_NOT_FOUND)]

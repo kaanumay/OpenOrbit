@@ -8755,6 +8755,12 @@
     "_tool": "items_o6"
    },
    {
+    "lootId": "resource_resonance-calibration-chip",
+    "uridium": 5000,
+    "template": "resource_collectable_luminaflux-alloy",
+    "_tool": "items_o6"
+   },
+   {
     "lootId": "package_event-deal-mileage-coin-starter",
     "uridium": 15000,
     "template": "package_event-deal-stellar2022-1",
