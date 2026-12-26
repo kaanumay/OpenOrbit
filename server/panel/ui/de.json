@@ -3889,5 +3889,22 @@
 "Destroy the holder to take a title. There is one of each.": "Zerstöre den Träger, um einen Titel zu bekommen. Jeden gibt es einmal.",
 "You lose it when destroyed, except in a Galaxy Gate.": "Du verlierst ihn, wenn du zerstört wirst, außer in einem Galaxietor.",
 "Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).": "Auch weg nach: 48 Std. offline, 2 Std. in Sicherheitszone oder Tor, unter 8 täglichen Aufträgen je 48 Std. (die ersten 48 Std. sind frei).",
-"Show all ({0})": "Alle anzeigen ({0})"
+"Show all ({0})": "Alle anzeigen ({0})",
+"Share logs": "Protokolle teilen",
+"Collecting the logs…": "Protokolle werden gesammelt…",
+"What happened? What did you expect?": "Was ist passiert? Was hast du erwartet?",
+"Technical summary": "Technische Übersicht",
+"Message copied: paste it in Discord.": "Nachricht kopiert: Füge sie in Discord ein.",
+"File copied: press Ctrl+V in the Discord channel to attach it.": "Datei kopiert: Drücke Strg+V im Discord-Kanal, um sie anzuhängen.",
+"Its folder opened: drag the .zip into Discord.": "Der Ordner wurde geöffnet: Ziehe die .zip in Discord.",
+"{0} logs": "{0} Protokolle",
+"Copy the message and paste it in the channel, then do the same with the .zip.": "Kopiere die Nachricht und füge sie im Kanal ein, dann mache dasselbe mit der .zip.",
+"1. Copy message": "1. Nachricht kopieren",
+"2. Copy .zip": "2. .zip kopieren",
+"Open Discord": "Discord öffnen",
+"Opens a new issue with this text; drag the .zip into it (needs a GitHub account).": "Öffnet ein neues Issue mit diesem Text; ziehe die .zip hinein (GitHub-Konto nötig).",
+"Open an issue": "Issue öffnen",
+"Show the file": "Datei anzeigen",
+"Create the log file again.": "Erstelle die Protokolldatei erneut.",
+"Removed: your user name in paths, internet addresses, passwords, session keys and whispers. Pilot names and room chat stay. Saves are not included, and nothing is sent until you post it.": "Entfernt: dein Benutzername in Pfaden, Internetadressen, Passwörter, Sitzungsschlüssel und Flüsternachrichten. Pilotennamen und Raumchat bleiben. Spielstände sind nicht enthalten, und nichts wird gesendet, bis du es postest."
 }

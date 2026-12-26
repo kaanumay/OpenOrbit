@@ -3889,5 +3889,22 @@
 "Destroy the holder to take a title. There is one of each.": "Destrói quem o usa para ficares com o título. Há um de cada.",
 "You lose it when destroyed, except in a Galaxy Gate.": "Perde-lo se fores destruído, exceto num portal galáctico.",
 "Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).": "Também se perde com: 48 h offline, 2 h em zona segura ou portal, ou menos de 8 missões diárias por 48 h (as primeiras 48 h são livres).",
-"Show all ({0})": "Mostrar todos ({0})"
+"Show all ({0})": "Mostrar todos ({0})",
+"Share logs": "Compartilhar logs",
+"Collecting the logs…": "Reunindo os logs…",
+"What happened? What did you expect?": "O que aconteceu? O que você esperava?",
+"Technical summary": "Resumo técnico",
+"Message copied: paste it in Discord.": "Mensagem copiada: cole no Discord.",
+"File copied: press Ctrl+V in the Discord channel to attach it.": "Arquivo copiado: pressione Ctrl+V no canal do Discord para anexá-lo.",
+"Its folder opened: drag the .zip into Discord.": "A pasta foi aberta: arraste o .zip para o Discord.",
+"{0} logs": "{0} logs",
+"Copy the message and paste it in the channel, then do the same with the .zip.": "Copie a mensagem e cole no canal; depois faça o mesmo com o .zip.",
+"1. Copy message": "1. Copiar mensagem",
+"2. Copy .zip": "2. Copiar .zip",
+"Open Discord": "Abrir o Discord",
+"Opens a new issue with this text; drag the .zip into it (needs a GitHub account).": "Abre uma nova issue com este texto; arraste o .zip para ela (requer conta no GitHub).",
+"Open an issue": "Abrir uma issue",
+"Show the file": "Mostrar o arquivo",
+"Create the log file again.": "Crie o arquivo de logs novamente.",
+"Removed: your user name in paths, internet addresses, passwords, session keys and whispers. Pilot names and room chat stay. Saves are not included, and nothing is sent until you post it.": "Removidos: seu nome de usuário nos caminhos, endereços de internet, senhas, chaves de sessão e sussurros. Nomes de pilotos e o chat das salas permanecem. Os saves não são incluídos e nada é enviado até você publicar."
 }

@@ -3889,5 +3889,22 @@
 "Destroy the holder to take a title. There is one of each.": "Unvanı almak için taşıyanı yok et. Her birinden bir tane var.",
 "You lose it when destroyed, except in a Galaxy Gate.": "Yok edilince kaybedersin (Galaksi Kapısı hariç).",
 "Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).": "Şunlarda da kaybedilir: 48 saat çevrimdışı, güvenli bölgede veya kapıda 2 saat, 48 saatte 8'den az günlük görev (ilk 48 saat serbest).",
-"Show all ({0})": "Tümünü göster ({0})"
+"Show all ({0})": "Tümünü göster ({0})",
+"Share logs": "Günlükleri paylaş",
+"Collecting the logs…": "Günlükler toplanıyor…",
+"What happened? What did you expect?": "Ne oldu? Ne olmasını bekliyordun?",
+"Technical summary": "Teknik özet",
+"Message copied: paste it in Discord.": "Mesaj kopyalandı: Discord'a yapıştır.",
+"File copied: press Ctrl+V in the Discord channel to attach it.": "Dosya kopyalandı: eklemek için Discord kanalında Ctrl+V tuşlarına bas.",
+"Its folder opened: drag the .zip into Discord.": "Klasörü açıldı: .zip dosyasını Discord'a sürükle.",
+"{0} logs": "{0} günlük",
+"Copy the message and paste it in the channel, then do the same with the .zip.": "Mesajı kopyalayıp kanala yapıştır, sonra aynısını .zip ile yap.",
+"1. Copy message": "1. Mesajı kopyala",
+"2. Copy .zip": "2. .zip'i kopyala",
+"Open Discord": "Discord'u aç",
+"Opens a new issue with this text; drag the .zip into it (needs a GitHub account).": "Bu metinle yeni bir issue açar; .zip dosyasını içine sürükle (GitHub hesabı gerekir).",
+"Open an issue": "Issue aç",
+"Show the file": "Dosyayı göster",
+"Create the log file again.": "Günlük dosyasını yeniden oluştur.",
+"Removed: your user name in paths, internet addresses, passwords, session keys and whispers. Pilot names and room chat stay. Saves are not included, and nothing is sent until you post it.": "Çıkarılanlar: yollardaki kullanıcı adın, internet adresleri, parolalar, oturum anahtarları ve fısıltılar. Pilot adları ve oda sohbeti kalır. Kayıtlar eklenmez ve sen paylaşana kadar hiçbir şey gönderilmez."
 }

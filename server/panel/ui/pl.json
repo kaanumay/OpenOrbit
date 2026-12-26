@@ -3889,5 +3889,22 @@
 "Destroy the holder to take a title. There is one of each.": "Zniszcz posiadacza, aby przejąć tytuł. Jest po jednym z każdego.",
 "You lose it when destroyed, except in a Galaxy Gate.": "Tracisz go po zniszczeniu statku, z wyjątkiem bramy galaktycznej.",
 "Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).": "Tracisz go też po: 48 h offline, 2 h w strefie bezpiecznej lub bramie albo przy mniej niż 8 zadaniach dziennych na 48 h (pierwsze 48 h jest wolne).",
-"Show all ({0})": "Pokaż wszystkie ({0})"
+"Show all ({0})": "Pokaż wszystkie ({0})",
+"Share logs": "Udostępnij dzienniki",
+"Collecting the logs…": "Zbieranie dzienników…",
+"What happened? What did you expect?": "Co się stało? Czego oczekiwałeś?",
+"Technical summary": "Podsumowanie techniczne",
+"Message copied: paste it in Discord.": "Wiadomość skopiowana: wklej ją na Discordzie.",
+"File copied: press Ctrl+V in the Discord channel to attach it.": "Plik skopiowany: naciśnij Ctrl+V na kanale Discord, aby go załączyć.",
+"Its folder opened: drag the .zip into Discord.": "Otwarto folder: przeciągnij plik .zip na Discorda.",
+"{0} logs": "Dzienniki: {0}",
+"Copy the message and paste it in the channel, then do the same with the .zip.": "Skopiuj wiadomość i wklej ją na kanale, a potem zrób to samo z plikiem .zip.",
+"1. Copy message": "1. Kopiuj wiadomość",
+"2. Copy .zip": "2. Kopiuj .zip",
+"Open Discord": "Otwórz Discorda",
+"Opens a new issue with this text; drag the .zip into it (needs a GitHub account).": "Otwiera nowe zgłoszenie z tym tekstem; przeciągnij do niego plik .zip (wymaga konta GitHub).",
+"Open an issue": "Otwórz zgłoszenie",
+"Show the file": "Pokaż plik",
+"Create the log file again.": "Utwórz plik dzienników ponownie.",
+"Removed: your user name in paths, internet addresses, passwords, session keys and whispers. Pilot names and room chat stay. Saves are not included, and nothing is sent until you post it.": "Usunięto: nazwę użytkownika w ścieżkach, adresy internetowe, hasła, klucze sesji i szepty. Nazwy pilotów i czat pokojów zostają. Zapisy nie są dołączane i nic nie jest wysyłane, dopóki tego nie opublikujesz."
 }

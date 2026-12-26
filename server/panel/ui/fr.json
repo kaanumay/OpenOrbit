@@ -3889,5 +3889,22 @@
 "Destroy the holder to take a title. There is one of each.": "Détruisez le porteur pour prendre un titre. Il en existe un de chaque.",
 "You lose it when destroyed, except in a Galaxy Gate.": "Vous le perdez si vous êtes détruit, sauf dans un portail galactique.",
 "Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).": "Perdu aussi après : 48 h hors ligne, 2 h en zone sûre ou portail, ou moins de 8 quêtes quotidiennes par 48 h (les 48 premières heures sont libres).",
-"Show all ({0})": "Tout afficher ({0})"
+"Show all ({0})": "Tout afficher ({0})",
+"Share logs": "Partager les journaux",
+"Collecting the logs…": "Collecte des journaux…",
+"What happened? What did you expect?": "Que s'est-il passé ? À quoi vous attendiez-vous ?",
+"Technical summary": "Résumé technique",
+"Message copied: paste it in Discord.": "Message copié : collez-le dans Discord.",
+"File copied: press Ctrl+V in the Discord channel to attach it.": "Fichier copié : appuyez sur Ctrl+V dans le salon Discord pour le joindre.",
+"Its folder opened: drag the .zip into Discord.": "Son dossier est ouvert : faites glisser le .zip dans Discord.",
+"{0} logs": "{0} journaux",
+"Copy the message and paste it in the channel, then do the same with the .zip.": "Copiez le message et collez-le dans le salon, puis faites de même avec le .zip.",
+"1. Copy message": "1. Copier le message",
+"2. Copy .zip": "2. Copier le .zip",
+"Open Discord": "Ouvrir Discord",
+"Opens a new issue with this text; drag the .zip into it (needs a GitHub account).": "Ouvre un nouveau ticket avec ce texte ; faites-y glisser le .zip (compte GitHub requis).",
+"Open an issue": "Ouvrir un ticket",
+"Show the file": "Afficher le fichier",
+"Create the log file again.": "Créez à nouveau le fichier de journaux.",
+"Removed: your user name in paths, internet addresses, passwords, session keys and whispers. Pilot names and room chat stay. Saves are not included, and nothing is sent until you post it.": "Supprimés : votre nom d'utilisateur dans les chemins, les adresses internet, les mots de passe, les clés de session et les messages privés. Les noms de pilotes et le chat des salons restent. Les sauvegardes ne sont pas incluses et rien n'est envoyé tant que vous ne publiez pas."
 }

@@ -21,7 +21,7 @@ on macOS, Automatic is the Wine + DXMT the panel installs itself (wine_engine.py
 downloads, or from the Client page; on Apple Silicon the panel also has Rosetta 2 installed). The window is in Chrome, Edge, Chromium or
 Brave; file dialogs are tkinter on Linux (zenity if absent), AppleScript on macOS (Tk works there only on the main thread); the shortcut
 is a .desktop on Linux, an app bundle (.app) on macOS. """
-import base64, datetime, json, math, os, re, secrets, shlex, shutil, subprocess, sys, threading, time, traceback, zlib
+import base64, datetime, json, math, os, platform, re, secrets, shlex, shutil, subprocess, sys, threading, time, traceback, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from urllib.error import HTTPError
@@ -48,7 +48,8 @@ from saves import Saves, SaveError, COMPANIES  # noqa: E402
 from config import PanelConfig  # noqa: E402
 from protocol_builds import Adapter  # noqa: E402
 from client_download import Downloader, DownloadError  # noqa: E402
-from updater import Updater, UpdateError  # noqa: E402
+from updater import Updater, UpdateError, REPO  # noqa: E402
+import log_report as LR       # noqa: E402  (the logs as one .zip for Discord and GitHub)
 from friends import Friend, FriendError  # noqa: E402
 from multi_client import MultiClient, MultiClientError  # noqa: E402
 import worlds as WLD          # noqa: E402
@@ -269,6 +270,43 @@ def log_path(name):
     if name == 'memory.log':
         return os.path.join(client_folder() or ROOT, 'BepInEx', 'openorbit', 'memory.log')
     return os.path.join(PTH.LOGS, name)
+
+
+def log_report():
+    """Every log and the technical state in one .zip for Discord or a GitHub issue (log_report.py)."""
+    folder = client_folder()
+    client, patch = IST.check(folder), PATCHER.state(folder)
+    inst, run, st = UPD.installed(), RUN.find(CFG), MANAGER.status()
+    vals = game_settings()
+    changed = {k: v for k, v in vals.items() if k in SET.DEFAULTS and v != SET.DEFAULTS[k]}
+    mode = 'friend server' if MANAGER.friend else 'guest' if MANAGER.guest or FRD.m['state'] == 'in_game' else 'multi-client' if MANAGER.multi else 'single'
+    servers = ', '.join('%s %s%s' % (n, s['state'], ' (exit code %s)' % s['exit_code'] if s['state'] == 'crashed' else '') for n, s in st['servers'].items())
+    last = st['client']['last']
+    info = [('OpenOrbit', '%s, %s (%s)' % ((inst['version'] or 'unknown')[:10], (inst['date'] or '?')[:10], inst['style'])),
+            ('System', '%s, Python %s' % (platform.platform(), platform.python_version())),
+            ('Client', '%s, BepInEx %s' % (client['version'] or 'not found', patch['state'])),
+            ('Runner', None if run['type'] == 'local' else ('%s %s' % (run['type'], run['name'] or '')).strip()),
+            ('Servers', '%s; mode: %s' % (servers, mode)),
+            ('Last client exit', last and 'code %s%s' % (last.get('code'), ', closed early' if last.get('early') else ''))]
+    private = ('friend_password', 'friend_last_address', 'client_folder', 'runner_path', 'wine_prefix', 'extra_args', 'active_save')
+    details = 'Panel settings:\n%s\n\nGame settings changed from the defaults:\n%s' % tuple(
+        json.dumps(d, ensure_ascii=False, indent=1) for d in ({k: v for k, v in CFG.all().items() if k not in private}, changed))
+    paths = [(n, log_path(n)) for n in LOGS + extra_logs()]
+    if folder:
+        paths.append(('bepinex.log', os.path.join(folder, 'BepInEx', 'LogOutput.log')))
+    secrets_ = {CFG.get('friend_password'): LR.GONE, FRD.key: LR.GONE, FRD.local: LR.GONE, TOKEN: LR.GONE,
+                CFG.get('friend_last_address').rsplit(':', 1)[0]: '[friend-address]'}
+    for local in ('localhost', '127.0.0.1'):
+        secrets_.pop(local, None)
+    STATE['report'] = LR.build(os.path.join(PTH.LOGS, 'reports'), paths, info, details, secrets_)
+    return STATE['report']
+
+
+def last_report():
+    r = STATE.get('report')
+    if not r or not os.path.isfile(r['route']):
+        raise Error(_('Create the log file again.'))
+    return r
 
 
 # ------------------------------------------------------------------ in-game menus (Shop)
@@ -2500,6 +2538,21 @@ def h_post(path, b):
             open(log_path(name), 'w').close()
         except OSError:
             raise Error(_('The log is open in a server right now; stop the server and try again.'))
+        return {}
+    if path == '/api/log/report':                    # every log in one .zip, to share (log_report.py)
+        return log_report()
+    if path == '/api/log/report_copy':               # the .zip on the clipboard; if that is not possible, its folder opens
+        r = last_report()
+        copied = LR.copy_file(r['route'], PR.NO_WINDOW)
+        if not copied:
+            LR.show_file(r['route'])
+        return {'copied': copied}
+    if path == '/api/log/report_show':
+        LR.show_file(last_report()['route'])
+        return {}
+    if path == '/api/log/report_issue':              # GitHub's new issue page in the default browser (the panel window is not signed in)
+        import webbrowser
+        webbrowser.open(LR.issue_url(REPO, str(b.get('description') or '')[:600], last_report()['facts']))
         return {}
     if path == '/api/open_folder':
         what = b.get('what')
