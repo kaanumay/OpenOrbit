@@ -96,6 +96,7 @@ public class Plugin : BasePlugin
             ClickTarget.Log = Log;
             ClickTarget.Apply(h);
         });
+        Apply("reused ship objects", () => ReusedShips.Apply(h));
         Apply("engine sound", () =>
         {
             EngineSound.Log = Log;
