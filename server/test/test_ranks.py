@@ -163,11 +163,24 @@ def main():
     RT.note_kill(pr, 3, 400, 2)
     assert [e['infoText'] for e in pr.d['logbook']] == ['kill_npcID_3', 'experience_points_400', 'honour_points_2']
     for k in range(20):
-        RT.note(pr, 'received_item', 'ammunition_laser_lcb-10', k + 1)
+        RT.note(pr, 'received_item', 'equipment_weapon_laser_lf-3', 1)          # equipment: a row each
     lb = enc(RT.logbook(pr, {'startIndex': 1}))[0][1]
     assert lb['total'] == 23 and len(lb['list']) == 11 and lb['startIndex'] == 1 and lb['list'][-1]['infoText'] == 'honour_points_2'
     assert len(RT.logbook(pr, {'startIndex': 0})[0][1]['list']) == 12
     assert lb['list'][0]['insertDate'].endswith('.0') and len(lb['list'][0]['insertDate']) == 21
+    # collected resources and ammo add up in one row (on top again) for LOGBOOK_MERGE_SEC; other items and older rows are left alone
+    pr.d['logbook'] = []
+    now = time.time()
+    for n, dt in ((5, -RT.LOGBOOK_MERGE_SEC - 60), (10, -30), (20, -20)):
+        RT.note(pr, 'received_item', 'resource_ore_prometium', n, t=now + dt)
+        RT.note(pr, 'received_item', 'resource_ore_endurium', 1, t=now + dt)
+    RT.note_kill(pr, 3, 400, 0)
+    RT.note(pr, 'received_item', 'resource_ore_prometium', 30, t=now)
+    RT.note(pr, 'gg_extra_energy_got', count=1, t=now)
+    RT.note(pr, 'gg_extra_energy_got', count=2, t=now)
+    assert [(e['infoText'], e['info'][13:], e['count']) for e in pr.d['logbook']] == [
+        ('gg_extra_energy_got', '', 3), ('received_item', 'prometium', 60), ('kill_npcID_3', '', 0), ('experience_points_400', '', 0),
+        ('received_item', 'endurium', 2), ('received_item', 'endurium', 1), ('received_item', 'prometium', 5)], pr.d['logbook']
     pr.d['account_history'] = []
     pr.gain(credits=400, uridium=1, reason='bonus_abschussAlien')
     pr.gain(uridium=-50, reason='repair_ship')
