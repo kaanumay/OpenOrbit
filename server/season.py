@@ -549,7 +549,7 @@ class Season:
         msgs, done = [], []
         st = self.st
         for q in self.missions():
-            if q in st['done']:
+            if q in st['done'] or q not in MISSIONS:      # an old save's removed quest: ensure() draws the list again
                 continue
             vals = st['value'].setdefault(str(q), {})
             m, fin = GT.advance(self.p, MISSIONS[q]['definition']['rootCase'], vals, kind, kw, self.map_id)

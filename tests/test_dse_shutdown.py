@@ -108,6 +108,15 @@ class Shutdown(unittest.TestCase):
         self.assertTrue(r.st['daily'] and all(q in RP.MISSIONS for q in r.st['daily'] + r.st['done']), r.st)
         self.assertEqual(r.st['weekly'], weekly)
 
+    def test_season_event_before_the_list_is_drawn_again(self):
+        pr = T.new_profile('dse_season')
+        s = SE.Season(pr, lambda *a: None)
+        s.ensure()
+        s.st['daily'][0] = OLD_QUEST
+        s.event('monthly_general')                   # the login sends events before ensure()
+        s.ensure()
+        self.assertNotIn(OLD_QUEST, s.missions())
+
     def test_auto_mode_ends_on_a_saved_gate_list_with_echoes(self):
         o = self.session('pilot')
         pilot = next(x for x in o.s.extra.systems if type(x).__name__ == 'Pilot')
