@@ -164,15 +164,19 @@ _event_maps = {'t': -1e9, 'maps': {}}
 
 def event_maps(now):
     """The open-map events on now -> {map: kind}: 'pvp' (Spaceball's 4-4, Galactic Strife's 4-1..4-4), 'ctb' (the X-2 maps of Capture the
-    Beacon), 'aliens' (an active event's map section with event aliens: events.sections)."""
+    Beacon), 'aliens' (an active event's map section with event aliens: events.sections), 'boxes' (one with event boxes or drops only: the
+    Easter eggs, the Empyrian boxes of ordinary aliens ...)."""
     if abs(now - _event_maps['t']) < EVENT_MAPS_SEC:
         return _event_maps['maps']
     import event_calendar as CAL
     from . import events as EV, modes as MD
     out = {}
     for m in K.MAPS:
-        if any(s.get('alien_spawns') for _, s in EV.sections(m)):
+        here = [s for _, s in EV.sections(m)]
+        if any(s.get('alien_spawns') for s in here):
             out[m] = 'aliens'
+        elif any(s.get('boxes') or s.get('box_drop') for s in here):
+            out[m] = 'boxes'
     ids = {v: k for k, v in K.H.NAMES.items()}
     gs = MD.EX.get('galactic_strife') or {}
     if gs and CAL.is_active(gs.get('event', 'galactic_strife'), now):
@@ -191,7 +195,8 @@ def event_maps(now):
 def event_pull(bot, m, now):
     """How much an open-map event on map m draws this pilot (1: not at all). PvP events draw the aggressive and competitive (Capture the
     Beacon: raiders to the enemy X-2 more than defenders to their own, from the beacon level), event aliens the ambitious ones strong
-    enough for them. Gone when the event ends (map choice at the next decision). Behaviour weights, not game values."""
+    enough for them, event boxes those who like collecting. Gone when the event ends (map choice at the next decision). Behaviour
+    weights, not game values."""
     kind = event_maps(now).get(m)
     if kind is None:
         return 1.0
@@ -199,6 +204,8 @@ def event_pull(bot, m, now):
     if kind == 'aliens':
         from . import events as EV
         return 1.0 + 0.5 * (0.4 + o['ambition']) if bot.permission.get('event', True) and EV.event_types(bot, m) else 1.0
+    if kind == 'boxes':
+        return 1.0 + 0.3 * PL.like(bot, 'collect') if bot.permission.get('event', True) else 1.0
     if not bot.permission.get('pvp', True):
         return 1.0
     pvp = o['aggression'] * (0.5 + o['rivalry'])
