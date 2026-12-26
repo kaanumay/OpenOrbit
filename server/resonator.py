@@ -173,7 +173,7 @@ def strike_mods(p):
 
 
 def aegis_mods(p):
-    """Protection against an enemy Singularity Drive (bot players): {'defense': %, <attribute name>: %}."""
+    """Protection against another player's Singularity Drive (particle.hit_player): {'defense': %, <attribute name>: %}."""
     iid, loot = active(p, 'aegis')
     if not iid:
         return {}
@@ -183,6 +183,20 @@ def aegis_mods(p):
     if e:
         out[e['name']] = effect_value(e, st.get('tier', 1))
     return out
+
+
+def damage_taken(a, first, since, dot=True):
+    """Share of an enemy field's damage that gets through the Aegis mods a (aegis_mods). first / since: seconds since the ship first entered
+    this field / since it last entered it without leaving. dot: the field's damage per second (Grav-Tolerance), not Aftershock's explosion."""
+    cut = a.get('defense', 0)
+    if dot:
+        cut += a.get('grav_tolerance', 0)
+    if 'entry_buffer' in a and first * 1000 < EFFECTS['aegis'][8]['values'][0]:
+        cut += a['entry_buffer']
+    if 'zone_adaptation' in a:
+        every_ms, step_bp = EFFECTS['aegis'][9]['values'][:2]
+        cut += min(int(since * 1000 / every_ms) * step_bp / 100.0, a['zone_adaptation'])
+    return max(0.0, 1 - cut / 100.0)
 
 
 # ---------------------------------------------------------------- messages
