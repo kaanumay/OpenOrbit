@@ -409,3 +409,16 @@ body.se-busy .se-main { opacity: .75; transition: opacity .2s .15s; pointer-even
 .se-admin-row.lead { border-color: rgba(64, 223, 255, .45); }
 .se-admin-row.off { opacity: .5; }
 .se-admin { display: grid; gap: 10px; align-content: start; }
+.se-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.se-skill { --skill: var(--accent); display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line-2); border-left: 3px solid var(--skill); border-radius: var(--radius-sm); background: rgba(4, 9, 18, .5); }
+.se-skill.t-o { --skill: var(--err); }
+.se-skill.t-c { --skill: var(--amber); }
+.se-skill.on { border-color: color-mix(in srgb, var(--skill) 60%, transparent); border-left-color: var(--skill); }
+.se-skill.closed { border-style: dashed; }
+.se-skill-name { font: 600 15px var(--display); letter-spacing: .03em; }
+.se-skill-pips { display: flex; gap: 3px; flex: none; }
+.se-skill-pips i { width: 9px; height: 9px; border: 1px solid var(--line-2); border-radius: 2px; }
+.se-skill-pips i.on { background: var(--skill); border-color: var(--skill); }
+.se-skill-need { display: flex; gap: 6px; }
+.se-skill-need svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+.se-skill-foot { gap: 8px; margin-top: auto; padding-top: 4px; }

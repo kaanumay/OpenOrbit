@@ -226,6 +226,53 @@ class SaveEditorTest(unittest.TestCase):
         self.assertIn(gear, self.edit({'operation': 'item_level', 'item': item[gear], 'level': 3})['levels'])
         self.assertIn(cannon, self.edit({'operation': 'rng', 'item': item[cannon], 'right': 1})['levels'])
 
+    def test_pilot_sheet_follows_the_skill_tree(self):
+        """Pilot sheet: levels through the game's prerequisites, points given as if converted from log disks (skill_tree.py, the client's skilltree.xml)."""
+        skill = lambda v, sid: next(k for k in v['skills']['tree'] if k['id'] == sid)
+        do = lambda **o: self.k.editor_apply(self.base, [dict({'operation': 'skills'}, **o)])
+        v = self.k.editor_open(self.base)
+        self.assertEqual((v['skills']['spent'], v['skills']['cap'], v['skills']['next_price']), (0, 50, 30))
+        self.assertTrue(skill(v, '18a')['open'])
+        self.assertFalse(skill(v, '13')['open'])                        # Engineering: 1 point in Detonation I, Tactics or Ship Hull I
+        with self.assertRaises(SAV.SaveError):
+            do(levels={'13': 1})
+        hp = lambda v: next(g for g in v['ships'] if g['active'])['value']['hp']
+        before = hp(v)
+        v = do(levels={'18a': 2})                                       # Ship Hull I: 5,000 and 10,000 HP
+        self.assertEqual(hp(v) - before, 10000)
+        self.assertEqual((v['skills']['points'], v['skills']['converted'], v['skills']['next_price']), (0, 2, 36))
+        self.assertEqual((v['diff']['skills'], v['diff']['number']), ([['18a', 0, 2]], 1))
+        v = do(levels={'13': 5})
+        self.assertEqual(v['skills']['spent'], 7)
+        v = do(levels={'18a': 0})                                       # Engineering no longer meets its prerequisite
+        self.assertEqual(v['notes'], [{'kind': 'skills', 'dropped': ['13']}])
+        self.assertEqual((v['skills']['spent'], v['skills']['points'], v['skills']['converted']), (0, 7, 7))
+        v = do(levels={'2': 5})                                         # unspent points go first
+        self.assertEqual((v['skills']['points'], v['skills']['converted']), (2, 7))
+        v = do(points=999, log_disks=1234, resets=2)
+        self.assertEqual((v['skills']['points'], v['skills']['converted'], v['skills']['next_price']), (45, 50, -1))      # 50 in total
+        self.assertEqual((v['skills']['log_disks'], v['skills']['reset_price']), (1234, 4000))
+        self.assertEqual({f[0] for f in v['diff']['fields']}, {'skill_points', 'log_disks', 'skill_resets'})
+        self.k.editor_commit(self.base)
+        p = self.profile()
+        self.assertEqual((p['skills']['level'], p['gates']['log_disk']), ({'2': 5}, 1234))
+
+    def test_pilot_points_cap_is_the_saves_own_setting(self):
+        every = {k['id']: len(k['values']) for k in self.k.editor_open(self.base)['skills']['tree']}
+        path = self.k.settings(self.base)
+        with open(path, encoding='utf8') as fh:
+            old = fh.read()
+        try:
+            with self.assertRaises(SAV.SaveError):                      # 95 levels in the tree, 50 points in the game
+                self.k.editor_apply(self.base, [{'operation': 'skills', 'levels': every}])
+            with open(path, 'w', encoding='utf8') as fh:
+                json.dump({'skill_points_max': 100}, fh)
+            v = self.k.editor_apply(self.base, [{'operation': 'skills', 'levels': every}])
+            self.assertEqual((v['skills']['spent'], v['skills']['cap']), (95, 100))
+        finally:
+            with open(path, 'w', encoding='utf8') as fh:
+                fh.write(old)
+
     def test_reset_clan_battle_stations(self):
         """Maintenance > Clan Battle Stations (player request: stale station records were hard to recover from): the stations on the pilot's
         map or all of them become empty asteroids; the player's modules come back to the inventory as they were, other owners' wait in
