@@ -341,6 +341,35 @@ def trinity_equipment():
     assert t.run is None
 
 
+def trinity_vip_damage():
+    """Official FAQ, VIP pass: "Gain 20% damage bonus in Trinity Trials"; only with the VIP badge and only on the arenas' maps."""
+    pr = new_profile('trinity_vip_damage')
+    o = Session(pr)
+    t, home, spread = o.s.pve.trinity, pr.d['position']['mapId'], world.ITEMS['damage_random']
+    try:
+        with o.w.lock:
+            alien = o.w.spawn_npc_at('pm_sporestalker_normal', 3000, 3000)
+
+            def laser(map_id):
+                pr.d['position']['mapId'] = map_id
+                random.seed(1)
+                return o.w.laser_damage('ammunition_laser_lcb-10', alien)[0]
+            world.ITEMS['damage_random'] = [1.0, 1.0]
+            arenas = [m for ids in t.D['maps'].values() for m in ids]
+            plain, base = laser(home), pr.mods()
+            assert plain > 0 and [laser(m) for m in arenas] == [plain] * len(arenas), plain   # no VIP: no bonus
+            pr.add_resource(t.D['vip'], 1)
+            assert laser(home) == plain and pr.mods() == base                 # VIP, outside the arenas: no bonus
+            for m in arenas:
+                assert abs(laser(m) / plain - 1.2) < 0.01, (m, laser(m), plain)
+                for k in ('npc', 'top'):                                                   # npc: also rockets and launchers; top: particle cannon
+                    assert abs(pr.mods()[k] - base.get(k, 0) - 0.2) < 1e-9, (m, k)
+    finally:
+        world.ITEMS['damage_random'] = spread
+        pr.d['position']['mapId'] = home
+        o.stop()
+
+
 def trinity_bosses():
     """Official FAQ: Pyrospire slows by 50% within 700, Vinespire heals the others by 2% every 10 s; both take 40% less laser damage."""
     pr = new_profile('trinity_bosses')
@@ -427,6 +456,7 @@ def trinity():
     trinity_arena_entries()
     trinity_equipment()
     trinity_bosses()
+    trinity_vip_damage()
     # gear drop: 1-3 pieces on difficulty 5, 5% cannon
     t.run = dict(difficulty=5, arena=1)
     counts = [len(t.drop()) for _ in range(400)]

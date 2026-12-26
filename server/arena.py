@@ -297,6 +297,12 @@ class Trinity(Arena):
         wd = datetime.date.fromtimestamp(time.time() if now is None else now).weekday()
         return [int(a) for a, days in self.D['days'].items() if wd in days]
 
+    def mods(self, map_id):
+        """VIP pass on this mode's maps: +20% damage to aliens (official FAQ: "Gain 20% damage bonus in Trinity Trials"; into profile.mods)."""
+        if not self.vip() or not any(int(map_id) in ids for ids in self.D['maps'].values()):
+            return {}
+        return {k: self.D['vip_damage'] for k in ('npc', 'top')}          # npc: laser, rocket, launcher; top: particle cannon
+
     def wave_list(self, d):
         return self.D['difficulties'][d - 1]['arenas'][str(self.run['arena'])]
 

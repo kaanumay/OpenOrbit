@@ -63,6 +63,11 @@ class PveModes:
         return [a.reward_pass.cmd(cmd) for a, cmd in ((self.voyagers, 'VoyagersPassCommand'), (self.trinity, 'TrinityTrialsPassCommand'))
                 if a.D.get('vip') in got]
 
+    def mods(self, map_id):
+        """The bonuses of the mode whose map this is (into profile.mods): Eternal Black Light's boosters, Trinity's VIP damage."""
+        mode = self.maps.get(int(map_id))
+        return mode.mods(map_id) if mode is not None and mode in (self.ebl, self.trinity) else {}
+
     # ------------------------------------------------------------ world
     def portals(self, map_id, station):
         out = self.voyagers.portals(map_id, station) + self.trinity.portals(map_id, station) + self.astral.portals(map_id) \

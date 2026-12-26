@@ -403,7 +403,7 @@ class Session:
         self.pve = PVM.PveModes(self.profile, self.shop, self.event_gates, log)    # stage 8: endless and rogue-lite PvE modes
         self.pve.send = lambda m: self.send(m, 'mod')
         self.pve.change_map = self.change_map
-        self.profile.mode_mods = lambda: self.pve.ebl.mods(self.profile.d['position']['mapId']) if self.pve.ebl else {}
+        self.profile.mode_mods = lambda: self.pve.mods(self.profile.d['position']['mapId'])
         self.new_ = NS.NewSystems(self.profile, self.shop, log)     # stage 9: N.O.V.A., Armory Unlock, QFC/Hyperforge, auto pilot
         self.shop.new_ = self.new_
         self.shop.world = lambda: getattr(self, 'world', None)    # drone formation wait (shop.formation_wait)
