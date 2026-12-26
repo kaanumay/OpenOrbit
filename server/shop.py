@@ -303,8 +303,9 @@ del _ist
 
 def drone_ok(loot):
     """Can it be fitted to a drone slot: laser, shield generator and extras (client FAQ: "lasers, shield generators and extras.
-    Speed generators can't be stored on drones"); speed generators and rocket launchers cannot be fitted."""
-    return loot.startswith(DRONE_ITEMS) or loot in DRONE_EXTRAS
+    Speed generators can't be stored on drones"); speed generators and rocket launchers cannot be fitted, nor can
+    the P.E.T.'s own lasers and shields."""
+    return loot.startswith(DRONE_ITEMS) and not pet_only(loot) or loot in DRONE_EXTRAS
 
 
 @functools.lru_cache(maxsize=None)

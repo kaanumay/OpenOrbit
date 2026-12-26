@@ -1354,6 +1354,37 @@ def op_design_all(pr, m, o):
     pr.dirty = True
 
 
+def op_fill_drones(pr, m, o):
+    """The same laser or shield generator in every empty drone slot of a ship's config: free copies of lootId first (the most upgraded ones), new
+    ones when they run out. What the drones already carry stays. Extras are left out: a config takes only one of each."""
+    import shop as SHP
+    import upgrades as UPG
+    loot = str(o.get('lootId') or '')
+    if loot not in PA.known_loots():
+        raise ValueError('Unknown item: %s', loot)
+    if not loot.startswith(SHP.DRONE_ITEMS) or not SHP.drone_ok(loot):
+        raise ValueError(REJECTS['error_can_not_equip_to_slot'])
+    sid = str(o.get('ship') or pr.d['active_ship'])
+    if sid not in pr.d['ships']:
+        raise ValueError('Ship not found.')
+    cid = _int(o.get('config') or pr.ship(sid)['active_config'], 1, 2)
+    # free copies: equipped nowhere, or only in this ship's other config (an item can be in both configs, as in the game)
+    free = [int(i) for i, l in pr.d['items'].items() if l == loot and all(p['ship'] == sid and p['config'] != cid for p in _places(pr, int(i)))]
+    free.sort(key=lambda i: (-UPG.item_level(pr, i), i))
+    made = done = 0
+    for x in pr.d['drones']:
+        fitted = pr.drone_config(cid, sid).get(str(x['uid']), [])
+        for _n in range(SHP.DRONES[x['lootId']]['slot'] - len(fitted)):
+            if not free:
+                free, made = [_grant(pr, m, loot)], made + 1
+            op_move(pr, m, {'ship': sid, 'config': cid, 'target': 'drone', 'drone': x['uid'], 'direction': 'equip', 'item': free.pop(0)})
+            done += 1
+    NOTES.append({'kind': 'fill_drones', 'done': done, 'made': made})
+    pr.sync_equipment()
+    m.apply_stats()
+    pr.dirty = True
+
+
 def op_delete_ship(pr, m, o):
     """Remove the ship from the hangar; the equipment on it goes to the inventory (fitted state is computed from the ships' configs)."""
     sid = str(o.get('ship'))
@@ -1631,7 +1662,7 @@ OPS = {'pilot': op_pilot, 'give': op_give, 'carry': op_move, 'delete': op_delete
             'booster': op_booster, 'pet': op_pet, 'skills': op_skills, 'repair': op_repair, 'home_base': op_home_base, 'keybinds': op_keybinds, 'reset': op_reset,
             'rng': op_rng, 'cpu_charges': op_cpu_charges, 'duplicate': op_duplicate, 'match': op_match, 'copy_config': op_copy_config,
             'equip_many': op_equip_many, 'unequip_many': op_unequip_many, 'remove': op_remove, 'remove_cbs': op_remove_cbs, 'reset_cbs': op_reset_cbs, 'replace': op_replace, 'level_many': op_level_many,
-            'duplicate_many': op_duplicate_many, 'trim': op_trim, 'design_all': op_design_all}
+            'duplicate_many': op_duplicate_many, 'trim': op_trim, 'design_all': op_design_all, 'fill_drones': op_fill_drones}
 
 
 def apply(path, ops, original=None):

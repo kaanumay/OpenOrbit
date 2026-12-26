@@ -261,6 +261,7 @@ function seNotes(notes) {
     else if (n.kind === 'remove') toast(T('{0} items deleted.', n.count), n.count ? 'ok' : 'info');
     else if (n.kind === 'replace') toast(T('{0} items replaced.', n.count) + (n.refused ? ' ' + T("{0} couldn't be equipped in their old place: they are in the inventory.", n.refused) : ''),
       n.refused ? 'info' : 'ok', 7000);
+    else if (n.kind === 'fill_drones') toast(T('{0} items equipped.', n.done) + (n.made ? ' ' + T('{0} added from the catalog.', n.made) : ''), n.done ? 'ok' : 'info');
     else if (n.kind === 'design_all') toast(T('{0} of {1} drones done.', n.done, n.drones) + (n.made ? ' ' + T('{0} added from the catalog.', n.made) : ''), n.done ? 'ok' : 'info');
     else if (n.kind === 'reset_cbs') toast(T('{0} stations reset, {1} modules back in the inventory.', n.stations, n.modules)
       + (n.pending ? ' ' + T('{0} modules return to their owners at their next login.', n.pending) : ''), n.stations ? 'ok' : 'info', 7000);
@@ -570,6 +571,7 @@ async function seCatalog(o = {}) {
   if (o.equip) entries = entries.filter(([, , gy, py, dr, ds]) => o.equip.target === 'ship' ? gy === o.equip.slot
     : o.equip.target === 'pet' ? (o.equip.slot === 'heat' ? py === 'lasers' || py === 'generators' : py === o.equip.slot)
       : dr && (SE_DESIGN_SLOTS.includes(o.equip.slot) ? ds === o.equip.slot : !ds));
+  if (o.fill) entries = entries.filter(([l, , , , dr]) => dr && droneFillOk(l));
   if (o.on) entries = entries.filter(([l]) => l.startsWith(o.on));
   if (o.pick) entries = entries.filter(([l, , gy, py, , ds]) => (ds || !/^(ammunition|resource|ship|drone|booster|package|deal)_/.test(l))
     && (!o.slot || gy === o.slot || py === o.slot || ds === o.slot));
@@ -595,7 +597,7 @@ async function seCatalog(o = {}) {
   const count = h('input', { class: 'input num', type: 'number', min: 1, value: 1 });
   const single = l => l.startsWith('ship_') || l.startsWith('drone_formation_');
   const renderSub = () => {
-    if (!st.sec) return sub.replaceChildren(h('span', { class: 'small muted' }, o.pick ? T('Pick the item that replaces the selection.') : o.equip ? T('Pick an item: it is granted and equipped straight into the slot.') : T('Pick an item (double-click adds it right away).')));
+    if (!st.sec) return sub.replaceChildren(h('span', { class: 'small muted' }, o.fill ? T('No item selected.') : o.pick ? T('Pick the item that replaces the selection.') : o.equip ? T('Pick an item: it is granted and equipped straight into the slot.') : T('Pick an item (double-click adds it right away).')));
     sub.replaceChildren(...[itemIcon(st.sec, 48), h('div', { class: 'grow', style: { minWidth: 0 } }, h('b', null, itemName(st.sec)), h('div', { class: 'mono small dim' }, st.sec)),
       single(st.sec) || o.pick ? null : h('label', { class: 'row small' }, T('Quantity'), count),
       btn(o.pick ? T('Choose') : o.equip ? T('Grant and equip') : T('Add'), add, 'primary', o.pick ? 'check' : 'plus')].filter(Boolean));
@@ -608,7 +610,7 @@ async function seCatalog(o = {}) {
     if (ok) { toast(T('Added: {0}', (n > 1 ? fmtN(n) + ' × ' : '') + itemName(lid)), 'ok'); if (o.equip) m.close(); }
   }
   const m = modal({ title: o.title ? T('Catalog: {0}', o.title) : T('Add item'), wide: true,
-    sub: o.pick ? T('The new items go where the old ones were equipped, in every config.') : T("Items are granted through the game's reward path: ships to the hangar, equipment to the inventory, ammo and resources to their counters."),
+    sub: o.fill ? o.sub : o.pick ? T('The new items go where the old ones were equipped, in every config.') : T("Items are granted through the game's reward path: ships to the hangar, equipment to the inventory, ammo and resources to their counters."),
     body: [h('div', { class: 'se-catalog' }, left, h('div', { class: 'se-cat-right' }, search, grid)), sub], foot: [btn(T('Close'), () => m.close(), 'ghost')] });
   m.box.classList.add('se-catalog-modal');
   render();
@@ -801,6 +803,7 @@ function seTransfer(v, g) {
 
 function seDrones(v) {
   const g = seShip(v), ro = v.read_only, dcfg = g.drones[SE.config] || {};
+  const vacant = v.drones.reduce((n, d) => n + Math.max(0, d.capacity - (dcfg[d.id]?.items.length || 0)), 0);
   const new_ = ['drone_flax', 'drone_iris', 'drone_apis', 'drone_zeus'].map(l => h('button', { class: 'se-drone-add', type: 'button', disabled: ro,
     title: T('Add {0}', itemName(l)), onclick: () => seApply({ operation: 'give', items: [[l, 1]] }) }, droneImage(l, 1, 40), h('span', null, itemName(l)), icon('plus')));
   const card = d => {
@@ -831,6 +834,8 @@ function seDrones(v) {
     h('p', { class: 'desc', style: { margin: '10px 0 8px' } }, T("Equipment lives in the selected ship's selected config (as in the game, every ship has two configs).")),
     ro ? null : h('div', { class: 'se-drone-extras' }, new_),
     ro || !v.drones.length ? null : h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '12px' } },
+      btn(T('Equip all drones…'), () => seFillDrones(v, vacant), 'sm primary', 'download', { disabled: !vacant,
+        title: T('Puts the same laser or shield generator in every empty drone slot of this config.') }),
       btn(T('Design on all drones…'), () => seDesignAll(v, 'design'), 'sm', 'wand', { title: T('The same design on every drone of this config.') }),
       btn(T('Look on all drones…'), () => seDesignAll(v, 'visual'), 'sm', 'wand', { title: T('The same look on every drone of this config.') }))),
     v.drones.length ? h('div', { class: 'se-drones' }, v.drones.map(card)) : h('div', { class: 'card empty' }, icon('drone'), h('div', null, T('No drones.'))));
@@ -847,6 +852,20 @@ function seDesignAll(v, slot) {
       : h('div', { class: 'empty' }, icon('box'), h('div', null, T('None in the inventory.'))),
     h('div', { class: 'se-selection-bottom' }, h('span', { class: 'small muted' }, T('Or pick any of them from the catalog.')),
       btn(T('From the catalog…'), () => { m.close(); seCatalog({ title, slot, pick: apply }); }, 'primary sm', 'plus'))],
+  foot: [btn(T('Close'), () => m.close(), 'ghost')] });
+}
+
+// the same laser or shield generator in every empty drone slot of the selected ship's config: from the inventory, or from the catalog
+function seFillDrones(v, vacant) {
+  const g = seShip(v), apply = lid => seApply({ operation: 'fill_drones', lootId: lid, ship: g.id, config: +SE.config });
+  const kinds = groupItems(v.inventory.filter(e => droneFillOk(e.lootId) && e.targets.includes('drone') && seIsUsable(e)).map(e => Object.assign({}, e, { upgrade: 0, level: 0, rng: null })));
+  const title = T('Equip all drones'), sub = T('{0} empty drone slots, config {1}. Free copies are used first; missing ones are added.', vacant, SE.config);
+  const m = modal({ title, wide: true, sub, body: [
+    kinds.length ? h('div', { class: 'se-selection' }, kinds.map(gr => seItemButton({ class: 'se-selection-item', type: 'button', onclick: () => { m.close(); apply(gr[0].lootId); } },
+      gr[0], itemIcon(gr[0].lootId, 56), h('span', { class: 'name' }, itemName(gr[0].lootId)), h('span', { class: 'se-qty' }, '×' + gr.length))))
+      : h('div', { class: 'empty' }, icon('box'), h('div', null, T('None in the inventory.'))),
+    h('div', { class: 'se-selection-bottom' }, h('span', { class: 'small muted' }, T('Or pick any of them from the catalog.')),
+      btn(T('From the catalog…'), () => { m.close(); seCatalog({ title, sub, fill: true, pick: apply }); }, 'primary sm', 'plus'))],
   foot: [btn(T('Close'), () => m.close(), 'ghost')] });
 }
 
