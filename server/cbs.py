@@ -675,7 +675,7 @@ class Cbs:
             availableModules=self.available_cmd(), buildTimeInMinutesMin=k[0], buildTimeInMinutesMax=k[1], buildTimeInMinutesIncrement=k[2]))
 
     def booster_pct(self, aid, kind, now=None):
-        """A booster module's effect (%): once fitted and installed, from 1% to the maximum over 20 hours."""
+        """A booster module's effect (%): once fitted and installed, from 1% to the maximum over 20 hours, times the panel's clan_module_bonus."""
         now = time.time() if now is None else now
         a = self.ast(aid)
         if a['state'] != 'built':
@@ -686,7 +686,8 @@ class Cbs:
                 continue
             top = level_value(MODS[m['loot']]['booster_percent'], m['level'])
             t = (now - max(y.get('install_end', 0), a.get('founded', 0))) / (D['booster']['growth_hours'] * 3600.0)
-            return min(top, D['booster']['start'] + (top - D['booster']['start']) * max(0.0, min(1.0, t)))
+            pct = min(top, D['booster']['start'] + (top - D['booster']['start']) * max(0.0, min(1.0, t)))
+            return pct * SET.multiplier('clan_module_bonus')
         return 0.0
 
     def ratings(self, aid, now=None):
@@ -1407,18 +1408,19 @@ class Cbs:
 
     # ------------------------------------------------------------ boosters and trade
     def mods(self):
-        """Clan-wide XP/honor stack globally up to 50%; damage applies on the station map."""
+        """Clan-wide XP/honor stack globally up to 50% (times clan_module_bonus); damage applies on the station map."""
         clan = self.clan()
         if not self.p.d['pilot'].get('clanId') or not clan:
             return {}
         out = {}
         here = int(self.p.d['position'].get('mapId', 0))
+        cap = D['booster']['cap'] * SET.multiplier('clan_module_bonus')
         for aid_s, a in list(self.asteroids.items()):
             if a.get('state') != 'built' or not self.mine(a) or a.get('clan') not in (None, clan['id']):
                 continue
             aid = int(aid_s)
-            out['honor'] = min(D['booster']['cap'], out.get('honor', 0) + self.booster_pct(aid, 'honor') / 100.0)
-            out['ep'] = min(D['booster']['cap'], out.get('ep', 0) + self.booster_pct(aid, 'ep') / 100.0)
+            out['honor'] = min(cap, out.get('honor', 0) + self.booster_pct(aid, 'honor') / 100.0)
+            out['ep'] = min(cap, out.get('ep', 0) + self.booster_pct(aid, 'ep') / 100.0)
             if int(ASTEROIDS[aid]['map']) == here:
                 d = self.booster_pct(aid, 'damage') / 100.0
                 out['laser'] = max(out.get('laser', 0), d)

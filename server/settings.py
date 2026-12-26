@@ -209,7 +209,12 @@ SCHEMA = [
     _b('clan_cooldown', 'Clan 48-hour rules', 'world', 'After leaving a clan you cannot found or join another clan for 48 hours; the clan name/tag can only '
                                                        'be changed every 48 hours. When off there is no waiting time.', default=True),
     _b('clan_unlimited', 'Clans without member limit', 'world', 'A clan can have any number of members (yours and the bot clans). When off, '
-                                                                'at most 50 members per clan, as in the game.'),
+                                                                'the member limit below applies.'),
+    _n('clan_max_members', 'Members per clan', 'world', 'The most members (players and bots) a clan can have; 50 in the game. A clan that already has more keeps '
+                                                        'them but takes no new ones. Bots found more clans when the limit is low. Not used while clans have '
+                                                        'no member limit.', lo=1, hi=50, default=50, limit=1000),
+    _c('clan_module_bonus', 'Clan module bonus', 'world', 'Bonus of the booster modules of your clan\'s Battle Stations (experience, honor, damage; in the game up to 10% each) '
+                                                          'and the 50% cap of their experience and honor sum.', lo=0.0, hi=10.0, limit=100.0),
     _b('mod_ships_players', 'Moderator ships for players', 'world', 'Players can own and fly the moderator ships (Admin and Police). When off, '
                                                                     'only a save in admin mode can. Bots never get them.', apply_mode='login', default=False),
     # ---------------------------------------------------------------- gates and modes
