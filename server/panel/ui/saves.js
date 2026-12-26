@@ -451,11 +451,15 @@ function seEdit(e) {
     ships: [...(r.ships || [])], ship: r.ship || v.ships.find(g => g.active)?.lootId, qlevel: r.level || 1, right: r.right ?? pool?.right, star: r.star || 0 };
   const sections = [], sortedShips = () => [...v.all_ships].sort((a, b) => itemName(a).localeCompare(itemName(b)));
   const title = (t, extra) => h('div', { class: 'row between' }, h('div', { class: 'lbl' }, t), extra ? h('span', { class: 'small dim' }, extra) : null);
+  // how many items of this kind get the level (this one included); more than there are: Apply asks to add the missing ones
+  const twins = v.inventory.filter(x => x.lootId === e.lootId && x.id !== e.id).length, owned = twins + 1;
+  const count = e.maximum ? h('input', { class: 'input num', type: 'number', min: 1, max: owned + 500, step: 1, value: 1 }) : null;
   if (e.maximum) {
     const out = h('b', { class: 'se-lv-value' }, '+' + st.upgrade);
     sections.push(h('div', { class: 'se-edit' }, title(T('Upgrade level')), h('div', { class: 'se-lv-pick' }, out,
       h('div', { class: 'grow' }, slider({ min: 0, max: e.maximum, value: st.upgrade, oninput: x => { st.upgrade = +x.target.value; out.textContent = '+' + st.upgrade; } }),
-        h('div', { class: 'row between small dim' }, h('span', null, '0'), h('span', null, '+' + e.maximum))))));
+        h('div', { class: 'row between small dim' }, h('span', null, '0'), h('span', null, '+' + e.maximum)))),
+      h('label', { class: 'row between small' }, h('span', null, T('Number of items at this level'), ' ', h('span', { class: 'dim' }, T('(you have {0})', fmtN(owned)))), count)));
   }
   if (e.level) {
     const seg = h('div', { class: 'seg' });
@@ -512,15 +516,15 @@ function seEdit(e) {
       sections.push(h('div', { class: 'se-edit line' }, h('div', { class: 'lbl' }, T('Stars')), stars));
     }
   }
-  const twins = v.inventory.filter(x => x.lootId === e.lootId && x.id !== e.id).length;
-  const all = twins ? h('input', { type: 'checkbox' }) : null;
+  const all = twins ? h('input', { type: 'checkbox', onchange: x => { if (count) count.disabled = x.target.checked; } }) : null;
   if (all) sections.push(h('label', { class: 'row small se-edit line', style: { gap: '8px' } }, all,
     T('Apply to all identical items ({0} more): same level, upgrade and attributes', twins)));
   const m = modal({ title: T('Edit item'), sub: itemName(e.lootId), wide: !!pool,
     body: [h('div', { class: 'se-edit-head' }, itemIcon(e.lootId, 56), h('div', { class: 'small muted' }, T('Changes go to the draft; pressing Save writes them to the save.'))), ...sections],
     foot: [btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Apply'), async () => {
       const ops = [];
-      if (e.maximum && st.upgrade !== (e.upgrade || 0)) ops.push({ operation: 'item_level', item: e.id, upgrade: st.upgrade });
+      const n = count && !(all && all.checked) ? Math.max(1, Math.min(owned + 500, Math.round(+count.value) || 1)) : 1;
+      if (e.maximum && n === 1 && st.upgrade !== (e.upgrade || 0)) ops.push({ operation: 'item_level', item: e.id, upgrade: st.upgrade });
       if (e.level && st.level !== e.level) ops.push({ operation: 'item_level', item: e.id, level: st.level });
       if (right && st.cpu !== right[0]) ops.push({ operation: 'cpu_charges', lootId: e.lootId, right: st.cpu });
       if (pool) {
@@ -532,6 +536,11 @@ function seEdit(e) {
         if (pool.right) o.right = st.right;
         if (pool.star) o.star = st.star;
         ops.push(o);
+      }
+      if (n > 1) {
+        if (n > owned && !await confirmBox(T('Add the missing items?'), T('You have {0} of this item, {1} fewer than you entered. Do you want to add the missing ones now?', fmtN(owned), fmtN(n - owned)),
+          { ok: T('Add {0}', fmtN(n - owned)) })) return;
+        ops.push({ operation: 'level_count', item: e.id, count: n, upgrade: st.upgrade, add: n > owned });
       }
       if (all && all.checked) ops.push({ operation: 'match', item: e.id });
       if (!ops.length) return m.close();
