@@ -1024,14 +1024,21 @@ class Profile:
                 out[k] = -0.75
         return out
 
-    def ship_mods(self):
-        """The active ship's permanent bonus (passives: Cyborg +10% damage, Solaris Plus per module ...; design derivatives: G-Enforcer +5%
-        damage ...; of the worn design: Tyrannos), Orcus's module multiplier and Leonov's bonus on its own X-1..X-4 (items.json)."""
+    def ship_bonus(self):
+        """The ship's and worn design's own bonus (Cyborg +10% damage, Centurion designs ...; Solaris Plus per installed module): in the damage and
+        shield a factor of its own (skill_tree.stacked)."""
         row = self.ship_row()
         out = dict(row.get('bonus', {}))
         n = min(len(self.config().get('upgrades', [])), row.get('module_max', 0))
         for k, v in row.get('per_module', {}).items():
             out[k] = out.get(k, 0) + v * n
+        return out
+
+    def ship_mods(self):
+        """The active ship's permanent bonus (passives: Cyborg +10% damage, Solaris Plus per module ...; design derivatives: G-Enforcer +5%
+        damage ...; of the worn design: Tyrannos), Orcus's module multiplier and Leonov's bonus on its own X-1..X-4 (items.json)."""
+        row = self.ship_row()
+        out = self.ship_bonus()
         hp = LASERS.hp_bonus(self.d.get('equipment', {}).get('laser', [])       # LF-4 Hyperplasmoid: HP +0.5% per laser (on drones too)
                             + [l for _, loots in self.d.get('drone_equipment', []) for l in loots])
         if hp:

@@ -703,7 +703,7 @@ def _clean_upgrade(kind, key, v):
         except (TypeError, ValueError):
             raise WorldError(_('A number was expected.'))
         return {'max_level': top, 'growth': growth} if top > UPG.standard_max(key) else None
-    own = {u['type']: u['percent'] for u in UPG.ITEMS.get(key, {}).get('upgrade', [])}
+    own = UPG.standard_percents(key)
     if not own or key not in UPG.UP_OF:
         raise WorldError(_("This content can't be edited."))
     out = {}
@@ -729,9 +729,9 @@ def upgrades(did):
         cfg = w['classes'].get(k) or {}
         items = []
         for l in c['items']:
-            own = UPG.ITEMS.get(l, {}).get('upgrade', [])
+            own = UPG.standard_percents(l)
             b = w['bonus'].get(l) or {}
-            items.append({'loot': l, 'bonus': [{'type': u['type'], 'standard': u['percent'], 'percent': b.get(u['type'], u['percent'])} for u in own],
+            items.append({'loot': l, 'bonus': [{'type': t, 'standard': x, 'percent': b.get(t, x)} for t, x in own.items()],
                           'changed': bool(b)})
         out.append({'key': k, 'items': items, 'fixed': UPG.fixed(k), 'standard_max': UPG.standard_max(k),
                     'max_level': cfg.get('max_level', UPG.standard_max(k)), 'growth': cfg.get('growth', 1.0),

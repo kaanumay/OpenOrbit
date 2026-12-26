@@ -647,11 +647,11 @@ def drone_info():
                    for d in m.drone_config_msg(1, True)['setDroneEquipment']]
     assert row() == [(20.0, 20.0, 10.0, 0.0)] * 2, row()          # level 6: laser 10%, shield 20%; Havoc set: drone laser +10%
     pr.set_drone_design(pr.d['drones'][1], 'design', pr.new_item('drone_designs_hercules'), 1)   # the set breaks; Hercules: +15% to its shield
-    assert row() == [(10.0, 20.0, 0.0, 0.0), (10.0, 35.0, 0.0, 15.0)], row()
-    # also by an Assembly upgrade (user report 2026-10-24): Iris damage 0.4% per level, shield 1%; "Upgrade lvl." is level + 1
+    assert row() == [(10.0, 20.0, 0.0, 0.0), (10.0, 38.0, 0.0, 18.0)], row()
+    # also by an Assembly upgrade (user report 2026-10-24): Iris damage 0.5% per level (official Assembly FAQ), shield 1%; "Upgrade lvl." is level + 1
     pr.d['drones'][0]['upgrade'] = 5
     msg = m.drone_config_msg(1, True)['setDroneEquipment'][0]
-    assert row()[0] == (round(110 * 1.02 - 100, 2), 26.0, round(110 * 1.02 - 110, 2), 6.0), row()
+    assert row()[0] == (round(110 * 1.025 - 100, 2), 26.0, round(110 * 1.025 - 110, 2), 6.0), row()
     assert (msg['damageUpgradeLevel'], msg['shieldUpgradeLevel']) == (6, 6)
 
 

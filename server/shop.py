@@ -1976,7 +1976,7 @@ class Shop:
             # "Upgrade lvl. Damage/Shield" is written as in the client: level + 1 as in Assembly
             up = UPG.drone_level(x)
             weapon = ((1 + lv['laser'] + team) * UPG.factor(x['lootId'], up, UPG.DRONE_DAMAGE) - 1) * 100
-            shield = ((1 + lv['shield'] + shd) * UPG.factor(x['lootId'], up, UPG.DRONE_SHIELD) - 1) * 100
+            shield = ((1 + lv['shield']) * (1 + shd) * UPG.factor(x['lootId'], up, UPG.DRONE_SHIELD) - 1) * 100
             drones.append(mod('SingleDroneEquipmentMsg', level=x['level'], visual=[look] if look else [],
                               shieldBouns=round(shield - lv['shield'] * 100, 2), repairValue='eqt_error_generic', defaults=list(dc.get(str(x['uid']), [])),
                               weaponBouns=round(weapon - lv['laser'] * 100, 2), damageUpgradeLevel=up + 1, shieldUpgradeLevel=up + 1,
@@ -2117,10 +2117,13 @@ class Shop:
         shields = [(shield_table[g]['shield'] * UPG.factor(g, glv[i] if i < len(glv) else 0, UPG.SHIELD), shield_table[g]['absorb'])
                    for i, g in enumerate(gens) if g in shield_table]
         ship_gens = len(shields)
+        shields = [(k * (1 + form.get('home_shield', 0)), e) for k, e in shields]       # Leonov home advantage: ship generators only
         cid = self.p.ship(sid)['active_config']
         for (x, loots), (dloot, dup, ilv) in zip(self.p.drone_loadout(sid), self.p.drone_levels(sid)):
-            # drone level and the drone's design (Hercules: +15% to that drone's shield generators); the drone's and generator's upgrade
-            bonus = 1 + LEVELS[x['level'] - 1]['shield'] + DESIGNS.get(self.p.drone_design(x, 'design', cid, sid) or '', {}).get('drone_shield', 0)
+            # drone level x the drone's design (Hercules: +15% to that drone's shield generators; official chart, board-en 889: SG3N-B02
+            # upgraded 11,500, on a level 6 drone 13,800, with Hercules 15,870); the drone's and generator's upgrade
+            bonus = 1 + LEVELS[x['level'] - 1]['shield']
+            bonus *= 1 + DESIGNS.get(self.p.drone_design(x, 'design', cid, sid) or '', {}).get('drone_shield', 0)
             bonus *= UPG.factor(dloot, dup, UPG.DRONE_SHIELD)
             shields += [(shield_table[g]['shield'] * bonus * UPG.factor(g, ilv[j] if j < len(ilv) else 0, UPG.SHIELD), shield_table[g]['absorb'])
                         for j, g in enumerate(loots) if g in shield_table]
@@ -2130,7 +2133,7 @@ class Shop:
         hp = self.p.ship_row(sid).get('hp')
         total *= 1 + ((active and self.p.lab_bonus(3)) or 0)     # shield upgrade (Duranium, Promerium, Seprom, Osmium)
         # the panel's ship HP and shield multipliers; the shield goes to the client as 32 bits (AttributeShieldUpdateCommand)
-        shield_max = min(SET.I32, int(total * (1 + form.get('shield', 0)) * SET.multiplier('ship_shield')))
+        shield_max = min(SET.I32, int(total * SKL.stacked(self.p, form.get('shield', 0), 'shield') * SET.multiplier('ship_shield')))
         hp_max = max(1, int(hp * (1 + form.get('hp', 0)) * SET.multiplier('ship_hp') + form.get('hp_flat', 0))) if hp else None
         if hp_max and active:
             hp_max = max(1, int(hp_max * form.get('hp_multiplier', 1.0)))   # infection: 15% of the total hull, Pilot Bio included
