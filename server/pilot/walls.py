@@ -97,6 +97,19 @@ def _free_near(g, nx, ny, c, seen=None):
     return first or c
 
 
+def free(map_id, w, h, x, y):
+    """(x, y) itself when a ship can stand there, else the free place nearest to it."""
+    if not blocked(map_id, x, y):
+        return x, y
+    g, nx, ny = _grid(map_id, w, h)
+    return _center(_free_near(g, nx, ny, (min(nx - 1, max(0, int(x // CELL))), min(ny - 1, max(0, int(y // CELL))))))
+
+
+def sees(map_id, ax, ay, bx, by):
+    """No wall between a and b (touching a wall's edge is allowed)."""
+    return ML.clear(map_id, ax, ay, bx, by, EDGE)
+
+
 def _sight(map_id, x, y, zones):
     """seen(cell) for _free_near. A point within PAD of a wall (the ship stopped at its edge, an alien that flies through the 5-X walls)
     has no line that keeps PAD: there the wall itself counts, or the cell taken could be the one behind the wall."""

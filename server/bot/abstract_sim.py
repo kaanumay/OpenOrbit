@@ -8,6 +8,7 @@ import math, random, time
 
 import map_links as H
 import stealable_titles as ST
+from pilot import walls as WALLS
 from . import catalog as K
 from . import personality as PS
 
@@ -139,6 +140,8 @@ def farm(bot, dt, y, target_kind=None):
     box = BONUS_URIDIUM_PER_HOUR * (1 + lv / 6.0) * k * x1 * PL.box_factor(bot) / max(0.3, PL.combat_efficiency(bot))
     bot.reward('box', uridium=box)
     WP.box_ammo(bot, box / BOX_URIDIUM)                # the ammo and credits of the bonus boxes
+    from . import passes as PASS
+    PASS.note(bot, 'bonus', box / BOX_URIDIUM)
     total = 0
     for tip, hour in kills.items():
         n = _poisson(bot.r, hour * k)
@@ -152,6 +155,7 @@ def farm(bot, dt, y, target_kind=None):
                 take = (0.55 + 0.4 * bot.o('patience')) * bot.game_settings.multiplier('collecting', 'cargo') * (1 + LT.booster_share(bot, 'COLLECT_RESOURCES')) \
                     * PL.cargo_care(bot)                 # many pilots leave most ore boxes, an ore trader takes them all (playstyle.py)
                 bot.add_cargo({t: int(v * n * take) for t, v in K.npc_cargo(tip, bot.level, bot.game_map).items()})
+                PASS.note(bot, 'cargo', n * min(1.0, take))
             if y is not None:
                 y.npc_killed(bot, tip, n)
             ST.bot_farmed(bot, tip, n)
@@ -221,7 +225,10 @@ def death(bot, y, reason='npc', killer=None, now=None):
         bot.dead_until = now + bot.r.uniform(5, 15)    # chose immediately on the death screen
         x, yy = bot.k.get('x') or 0, bot.k.get('y') or 0
         if repair == 'portal':
-            g = min(H.gates(bot.game_map, bot.company) or [{'x': x, 'y': yy}], key=lambda g: math.hypot(g['x'] - x, g['y'] - yy))
+            w, h = H.map_size(bot.game_map)               # the nearest by the way a ship flies (5-X, Black Light: around the walls)
+            end = time.perf_counter() + 0.02
+            g = min(H.gates(bot.game_map, bot.company) or [{'x': x, 'y': yy}],
+                    key=lambda g: WALLS.length(bot.game_map, w, h, x, yy, g['x'], g['y'], now, end))
             bot.k['x'], bot.k['y'] = int(g['x'] + bot.r.uniform(-150, 150)), int(g['y'] + bot.r.uniform(-150, 150))
         else:
             bot.in_place_repair = True                  # the body spawns with 10% HP and 10 s of protection (ship.tick)
@@ -279,6 +286,12 @@ def encounter(a, b, y, now=None):
     pa = 0.08 + 0.84 * pa                          # a surprise is always possible
     winner, loser = (a, b) if a.r.random() < pa else (b, a)
     pvp_reward(winner, loser, y, now)
+    from . import passes as PASS                         # the fight's damage: what the loser had, the winner took by how close it was
+    PASS.note(winner, 'damage_player', loser.value()['ehp'])
+    PASS.note(loser, 'damage_taken', loser.value()['ehp'])
+    close = min(ga, gb) / max(ga, gb)
+    PASS.note(loser, 'damage_player', winner.value()['ehp'] * 0.8 * close)
+    PASS.note(winner, 'damage_taken', winner.value()['ehp'] * 0.8 * close)
     strife(winner, loser, now)
     ST.bot_destroyed(loser, by_bot=winner)
     death(loser, y, reason='player', killer=winner.name, now=now)

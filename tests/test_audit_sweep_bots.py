@@ -89,16 +89,16 @@ class LabHarness(unittest.TestCase):
     def test_a_run_with_swallowed_bot_errors_is_invalid(self):
         sys.path.insert(0, str(ROOT / 'tools' / 'behavior_lab'))
         import harness as H
-        from bot import events as EV
-        real = EV.battle_pass
+        from bot import passes as PASS
+        real = PASS.tick
 
         def broken(bot, dt):
             raise ValueError('lab test: broken step')
-        EV.battle_pass = broken                          # bot_tick only (the jumpstart's fast-forward does not reach it)
+        PASS.tick = broken                          # bot_tick only (the jumpstart's fast-forward does not reach it)
         try:
             t = H.run(seed=2, bots=10, hours=1.0, progression='jumpstart', step=6.0, log=None, warmup=0.5)
         finally:
-            EV.battle_pass = real
+            PASS.tick = real
         self.assertGreater(t['meta']['errors'].get('bot_error', 0), 0)    # before: Manager.bot_error swallowed it, the score looked clean
         import lab as L
         tmp = tempfile.mkdtemp()

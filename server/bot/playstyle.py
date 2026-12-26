@@ -24,9 +24,10 @@ import math, random, time, zlib
 DOMAINS = ('combat', 'pvp', 'survival', 'economy', 'navigation', 'focus')
 ACTIVITIES = ('grind', 'quest', 'pvp', 'gate', 'explore', 'social', 'rest', 'trade', 'collect')
 GOAL_ACTIVITY = {'grinding': 'grind', 'quest': 'quest', 'pvp': 'pvp', 'duel': 'pvp', 'gate': 'gate', 'mod': 'gate',
-                 'exploring': 'explore', 'group': 'social', 'assist': 'social', 'resting': 'rest', 'selling': 'trade'}
+                 'exploring': 'explore', 'pass': 'quest', 'group': 'social', 'assist': 'social', 'resting': 'rest', 'selling': 'trade'}
 PRACTICE = {        # goal -> skill domains it trains (weight per hour)
     'grinding': dict(combat=1.0, survival=0.4, focus=0.3), 'quest': dict(combat=0.8, navigation=0.6, survival=0.3, focus=0.3),
+    'pass': dict(combat=0.8, navigation=0.6, survival=0.3, focus=0.3),
     'pvp': dict(pvp=1.0, survival=0.6, combat=0.2), 'duel': dict(pvp=1.0, survival=0.3), 'gate': dict(combat=0.9, survival=0.7, focus=0.6),
     'mod': dict(combat=0.9, survival=0.6, focus=0.5), 'exploring': dict(navigation=1.0, survival=0.3), 'group': dict(combat=0.7, pvp=0.2),
     'spaceball': dict(pvp=0.6, combat=0.4), 'assist': dict(pvp=0.7, survival=0.3), 'selling': dict(economy=0.4, navigation=0.5), 'resting': dict(economy=0.1)}
@@ -218,7 +219,7 @@ def practice(bot, goal, dt):
         gap = pl['talent'][d] - s
         if gap > 0:
             st['skill'][d] = s + gap * (1 - math.exp(-pl['learn'] * h * k / PRACTICE_TAU_H))
-    if goal in ('grinding', 'quest', 'group') and bot.game_map:
+    if goal in ('grinding', 'quest', 'pass', 'group') and bot.game_map:
         m = st['maps']
         key = str(bot.game_map)
         m[key] = m.get(key, 0.0) + dt

@@ -61,7 +61,7 @@ def box_value(kind, depth=0):
         if loot == LOOT.PACKAGE:
             v += w * sum(value(l, c, depth) for l, c in n)
         else:
-            v += w * value(loot, n, depth)
+            v += w * value(loot, sum(n) / 2 if isinstance(n, list) else n, depth)     # [min, max]: loot.pick_all
     _ev[kind] = v / total
     return _ev[kind]
 
@@ -80,6 +80,13 @@ def give(bot, loot, n):
     else:
         s = stock(bot)
         s[loot] = s.get(loot, 0) + int(n)
+
+
+def found(bot, loot, n):
+    """give, for something picked up in space (a drop, a box): it also counts for the collection quests (passes.py)."""
+    from . import passes as PASS
+    PASS.note(bot, 'loot', n, loot=loot)
+    give(bot, loot, n)
 
 
 def booster(bot, loot):
@@ -104,7 +111,7 @@ def extra_loot(bot, tip, n=1):
     for loot, spec in ((K.NPC['types'].get(str(tip)) or {}).get('extra_reward') or {}).items():
         c = sum(WD.extra_count(spec) for _ in range(min(int(n), 20))) * (n / min(int(n), 20) if n > 20 else 1)
         if c > 0:
-            give(bot, loot, int(c))
+            found(bot, loot, int(c))
 
 
 # ------------------------------------------------------------------------------------------------------------ boxes
@@ -147,9 +154,9 @@ def open_box(bot, kind, rng=random):
     if not rows:
         return []
     r = rng.choices(rows, weights=[x[2] for x in rows])[0]
-    out = list(r[1]) if r[0] == LOOT.PACKAGE else [(r[0], r[1])]
+    out = list(r[1]) if r[0] == LOOT.PACKAGE else [(r[0], rng.randint(*r[1]) if isinstance(r[1], list) else r[1])]
     for loot, n in out:
-        give(bot, loot, n)
+        found(bot, loot, n)
     bot.ist('box_opened')
     bot.event('box_opened', box=LOOT.BOXES[kind]['name'])
     return out
@@ -196,6 +203,7 @@ def _enough(bot, parts):
 
 
 def _spend(bot, parts):
+    from . import passes as PASS
     s = stock(bot)
     for p, n in parts.items():
         if p in CURRENCY:
@@ -205,6 +213,7 @@ def _spend(bot, parts):
                 bot.k['gear']['launcher'] = None
         else:
             s[p] -= n
+            PASS.note(bot, 'spend', n, loot=p)
             if not s[p]:
                 del s[p]
 
@@ -247,5 +256,7 @@ def assembly(bot):
     for loot, n in r['result'].items():
         give(bot, loot, n)
     crafted[en] = crafted.get(en, 0) + 1
+    from . import passes as PASS
+    PASS.note(bot, 'assembly_collect', 1, recipe=en)
     bot.ist('assembly')
     return en

@@ -170,7 +170,7 @@ def npc_value(tip):
     v = None if not t else dict(
         tip=tip, name=t['name'], ehp=t['hp'] + t['shield'], dps=t['damage'] * t.get('hit', COMBAT['npc_hit_chance'])
         / t.get('shot_interval_sec', NPC_INTERVAL), aggressive=bool(t.get('aggressive')), reward=t['reward'], speed=t['speed'],
-        uid=t.get('npc_id', 0))
+        uid=t.get('npc_id', 0), ammo_only=t.get('ammo_only'))
     _npc_cache[tip] = v
     return v
 

@@ -67,14 +67,14 @@ def alien_wave(aliens):
 
 
 # ------------------------------------------------------------------------------------------------------------ reward
-def grant_list(bot, rows, rng=random):
-    """[[loot, count or [min, max]], ...] -> to the bot."""
+def grant_list(bot, rows, rng=random, found=False):
+    """[[loot, count or [min, max]], ...] -> to the bot. found: collected in the run, it counts for the collection quests (loot.found)."""
     from . import loot as LT
     for r in rows or []:
         loot, n = r[0], r[1]
         n = rng.randint(*n) if isinstance(n, list) else n
         if n:
-            LT.give(bot, loot, n)
+            (LT.found if found else LT.give)(bot, loot, n)
 
 
 def grant_reward(bot, o, rng=random, speed=1.0):
@@ -171,6 +171,8 @@ def _spend_or_take(bot, loot, uridium=None):
     """Spends the ticket/key/CPU if in stock; otherwise, if it can be bought with uridium (price or given) and the bot is rich, buys it."""
     s = _stock(bot)
     if s.get(loot, 0) > 0:
+        from . import passes as PASS
+        PASS.note(bot, 'spend', 1, loot=loot)
         s[loot] -= 1
         if not s[loot]:
             del s[loot]
@@ -384,7 +386,7 @@ class Astral(Mod):
         if row:
             grant_list(bot, [['resource_collectable_astralite', row.get('astralite', 0)],
                             ['resource_collectable_salvage-core', row.get('salvage', 0)],
-                            ['resource_booty-key-astral', row.get('key', 0)]], rng)
+                            ['resource_booty-key-astral', row.get('key', 0)]], rng, found=True)
 
 
 class Ebl(Mod):
@@ -500,7 +502,7 @@ class Mimesis(Mod):
         points = reached * self.M['waypoint_points'] + (self.M['arrival_bonus'] if reached >= total else 0)
         row = next((r for r in reversed(self.M['trip_tiers']) if points >= r['from_']), None)
         if row:
-            grant_list(bot, row['rewards'], rng)
+            grant_list(bot, row['rewards'], rng, found=True)
 
 
 class WorldBoss(Mod):
@@ -528,7 +530,7 @@ class WorldBoss(Mod):
         if reached:
             g = bot.value()['power']
             tier = self.W['tier'][min(len(self.W['tier']) - 1, int(g // 25))]
-            grant_list(bot, tier['rewards'], rng)
+            grant_list(bot, tier['rewards'], rng, found=True)
 
 
 class Apotheosis(Mod):
@@ -619,7 +621,7 @@ class Labyrinth(Mod):
                 n += sum(k for _ in range(count) if rng.random() < p)
         n -= self.L.get('key_cost', 1) * max(0, reached - 1)
         if n > 0:
-            grant_list(bot, [['resource_key_access-flb', n]], rng)
+            grant_list(bot, [['resource_key_access-flb', n]], rng, found=True)
 
 
 def _combined(waves):

@@ -174,7 +174,7 @@ def _pirate_group(bot, m, y, now):
         return
     from .. import society as SO
     cands = [o for o in y.bots if o is not bot and o.online and (o.company == bot.company or SO.same_clan(bot, o)) and o.dead_until <= now
-             and abs(o.level - bot.level) <= 6 and GR.group_of(o.uid) is None and o.target is not None and o.target.name in ('grinding', 'quest')
+             and abs(o.level - bot.level) <= 6 and GR.group_of(o.uid) is None and o.target is not None and o.target.name in ('grinding', 'quest', 'pass')
              and K.can_enter(int(m), o.company, o.level)]
     if not cands:
         return

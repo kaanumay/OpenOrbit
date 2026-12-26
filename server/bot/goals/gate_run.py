@@ -65,7 +65,13 @@ class GateRun(Goal):
         return bot.level >= 10 and GT.can_run(bot) is not None
 
     def points(self, bot, b):
-        return 0.9 + 0.4 * bot.o('ambition') + 0.2 * bot.o('rivalry') - 0.5 * bot.mood['fatigue']
+        from .. import passes as PASS
+        p = 0.9 + 0.4 * bot.o('ambition') + 0.2 * bot.o('rivalry') - 0.5 * bot.mood['fatigue']
+        if GT.on_day(bot, 'gg_double_reward'):
+            p += 0.25                                     # everyone runs gates on the double day
+        elif GT.double_day_soon(b.now) and bot.o('patience') > 0.55 and bot.o('ambition') > 0.5:
+            p -= 0.7                                      # tomorrow it pays twice: the built gate waits
+        return p + (0.2 if PASS.wanted_gates(bot) & set(GT.state(bot)['built']) else 0)      # a Season Pass quest asks for it
 
     def start(self, bot, b):
         k = GT.can_run(bot)
