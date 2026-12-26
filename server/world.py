@@ -1877,7 +1877,7 @@ class World:
         was = getattr(self, 'equip_ready', None)
         self.equip_ready = ready
         self.gate_peace, self.station_inside, self.peace_void = peace, inside, void    # also on entering/leaving the station (inStation, inPeaceArea; recording)
-        msgs = [('BeaconCommand', self.p.beacon(s, near_gate=bool(g), pos=(hx, hy), gate_peace=peace,
+        msgs = [('BeaconCommand', self.p.beacon(s, near_gate=bool(g), pos=(hx, hy), repairing=self.repairing, gate_peace=peace,
                                                 radiation=self.radiation_since is not None, void=void))]
         if ready != was:          # whether equipment can be changed (in_station; recording: on arrival and on leaving, in pairs)
             msgs += [('EquipReadyCommand', {'ready': ready}),
