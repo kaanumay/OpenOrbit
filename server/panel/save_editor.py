@@ -1319,8 +1319,8 @@ def op_trim(pr, m, o):
 
 
 def op_design_all(pr, m, o):
-    """The same drone design (or look) on every drone of a ship's config: free copies of lootId first, new ones when they run out; what was in that
-    slot goes back to the inventory."""
+    """The same drone design (or look) on every drone of a ship's config: the copies in the ship's other config first, then free ones, new ones when
+    they run out; what was in that slot goes back to the inventory."""
     loot = str(o.get('lootId') or '')
     slot = _design_slot(loot)
     if not slot:
@@ -1337,8 +1337,10 @@ def op_design_all(pr, m, o):
             continue
         if cur:
             op_move(pr, m, dict(base, drone=x['uid'], direction='kick', item=cur))
-        # free copies: equipped nowhere, or only in this ship's other config (an item can be in both configs, as in the game)
-        free = [int(i) for i, l in pr.d['items'].items() if l == loot and all(p['ship'] == sid and p['config'] != cid for p in _places(pr, int(i)))]
+        # usable copies: only in this ship's other config (an item can be in both configs, as in the game), or equipped nowhere. Those of the
+        # other config first: otherwise the second config used up copies that another ship could have
+        places = {int(i): _places(pr, int(i)) for i, l in pr.d['items'].items() if l == loot}
+        free = sorted((i for i, ps in places.items() if all(p['ship'] == sid and p['config'] != cid for p in ps)), key=lambda i: not places[i])
         if not free:
             free, made = [_grant(pr, m, loot)], made + 1
         try:
