@@ -115,6 +115,44 @@ class Decisions(unittest.TestCase):
             y.tick(now)
         return now
 
+    def test_empty_own_x7_and_x8_draw_capable_pilots(self):
+        """Player report 2026-12-26: X-7 empty after 150 h. X-6 pays more at every strength, so X-7 never came among the first three
+        candidates (the ones goals/grinding.py draws from) and the PvP quests on the enemy X-7 had no targets."""
+        from bot import brain as B
+        gear = dict(ship='ship_goliath', laser={'equipment_weapon_laser_lf-4': 31}, shield={'equipment_generator_shield_sg3n-b02': 15},
+                    speed={}, drone={'drone_iris': 8}, ammunition=K.AMMO[2])
+
+        def first(b, on_map):
+            y = NS(on_map=on_map, now=T0, setting=lambda name, default=None: default)
+            return [K.H.name(m) for _, m, _ in B.map_candidates(b, b.value(), y)[:3]]
+
+        def pilot(company, i, gear=gear, level=16):
+            b = Bot(dict(no=i, name='Pilot%d' % i, company=company, personality=PS.generate_personality(random.Random(i), 'grinder')))
+            b.hour = lambda: T0
+            b.k.update(level=level, map={1: 18, 2: 22, 3: 26}[company], gear=dict(gear))
+            b.loadout_changed()
+            return b
+        for company, own in ((1, (19, 20)), (2, (23, 24)), (3, (27, 28))):
+            pilots = [pilot(company, i) for i in range(12)]
+            mates = {pilot(company, 100 + i) for i in range(B.HOME_FEW)}
+            pirates = {m: [NS(company=0)] * 3 for m in (91, 92, 93)}         # the pirate maps have their own pull
+            for m in own:
+                name = K.H.name(m)
+                others = {o: mates for o in own if o != m}
+                empty = sum(name in first(b, {**pirates, **others}) for b in pilots)
+                manned = sum(name in first(b, {**pirates, **others, m: mates}) for b in pilots)
+                self.assertEqual(empty, len(pilots), name)
+                self.assertLess(manned, len(pilots), name)          # enough of them there: only its pay counts again
+            # one's own maps only, and not for a ship too weak to hunt there
+            b = pilots[0]
+            on = lambda who: {**pirates, **{m: {who} for m in own}}
+            util = lambda b, on_map: {m: u for u, m, _ in B.map_candidates(
+                b, b.value(), NS(on_map=on_map, now=T0, setting=lambda name, default=None: default))}
+            foreign = pilot(company % 3 + 1, 200)
+            self.assertGreater(util(b, on(foreign))[own[0]], util(b, on(pilots[1]))[own[0]])     # an enemy there does not man it
+            weak = pilot(company, 300, gear=K.new_gear())
+            self.assertFalse(set(own) & set(util(weak, pirates)))
+
     def test_cargo_fills_and_is_sold_at_own_station(self):
         y = MGR.Manager(package(20), None, log=lambda *_: None, now=T0)
         self.run_hours(y, 4)
