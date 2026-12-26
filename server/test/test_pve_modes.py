@@ -271,6 +271,7 @@ def voyagers():
         assert st['best']['1'] == 3 and st['on'] == 2 and st['bonus'] == 1 and st['entries']['X-1'] == 1
         assert pr.resource('resource_ignishard-l01') >= sd0 + 7 and o.s.pve.voyagers.reward_pass.st['points'] == pts0 + 310
         assert any(k.startswith("Voyagers' Ascent Easy completed in") for k in o.sock.screen(0))
+        assert "Voyagers' Ascent completed! You will be sent home in 30 seconds." in o.sock.screen(0) and any(getattr(fn, '__qualname__', '').startswith('World.auto_jump') for _, fn in o.w.timers)
         i = len(o.sock.msgs)
         o.req('VoyagersUIRequest')
         pc = o.sock.last(i, 'VoyagersPassCommand')
@@ -343,6 +344,7 @@ def trinity():
         run_waves(o, 1, skip_to=19)
         assert wait_for(lambda: t.run is None)
         assert any(k.startswith('Trinity Trials Easy completed') for k in o.sock.screen(0))
+        assert 'Trinity Trials completed! You will be sent home in 30 seconds.' in o.sock.screen(0) and any(getattr(fn, '__qualname__', '').startswith('World.auto_jump') for _, fn in o.w.timers)
         # pass package
         t.reward_pass.add(100)
         th0 = pr.ammo('ammunition_slug_ths-d01') + pr.d.get('other_items', {}).get('ammunition_slug_ths-d01', 0)
@@ -471,6 +473,7 @@ def echoes():
         run_waves(o, len(e.waves()))
         assert wait_for(lambda: e.st['level'] == 2)
         assert 1 in e.st['first'] and e.st['highest'] == 1 and o.gate(EC.PORTAL + 4)
+        assert 'Level 1 completed! You will be sent back to the hall in 30 seconds.' in o.sock.screen(0) and any(getattr(fn, '__qualname__', '').startswith('World.auto_jump') for _, fn in o.w.timers)
         # level 2: guard (friendly ship)
         o.jump(EC.PORTAL + 4)
         assert o.w.map_id == '473'

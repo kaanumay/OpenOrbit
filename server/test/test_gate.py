@@ -377,7 +377,9 @@ def main():
         # completion gives one part; the Alpha parts dropped by the aliens killed during the run also count for the next gate (player report 2026-10-27)
         assert gc == {'gateId': 1, 'currPart': len(qp.gate('alpha')['parts'])} and gc['currPart'] >= 1, gc
         big = [m[1] for m in sock.screen(i, big=True)]
-        assert 'Attack wave 10 survived!' in big and 'log_msg_gg_completed_alpha' in big, big
+        assert 'log_msg_gg_completed_alpha' in big and 'Attack wave 10 survived!' not in big, big      # one big notification: the completion
+        small = [m[1] for m in sock.screen(i, big=False)]
+        assert 'Attack wave 10 survived!' in small and 'Alpha Gate completed! You will be sent home in 5 seconds.' in small, small
         assert 'Final wave! Destroy all aliens to complete the gate.' in [m[1] for m in sock.screen(i, big=False)]
         decision = [(m[1], m[2]['%COUNT%']) for m in sock.screen(i, big=False) if m[1].startswith('log_msg_gg_reward_kronos_part_')]
         assert decision in ([('log_msg_gg_reward_kronos_part_s', '1')], [('log_msg_gg_reward_kronos_part_p', '2')]), decision   # E9: Kronos part

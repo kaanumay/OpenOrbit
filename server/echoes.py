@@ -339,7 +339,7 @@ class Echoes:
         self.level = None
         self.clear_ally()
         w.gate.phase = 'done'
-        w.add_gate(self.hall_portal(w))
+        msgs += GALAXY.completed(w, 'Level %d' % n, self.hall_portal(w), to='back to the hall')
         box = QF.echo_box(n) if lv['type'] == 'boss' else None
         if box:                                                     # Echo chest (Stage 9): next to the ship, opened with a key
             hx, hy = w.hero_pos(now)

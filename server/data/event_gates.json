@@ -17116,7 +17116,7 @@
    "_adaptation": "HP and portal design have no source; the wiki's \"100,000+ HP on every ship\" is not a gate-specific rule (it is the ships' general HP), the player gets no buff",
    "messages": {
     "done": {
-     "caps": "key:galaxy_gate_starter_done"
+     "caps": "key:log_msg_gg_completed_starter"
     }
    }
   }

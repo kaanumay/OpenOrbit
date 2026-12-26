@@ -306,8 +306,8 @@ class Astral:
         msgs = [GALAXY.screen('Rift %d cleared! +%d points' % (r['rift'], pts), big=True)]
         self.log('   Astral rift %d ended: +%d points (%d)' % (r['rift'], pts, r['points']))
         if r['rift'] >= len(D['rifts']):
-            w.send(msgs + self.end_run(16, final=True))
-            w.add_gate(self.exit_portal(w))
+            msgs += self.end_run(16, final=True) + [GALAXY.screen('key:log_msg_gg_completed_astral_ascension', big=True)]
+            w.send(msgs + GALAXY.completed(w, 'Astral Ascension', self.exit_portal(w)))
             return
         if rf['boss']:
             msgs += self.heal(0.5)

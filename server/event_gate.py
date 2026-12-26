@@ -620,8 +620,8 @@ class Run(GALAXY.Run):
     def complete(self):
         k, w = self.k, self.w
         msgs, info = k.finish(self.key, w.reward_msgs)
-        w.add_gate(k.exit_portal(self.key, self.map))
         msgs += self.say('done', duration=fmt_time(info['duration'])) + k.plutus_cmds(self.key)
+        msgs += GALAXY.completed(w, self.g['name'], k.exit_portal(self.key, self.map))
         w.send(msgs)
         self.phase = 'done'
 
