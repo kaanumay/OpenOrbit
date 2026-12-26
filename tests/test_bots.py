@@ -447,6 +447,50 @@ class Society(unittest.TestCase):
         society.clan_actions(self.y, b, self.now)
         self.assertFalse(k['applications'])
 
+    def test_clan_member_limit_setting_holds_for_players_and_bots(self):
+        """clan_max_members: a full clan takes no application, a bot leader declines the ones that waited, bots skip full clans and found more."""
+        import clan as KL
+        from bot import interaction, society
+        real = KL.SET.get
+        limit = {'clan_max_members': 2, 'clan_unlimited': False}
+        patcher = patch.object(KL.SET, 'get', lambda key, *a: limit[key] if key in limit else real(key, *a))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.y.settings['bots_per_clan'] = 100                              # one clan for the pack, but the limit asks for one per two pilots
+        leaders = self.y.bots[:2]
+        for b in leaders:
+            b.k['level'], b.k['credits'] = 12, 5_000_000
+            b.k['personality']['archetype'] = 'leader'
+            for _ in range(60):
+                if b.k.get('clan'):
+                    break
+                society.clan_actions(self.y, b, self.now)
+        self.assertTrue(all(b.k.get('clan') for b in leaders))
+        b, k = leaders[0], KL.CLANS[leaders[0].k['clan']]
+        k['company'] = 0
+        self.assertFalse(KL.is_full(k))
+        self.p.d['pilot']['credits'] = 100000
+        KL.Clan(self.p).handle('ApplyClanRequest', {'clanId': k['id'], 'message': 'hi'})
+        self.assertEqual(len(k['applications']), 1)
+        k['members']['other'] = {'name': 'Other', 'uid': 1, 'level': 9}     # the last place goes to someone else meanwhile
+        self.assertTrue(KL.is_full(k))
+        interaction.make_promise(b, 'clan', 'Nova', self.now)               # not even a promise makes room
+        society.clan_actions(self.y, b, self.now)
+        self.now += 400
+        society.clan_actions(self.y, b, self.now)
+        self.assertFalse(k['applications'])
+        self.assertEqual(set(k['members']), {b.name.lower(), 'other'})
+        k['rejected'] = []
+        out = KL.Clan(self.p).handle('ApplyClanRequest', {'clanId': k['id'], 'message': 'hi'})
+        self.assertFalse(out[0][1]['success'])
+        self.assertIsNone(society.pick_clan(self.y, self.y.bots[5], [k]))
+        limit['clan_max_members'] = 1                                       # lowered: the members stay
+        self.assertTrue(KL.is_full(k))
+        self.assertEqual(len(k['members']), 2)
+        limit['clan_unlimited'] = True
+        self.assertFalse(KL.is_full(k))
+        k['members'].update({'m%d' % i: {'name': 'M%d' % i, 'uid': 10 + i, 'level': 9} for i in range(60)})
+        self.assertIs(society.pick_clan(self.y, self.y.bots[5], [k]), k)    # bots used to skip clans of 50 even without a limit
 
     def test_aggressive_clan_leader_declares_war_on_another_company_and_the_other_accepts_peace(self):
         import clan as KL
