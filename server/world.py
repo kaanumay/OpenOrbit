@@ -3323,7 +3323,10 @@ class World:
     def hero_laser(self, now):
         player = self.player(self.target)
         if player:
-            return PVP.laser(self, player, now)
+            PVP.laser(self, player, now)
+            if self.attacking and not player.hero_dead:
+                self.particle.auto(player, now)     # AGS-X (GSP)
+            return
         if self.pet is not None and self.pet.owned and self.target == self.pet.pid:
             return self.pet_laser(now)
         if self.target not in self.npcs and self.asset_at(self.target):
@@ -3544,6 +3547,15 @@ class World:
         if kind == 'immobile':
             n.next_think = max(n.next_think, now + sec)          # a standing alien does not set off to wander while held either
         return e
+
+    def npc_effect_end(self, n, kind, source, now):
+        """Lifts an effect before its time (the field was left); the ongoing movement is recomputed at the alien's own speed."""
+        n.effect.remove(kind, source)
+        if n.alive and n.mover.t1 > now:
+            x, y = n.mover.pos(now)
+            n.mover, n.next_think = Mover(x, y), now
+            if n.id in self.visible:
+                self.send([('MoveCommand', dict(userId=n.id, x=int(x), y=int(y), timeToTarget=0))])
 
     # ------------------------------------------------------------ alien behavior hooks (npc.json "davranis")
     def guarded(self, n):

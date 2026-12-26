@@ -2562,6 +2562,15 @@
    "old": 2000,
    "source": "ek_magaza:esyalar_o6"
   },
+  "resource_resonance-calibration-chip": {
+   "value": 5000,
+   "rule": "single",
+   "currency": "U",
+   "price": 5000,
+   "category": "extras",
+   "old": 5000,
+   "source": "ek_magaza:esyalar_o6"
+  },
   "resource_ftl-key": {
    "value": 8298,
    "rule": "single",

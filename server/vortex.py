@@ -115,6 +115,15 @@ def mod(_cls, **f):
     return f
 
 
+def boss_drops(rng=random):
+    """Xeno Resonator drop of the Battleray (FAQ 130529: UC 5.7%, R 10%, EP 19%, MA 15% per type, chips, attribute items). The rates add up to
+    100%: one item per kill. The panel's drop multiplier scales the number of items (at most one roll per row of the table)."""
+    drops = D['boss'].get('drops', [])
+    n = min(SET.multiplier('drop', 'mod'), len(drops))
+    count = int(n) + (rng.random() < n - int(n))
+    return [rng.choices([l for l, _ in drops], weights=[pct for _, pct in drops])[0] for _ in range(count)]
+
+
 class Vortex:
     REQUESTS = ('StrikeAndExitInfoRequest', 'ExchangeShopRequest')
 
@@ -568,11 +577,9 @@ class VogRun:
                                              % self.m.p.d['pilot'].get('userName', ''))]
             self.dirty = True
             w.log('   Vortex: the player is the treasure holder')
-            # Xeno Resonator drops of the Battleray (FAQ 130529: UC 5.7%, R 10%, EP 19%, MA 15% per type, chips, attribute items)
-            for loot, pct in D['boss'].get('drops', []):
-                if random.random() < SET.chance('drop', pct / 100.0, 'mod'):
-                    msgs += self.m.m.prize(loot, 1)
-                    w.log('   Vortex: the Battleray dropped %s' % loot)
+            for loot in boss_drops():
+                msgs += self.m.m.prize(loot, 1)
+                w.log('   Vortex: the Battleray dropped %s' % loot)
         return msgs
 
     # death and the death screen (world.repair_offers / repair_options / kill_screen_repair hooks)
