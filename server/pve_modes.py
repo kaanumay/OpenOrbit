@@ -47,7 +47,7 @@ class PveModes:
         self.change_map = None                 # the session binds it: (target, portal, position)
         self.world = None
         self.extra_windows = {}                # window portals of other modules: type -> (portal, world, go)
-        self.last_where = 'X-1'                # the map of the last opened gate window (daily entry counter)
+        self.last_where = 'X-1'                # the map of the last opened gate window (Voyagers' daily entry counter)
         self.maps = {self.voyagers.D['map']: self.voyagers}
         for ids in self.trinity.D['maps'].values():
             self.maps.update({m: self.trinity for m in ids})
@@ -147,7 +147,7 @@ class PveModes:
         if kind in ('voyagers', 'trinity'):
             self.last_where = g.get('entry', 'X-1')
             a = self.voyagers if kind == 'voyagers' else self.trinity
-            w.send([a.window(self.last_where)])
+            w.send([a.window(self.last_where) if a is self.voyagers else a.window()])
         elif kind == 'astral':
             dest, msgs = self.astral.gate_jump()
             w.send(msgs)
@@ -200,7 +200,7 @@ class PveModes:
         if name == 'TrinityTrialsDropLevelOptionalRequest':
             return t.drop_level_optional(f)
         if name == 'TrinityTrialsGateEnterRequest':
-            dest, msgs = t.enter(f, self.last_where)
+            dest, msgs = t.enter(f)
             return self.jump(dest) if dest else msgs
         if name == 'RogueLiteSelectShipRequest':
             dest = a.select_ship(f)

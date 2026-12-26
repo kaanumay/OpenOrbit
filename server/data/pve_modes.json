@@ -12700,12 +12700,6 @@
     "0": 4,
     "2": 4,
     "1": 4
-   },
-   "behavior": {
-    "slowing_shots": {
-     "ratio": 0.3,
-     "sec": 3
-    }
    }
   },
   "pm_sporestalker_easy": {
@@ -12792,12 +12786,6 @@
     "1": 6,
     "4": 1,
     "5": 1
-   },
-   "behavior": {
-    "slowing_shots": {
-     "ratio": 0.3,
-     "sec": 3
-    }
    }
   },
   "pm_sporestalker_normal": {
@@ -12886,12 +12874,6 @@
     "1": 6,
     "4": 1,
     "5": 1
-   },
-   "behavior": {
-    "slowing_shots": {
-     "ratio": 0.3,
-     "sec": 3
-    }
    }
   },
   "pm_sporestalker_hard": {
@@ -12984,12 +12966,6 @@
     "1": 22,
     "4": 3,
     "5": 3
-   },
-   "behavior": {
-    "slowing_shots": {
-     "ratio": 0.3,
-     "sec": 3
-    }
    }
   },
   "pm_sporestalker_expert": {
@@ -13083,12 +13059,6 @@
     "4": 5,
     "5": 5,
     "6": 1
-   },
-   "behavior": {
-    "slowing_shots": {
-     "ratio": 0.3,
-     "sec": 3
-    }
    }
   },
   "pm_sporestalker_nightmare": {

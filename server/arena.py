@@ -5,12 +5,13 @@ Their common flow: a portal in X-1 and X-8; jumping to the portal (J) opens the 
 TrinityTrialsGateWindowCommand: difficulties, free entry, token); the window's entry request (VoyagersGateEnterRequest {isFree,
 instanceLevel} / TrinityTrialsGateEnterRequest {attributeType, difficulty}) -> jump to the gate map; 20 waves (pve_ortak.Kosu);
 when the player dies the run ends (no respawn on the mode map). Daily entries per map (X-1 and X-8 separate): 1 free (VIP badge +1 / +2),
-extra ones with a token (Voyagers' Oath Token, Trinity Token). Pass (gecis.Gecis): free and VIP rewards from the points of the finishes.
+extra ones with a token (Voyagers' Oath Token, Trinity Token); Trinity counts them per arena, not per portal map.
+Pass (gecis.Gecis): free and VIP rewards from the points of the finishes.
 Voyagers' Ascent: 5 difficulties (opens when the previous one is finished with 3 stars); 1-3 stars by time (15/10/5 min); star rewards
 and pass points; 3 stars give one extra free entry; the token drops only on finishing. Voidmare: takes no damage for 5 s and, if the
 player is within 500 units, fires a missile worth 5% of HP every second.
 Trinity Trials: Hellfire (thermal, Monday/Wednesday/Friday) and Genome (corrosive, Tuesday/Thursday/Saturday), both on Sunday; a difficulty
-opens with the level of the OS module (1/6/11/21/31); every 5 waves Quantum Prism, Xyralith and pass points; on finishing, equipment (count
+opens with the level of the OS module (1/6/11/21/31); every 5 waves Quantum Prism, Xyralith, pass points and equipment (count
 and probability by difficulty, the reward description in the save; 5% cannon, 95% breaker; attribute from the OS level's table). OS module
 (Orbital Sweeper): upgraded with Quantum Prism, the time is skipped with Xyralith (TrinityTrialsDropLevelCommand / OptionalRequest).
 Note: in this client version the particle weapon (cannon, breaker, bullet) system is not in the protocol (roadmap Stage 9): dropped
@@ -299,23 +300,25 @@ class Trinity(Arena):
     def wave_list(self, d):
         return self.D['difficulties'][d - 1]['arenas'][str(self.run['arena'])]
 
-    def window(self, where, now=None):
+    def window(self, now=None):
         today_ = self.arenas_today(now)
-        free = self.free_left(where) > 0
+        # official FAQ: "The entry limits for the Hellfire Arena and Genome Arena maps are calculated separately"
+        free = {a: self.free_left(str(a)) > 0 for a in today_}
         # openAttributes: only the arenas open today (the client writes "open today" for all of them in the header and puts them in the
         # selection list); param1 is the free entry in that arena: if it is "0" and there is no token, Go Now opens the shop (client:
         # UITrinityTrialsGateTipsSystem; live test H51: a closed arena came selected, and it went to the shop even with a free entry)
         return ('TrinityTrialsGateWindowCommand', dict(
-            isFree=free, curLootAmount=int(self.tokens()), lootId=self.D['token'],
+            isFree=any(free.values()), curLootAmount=int(self.tokens()), lootId=self.D['token'],
             attributeType=today_[0] if today_ else 1, openDifficulty=self.opened(),
-            openAttributes=[dict(_='TupleTwoModule', param0=str(a), param1='1' if free else '0') for a in today_]))
+            openAttributes=[dict(_='TupleTwoModule', param0=str(a), param1='1' if free[a] else '0') for a in today_]))
 
-    def enter(self, f, where, now=None):
+    def enter(self, f, now=None):
         attr, lvl = int(f.get('attributeType') or 1), int(f.get('difficulty') or 1)
+        where = str(attr)                          # the entries are counted per arena
         free = self.free_left(where) > 0
         if attr not in self.arenas_today(now) or not 1 <= lvl <= self.opened() or not self.can_enter(where, free):
             self.log('   Trinity: cannot enter (arena %d today %s, difficulty %d / %d)' % (attr, self.arenas_today(now), lvl, self.opened()))
-            return None, [self.window(where, now), GALAXY.screen('This arena or difficulty is not available right now.')]
+            return None, [self.window(now), GALAXY.screen('This arena or difficulty is not available right now.')]
         dest = self.D['maps'][str(attr)][lvl - 1]
         self.start(lvl, where, free, dest)
         self.run['arena'] = attr
@@ -326,12 +329,17 @@ class Trinity(Arena):
         n = i + 1
         z = self.D['difficulties'][self.run['difficulty'] - 1]
         msgs = []
-        if str(n) in z['milestones']:                # every 5 waves Quantum Prism, Xyralith, pass points
+        if str(n) in z['milestones']:                # every 5 waves Quantum Prism, Xyralith, pass points, equipment (official FAQ, wiki)
             k = z['milestones'][str(n)]
             msgs += self.grant(self.D['qp'], k['qp']) + self.grant(self.D['xy'], k['xy'])
             if k['points']:
                 self.reward_pass.add(k['points'])
-            msgs.append(GALAXY.screen('Wave %d reward: %d Quantum Prism, %d Xyralith, %d pass points' % (n, k['qp'], k['xy'], k['points'])))
+            got = self.drop()
+            for loot in got:
+                msgs += self.grant(loot, 1)
+            msgs.append(GALAXY.screen('Wave %d reward: %d Quantum Prism, %d Xyralith, %d pass points, %d equipment'
+                                      % (n, k['qp'], k['xy'], k['points'], len(got))))
+            self.log('   Trinity %s wave %d: %s' % (z['name'], n, ', '.join(got) or 'no equipment'))
         if n >= self.wave_count():
             msgs += self.complete(z)
             self.world.send(msgs)
@@ -344,7 +352,7 @@ class Trinity(Arena):
         return random.choices(range(7), row)[0]
 
     def drop(self):
-        """Finish equipment: count by difficulty (reward description), each 5% cannon / 95% breaker, attribute from the OS table."""
+        """Equipment of a 5-wave milestone: count by difficulty (reward description), each 5% cannon / 95% breaker, attribute from the OS table."""
         z = self.D['difficulties'][self.run['difficulty'] - 1]
         counts, weights = zip(*z['drop'])
         n = random.choices(counts, weights)[0] if sum(weights) >= 100 else (counts[0] if random.random() * 100 < weights[0] else 0)
@@ -357,15 +365,11 @@ class Trinity(Arena):
 
     def complete(self, z):
         w = self.world
-        msgs = []
-        got = self.drop()
-        for loot in got:
-            msgs += self.grant(loot, 1)
         self.p.ach('gate', type='TRINITY_GATE')
-        msgs += [GALAXY.screen('key:log_msg_gg_completed_trinitytrials', big=True),
-                 GALAXY.screen('Trinity Trials %s completed! Equipment: %d' % (z['name'], len(got)))]
+        msgs = [GALAXY.screen('key:log_msg_gg_completed_trinitytrials', big=True),
+                GALAXY.screen('Trinity Trials %s completed!' % z['name'])]
         w.add_gate(self.exit_portal(w))
-        self.log('   Trinity %s finished: %s' % (z['name'], ', '.join(got) or 'no equipment'))
+        self.log('   Trinity %s finished' % z['name'])
         self.run = None
         return msgs + [self.reward_pass.cmd('TrinityTrialsPassCommand')]
 

@@ -17,7 +17,7 @@ Every frame sent is decoded with protocol.py. The real profile is not used.
 
 Usage: python -I test_pve_modes.py
 """
-import datetime, os, random, sys, time, tempfile, threading
+import datetime, os, random, sys, time, tempfile, threading, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.join(HERE, '..')
@@ -296,6 +296,76 @@ def voyagers():
 
 
 # ------------------------------------------------------------------ Trinity Trials
+MONDAY, SUNDAY = (time.mktime((2026, 10, d, 12, 0, 0, 0, 0, -1)) for d in (5, 11))
+
+
+def trinity_difficulty():
+    """The window's openDifficulty is the highest difficulty the client lets the player start (1/6/11/21/31: official FAQ, wiki); each
+    one is its own map."""
+    pr = new_profile('trinity_difficulty')
+    t = AR.Trinity(pr)
+    for lvl, opened in ((1, 1), (5, 1), (6, 2), (11, 3), (21, 4), (31, 5), (40, 5)):
+        pr.d.setdefault('pve', {})['trinity_os'] = {'level': lvl}
+        assert t.window(MONDAY)[1]['openDifficulty'] == opened, (lvl, opened)
+        pr.add_resource(t.D['token'], 1)
+        if opened < 5:
+            assert t.enter(dict(attributeType=1, difficulty=opened + 1), MONDAY)[0] is None
+        assert t.enter(dict(attributeType=1, difficulty=opened), MONDAY)[0] == t.D['maps']['1'][opened - 1]
+
+
+def trinity_arena_entries():
+    """Official FAQ: one free entry per arena and day, counted separately on Sunday; not one per portal map (X-1, X-8)."""
+    pr = new_profile('trinity_entries')
+    t = AR.Trinity(pr)
+    free = lambda: [(a['param0'], a['param1']) for a in t.window(SUNDAY)[1]['openAttributes']]
+    assert free() == [('1', '1'), ('2', '1')]
+    assert t.enter(dict(attributeType=1, difficulty=1), SUNDAY)[0] and t.run['free']
+    assert free() == [('1', '0'), ('2', '1')]
+    assert t.enter(dict(attributeType=1, difficulty=1), SUNDAY)[0] is None             # used up, no token
+    assert t.enter(dict(attributeType=2, difficulty=1), SUNDAY)[0] and t.run['free']
+    pr.add_resource(t.D['token'], 2)
+    assert t.enter(dict(attributeType=1, difficulty=1), SUNDAY)[0] and not t.run['free'] and t.tokens() == 1
+
+
+def trinity_equipment():
+    """Equipment comes with every 5-wave milestone (official FAQ, wiki table), not once at the end; Normal: always one piece."""
+    pr = new_profile('trinity_equipment')
+    t = AR.Trinity(pr)
+    given = []
+    t.grant = lambda loot, n: given.append(loot) or []
+    t.world = types.SimpleNamespace(send=lambda msgs: None, add_gate=lambda g: None, map_w=20800, map_h=12800)
+    t.run = dict(difficulty=2, arena=1)
+    for i in range(20):
+        t.wave_done(i, time.time())
+        assert sum(x.startswith('equipment_') for x in given) == (i + 1) // 5, i
+    assert t.run is None
+
+
+def trinity_bosses():
+    """Official FAQ: Pyrospire slows by 50% within 700, Vinespire heals the others by 2% every 10 s; both take 40% less laser damage."""
+    pr = new_profile('trinity_bosses')
+    o = Session(pr)
+    try:
+        w = o.w
+        with w.lock:
+            pyro, vine, spore = (w.spawn_npc_at('pm_%s_normal' % k, 3000, 3000) for k in ('pyrospire', 'vinespire', 'sporestalker'))
+            slow = pyro.behavior['slowing_shots']
+            assert slow['ratio'] == 0.5 and slow['range'] == 700
+            for n in (pyro, vine):
+                for ammo, atype, dealt in (('ammunition_laser_lcb-10', 1, 600), (None, 1, 1000), ('ammunition_rocket_r-310', 0, 1000)):
+                    before = n.hp + n.shield
+                    w.hit_npc(n.id, 1000, atype, ammo=ammo)
+                    assert before - n.hp - n.shield == dealt, (n.d['name'], ammo, atype)
+            spore.hp, vine.hp, now = 1000, 1000, time.time()
+            w.alien.heal(vine, now)
+            w.alien.heal(vine, now + 9)
+            assert spore.hp == 1000 + 120 and vine.hp == 1000
+            w.alien.heal(vine, now + 10.1)
+            assert spore.hp == 1000 + 240
+    finally:
+        o.stop()
+
+
 def trinity():
     pr = new_profile('trinity')
     o = Session(pr)
@@ -333,7 +403,7 @@ def trinity():
         assert o.s.world is old                                              # closed arena
         o.req('TrinityTrialsGateEnterRequest', attributeType=today_, difficulty=1)
         o.moved(old)
-        assert int(o.w.map_id) == t.D['maps'][str(today_)][0] and pr.d['pve']['trinity']['entries']['X-1'] == 1
+        assert int(o.w.map_id) == t.D['maps'][str(today_)][0] and pr.d['pve']['trinity']['entries'] == {str(today_): 1}
         qp0 = pr.resource(t.D['qp'])
         run_waves(o, 1, skip_to=4)
         assert wait_for(lambda: pr.resource(t.D['qp']) == qp0 + 21)                # wave 5
@@ -353,6 +423,10 @@ def trinity():
         drops = [t.drop() for _ in range(200)] if t.run else None
     finally:
         o.stop()
+    trinity_difficulty()
+    trinity_arena_entries()
+    trinity_equipment()
+    trinity_bosses()
     # gear drop: 1-3 pieces on difficulty 5, 5% cannon
     t.run = dict(difficulty=5, arena=1)
     counts = [len(t.drop()) for _ in range(400)]

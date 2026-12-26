@@ -2546,6 +2546,9 @@ class World:
             red = getattr(n, 'damage_reduction', None)                # Ö4: Dreadfyre Fortress's Guardian shields (25% each)
             if red:
                 dmg = int(dmg * max(0.0, 1 - (red(atype) if n.bot is not None else red())))     # a bot's Spectrum spares rockets
+            resist = n.behavior.get('laser_resistance')
+            if resist and atype == 1 and ammo:                       # the ship's laser only: abilities use attack type 1 too, but without ammo
+                dmg = int(dmg * (1 - resist))
             if shield_only:
                 dmg = min(dmg, int(n.shield))
             absorb = n.d.get('shield_absorb', COMBAT['npc_shield_absorb'])           # the type's absorption
