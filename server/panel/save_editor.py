@@ -1443,7 +1443,7 @@ def op_fill_drones(pr, m, o):
     cid = _int(o.get('config') or pr.ship(sid)['active_config'], 1, 2)
     # free copies: equipped nowhere, or only in this ship's other config (an item can be in both configs, as in the game)
     free = [int(i) for i, l in pr.d['items'].items() if l == loot and all(p['ship'] == sid and p['config'] != cid for p in _places(pr, int(i)))]
-    free.sort(key=lambda i: (-UPG.item_level(pr, i), i))
+    free.sort(key=lambda i: (-UPG.item_level(pr, i), not _places(pr, i), i))        # at the same level the other config's copies go first: the spare ones stay free
     made = done = 0
     for x in pr.d['drones']:
         fitted = pr.drone_config(cid, sid).get(str(x['uid']), [])
