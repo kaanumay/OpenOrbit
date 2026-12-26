@@ -262,6 +262,13 @@ def main():
             pet.fight(time.time())
         run = [f for f in sock.all(i, 'AttackLaserRunCommand') if f['attackerId'] == pet.pid]
         assert run and run[0]['targetId'] == n.id and pr.ammo(ammo) == a0 - 2, (run, pr.ammo(ammo), a0)
+        # laser color: the ship's for the same ammo (LCB-10 red, blue with a full LF-3 set; MCB-25 blue, UCB-100 white), MCB-50 blue
+        ship_lasers, cap = pr.d['equipment']['laser'], pr.ship_row()['laser']
+        for lasers, lcb in ((['equipment_weapon_laser_lf-1'], 0), (['equipment_weapon_laser_lf-3'] * cap, 1)):
+            pr.d['equipment']['laser'] = lasers
+            assert [pet.laser_color('ammunition_laser_' + a) for a in ('lcb-10', 'mcb-25', 'mcb-50', 'ucb-100')] == [lcb, 1, 1, 3]
+        pr.d['equipment']['laser'] = ship_lasers
+        assert run[0]['laserColor'] == pet.laser_color(ammo), run
         ep = n.d['reward']['ep']
         i = len(sock.msgs)
         with w.lock:

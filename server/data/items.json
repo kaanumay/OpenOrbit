@@ -3732,8 +3732,8 @@
  "laser_colors": {
   "ammunition": {
    "ammunition_laser_lcb-10": 0,
-   "ammunition_laser_mcb-25": 0,
-   "ammunition_laser_mcb-50": 0,
+   "ammunition_laser_mcb-25": 1,
+   "ammunition_laser_mcb-50": 2,
    "ammunition_laser_ucb-100": 3,
    "ammunition_laser_sab-50": 4,
    "ammunition_laser_rsb-75": 6,
@@ -3774,13 +3774,14 @@
     "equipment_weapon_laser_aa-1"
    ],
    "ammunition": {
-    "ammunition_laser_lcb-10": 1,
-    "ammunition_laser_mcb-25": 1,
-    "ammunition_laser_mcb-50": 2
+    "ammunition_laser_lcb-10": 1
    }
+  },
+  "pet": {
+   "ammunition_laser_mcb-50": 1
   }
  },
- "_laser_colors_source": "AttackLaserRunCommand.laserColor = the \"type\" of the client's game.xml <lasers> class 0 (each has its own beam, light and sound: 0 red sound 0, 1 blue sound 9, 2 green sound 10, 3 white sound 11, 4 blue absorber sound 13, 5 \"pommes schuss\" sound 39, 8 CBO-100, 10 RB-214, 109 PIB-100, 110 A-BL, 111 RCB-140, 112 IDB-125, 113 VB-142, 114 SBL-100). Rule: wiki (darkorbit.fandom.com Battery/LF-3) and the game forum: x1-x3 red with every laser set; if all of the ship's laser slots are LF-3, x1 and x2 blue, x3 green; x4 (UCB-100) white with every set. In the recording (LF-1 + LCB-10) laserColor 0. full_set: type by ammunition if all slots are filled with lasers of the LF-3 tier or above (full_set.lasers, mixing allowed: e.g. LF-3 + LF-4 stays green with MCB-50; adaptation: the higher tiers keep the LF-3 effect; SL/SLL and LF-1/MP-1/LF-2 are below it).",
+ "_laser_colors_source": "AttackLaserRunCommand.laserColor = the \"type\" of the client's game.xml <lasers> class 0 (each has its own beam, light and sound: 0 red sound 0, 1 blue sound 9, 2 green sound 10, 3 white sound 11, 4 blue absorber sound 13, 5 \"pommes schuss\" sound 39, 8 CBO-100, 10 RB-214, 109 PIB-100, 110 A-BL, 111 RCB-140, 112 IDB-125, 113 VB-142, 114 SBL-100). Rule: x2 (MCB-25) blue, x3 (MCB-50) green and x4 (UCB-100) white with every laser set; x1 (LCB-10) red, blue if all of the ship's laser slots are LF-3 (wiki, darkorbit.fandom.com Battery/LF-3). pet: where the P.E.T.'s color differs from the ship's (MCB-50 blue). In the recording (LF-1 + LCB-10) laserColor 0. full_set: type by ammunition if all slots are filled with lasers of the LF-3 tier or above (full_set.lasers, mixing allowed: e.g. LF-3 + LF-4 stays blue with LCB-10; adaptation: the higher tiers keep the LF-3 effect; SL/SLL and LF-1/MP-1/LF-2 are below it).",
  "rockets": {
   "ammunition_rocket_r-310": {
    "damage": 1000,

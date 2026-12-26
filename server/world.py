@@ -3120,7 +3120,7 @@ class World:
 
     def laser_color(self, ammo):
         """AttackLaserRunCommand.laserColor: the client's laser type (beam, light and sound; items.json laser_colors). If all the ship's
-        laser slots hold LF-3-tier or better lasers (mixed too: LF-3 + LF-4), the full-set color (x1/x2 blue, x3 green), otherwise the ammo's (x4 white …)."""
+        laser slots hold LF-3-tier or better lasers (mixed too: LF-3 + LF-4), the full-set color (x1 blue), otherwise the ammo's (x1 red, x2 blue, x3 green, x4 white …)."""
         laser_colors = ITEMS['laser_colors']
         full = laser_colors['full_set']
         lasers = self.lasers()
