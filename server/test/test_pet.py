@@ -262,13 +262,36 @@ def main():
             pet.fight(time.time())
         run = [f for f in sock.all(i, 'AttackLaserRunCommand') if f['attackerId'] == pet.pid]
         assert run and run[0]['targetId'] == n.id and pr.ammo(ammo) == a0 - 2, (run, pr.ammo(ammo), a0)
-        # laser color: the ship's for the same ammo (LCB-10 red, blue with a full LF-3 set; MCB-25 blue, UCB-100 white), MCB-50 blue
+        # laser color: the ship's, with every ammo (LCB-10 red, blue with a full LF-3 set; MCB-25 blue, MCB-50 green, UCB-100 white, SAB, RSB,
+        # event ammo); RSB-75 is a rapid salvo of 4 volleys that costs one shot of ammunition and ends when the P.E.T. stops firing
         ship_lasers, cap = pr.d['equipment']['laser'], pr.ship_row()['laser']
-        for lasers, lcb in ((['equipment_weapon_laser_lf-1'], 0), (['equipment_weapon_laser_lf-3'] * cap, 1)):
-            pr.d['equipment']['laser'] = lasers
-            assert [pet.laser_color('ammunition_laser_' + a) for a in ('lcb-10', 'mcb-25', 'mcb-50', 'ucb-100')] == [lcb, 1, 1, 3]
-        pr.d['equipment']['laser'] = ship_lasers
-        assert run[0]['laserColor'] == pet.laser_color(ammo), run
+        hp, pr.d['ammunition'] = n.hp, dict(pr.d['ammunition'])
+
+        def pet_colors(name, lasers, stop=False):
+            key = 'ammunition_laser_' + name
+            with w.lock:
+                pr.d['equipment']['laser'], pr.d['selected']['laser'] = lasers, key
+                pr.d['ammunition'][key] = 100
+                n.hp, pet.next_shot, t0, k = 10 ** 6, 0, len(w.timers), len(sock.msgs)
+                pet.fight(time.time())
+                late = [t for t in w.timers[t0:] if t[1].__qualname__.startswith('World.rapid_volleys')]
+                w.timers[:] = [t for t in w.timers if t not in late]
+                if stop:
+                    pet.stop_shooting()
+                for _, fn in late:
+                    fn()
+                assert pr.ammo(key) == 98, (name, pr.ammo(key))
+            return [f['laserColor'] for f in sock.all(k, 'AttackLaserRunCommand') if f['attackerId'] == pet.pid]
+        lf1, lf3 = ['equipment_weapon_laser_lf-1'], ['equipment_weapon_laser_lf-3'] * cap
+        assert pet_colors('lcb-10', lf1) == [0] and pet_colors('lcb-10', lf3) == [1]
+        for name, want in PETM.ITEMS['laser_colors']['ammunition'].items():
+            name = name.replace('ammunition_laser_', '')
+            if name != 'lcb-10':
+                assert pet_colors(name, lf1) == [want] * (4 if name == 'rsb-75' else 1), name
+        assert [PETM.ITEMS['laser_colors']['ammunition']['ammunition_laser_' + a] for a in ('mcb-25', 'mcb-50', 'sab-50', 'rsb-75')] == [1, 2, 4, 6]
+        assert pet_colors('rsb-75', lf1, stop=True) == [6]
+        pr.d['equipment']['laser'], pr.d['selected']['laser'], n.hp = ship_lasers, ammo, hp
+        pet.shooting = n.id                                   # as before the color checks
         ep = n.d['reward']['ep']
         i = len(sock.msgs)
         with w.lock:

@@ -3241,17 +3241,21 @@ class World:
         """Laser ammo with its own cooldown (RSB-75, RCB-140)."""
         return bool(ammo and ITEMS['laser_ammo'].get(ammo, {}).get('interval_sec'))
 
-    def rapid_volleys(self, ammo, uid):
+    def rapid_volleys(self, ammo, uid, pet=None):
         """RSB-75 is a rapid salvo: the client plays one volley (and its clip) per AttackLaserRunCommand, so the single command of a 3 s
         cooldown looked and sounded like one short shot. Official recording (user's RSB-75 video): the sound is laser6_0 (the pulse
         laser, game.xml sound 32; the user picked it by ear; laser5_x was the wrong clip) and the envelope fits 4 starts 0.5 s apart
-        (correlation 0.85), the fire lasting ~1.7 s, then silence until the next salvo 3 s after the first; damage stays one hit."""
+        (correlation 0.85), the fire lasting ~1.7 s, then silence until the next salvo 3 s after the first; damage stays one hit.
+        pet: the P.E.T. fires the salvo (while it still shoots at the same target), not the ship."""
+        def firing():
+            if pet:
+                return pet.shooting == uid
+            return self.attacking and self.target == uid and not self.hero_dead and not self.jumping
         n = RAPID_VOLLEYS if ammo == RAPID_AMMO else 1
         for i in range(1, n):
             self.later(RAPID_STEP * i, lambda: self.send([('AttackLaserRunCommand', dict(
-                attackerId=self.hid, targetId=uid, laserColor=self.laser_color(ammo), isDiminishedBySkillShield=False,
-                skilledLaser=self.skilled_laser(), visualType=0))]) if self.attacking and self.target == uid and not self.hero_dead
-                and not self.jumping else None)
+                attackerId=pet.pid if pet else self.hid, targetId=uid, laserColor=self.laser_color(ammo), isDiminishedBySkillShield=False,
+                skilledLaser=not pet and self.skilled_laser(), visualType=0))]) if firing() else None)
 
     def slow_ammo_shot(self, ammo, now=None):
         """RSB-75 / RCB-140 fire as soon as they are selected during an attack, like on the official server, instead of

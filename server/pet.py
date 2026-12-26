@@ -1533,8 +1533,9 @@ class Pet:
         self.next_shot = now + ITEMS['laser_ammo'].get(ammo, {}).get('interval_sec', COMBAT['laser_interval_sec'])
         self.last_fight = now                  # not w.last_combat: the pilot is not in combat, repair and shield regeneration keep running
         w.send(w.ammo_msgs(ammo) + [('AttackLaserRunCommand', dict(attackerId=self.pid, targetId=uid,
-                                                                   laserColor=self.laser_color(ammo),
+                                                                   laserColor=w.laser_color(ammo),      # the ship's color, with every ammo
                                                                    isDiminishedBySkillShield=False, skilledLaser=False, visualType=0))])
+        w.rapid_volleys(ammo, uid, pet=self)   # RSB-75: the rest of the salvo, visual only
         if random.random() < SET.chance('player_hit_chance', COMBAT['laser_hit_chance'] * (1 + self.proto('hit'))):
             base = self.laser_damage(n, pvp=bool(asset))
             base *= 1 + self.row()['damage'] + self.proto('laser') + (self.proto('alien') if n else 0)
@@ -1553,11 +1554,6 @@ class Pet:
         else:
             w.send([('AttackMissedCommand', dict(attackType=mod('AttackTypeModule', attackTypeValue=1), targetUserId=uid, skillColorId=0))])
         return True
-
-    def laser_color(self, ammo):
-        """AttackLaserRunCommand.laserColor of the P.E.T.: the ship's color for the ammo, except those in items.json laser_colors.pet (MCB-50 blue)."""
-        own = ITEMS['laser_colors']['pet']
-        return own[ammo] if ammo in own else self.w.laser_color(ammo)
 
     def stop_shooting(self):
         self.shooting = None
