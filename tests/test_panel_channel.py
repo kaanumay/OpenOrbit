@@ -195,6 +195,32 @@ class PanelChannel(unittest.TestCase):
         after = next(m for m in self.call('/skylab')[1]['modules'] if m['id'] == collector['id'])
         self.assertEqual(after['robot']['enabled'], collector['robot']['enabled'] + 1)
 
+    def test_drone_repair_in_space(self):
+        drone = self.profile.add_drone('drone_iris')
+        self.profile.drone(drone).update(damage=12, level=3, points=250)
+        self.session.world = types.SimpleNamespace(in_station=lambda: False)
+        shown = lambda: next(d for d in self.call('/hangar')[1]['drones']['1'] if d['id'] == drone)
+        repair = lambda: self.call('/hangar/action', {'operation': 'drone_repair', 'drone': drone})[1]['done']
+        self.assertEqual(shown()['damage'], 0)                              # the drone_damage setting is off
+        self.assertFalse(repair())
+        get = panel_channel.SHP.SET.get
+        with patch.object(panel_channel.SHP.SET, 'get', lambda key: key == 'drone_damage' or get(key)):
+            self.assertEqual((shown()['damage'], shown()['level']), (12, 3))
+            self.assertEqual(self.call('/hangar')[1]['drone_repair'], {'price': 5000})
+            self.profile.d['pilot']['uridium'] = 4999
+            self.assertEqual(self.call('/hangar/action', {'operation': 'drone_repair'})[1], {'done': False, 'error': 'not_enough_uridium'})
+            self.profile.d['pilot']['uridium'] = 15000
+            self.assertTrue(repair())
+            self.assertEqual((shown()['damage'], shown()['level'], self.profile.d['pilot']['uridium']), (0, 2, 10000))
+            self.assertNotIn('HangarShipRepairDroneCommand', [m[0] for m in self.session.sent])     # the client needs its hangar open for it
+            self.assertFalse(repair())
+            other = self.profile.add_drone('drone_flax')
+            for uid in (drone, other):
+                self.profile.drone(uid)['damage'] = 3
+            self.assertTrue(self.call('/hangar/action', {'operation': 'drone_repair'})[1]['done'])     # all
+            self.assertEqual([d['damage'] for d in self.profile.d['drones']], [0] * len(self.profile.d['drones']))
+            self.assertEqual(self.profile.d['pilot']['uridium'], 0)
+
     def test_equipment_changes_only_in_safe_zone(self):
         laser = self.profile.new_item('equipment_weapon_laser_lf-4')
         ship = self.profile.d['active_ship']

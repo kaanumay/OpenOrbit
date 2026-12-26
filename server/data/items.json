@@ -5312,6 +5312,8 @@
   }
  },
  "max_drones": 8,
+ "drone_damage_per_death": 3,
+ "_drone_damage_source": "Player report: 3% per death for every drone, lost at 100%, a repair costs one level (fandom Drone, Damage, Repairing and Upgrading: 2.5%, Apis and Zeus 1.25%). The repair price is the drone_repair_price setting (5,000 uridium: an adaptation).",
  "drone_levels": [
   {
    "points": 0,
@@ -12836,10 +12838,12 @@
    "_note": "in a laser attack the filled launcher automatically"
   },
   "equipment_extra_cpu_dr-01": {
-   "_note": "drone repair CPU: drones take no damage (wiki: outdated)"
+   "drone_repair": 70,
+   "_note": "repairs the drones when their damage reaches 70% (fandom Drone_Repair_CPU; only with the drone_damage setting)"
   },
   "equipment_extra_cpu_dr-02": {
-   "_note": "drone repair CPU: drones take no damage (wiki: outdated)"
+   "drone_repair": 99,
+   "_note": "repairs the drones when their damage reaches 99% (fandom Drone_Repair_CPU; only with the drone_damage setting)"
   },
   "equipment_extra_cpu_pa-x": {
    "_note": "Peace Ambassador: PvP protection (with bot players)"

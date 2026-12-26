@@ -43,6 +43,7 @@ import functools, json, math, os, time
 import game_data as DATA
 import booster as BOOSTER   # noqa: E402
 import pet as PETM
+import combat_items as CIT
 import extras as EX
 import ranks as RT
 import technology as TECH
@@ -209,6 +210,12 @@ REASONS = {
                       "Kayıtlı config'teki bazı eşyalar yüklenemedi (satılmış ya da başka gemide)."),
     'transfer_inventory': ('Some equipment cannot be equipped on the new ship and was moved to your inventory.',
                          'Bazı eşyalar yeni gemiye takılamadığı için envantere kaldırıldı.'),
+    'drone_destroyed': ('A drone was destroyed. Its items are back in your inventory.', 'Bir dron yok edildi. Üzerindeki eşyalar envanterine döndü.'),
+    'drone_critical': ('Your drones are badly damaged. Repair them, or the next death destroys them.',
+                       'Dronların ağır hasarlı. Onar, yoksa bir sonraki ölümünde yok olurlar.'),
+    'drone_repair_ask': ('Repair {n} drones for {price} uridium? Each loses one level. Click again to confirm.',
+                         '{n} dron {price} uridyuma onarılsın mı? Her biri bir seviye kaybeder. Onaylamak için yeniden tıkla.'),
+    'drone_mended': ('The Drone Repair CPU repaired your drones. They lost one level.', "Dron onarım CPU'su dronlarını onardı. Birer seviye kaybettiler."),
     'fuel_full': ("Your P.E.T.'s fuel tank is full.", "P.E.T.'inin yakıt deposu dolu."),
     'research_points': ('Not enough Research Points available.', 'Yeterli araştırma puanı yok.'),
     'prerequisite': ('The prerequisites for the next level of this skill are not met.', 'Bu yeteneğin sonraki seviyesinin ön koşulları karşılanmıyor.'),
@@ -243,6 +250,7 @@ NO_EFFECT = ('equipment_extra_cpu_rd-x',)
 PAY_CURRENCY = {'currency_uridium': ('uridium', 'URI'), 'currency_credits': ('credits', 'CRE'), 'currency_experience': ('ep', 'EP'),
                 'currency_honour': ('honourPoints', 'HON')}
 PRIZE_CURRENCY = {'currency_uridium': 'uridium', 'currency_credits': 'credits', 'currency_experience': 'ep', 'currency_honour': 'honor'}
+CONFIRM_SEC = 10                   # a second click on "Drone repairs" within this time confirms the repair (repair_menu)
 SHOP_MAX = 255                     # the counter of ShopItemListCommand.itemList is one byte (protocol.LIST_MAX)
 # free item (the panel's shop price 0, "Creative"): for an item with an amount selector the client enables Buy when the affordable amount >= 1 and finds the amount
 # as balance / price[0]; if the price is 0 the amount is 0 (UIShopSystem.CalculateAffordableAmount, SetRightNumberLevel), and Buy got disabled
@@ -466,11 +474,11 @@ class Shop:
         if name == 'MenuActionRequest':
             mid = f.get('menuItemId', '')
             # Quick-buy activation is actionType=1 (slot-bar click, item-bar double click); the recorded server ignores 0.
-            return (mid.startswith('buy_') and f.get('actionType') == 1) or mid in FORMS
+            return ((mid.startswith('buy_') or mid == CIT.DRONE_REPAIR) and f.get('actionType') == 1) or mid in FORMS
         return name in ('ShopItemListRequest', 'ShopItemBuyRequest', 'HangarShipEquipmentRequest', 'HangarListRequest',
                         'HangarShipDetailRequest', 'HangarShipMoveItemsRequest', 'LabRefinementRequest', 'LabUpdateItemRequest',
                         'LabUpdateRequest', 'HangarShipUnlockSlotRequest', 'HangarShipRenamePetRequest', 'HangarShipSellItemRequest',
-                        'HangarShipSellDroneRequest', 'HangarShipFavouriteRequest', 'HangarShipClearConfigRequest',
+                        'HangarShipSellDroneRequest', 'HangarShipRepairDroneRequest', 'HangarShipFavouriteRequest', 'HangarShipClearConfigRequest',
                         'HangarShipSaveConfigRequest', 'HangarShipLoadConfigRequest', 'HangarShipImportConfigRequest')
 
     def docked(self):
@@ -493,6 +501,10 @@ class Shop:
             return self.sell(f)
         if name == 'HangarShipSellDroneRequest':
             return self.sell_drone(f)
+        if name == 'HangarShipRepairDroneRequest':
+            return self.repair_drone(f)
+        if name == 'MenuActionRequest' and f.get('menuItemId') == CIT.DRONE_REPAIR:
+            return self.repair_menu()
         if name == 'ShopItemBuyRequest' and f.get('action') == 'toggleSubscription':
             return self.toggle_subscription(f.get('lootId', ''), f.get('category', ''), f.get('buyCategory', ''))
         if name == 'ShopItemBuyRequest':
@@ -1707,6 +1719,126 @@ class Shop:
             self.p.dirty = True
         return msgs + self.money_msgs() + [('HangarShipSellItemCommand', dict(errorMessage=None, resultId=1))]
 
+    def take_drone(self, x):
+        """Removes a drone from the profile (sold or destroyed) -> the freed item ids: in every ship its items and designs go to the inventory.
+        Called under the profile's lock."""
+        freed = []
+        for s in self.p.d['ships'].values():
+            for c in s.get('drone_config', {}).values():
+                freed += c.pop(str(x['uid']), None) or []
+            for c in s.get('drone_design', {}).values():
+                freed += [i for i in (c.pop(str(x['uid']), None) or {}).values() if i]
+        self.p.d['drones'].remove(x)
+        return freed
+
+    @staticmethod
+    def drone_damage(x):
+        """The drone's damage in percent; 0 while the panel's drone_damage setting is off (the stored damage is kept)."""
+        return float(x.get('damage', 0)) if SET.get('drone_damage') else 0.0
+
+    @staticmethod
+    def mend_drone(x):
+        """The repair: no damage left, one level lower (level 1 stays), with the points that level starts at. Called under the profile's lock."""
+        x['damage'] = 0
+        if x['level'] > 1:
+            x['level'] -= 1
+            x['points'] = LEVELS[x['level'] - 1]['points']
+
+    def drone_repair_status(self):
+        """The "Drone repairs" item of the shortcut bar (combat_items.menu_status) after the damage changed."""
+        st = self.p.menu_status(CIT.DRONE_REPAIR)
+        return [('MenuItemStatusCommand', st)] if st else []
+
+    def repair_drones(self, drones):
+        """The paid repair, anywhere: drone_repair_price uridium (setting) and one level per drone, all of the drones or none
+        -> (error key or None, messages)."""
+        drones = [x for x in drones if self.drone_damage(x)]
+        pl, cost = self.p.d['pilot'], CIT.drone_repair_price() * len(drones)
+        if not drones:
+            return 'eqt_error_generic', self.drone_repair_status()
+        with self.p.lock:
+            if pl.get('uridium', 0) < cost:
+                return 'not_enough_uridium', []
+            pl['uridium'] = pl.get('uridium', 0) - cost
+            for x in drones:
+                self.mend_drone(x)
+            self.p.sync_equipment()
+            self.p.dirty = True
+        RT.money(self.p, 'uridium', -cost, 'repair_drone', drones[0]['lootId'], len(drones))
+        self.log('   drones repaired: %s (%d U)' % (', '.join('%s %d' % (x['lootId'][6:], x['level']) for x in drones), cost))
+        return None, (self.money_msgs() + [self.drone_item(x) for x in drones] + ([self.equipment_cmd()] if self.equip_tpl else [])
+                      + self.drone_repair_status() + self.drone_msgs() + self.apply_stats())
+
+    def repair_drone(self, f):
+        """HangarShipRepairDroneRequest {droneId, shipId}. Only a client's own request gets a HangarShipRepairDroneCommand: its handler needs the
+        open hangar (UINewHangarSystem.CallbackRepairDrone, NullReference without it). The hangar of 1.1.121 has the popup but no button for it
+        (nothing calls SendRepairItem): in the game the repair is on the shortcut bar (repair_menu)."""
+        x = self.p.drone(f.get('droneId') or 0)
+        error, msgs = self.repair_drones([x] if x else [])
+        if error:
+            return msgs + [('HangarShipRepairDroneCommand', dict(
+                resultId=0, errorMessage=stack_msg(error), droneId=int(f.get('droneId') or 0), drones=self.drone_views(),
+                weaponEffect=0.0, shildEffect=0.0, damage=self.drone_damage(x) if x else 0.0, level=x['level'] if x else 0))]
+        sid = self.ship_sid(f.get('shipId'))
+        view = next(e for e in self.drone_config_msg(self.p.ship(sid)['active_config'], True, sid)['setDroneEquipment'] if e['droneId'] == x['uid'])
+        return [('HangarShipRepairDroneCommand', dict(resultId=1, errorMessage=None, droneId=x['uid'], drones=self.drone_views(), damage=0.0,
+                                                      level=x['level'], weaponEffect=view['weaponEffect'], shildEffect=view['shieldEffect']))] + msgs
+
+    def repair_menu(self, now=None):
+        """A click on "Drone repairs" in the shortcut bar: the first click says what it costs, a second one within CONFIRM_SEC repairs. All damaged
+        drones, or the most damaged ones the uridium is enough for."""
+        import galaxy_gates as GALAXY
+        now = now or time.time()
+        drones = sorted((x for x in self.p.d['drones'] if self.drone_damage(x)), key=self.drone_damage, reverse=True)
+        price = CIT.drone_repair_price()
+        if drones and price:
+            drones = drones[:int(self.p.d['pilot'].get('uridium', 0) // price)]
+            if not drones:
+                return [legacy('0|A|STM|not_enough_uridium')]
+        ids, asked = [x['uid'] for x in drones], getattr(self, 'repair_asked', None)
+        self.repair_asked = None
+        if drones and not (asked and asked[:2] == (ids, price) and now <= asked[2]):
+            self.repair_asked = (ids, price, now + CONFIRM_SEC)
+            text = REASONS['drone_repair_ask'][1 if self.lang == 'tr' else 0]
+            return [GALAXY.screen(text.format(n=len(ids), price='{:,}'.format(price * len(ids))))]
+        return self.repair_drones(drones)[1]
+
+    def drones_worn(self, w=None, killer=None, source_player=None):
+        """World death hook: the ship was destroyed, every drone takes damage (setting drone_damage). A fitted Drone Repair CPU repairs a drone
+        that reaches the CPU's limit; without one the drone is destroyed at 100%. The drones lent for an Astral run are spared."""
+        run = ((self.p.d.get('pve') or {}).get('astral') or {}).get('run') or {}
+        if not SET.get('drone_damage') or not self.p.d['drones'] or run.get('inside'):
+            return []
+        limit = min((v for _, v in EX.props(self.p, 'drone_repair')), default=None)
+        mended, lost, freed, critical = [], [], [], False
+        with self.p.lock:
+            for x in list(self.p.d['drones']):
+                before = x.get('damage', 0)
+                x['damage'] = before + ITEMS['drone_damage_per_death']
+                if limit is not None and x['damage'] >= limit:
+                    self.mend_drone(x)
+                    mended.append(x)
+                elif x['damage'] >= 100 and UPG.busy(self.p, x['uid'], drone=True):
+                    x['damage'] = before                # being upgraded in Assembly: the payment would be lost with it
+                elif x['damage'] >= 100:
+                    lost.append(x)
+                    freed += self.take_drone(x)
+                critical = critical or x['damage'] + ITEMS['drone_damage_per_death'] >= 100
+            if mended or lost:
+                self.p.sync_equipment()
+            self.p.dirty = True
+        import galaxy_gates as GALAXY
+        note = 'drone_destroyed' if lost else 'drone_critical' if critical else 'drone_mended' if mended else None
+        msgs = [GALAXY.screen(REASONS[note][1 if self.lang == 'tr' else 0])] if note else []
+        msgs += self.drone_repair_status()
+        if not mended and not lost:
+            return msgs
+        self.log('   drones on death: %d repaired by the CPU, %d destroyed' % (len(mended), len(lost)))
+        msgs += [('InventoryItemRemovedCommand', {'itemId': x['uid']}) for x in lost] + [self.drone_item(x) for x in mended]
+        if lost:
+            msgs += self.formation_status_msgs() + ([self.equipment_cmd()] if self.equip_tpl else []) + self.item_updates(freed)
+        return msgs + self.drone_msgs() + self.apply_stats()
+
     def sell_drone(self, f):
         """HangarShipSellDroneRequest {droneId}: the drone is sold; the items on it and its design return to the inventory. Value: the client's
         "sellable" value (credits; Flax 100,000, Iris 500,000), otherwise the satis_orani of the price of the last drone of that type."""
@@ -1721,14 +1853,8 @@ class Shop:
         cur = info['currency']
         if UPG.ITEMS.get(x['lootId'], {}).get('selling'):
             cur, amount = 'credits', int(UPG.ITEMS[x['lootId']]['selling'])
-        freed = []                    # in every ship the drone's items and designs go to the inventory
         with self.p.lock:
-            for s in self.p.d['ships'].values():
-                for c in s.get('drone_config', {}).values():
-                    freed += c.pop(str(x['uid']), None) or []
-                for c in s.get('drone_design', {}).values():
-                    freed += [i for i in (c.pop(str(x['uid']), None) or {}).values() if i]
-            self.p.d['drones'].remove(x)
+            freed = self.take_drone(x)
             self.p.d['pilot'][cur] = self.p.d['pilot'].get(cur, 0) + amount
             self.p.sync_equipment()
             self.p.dirty = True
@@ -1858,7 +1984,7 @@ class Shop:
                               shieldBouns=round(shield - lv['shield'] * 100, 2), repairValue='eqt_error_generic', defaults=list(dc.get(str(x['uid']), [])),
                               weaponBouns=round(weapon - lv['laser'] * 100, 2), damageUpgradeLevel=up + 1, shieldUpgradeLevel=up + 1,
                               design=[design] if design else [], shieldEffect=round(shield, 2),
-                              position=i, droneId=x['uid'], damage=0.0, repairType='0', weaponEffect=round(weapon, 2)))
+                              position=i, droneId=x['uid'], damage=self.drone_damage(x), repairType='0', weaponEffect=round(weapon, 2)))
         return mod('HangarDroneEquipmentMsg', setId=int(cid), active=active, position=0, setDroneEquipment=drones)
 
     def drone_views(self):
@@ -1866,7 +1992,7 @@ class Shop:
         out = []
         for i, x in enumerate(self.p.d['drones']):
             nxt = LEVELS[min(x['level'], len(LEVELS) - 1)]['points']
-            out.append(mod('HangarShipDroneView', position=i, damage=0.0, droneId=x['uid'], points=x['points'], level=x['level'],
+            out.append(mod('HangarShipDroneView', position=i, damage=self.drone_damage(x), droneId=x['uid'], points=x['points'], level=x['level'],
                            lootId=x['lootId'], nextLevel=nxt, droneTypeId=DRONES[x['lootId']]['type']))
         return out
 

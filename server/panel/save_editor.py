@@ -467,7 +467,7 @@ def appearance(pr, m, original=None):
     for x in p.d['drones']:
         info = SHP.DRONES.get(x['lootId'], {})
         drone_list.append({'id': x['uid'], 'lootId': x['lootId'], 'level': x.get('level', 1), 'points': x.get('points', 0),
-                   'upgrade': int(x.get('upgrade', 0)), 'max_upgrade': UPG.max_level(x['lootId']) or 16,
+                   'damage': int(x.get('damage', 0)), 'upgrade': int(x.get('upgrade', 0)), 'max_upgrade': UPG.max_level(x['lootId']) or 16,
                    'capacity': info.get('slot', 1), 'single': bool(info.get('single'))})
     petd = m.pet.d if m.pet.owned else None
     pet = None
@@ -616,7 +616,7 @@ def diff(a, b):
     counts_a = {x['uid']: x for x in a.get('drones', [])}
     for x in b.get('drones', []):
         y = counts_a.get(x['uid'])
-        if y and (y.get('level'), y.get('upgrade', 0)) != (x.get('level'), x.get('upgrade', 0)):
+        if y and (y.get('level'), y.get('upgrade', 0), y.get('damage', 0)) != (x.get('level'), x.get('upgrade', 0), x.get('damage', 0)):
             level.append(x['lootId'])
     for key in ('upgrade_level', 'item_level'):                    # Assembly level; level of a P.E.T. gear or protocol
         upgrades_a, upgrades_b = a.get(key, {}), b.get(key, {})
@@ -1405,6 +1405,8 @@ def op_drone(pr, m, o):
         x['level'] = _int(o['level'], 1, len(SHP.LEVELS))
         x['points'] = max(SHP.LEVELS[x['level'] - 1]['points'], min(int(x.get('points', 0)),
                         SHP.LEVELS[x['level']]['points'] - 1 if x['level'] < len(SHP.LEVELS) else 10 ** 9))
+    if o.get('repair'):                               # an edit, not the game's repair: free, the level stays
+        x['damage'] = 0
     if 'upgrade' in o:
         import upgrades as UPG
         x['upgrade'] = _int(o['upgrade'], 0, UPG.max_level(x['lootId']) or 16)

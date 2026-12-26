@@ -189,6 +189,19 @@ class SaveEditorTest(unittest.TestCase):
         self.k.editor_discard(self.base)
         return self.k.editor_apply(self.base, list(ops))['diff']
 
+    def test_drone_damage_is_shown_and_repaired(self):
+        """The game's drone damage (setting drone_damage) in the Drones tab; a repair in the editor is free and keeps the level."""
+        self.k.editor_apply(self.base, [{'operation': 'give', 'items': [['drone_iris', 1]]}])
+        self.k.editor_commit(self.base)
+        d = self.profile()
+        d['drones'][-1].update(damage=96, level=3)
+        with open(self.k.profile(self.base), 'w', encoding='utf8') as fh:
+            json.dump(d, fh)
+        shown = self.k.editor_open(self.base)['drones'][-1]
+        self.assertEqual((shown['damage'], shown['level']), (96, 3))
+        v = self.k.editor_apply(self.base, [{'operation': 'drone', 'drone': shown['id'], 'repair': True}])
+        self.assertEqual((v['drones'][-1]['damage'], v['drones'][-1]['level'], v['diff']['levels']), (0, 3, ['drone_iris']))
+
     def test_ship_designs_and_looks_count_as_changes(self):
         """PR #67: with a design added or a look chosen the panel said "0 changes" and Save stayed off."""
         ship, design = 'ship_goliath', 'ship_goliath_design_amber'
