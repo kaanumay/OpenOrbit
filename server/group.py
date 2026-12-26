@@ -257,12 +257,12 @@ def handle(k, name, f, now=None):
                 for x in g.members:
                     _add(exit, x, ('LeaderChangeCommand', {'leaderId': u}))
         elif name == 'InvitationModeRequest':
+            # a toggle: the client's button sends the mode the group has now, not the wanted one (GroupComponentSystem.SendInvitationModeRequest)
             g = group_of(k.uid)
-            mode = int((f.get('mode') or {}).get('mode', MODE_LEADER))
-            if g is not None and g.leader == k.uid and mode in (MODE_LEADER, MODE_EVERYONE):
-                g.mod = mode
+            if g is not None and g.leader == k.uid:
+                g.mod = MODE_LEADER if g.mod == MODE_EVERYONE else MODE_EVERYONE
                 for x in g.members:
-                    _add(exit, x, ('InvitationModeModule', {'mode': mode}))
+                    _add(exit, x, ('InvitationModeModule', {'mode': g.mod}))
         elif name in ('PingPositionRequest', 'PingMemberRequest'):
             _ping(k, name, f, exit, now)
         elif name == 'FollowRequest':
@@ -409,7 +409,8 @@ def _ping(k, name, f, exit, now):
     game_map = position(k, now)[0]
     if name == 'PingMemberRequest':
         o = people.get(int(f.get('memberId') or 0))
-        if o is None or o.uid not in g.members or o.world is None or position(o, now)[0] != game_map:
+        # a bot member has no world: online is enough, the position comes from its ship (as in FollowRequest)
+        if o is None or o.uid not in g.members or o.session is None or position(o, now)[0] != game_map:
             _add(exit, k.uid, ('GroupErrorCommand', {'type': PING_FAILED}))
             return
         _, x, y = position(o, now)
