@@ -1,5 +1,5 @@
-"""Session details test (no client): the exit countdown and its cancel (0|l, the connection closes), re-sending an unknown NPC with "i|<id>",
-silence for requests the real server does not answer either, fixed replies matching only the suitable record (Hall of Fame type, Skylab
+"""Session details test (no client): the exit countdown, its cancel and its interruption under attack (0|l, the connection closes),
+re-sending an unknown NPC with "i|<id>", silence for requests the real server does not answer either, fixed replies matching only the suitable record (Hall of Fame type, Skylab
 module), the Skylab window, writing the mission window filter to the profile, the config transition wait, the pilot card, group invite block
 and error, key reset, no leftovers from the record and no repeated window items in the login bundle (E10).
 Every frame sent is decoded with protocol.py. No real profile is used.
@@ -167,7 +167,23 @@ def main():
         req('LogoutCancelRequest')
         time.sleep(0.6)
         assert '0|l' not in sock.legacy(i) and not sock.closed
+        # under attack the exit is interrupted: 0|t without the player's own cancel, the client's "Logout not possible" (flashres logoutbreak)
+        hit = lambda: w.send(w.hurt_hero(1, n))
+        miss = lambda: w.send([('AttackMissedCommand', dict(attackType=game.world.mod('AttackTypeModule', attackTypeValue=1),
+                                                            targetUserId=w.hid, skillColorId=0))])
+        for attack in (hit, miss):
+            i = len(sock.msgs)
+            req('UIButtonTriggerRequest', itemId='logout')
+            attack()
+            attack()                                              # said once: the second shot has no countdown to interrupt
+            time.sleep(0.6)
+            assert sock.legacy(i).count('0|t') == 1 and '0|l' not in sock.legacy(i) and not sock.closed, sock.legacy(i)
+        # not an attack on the hero: radiation (attacker 0), a shot at somebody else; the exit goes on
+        i = len(sock.msgs)
         req('UIButtonTriggerRequest', itemId='logout')
+        w.send(w.hurt_hero(1))
+        w.send([('AttackMissedCommand', dict(attackType=game.world.mod('AttackTypeModule', attackTypeValue=1),
+                                                     targetUserId=n.id, skillColorId=0))])
         t = time.time()
         while not sock.closed and time.time() - t < 3:
             time.sleep(0.05)
@@ -175,7 +191,7 @@ def main():
     finally:
         if s.world:
             s.world.stop()
-    print('OK: exit (cancel, 0|l, record), i|<id>, silent requests, fixed reply matching, Skylab window, mission filter, '
+    print('OK: exit (cancel, under attack, 0|l, record), i|<id>, silent requests, fixed reply matching, Skylab window, mission filter, '
           'config wait, pilot card, invite block and error, key reset, login bundle (E10), ship teleport (%d messages)' % len(sock.msgs))
 
 

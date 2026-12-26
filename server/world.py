@@ -534,6 +534,7 @@ class World:
         self.fire = False              # was it attacking in the previous step (the laser's end to the other players: step)
         self.is_group_member = lambda uid: False      # session: is the player in this hero's group (group.py; attack warning)
         self.death = None               # session: the hero was hit (notification to group members)
+        self.on_attacked = None         # session: somebody shot at the hero, a miss too (interrupts the exit countdown)
         self.shared = OH.take(self.map_id) if shared else None     # shared map: lock, aliens, boxes, ores, spawns
         self.shared_released = False
         self.stopped = False             # stop once (when the session reconnects it is also stopped on login, game.Session.devret)
@@ -573,6 +574,8 @@ class World:
         window's single number (merge_hits)."""
         if self.closed:
             return
+        if hold and self.on_attacked and any(self.attack_on_hero(m) for m in msgs):      # hold False: the hits that waited, already seen here
+            self.on_attacked()
         if self.npcs:       # the movement of an NPC out of view does not go to the client (it does not know it)
             msgs = [m for m in msgs if not (m[0] == 'MoveCommand' and m[1]['userId'] in self.npcs and m[1]['userId'] not in self.visible)]
         pets = self.__dict__.get('bot_pets')
@@ -599,6 +602,12 @@ class World:
             self.send_raw(msgs)
         except OSError:
             self.running = False
+
+    def attack_on_hero(self, m):
+        """Is the message a hit or a miss of somebody else on the hero (not radiation: attacker 0, nor the hero's own mine)."""
+        if m[0] == 'AttackHitCommand':
+            return m[1].get('victimId') == self.hid and m[1].get('attackerId') not in (None, 0, self.hid)
+        return m[0] == 'AttackMissedCommand' and m[1].get('targetUserId') == self.hid
 
     def hit_shown(self, m):
         """Damage numbers and MISS appear only over the hero's own ship (and P.E.T.) and over the selected target: in the real game a hit on a
