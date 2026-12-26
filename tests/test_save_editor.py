@@ -330,6 +330,16 @@ class SaveEditorTest(unittest.TestCase):
         self.assertEqual(list(st['pending']['friend']), ['158500002'])
         self.assertEqual(len(st['pending']['@klan:9']), 3)                               # its slot module and its two race modules
 
+    def test_pet_exact_ep_sets_its_level(self):
+        pet = self.k.editor_apply(self.base, [{'operation': 'pet', 'give': True}, {'operation': 'pet', 'level': 2}])['pet']
+        need2 = pet['ep']
+        need3 = self.k.editor_apply(self.base, [{'operation': 'pet', 'level': 3}])['pet']['ep']
+        for ep, want in ((0, (0, 0)), (need2 - 1, (need2 - 1, 1)), (need2 + 123, (need2 + 123, 2)), (need3, (need3, 3)), (-5, (0, 0))):
+            pet = self.k.editor_apply(self.base, [{'operation': 'pet', 'ep': ep}])['pet']
+            self.assertEqual((pet['ep'], pet['level']), want)
+        pet = self.k.editor_apply(self.base, [{'operation': 'pet', 'ep': 10 ** 12}])['pet']      # above the last threshold: kept
+        self.assertEqual((pet['ep'], pet['level']), (10 ** 12, pet['max_level']))
+
     def test_item_info_for_tooltips(self):
         info = self.k.item_info()
         self.assertIn(['damage', 200, 'n'], info['equipment_weapon_laser_lf-4']['stats'])

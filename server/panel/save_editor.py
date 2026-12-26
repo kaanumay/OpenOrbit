@@ -1485,6 +1485,9 @@ def op_pet(pr, m, o):
     if 'level' in o:
         d['level'] = _int(o['level'], 0, len(PETM.PET['levels']) - 1)
         d['ep'] = PETM.PET['levels'][d['level']]['ep']
+    if 'ep' in o:                                     # exact EP: the level follows from it, as in pet.gain_xp
+        d['ep'] = _int(o['ep'], 0, 2 ** 62)
+        d['level'] = max(i for i, row in enumerate(PETM.PET['levels']) if row['ep'] <= d['ep'])
     if 'fuel' in o:
         d['fuel'] = _int(o['fuel'], 0, PETM.PET['max_fuel'])
     for y, n in (o.get('slot') or {}).items():
