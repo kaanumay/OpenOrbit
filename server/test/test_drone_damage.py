@@ -176,7 +176,7 @@ def main():
 
         # spared: Assembly upgrade, Astral run
         put(99)
-        pr.d.setdefault('assembly', {}).setdefault('upgrade', {})['x-drone|%d' % iris] = {}
+        pr.d.setdefault('assembly', {}).setdefault('upgrade', {})['x-drone|%d' % iris] = {'end_time': time.time() + 3600}
         pr.d.setdefault('pve', {})['astral'] = {'run': {'inside': True}}
         die()
         assert state() == {flax: (99, 3, 250), iris: (99, 3, 250)}
