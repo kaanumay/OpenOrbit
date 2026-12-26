@@ -60,6 +60,7 @@ import tips as IP
 import season as SE
 import skill_tree as SKL
 import admin_mode as YM
+import death_loss as DL
 import player_profile as PP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -210,6 +211,11 @@ REASONS = {
                       "Kayıtlı config'teki bazı eşyalar yüklenemedi (satılmış ya da başka gemide)."),
     'transfer_inventory': ('Some equipment cannot be equipped on the new ship and was moved to your inventory.',
                          'Bazı eşyalar yeni gemiye takılamadığı için envantere kaldırıldı.'),
+    'death_ship': ('Your ship is lost.', 'Gemini kaybettin.'),
+    'death_ship_repair': ('Your ship is lost unless you repair it at a portal or on the spot.',
+                          'Portalda ya da bulunduğun yerde tamir etmezsen gemini kaybedersin.'),
+    'death_items': ('Everything fitted on it is lost.', 'Üzerinde takılı her şey kayboldu.'),
+    'death_level': ('You start again at level 1.', '1. seviyeden yeniden başlıyorsun.'),
     'drone_destroyed': ('A drone was destroyed. Its items are back in your inventory.', 'Bir dron yok edildi. Üzerindeki eşyalar envanterine döndü.'),
     'drone_critical': ('Your drones are badly damaged. Repair them, or the next death destroys them.',
                        'Dronların ağır hasarlı. Onar, yoksa bir sonraki ölümünde yok olurlar.'),
@@ -1835,6 +1841,14 @@ class Shop:
         if lost:
             msgs += self.formation_status_msgs() + ([self.equipment_cmd()] if self.equip_tpl else []) + self.item_updates(freed)
         return msgs + self.drone_msgs() + self.apply_stats()
+
+    def death_cost(self, w, killer=None, source_player=None):
+        """World death hook: the losses switched on for a death are marked (death_loss.py; they happen at the repair) and named on the screen."""
+        import galaxy_gates as GALAXY
+        lost = DL.mark(self.p, w.gate)
+        ship = 'death_ship_repair' if len(w.repair_offers()) > 1 and not w.gate else 'death_ship'
+        notes = [n for k, n in (('ship', ship), ('items', 'death_items'), ('level', 'death_level')) if k in lost]
+        return [GALAXY.screen(' '.join(REASONS[n][1 if self.lang == 'tr' else 0] for n in notes))] if notes else []
 
     def sell_drone(self, f):
         """HangarShipSellDroneRequest {droneId}: the drone is sold; the items on it and its design return to the inventory. Value: the client's
