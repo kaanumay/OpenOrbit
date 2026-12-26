@@ -45,6 +45,18 @@ class Group(unittest.TestCase):
             out = GR.handle(human, 'FollowRequest', {'memberId': bot.uid})
         self.assertEqual(out, [('HeroMoveCommand', {'x': 4200, 'y': 3100})])
 
+    def test_pinging_a_bot_member_marks_its_ship(self):
+        body = NS(alive=True, mover=world_module.Mover(4200, 3100))
+        bot = person(1800000005, 'bot', session=T.BotSession(NS(body=body, profile=None)), position=(1, 9000, 9000))
+        human = person(7, 'player', world=NS(hero_pos=lambda now: (100, 100), running=True), session=object())
+        g = GR.Group(human.uid)
+        g.members.append(bot.uid)
+        GR.GROUPS[g.id] = g
+        GR.MEMBER[human.uid] = GR.MEMBER[bot.uid] = g.id
+        with patch.object(TP, 'all_', lambda: {7: human, bot.uid: bot}):
+            out = GR.handle(human, 'PingMemberRequest', {'memberId': bot.uid})
+        self.assertEqual(out, [('PingCommand', {'x': 4200, 'y': 3100})])
+
     def test_human_becomes_leader_when_joining_a_bot_group(self):
         bot = person(1800000005, 'bot', session=object())
         human = person(7, 'player', session=object())
@@ -57,7 +69,7 @@ class Group(unittest.TestCase):
             self.assertEqual(GR.group_of(7).leader, 7)
             init = next(f for n, f in out if n == 'GroupInitializationCommand')
             self.assertEqual(init['leaderId'], 7)
-            out = GR.handle(human, 'InvitationModeRequest', {'mode': {'_': 'InvitationModeModule', 'mode': GR.MODE_EVERYONE}})
+            out = GR.handle(human, 'InvitationModeRequest', {'mode': {'_': 'InvitationModeModule', 'mode': GR.MODE_LEADER}})
         self.assertEqual(out, [('InvitationModeModule', {'mode': GR.MODE_EVERYONE})])
 
 
