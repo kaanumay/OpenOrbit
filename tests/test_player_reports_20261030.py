@@ -177,7 +177,7 @@ class Reports(Base):
         n.shield = 0
         w.hit_npc(n.id, 1300000, 1)
         self.assertIn('hidden', n.ab)
-        fakes = [x for x in w.npcs.values() if x.tip.startswith('sahte_')]
+        fakes = [x for x in w.npcs.values() if x.tip.startswith('fake_')]
         hx, hy = w.hero_pos()
         for x in fakes + [n]:
             px, py = x.mover.pos(time.time())

@@ -91,7 +91,7 @@ def _cut(iv, active):
 
 
 def schedule(start, bit, always_open=False, statuses=None):
-    """[start, bit) (timestamp) -> {key: {'ranges' (calendar), 'etkin' (with manual choice: 'on' the whole interval, 'off' empty),
+    """[start, bit) (timestamp) -> {key: {'ranges' (calendar), 'enabled' (with manual choice: 'on' the whole interval, 'off' empty),
     'sessions': [{'uid', 'type', 'maps', 'ranges' [[s, e, flag]]}]}}. Sessions only while the event is open (as in the game).
     statuses: key -> the panel's manual choice ('on' / 'off'; if absent the calendar)."""
     a, b = datetime.datetime.fromtimestamp(start), datetime.datetime.fromtimestamp(bit)

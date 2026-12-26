@@ -88,7 +88,7 @@ function weLibrary() {
     const sel = h('select', { class: 'input', onchange: e => act(() => api('/api/saves/world', { id: k.id, world: e.target.value }),
       T('{0}: default world changed.', k.pilot || k.name)).then(x => { if (x) { DE.entries = x; weLibrary(); poll(); } }) },
       r.entries.map(w => h('option', { value: w.id, selected: w.id === k.world }, w.name)));
-    return h('tr', null, h('td', null, h('b', null, k.pilot || '?'), ' ', badge(k.company || '?', firmaCls(k.company)), k.active ? ' ' : null,
+    return h('tr', null, h('td', null, h('b', null, k.pilot || '?'), ' ', badge(k.company || '?', companyCls(k.company)), k.active ? ' ' : null,
       k.active ? badge(T('Active save'), 'ok') : null), h('td', { class: 'muted' }, k.name), h('td', null, lvl(k.level)), h('td', null, sel));
   };
   fill($('#content'), h('div', { class: 'stack' },
@@ -134,7 +134,7 @@ async function weRename(w) {
   const x = await act(() => api('/api/world/update', { id: w.id, name }), T('Saved.')); if (x) { DE.entries = x; renderWorld(); }
 }
 
-// new world: name, description, cover, start (standard or a world); if taslaktan=true, the standard world's draft
+// new world: name, description, cover, start (standard or a world); if from_draft=true, the standard world's draft
 function weNewWorld({ from_draft = false } = {}) {
   const w = { name: '', description: '', cover: 'nebula', source: 'standard', record: null };
   const active = DE.entries.saves.find(k => k.active);
@@ -390,7 +390,7 @@ function weGeneral(area, b) {
     h('div', { class: 'alert info' }, icon('info'), h('div', null, T("Client limits: new maps or new items can't be added (both are in the game's own files). New aliens are copies of an existing model with new values; their names show in the game.")))));
 }
 
-// ================================================================== UZAYLILAR
+// ================================================================== ALIENS
 const ORE_NAME = { 0: 'resource_ore_prometium', 1: 'resource_ore_endurium', 2: 'resource_ore_terbium', 3: 'resource_ore_xenomit', 4: 'resource_ore_prometid',
   5: 'resource_ore_duranium', 6: 'resource_ore_promerium', 7: 'resource_ore_seprom', 8: 'resource_ore_palladium', 28: 'resource_ore_osmium' };
 const REWARD_FIELD = [['ep', N('Experience'), 'source_experience'], ['honor', N('Honor'), 'source_honor'], ['credits', N('Credits'), 'source_credits'], ['uridium', N('Uridium'), 'source_uridium']];
@@ -753,7 +753,7 @@ async function questDetail(qid, box, updated) {
       let es = null;
       if (kind === 'npc') { const u = await pickAlien(T('Which alien?'), { with_id: true }); if (u) es = [String(u.npc_id)]; }
       else if (kind === 'item') { const l = await pickItem(T('Which item should be collected?')); if (l) es = [l]; }
-      else if (kind === 'ore') { const l = await new Promise(res => popMenu(box.querySelector('.we-condition[data-i="' + i + '"] .de-kosul-hedef'), Object.entries(ORE_OLD).map(([k, loot]) => ({ label: itemName(loot), ic: 'box', fn: () => res([k]) })))); es = l; }
+      else if (kind === 'ore') { const l = await new Promise(res => popMenu(box.querySelector('.we-condition[data-i="' + i + '"] .we-condition-target'), Object.entries(ORE_OLD).map(([k, loot]) => ({ label: itemName(loot), ic: 'box', fn: () => res([k]) })))); es = l; }
       else if (kind === 'map') { const l = await pickMap(T('Which map?'), [], { multi: false }); if (l) es = l; }
       if (es) save({ conditions: [{ id: c.id, matches: es }] });
     };
@@ -762,7 +762,7 @@ async function questDetail(qid, box, updated) {
       h('div', { class: 'we-condition-body' }, h('div', { class: 'small muted' }, T(t[1])),
         h('div', { class: 'row wrap', style: { gap: '8px' } },
           kind === 'duration' ? h('span', { class: 'we-condition-text' }, fmtDur(c.target / 1000)) : c.type === 34 ? null : weNumber(c.target, v => delay(() => save({ conditions: [{ id: c.id, target: v }] }, false)), { min: 0, max: 1e7, width: 70 }),
-          kind && kind !== 'duration' ? h('button', { type: 'button', class: 'chip link de-kosul-hedef', onclick: pickTarget, title: T('Switch') },
+          kind && kind !== 'duration' ? h('button', { type: 'button', class: 'chip link we-condition-target', onclick: pickTarget, title: T('Switch') },
             kind === 'item' ? gameIcon(c.matches[0], 20, null, 'box') : kind === 'npc' ? npcIcon((DE.alien || []).find(u => String(u.npc_id) === String(c.matches[0])), 20) : icon(t[0]),
             conditionTarget(c) || T('Select'), icon('edit')) : null,
           ['npc', 'item', null].includes(kind) && c.type !== 62 ? h('button', { type: 'button', class: 'chip link', onclick: mapRestriction, title: T('Map restriction') }, icon('map'),
@@ -834,14 +834,14 @@ function newQuest() {
     const sec = async () => {
       if (x.type === 'hunt') { const u = await pickAlien(T('Which alien?'), { with_id: true }); if (u) { x.matches = [String(u.npc_id)]; x.tag = npcName(u); x.icon = u; } }
       else if (x.type === 'collect') { const l = await pickItem(T('Which item should be collected?')); if (l) { x.matches = [l]; x.tag = itemName(l); x.loot = l; } }
-      else if (x.type === 'sell') { const l = await new Promise(res => popMenu(body.querySelector('[data-h="' + i + '"] .de-kosul-hedef'), Object.entries(ORE_OLD).map(([k, loot]) => ({ label: itemName(loot), ic: 'box', fn: () => res([k, loot]) })))); if (l) { x.matches = [l[0]]; x.tag = itemName(l[1]); x.loot = l[1]; } }
+      else if (x.type === 'sell') { const l = await new Promise(res => popMenu(body.querySelector('[data-h="' + i + '"] .we-condition-target'), Object.entries(ORE_OLD).map(([k, loot]) => ({ label: itemName(loot), ic: 'box', fn: () => res([k, loot]) })))); if (l) { x.matches = [l[0]]; x.tag = itemName(l[1]); x.loot = l[1]; } }
       else if (x.type === 'exploring') { const l = await pickMap(T('Which map?'), [], { multi: false }); if (l) { x.matches = l; x.tag = l[0]; } }
       render();
     };
     const selectable = ['hunt', 'collect', 'sell', 'exploring'].includes(x.type);
     return h('div', { class: 'we-condition', 'data-h': i }, h('div', { class: 'we-condition-icon' }, icon(s[1])), h('div', { class: 'we-condition-body' }, h('div', { class: 'small muted' }, T(s[3])),
       h('div', { class: 'row wrap', style: { gap: '8px' } }, x.type !== 'exploring' ? weNumber(x.target, v => { x.target = Math.max(1, v); }, { min: 1, max: 1e7, width: 70 }) : null,
-        selectable ? h('button', { type: 'button', class: 'chip link de-kosul-hedef' + (x.matches?.length ? '' : ' empty'), onclick: sec },
+        selectable ? h('button', { type: 'button', class: 'chip link we-condition-target' + (x.matches?.length ? '' : ' empty'), onclick: sec },
           x.loot ? gameIcon(x.loot, 20, null, 'box') : x.icon ? npcIcon(x.icon, 20) : icon(s[1]), x.tag || T('Select'), icon('edit')) : null,
         x.type !== 'exploring' ? h('button', { type: 'button', class: 'chip link', onclick: async () => { const l = await pickMap(T('Only on these maps'), x.map || []); if (l) { x.map = l; render(); } } },
           icon('map'), x.map?.length ? x.map.join(', ') : T('On every map')) : null)),
@@ -853,7 +853,7 @@ function newQuest() {
     if (step === 0) iconEl = [h('p', { class: 'desc' }, T('What should the pilot do? Add one or more objectives; the quest ends when all are complete.')),
       h('div', { class: 'we-templates' }, QU_TEMPLATE.map(([k, icon2, name, is_open]) => h('button', { type: 'button', class: 'we-template', onclick: () => {
         g.targets.push({ type: k, target: k === 'exploring' ? 1 : k === 'hunt' ? 20 : k === 'sell' ? 100 : 10, matches: [] }); render();
-        if (['hunt', 'collect', 'exploring'].includes(k)) setTimeout(() => body.querySelector('[data-h="' + (g.targets.length - 1) + '"] .de-kosul-hedef')?.click(), 50); } },
+        if (['hunt', 'collect', 'exploring'].includes(k)) setTimeout(() => body.querySelector('[data-h="' + (g.targets.length - 1) + '"] .we-condition-target')?.click(), 50); } },
         icon(icon2), h('b', null, T(name)), h('span', { class: 'small muted' }, T(is_open))))),
       g.targets.length ? h('div', { class: 'stack', style: { gap: '8px', marginTop: '14px' } }, g.targets.map(targetRow)) : null];
     else if (step === 1) iconEl = [h('p', { class: 'desc' }, T('What does the pilot earn when the quest is done?')),

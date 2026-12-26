@@ -4,7 +4,7 @@ All of it goes through the game's clan requests (clan.Clan.handle), everything a
   description    at founding and when the clan's identity changes (turned PvP, built a station, got full); refreshed now and then
   announcement   war, alliance, non-aggression, peace, payment, weekly target (clan news); mass mail during a war
   tax            0-5% depending on the budget need (it used to write 3-8% directly: the limit is clan.MAX_TAX)
-  budget         treasury shares k['budget'] {ksi, payment, combat} (the rest is reserve): CBS if there is no station, war if at war
+  budget         treasury shares k['budget'] {cbs, payment, combat} (the rest is reserve): CBS if there is no station, war if at war
   payment        once a week, from the treasury to the period's top tax payers (with clan.payout_limit and a 10% cut)
   kicking        a member the leader holds a grudge against, or one with no contribution for a long time
   handover       a leader who has lost interest leaves the clan to the officer they trust most; a clan down to one member is dissolved

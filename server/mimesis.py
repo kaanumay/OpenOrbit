@@ -337,7 +337,7 @@ class Mimesis:
 
 
 class MmRun:
-    """A run on the Escort map (the world's 'kapi' and the escorted ship: world.ally)."""
+    """A run on the Escort map (the world's gate and the escorted ship: world.ally)."""
     key = 'mimesis'
 
     def __init__(self, mode, world, end):

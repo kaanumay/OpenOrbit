@@ -386,8 +386,8 @@ def _resize(d, n, players=()):
 
 def roster(pid, count=None, lang=None, company_distribution=None, regenerate=False, players=(), name_lang_=None, special='', name_source=None):
     """Resize the roster (count) or regenerate it from scratch (regenerate: new seed, progress is reset). The chat language is applied to existing bots
-    immediately; the name language to newly added bots and to regeneration (existing names do not change). ozel: the user's own bots
-    (ozel_cozumle): on regeneration at the head of the roster; otherwise those in the roster without a name are appended at the end."""
+    immediately; the name language to newly added bots and to regeneration (existing names do not change). custom: the user's own bots
+    (parse_custom): on regeneration at the head of the roster; otherwise those in the roster without a name are appended at the end."""
     with _LOCK:
         d = read(pid)
         if name_lang_ in LANGUAGES:
@@ -636,7 +636,7 @@ def reset(pid, event=True):
 
 
 def remove(pid):
-    """The package moves to _silinenler; its bots are removed from everywhere (clans, guides: ad_kaydi, the game applies it at the next start)."""
+    """The package moves to _trash; its bots are removed from everywhere (clans, guides: name_log, the game applies it at the next start)."""
     p = _route(pid)
     if not os.path.isfile(p):
         raise BotError(_('Bot pack not found.'))

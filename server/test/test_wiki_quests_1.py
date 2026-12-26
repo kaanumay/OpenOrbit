@@ -30,7 +30,7 @@ TMP = tempfile.mkdtemp(prefix='do_wiki_quest1_')
 sys.argv = ['game.py', TMP]
 import game                   # noqa: E402
 import event_calendar as CAL          # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_hafta_sonu_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_weekend_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])     # yearly events off (tests are date-independent)
 import world                  # noqa: E402
 import quest as G             # noqa: E402
@@ -445,7 +445,7 @@ def blacklight():
         c = cond(q, 85)
         assert c['matches'] == [recipe]
         start(q, game_map=BL_OWN)
-        g.event('assembly_collect', recipe='recipe_blueprint-baska', count=1)
+        g.event('assembly_collect', recipe='recipe_blueprint-other', count=1)
         assert val(q, c) == 0
     assert cond(124024, 85)['targetValue'] == 5 and G.QUESTS[124024]['rewards'][0] == ['currency_experience', 200000000]
     start(117055, game_map=BL_OWN)

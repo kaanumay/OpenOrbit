@@ -31,7 +31,7 @@ STOP_WAIT_SEC = 1.5             # shutdown: wait this long for the running tick,
 STOP_SAVE_SEC = 3.0
 ACTIVE = None                   # the game server's manager (game.py sets it up; ship.py reads it)
 PRIME_POPULATION = 1.3              # multiplier for the tendency to be online in prime time
-FRONTS = (16, 16, 29, 13, 14, 15)        # 4-4 iki kat, 4-5, 4-1, 4-2, 4-3
+FRONTS = (16, 16, 29, 13, 14, 15)        # 4-4 doubled, 4-5, 4-1, 4-2, 4-3
 
 DEFAULTS = {                 # the pack's settings (panel/bots.py validates the same keys)
     'speed': 1.0,                # progress speed multiplier

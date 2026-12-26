@@ -27,7 +27,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL           # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_hafta_sonu_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_weekend_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])
 import booster as BOOSTER     # noqa: E402
 import world as world_module                  # noqa: E402
@@ -561,7 +561,7 @@ def ship_abilities():
     assert A['ability_spearhead-plus_neutralizing-marker'].get('targeted') and A['ability_zephyr_tbr'].get('targeted')
     assert A['ability_tartarus-plus_rapid-fire-plus']['effect']['mods'] == {'launcher_damage': 0.2}
     assert 'multipliers' not in SA.SHIPS['ship_a-elite']
-    print('gemi yetenekleri: Shield Disarray, DDoL, Volt Back-up, yük (Volt Discharge, Momentum, Stockpile), Triple Barrage, Self '
+    print('ship abilities: Shield Disarray, DDoL, Volt Back-up, charge (Volt Discharge, Momentum, Stockpile), Triple Barrage, Self '
           'Reversal, Charge Shot (+), Supercharge Plus, Scramble, Phase Out, Gravitational Anchor, Quantum Amplifier, Prismatic Reflecting')
 
 

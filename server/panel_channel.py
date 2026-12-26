@@ -4,7 +4,7 @@ While the game is open the save file cannot be edited (the server saves every 10
 inside the server. Requests go through the session's on_packet as if the client sent them (price, rules, quest and achievement counters are the same as in game);
 the server's replies also go to the real client, and the windows and HUD in the game update instantly.
 
-HTTP, only 127.0.0.1:PORT. The key is random on every start: <log folder>/panel_channel.json {port, anahtar} (the panel reads it, requests carry the
+HTTP, only 127.0.0.1:PORT. The key is random on every start: <log folder>/panel_channel.json {port, key} (the panel reads it, requests carry the
 X-Anahtar header). 409 if the server's own player (game.CURRENT) is not connected.
   GET  /shop   credits, uridium, categories and each category's products (shop.shop_list: the list the client sees)
   POST /shop/buy {lootId, category, amount, level}  ShopItemBuyRequest -> {done, error (BaseKey name of ShopItemBuyCommand.errorMessage
@@ -85,7 +85,7 @@ def shop(game):
     with s.packet_lock:
         by_category = {}
         for c in s.shop.lists:
-            m = s.shop.shop_list(c)            # ('ShopItemListCommand', alanlar)
+            m = s.shop.shop_list(c)            # ('ShopItemListCommand', fields)
             if m and m[1]['itemList']:
                 by_category[c] = m[1]['itemList']
         order = [p['category'] for p in next(iter(s.shop.lists.values()), {}).get('promptList', []) if p['category'] in by_category]
@@ -196,7 +196,7 @@ def cpus(s):
     out = []
     for l in dict.fromkeys(equipped):
         if l in CIT.TOGGLES:
-            out.append({'lootId': l, 'type': 'ackapa', 'on': CIT.toggled(p, l)})
+            out.append({'lootId': l, 'type': 'on_off', 'on': CIT.toggled(p, l)})
         cfg = SHP.EX.X.get(l, {}).get('auto_pickup')
         if cfg and cfg['type'] in ('laser', 'rocket') and l in ids:
             pre = ('ammunition_laser_',) if cfg['type'] == 'laser' else ('ammunition_rocket_', 'ammunition_rocketlauncher_')

@@ -4,7 +4,7 @@ Galaxy Gate. world.py calls: on a hit (on_hit), every step (tick), on the alien'
 
 Abilities (the data fields are in alien_abilities.json's description):
   summoning, regeneration, spawn on death, invulnerability while their summons live   hooks in world.py (Stage 1); here the enraged call
-  repair and rage while their summons live (Battleray)  two or more attackers (player + P.E.T.) within the last sure_sn
+  repair and rage while their summons live (Battleray)  two or more attackers (player + P.E.T.) within the last duration_sec
   summon at an HP threshold (Invoke XVI: 8 Impulse II)  once
   cloak breaking (Mindfire Behemoth)                  a nearby cloaked player becomes visible
   slowing shot (Barb, Stinger, Saboteur, Behemoth)    a laser that hits: speed cap (sphere, 120) or slowing by a ratio
@@ -61,7 +61,7 @@ def mod(name, **f):
 
 
 def of(d):
-    """An NPC type's abilities: the npcId's abilities + the type's own "davranis" (the latter takes priority; None turns that ability off: the Kappa
+    """An NPC type's abilities: the npcId's abilities + the type's own "behavior" (the latter takes priority; None turns that ability off: the Kappa
     Annihilator's launcher); note fields ('_') are dropped."""
     out = {k: v for k, v in ABILITIES.get(d.get('npc_id'), {}).items() if not k.startswith('_')}
     out.update(d.get('behavior') or {})
@@ -119,7 +119,7 @@ class Abilities:
         n.attackers[attacker or self.w.hid] = now
 
     def summoner_bot(self, n):
-        """The bot ship that last hit the alien (if the player is not fighting it): its summons attack it (world.npc_summon vuran)."""
+        """The bot ship that last hit the alien (if the player is not fighting it): its summons attack it (world.npc_summon hitter)."""
         uid = n.ab.get('summoner')
         t = self.w.npcs.get(uid) if uid is not None else None
         return t if t is not None and t.alive and t.bot is not None and not n.engaged else None
@@ -133,7 +133,7 @@ class Abilities:
         c.next_think = now
 
     def enraged(self, n, now):
-        """Rage (Battleray): at least "saldiran" different attackers within the last sure_sn (player and P.E.T. count separately)."""
+        """Rage (Battleray): at least "attacker" different attackers within the last duration_sec (player and P.E.T. count separately)."""
         o = n.behavior.get('anger')
         if not o:
             return False
@@ -150,7 +150,7 @@ class Abilities:
         self.attacked(n, attacker, now)
         n.ab.pop('hidden', None)                                  # Emperor Lordakium is found: the refill stops
         for i, c in enumerate(n.behavior.get('summon_at_hp_threshold', [])):
-            key = 'esik_%d' % i
+            key = 'threshold_%d' % i
             if key not in n.ab and 0 < n.hp <= n.d['hp'] * c['ratio']:
                 n.ab[key] = now
                 self.summon(n, c['type'], c['count'], now)
@@ -269,7 +269,7 @@ class Abilities:
 
     def fake_type(self, n, k):
         """The fake Emperor type (looks the same as the real one; 1 HP, does not fire, no reward, explodes when hit)."""
-        key = 'sahte_' + n.tip
+        key = 'fake_' + n.tip
         if key not in self.CFG['types']:
             self.CFG['types'][key] = dict(name=n.d['name'], model=n.model, hp=1, shield=0, damage=0, speed=n.d['speed'], aggressive=False,
                                       reward=dict(ep=0, honor=0, credits=0, uridium=0), cargo={}, uncounted=True,
@@ -287,7 +287,7 @@ class Abilities:
 
     def laser_color(self, n, now):
         """The alien's laser visual (AttackLaserRunCommand.laserColor): the enraged Battleray fires RSB-75 (wiki: "uses RSB-75 instead of
-        UCB-100"; ofke.lazer_renk, RSB-75 = 6 for instance). Without the visual the rage stayed only in the damage and went unnoticed in game (report
+        UCB-100"; anger.laser_color, RSB-75 = 6 for instance). Without the visual the rage stayed only in the damage and went unnoticed in game (report
         2026-10-28)"""
         if self.enraged(n, now):
             return n.behavior['anger'].get('laser_color', 0)
@@ -364,7 +364,7 @@ class Abilities:
                 self.match_speed(n, now)
             if n.bot_target is not None and not n.engaged:
                 self.bot_abilities(n, now)
-        self.dot_tick(now)          # once per tick (when it stayed at the end of bota_yetenekler the Singularity damage and capsules were never processed)
+        self.dot_tick(now)          # once per tick (when it stayed at the end of bot_abilities the Singularity damage and capsules were never processed)
         self.capsule_tick(now)
 
     # ------------------------------------------------------------ against a bot (while the alien fights a bot)
@@ -523,7 +523,7 @@ class Abilities:
         self.w.log('   %s singularity started' % n.d['name'])
 
     def kamikaze(self, n, now):
-        """Kamikaze Mimesis: explodes when it gets within yaricap of the player (bomb damage) and leaves without a reward."""
+        """Kamikaze Mimesis: explodes when it gets within radius of the player (bomb damage) and leaves without a reward."""
         t, w = n.behavior['explode_on_contact'], self.w
         if t.get('cloak_breaks_lock') and n.engaged and (w.abilities.cloaked(now) or w.items.cloaked()):
             n.engaged = False                                # forum 127094: cloaking (like EMP) breaks the Kamikaze's lock
@@ -531,7 +531,7 @@ class Abilities:
         if not n.engaged or not self.hero_open(now, n) or self.dist(n, now) > t['radius']:
             return
         dmg = t['damage']
-        if 'at_edge' in t:         # Seeker Rocket: damage by the distance at the moment of explosion (full on contact, "kenarda" of it at the edge of yaricap)
+        if 'at_edge' in t:         # Seeker Rocket: damage by the distance at the moment of explosion (full on contact, "at_edge" of it at the edge of radius)
             dmg = int(dmg * (1 - (1 - t['at_edge']) * min(1.0, self.dist(n, now) / t['radius'])))
         boom = [('ShipDestroyedCommand', dict(destroyedUserId=n.id, explosionTypeId=0))] if n.id in w.visible else []
         w.send(w.hurt_hero(dmg, n, atype=0, inverse_absorb=bool(t.get('inverse_absorb'))) + boom + w.remove_npc(n))
@@ -603,7 +603,7 @@ class Abilities:
         if not n.engaged or not self.hero_open(now, n) or self.dist(n, now) > w.npc_range(n) * 2:
             return
         if 'bomb' not in n.ab:
-            n.ab['bomb'] = now + b['interval_sec']           # the first bomb aralik_sn after the battle starts
+            n.ab['bomb'] = now + b['interval_sec']           # the first bomb interval_sec after the battle starts
             return
         if now < n.ab['bomb']:
             return
@@ -735,7 +735,7 @@ class Abilities:
         w.log('   %s fired an EMP pulse' % n.d['name'])
 
     def match_speed(self, n, now):
-        """The player's speed {ek, can_orani}: speed is matched to the player's (+ek). With can_orani, only when HP drops to that ratio (Hooligan:
+        """The player's speed {extra, hp_ratio}: speed is matched to the player's (+extra). With hp_ratio, only when HP drops to that ratio (Hooligan:
         critical HP); Seeker Rocket always (player + 20)."""
         h = n.behavior['player_speed']
         if 'hp_ratio' in h and n.hp > n.d['hp'] * h['hp_ratio']:
@@ -746,7 +746,7 @@ class Abilities:
     # ------------------------------------------------------------ low HP: fleeing and parking (fandom Low health, Parking)
     def flees(self, n):
         """Whether this alien flees at low HP: strays in the map's own population and Galaxy Gate wave aliens (to a corner). Other gate, mode, event and summoned ones, immobile ones,
-        the mothership and special bosses (yeniden_dogma_ozel), pirate maps (5-X), walled maps, the Barracuda (kamikaze) and the Hooligan whose speed is
+        the mothership and special bosses (respawn_special), pirate maps (5-X), walled maps, the Barracuda (kamikaze) and the Hooligan whose speed is
         matched to the player's do not flee (fandom: mothership and pirates do not flee)."""
         w = self.w
         if n.gate and getattr(w.gate, 'corners', None):      # Galaxy Gate wave alien: to a corner (galaxy_gates.Run.corners)
@@ -805,7 +805,7 @@ class Abilities:
             self.flee_move(n, st, now)
             self.w.log('   %s fleeing at low HP (HP %%%d)' % (n.d['name'], 100 * n.hp // max(1, n.d['hp'])))
         if n.hp >= n.d['hp'] * LOW['return_ratio'] and n.shield >= n.d['shield'] * LOW['return_ratio']:
-            del n.ab['flee']                                       # tamamen yenilendi: normal yapay zekâ
+            del n.ab['flee']                                       # fully regenerated: normal AI
             n.next_think = now
             return None
         if st['state'] == 'flee':
@@ -895,7 +895,7 @@ class Abilities:
             n.shield = min(n.d['shield'], n.shield + n.d['shield'] * k['shield'])
         else:
             n.ab['damage_bonus'] = n.ab.get('damage_bonus', 0) + k['damage']
-            w.hero_effect('weakness', 3600, k['damage'], source='kapsul_%d' % n.id)
+            w.hero_effect('weakness', 3600, k['damage'], source='capsule_%d' % n.id)
         self.drop_capsule(aid, 'collected')
         # collection visual (Ö1): a glowing ring around the Emperor for 4 s; type 0 damage (red), 1 shield, 2 HP (client:
         # EmperorSibelonBuffRingCommandHandler, diameter radius x 2; the radius is an adaptation)
@@ -909,8 +909,8 @@ class Abilities:
         """If a player passes near the capsule it vanishes; capsules whose owner died are lifted. The DMG capsule's weakness of an Emperor that
         left without being killed (gate/wave teardown, expiry, removal; on_kill lifts it only on a kill) is lifted too."""
         w = self.w
-        for s in {e['source'] for e in w.hero_effects.d.get('weakness', ()) if str(e['source']).startswith('kapsul_')}:
-            o = w.npcs.get(int(s[len('kapsul_'):]))
+        for s in {e['source'] for e in w.hero_effects.d.get('weakness', ()) if str(e['source']).startswith('capsule_')}:
+            o = w.npcs.get(int(s[len('capsule_'):]))
             if not o or not o.alive:
                 w.hero_effects.remove('weakness', source=s)
         if not self.capsules:
@@ -948,7 +948,7 @@ class Abilities:
                     c.passive, c.engaged = True, False                    # wanders without chasing anyone (world.think)
                     c.ab['lifetime'] = end + random.uniform(*g['lifetime_sec'])
         if w.hero_effects.get('weakness'):
-            w.hero_effects.remove('weakness', source='kapsul_%d' % n.id)
+            w.hero_effects.remove('weakness', source='capsule_%d' % n.id)
         left = [d for d in self.hero_dots if d['npc'] != n.id]
         if any(d.get('visual') for d in self.hero_dots) and not any(d.get('visual') for d in left):
             msgs.append(self.singularity_visual(False))                 # the singularity's owner died: the vortex is lifted

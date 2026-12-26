@@ -27,7 +27,7 @@ sys.argv = ['game.py', os.path.join(TMP, 'logs')]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL           # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_hafta_sonu_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_weekend_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])
 import multiplayer as CO     # noqa: E402
 import world                  # noqa: E402
@@ -209,7 +209,7 @@ def http_path(port):
     assert code == 200 and out['session'], out
     code, o = request(port, 'GET', '/local/session?session=' + out['session'])
     assert code == 200 and o == {'uid': out['uid'], 'route': TWO, 'record': 'second'}, o
-    assert request(port, 'GET', '/local/session?session=bilinmeyen')[0] == 404
+    assert request(port, 'GET', '/local/session?session=unknown')[0] == 404
     assert request(port, 'POST', '/local/remove', {'session': out['session']})[0] == 404     # without a key
     assert request(port, 'POST', '/local/remove', {'session': out['session'], 'key': KEY})[0] == 200
     assert request(port, 'GET', '/local/session?session=' + out['session'])[0] == 404
@@ -450,7 +450,7 @@ def web_login(port):
     assert web.login(sid)['lang'] == 'tr' and web.login()['lang'] == 'en'
     # login.php's cookie is empty: an extra session that has just arrived at internalWebGL in the browser (the clients share the browser storage, reading is
     # sometimes empty; live test 2026-10-30), it drops when logging in; a request with an old one and a filled cookie is not affected
-    request = lambda c: type('Istek', (), {'headers': {'Cookie': c}})()
+    request = lambda c: type('Request', (), {'headers': {'Cookie': c}})()
     web._browser[sid] = time.time()
     assert web.request_session(request('; PHPSESSID=' + LOCAL)) == LOCAL
     assert web.request_session(request('; PHPSESSID=')) == sid and web.request_session(request('; PHPSESSID='), entry=True) == sid

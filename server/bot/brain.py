@@ -55,7 +55,7 @@ class Goal:
         return False
 
     def __repr__(self):
-        return '<Hedef %s>' % self.name
+        return '<Goal %s>' % self.name
 
 
 class Context:

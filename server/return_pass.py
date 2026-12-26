@@ -140,7 +140,7 @@ class ReturnPass:
             self.reset_list('daily', SE.DAILY, 'day', SE.day_id(now))
         if st.get('week') != SE.week_id(now):
             self.reset_list('weekly', SE.WEEKLY, 'week', SE.week_id(now))
-        if not st.get('vip') and self.p.resource(VIP_ITEM) > 0:     # Return VIP Badge (paketten): pass'e
+        if not st.get('vip') and self.p.resource(VIP_ITEM) > 0:     # Return VIP Badge (from the package): into the pass
             self.p.add_resource(VIP_ITEM, -1)
             with self.p.lock:
                 st['vip'] = True
@@ -193,7 +193,7 @@ class ReturnPass:
             self.p.dirty = True
         return [self.points_cmd()] if self.open else []
 
-    # ------------------------------------------------------------ mesajlar
+    # ------------------------------------------------------------ messages
     def points_cmd(self):
         return ('RecallBattlePassPointsInfoCommand', dict(points=int(self.st.get('points', 0)), specialId=SPECIAL))
 

@@ -51,7 +51,7 @@ public class ImageDump : MonoBehaviour
         catch (Exception e)
         {
             state = 2;
-            Log.LogError("görsel dökümü: " + e);
+            Log.LogError("image dump: " + e);
         }
     }
 
@@ -70,7 +70,7 @@ public class ImageDump : MonoBehaviour
         var names = new HashSet<string>();
         Package("atlas_assets_all", "Assets/Res/UI/Images/Atlas/Items.spriteatlas", ab => Atlases(ab, names));
         Package("localizations_assets_all", "Assets/Res/Localization/Data/en/data/resource_items.asset", Names);
-        Log.LogInfo($"görsel dökümü: {names.Count} sprite, {pages.Count} sayfa -> {folder}");
+        Log.LogInfo($"image dump: {names.Count} sprites, {pages.Count} pages -> {folder}");
         state = 1;
     }
 
@@ -86,7 +86,7 @@ public class ImageDump : MonoBehaviour
         if (ours)
             ab = AssetBundle.LoadFromFile(Path.Combine(Application.streamingAssetsPath, "aa", "BuildTarget", name + ".bundle"));
         if (ab == null)
-            throw new FileLoadException("paket yüklenemedi: " + name);
+            throw new FileLoadException("bundle could not be loaded: " + name);
         try
         {
             job(ab);
@@ -198,7 +198,7 @@ public class ImageDump : MonoBehaviour
         sizes.Clear();
         Resources.UnloadUnusedAssets();
         state = 2;
-        Log.LogInfo("görsel dökümü bitti");
+        Log.LogInfo("image dump finished");
     }
 
     static string Y(float v) => Math.Round(v).ToString(System.Globalization.CultureInfo.InvariantCulture);

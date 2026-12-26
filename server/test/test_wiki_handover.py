@@ -2,7 +2,7 @@
 - aliens: Rocketeer's rocket ability was removed from the gates (the ability of npc_id 158 is in alien_abilities.json), Agatus and Strokelight
   Barrage's ACM-1 mines (health threshold, cooldown, maximum count, position), Boss Curcubitor's reversed controls and sticky bomb, Gygerim
   Overlord's death beam (only to a far player), the unstable module drop of the Chaos aliens and the Chaos Cubikon CPU;
-- items: WIZ-X's Snowman window (kardan_adam), SG3N-P01/PX01 in the Galaxy Gate first-completion pool, the three resources beside Diametrion
+- items: WIZ-X's Snowman window (snowman), SG3N-P01/PX01 in the Galaxy Gate first-completion pool, the three resources beside Diametrion
   in the ggRewards guide;
 - shop and quests: Glacial Fragment, the Proxium boosters and Ultimate Proxium Booster rows, the Permafrost quests (kill the UFO,
   collect 200 Proxium - counted from the UFO / Ufonit box, collect the recipe), Compromising Invasion having no gate reward;
@@ -29,7 +29,7 @@ import galaxy_gates as GT                 # noqa: E402
 import clan as KL                 # noqa: E402
 import shop as SHP               # noqa: E402
 import event_calendar as CAL               # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_hafta_sonu_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_weekend_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
 import alien as ALN               # noqa: E402
 import web                        # noqa: E402
 from player_profile import Profile         # noqa: E402
@@ -214,7 +214,7 @@ def chaos_modules(pr):
         w.extra_loot(types.SimpleNamespace(d={}), {'equipment_shipupgrade_dmg-xu02': {'count': 1, 'probability': 0.02}})
     assert len(pr.d['items']) == n0
     w.stop()
-    # EQUIPMENT-6: the Chaos Cubikon CPU summons the Chaos Cubikon (kind etk_cubikon_kaos)
+    # EQUIPMENT-6: the Chaos Cubikon CPU summons the Chaos Cubikon (kind event_cubikon_chaos)
     assert E['combat_items']['alien_cpu']['ammunition_specialammo_alien-cpu-cubikon']['kinds'] == ['event_cubikon_chaos']
     print('Chaos unstable modules and Cubikon CPU: OK')
 
@@ -225,11 +225,11 @@ def wizx_snowman():
     assert 'snowman' in wiz and 'winter' not in wiz
     ev = load('events.json')['events']
     assert 'snowman' in ev and ev['snowman']['name'].startswith('Snowman')
-    print('WIZ-X kardan_adam: OK')
+    print('WIZ-X snowman: OK')
 
 
 def store():
-    pr = Profile(TA.game.TEMPLATE.entry.get('seed'), os.path.join(TA.TMP, 'devir_dukkan.json'))
+    pr = Profile(TA.game.TEMPLATE.entry.get('seed'), os.path.join(TA.TMP, 'handover_shop.json'))
     pr.d['pilot'].update(uridium=10 ** 8, credits=10 ** 9)
     pr.premium = False
     m = SHP.Shop(pr, TA.game.TEMPLATE.replies, lambda s: None)
@@ -315,7 +315,7 @@ def main():
     gate_data()
     gg_rewards()
     wizx_snowman()
-    pr = Profile(TA.game.TEMPLATE.entry.get('seed'), os.path.join(TA.TMP, 'devir.json'))
+    pr = Profile(TA.game.TEMPLATE.entry.get('seed'), os.path.join(TA.TMP, 'handover.json'))
     pr.d['position'].update(mapId=22, x=10000, y=6000)
     drop_mine(pr)
     death_beam(pr)

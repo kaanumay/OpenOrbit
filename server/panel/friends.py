@@ -274,7 +274,7 @@ class Friend:
                 self.log('friend server: invalid save version %s ignored' % version)
                 return
             p = self.saves.profile(slot)
-            tmp = p + '.arkadas.tmp'
+            tmp = p + '.friend.tmp'
             with open(tmp, 'w', encoding='utf8') as fh:
                 json.dump(d, fh, ensure_ascii=False, indent=1)
                 fh.flush()
@@ -376,7 +376,7 @@ class Friend:
         self.log('left friend server (save %s, version %s)' % (slot, m['version']))
 
     def _partial_session(self, slot):
-        """An old half-finished session (slot.json 'arkadas'): if it is still running on the server it ends; if the local save has not changed since then,
+        """An old half-finished session (slot.json 'friend'): if it is still running on the server it ends; if the local save has not changed since then,
         the final state on the server is written."""
         a = self.saves.meta(slot).get('friend')
         if not isinstance(a, dict) or not a.get('session'):

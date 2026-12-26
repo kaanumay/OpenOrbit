@@ -369,7 +369,7 @@ class World:
         self._invulnerable = bool(v)
 
     def __init__(self, profile, send, log, map_id, station=None, test_near=False, on_jump=None, keep_state=False, shared=False):
-        """paylas: on the friend server a normal map is shared with the worlds of the other players on the same map (shared_maps.py)."""
+        """shared: on the friend server a normal map is shared with the worlds of the other players on the same map (shared_maps.py)."""
         self.perf = Metrics()                 # duration of the loop step (ms): live status and panel
         self.step_errors = {}               # last line of the loop error -> the moment it was last written to the log (step_error)
         self.step_peace = None              # in the step's alien loop: hero position -> in a safe zone (hero_in_peace)
@@ -383,12 +383,12 @@ class World:
         #                                     -> (x, y) | None, asset_select(id), asset_attackable(id) -> [] | error, asset_hit(id, damage)
         self.p, self.send_raw, self.log = profile, send, log
         self.map_id = str(map_id)
-        # 4-4, 4-5, 5-x double size (npc.json "boyut"), GG Hades half size (the client's scaleFactor)
+        # 4-4, 4-5, 5-x double size (npc.json "size"), GG Hades half size (the client's scaleFactor)
         self.map_w, self.map_h = (CFG['maps'].get(self.map_id) or {}).get('size') or H.map_size(self.map_id)
         self.station = station
         self.lock = threading.RLock()
         self.npcs = {}
-        self.boxes = {}            # hash -> dict(tip, x, y, icerik, bitis)
+        self.boxes = {}            # hash -> dict(tip, x, y, contents, end_time)
         self.ores = {}             # hash -> dict(tip, x, y): ores on the map
         self.ore_fields = []       # centers of the ore clusters
         self.pending = []          # pending respawns [moment, type ('npc', 'bonus', 'ore'), value]; saved with the map state
@@ -404,7 +404,7 @@ class World:
         self.hit_pend = {}         # victim -> its damage waiting for the window's single number (merge_hits)
         self.hit_until = {}        # victim -> end of the window in which its damage is added up
         self.collect_wish = None   # (box, last moment): the box to be collected when the ship reaches it (collect)
-        self.opening = None        # the loot box being opened {h, bitis} (open_booty)
+        self.opening = None        # the loot box being opened {h, end_time} (open_booty)
         self._next_uid = OH.UID_BASE
         k = self.p.d['position']
         self.hero = Mover(k['x'], k['y'])
@@ -420,7 +420,7 @@ class World:
         self.running = False
         self.hero_dead = False
         self.reload_pending = False   # when the player respawns the client reloads the map
-        self.test_near = test_near     # test convenience: one each of the first 4 NPC types spawns near the player (--yakin-npc)
+        self.test_near = test_near     # test convenience: one each of the first 4 NPC types spawns near the player (--near-npc)
         self.invulnerable = False      # test convenience: hits are visible, hull and shield do not decrease (--invulnerable; also in the panel)
         self.dark = False          # dark map (Trial of Terrors): flashlight effect (session settings; event_gate.DARK_MAPS)
         self.gates = list(H.gates(map_id, self.p.d['pilot'].get('factionId')))   # portals to other maps (spacemap-config.xml)
@@ -532,7 +532,7 @@ class World:
         self.death = None               # session: the hero was hit (notification to group members)
         self.shared = OH.take(self.map_id) if shared else None     # shared map: lock, aliens, boxes, ores, spawns
         self.shared_released = False
-        self.stopped = False             # stop once (when the session reconnects it is also stopped on login, game.Session.devret)
+        self.stopped = False             # stop once (when the session reconnects it is also stopped on login, game.Session.hand_over)
         self.closed = False              # stop() finished: nothing more goes to this world's client (deliver)
         self.cache_key = self.map_id   # WORLD_CACHE key (on the friend server the player's own copy is per player; game.start_world)
         if self.shared:
@@ -678,7 +678,7 @@ class World:
         and designs, modules): when it changes the other players rebuild the ship."""
         return repr(self.appearance(0, 0)) if self.appearance else None
 
-    def gorunum_msgs(self, now):
+    def appearance_msgs(self, now):
         """This hero's ship and its ongoing movement in the other player's client."""
         x, y = self.hero_pos(now)
         msgs = list(self.appearance(int(x), int(y))) if self.appearance else []
@@ -905,7 +905,7 @@ class World:
             return BG.appearance(self, n)
         x, y = n.mover.pos(time.time())
         return ('ShipCreateCommand', dict(
-            # expansionStage: number of visible lasers; 1-3 depending on type (npc.json genisleme, official server recording 2026-10-27)
+            # expansionStage: number of visible lasers; 1-3 depending on type (npc.json spread, official server recording 2026-10-27)
             userId=n.id, typeId=n.model, expansionStage=n.d.get('spread', 1), clanTag='', userName=n.d['name'], x=int(x), y=int(y), factionId=0, clanId=0,
             dailyRank=0, warnBox=False, clanDiplomacy=mod('ClanRelationModule', type=0), galaxyGatesDone=0, useSystemFont=False, npc=True,
             cloaked=bool(getattr(n, 'hidden', False)), motherShipId=0, positionIndex=0, designSet='',      # Infiltration
@@ -1289,7 +1289,7 @@ class World:
 
     def drop_chests(self, spec, x, y, owner=None):
         """Boss chests: in single player all damage is the player's, the most items from the best tier; arranged around the alien, the contents
-        like an event box when opened ('kesin' rows; event_maps.roll)."""
+        like an event box when opened ('guaranteed' rows; event_maps.roll)."""
         for k in range(spec['count']):
             a = 2 * math.pi * k / spec['count']
             h = self.drop_box(spec['type'], x + math.cos(a) * 200, y + math.sin(a) * 200, None, spec.get('lifetime_sec', 600), owner)
@@ -1965,7 +1965,7 @@ class World:
         """The map's visual effect: the flashlight on Trial of Terrors maps (VisualModifierCommand FLASHLIGHT; client
         VisualModifierAssemblyHelper -> FlashLightEffect2D: a dark veil, a cone of light in the ship's direction). The client deletes the effect on a map
         change, reload and repair (ParticleEffectComponentSystem.RemoveAllEffects): it is resent when the world is built and on
-        every reload. The panel's "karanlik" setting turns it off."""
+        every reload. The panel's "dark" setting turns it off."""
         if not (self.dark and SET.get('dark')):
             return []
         return [('VisualModifierCommand', dict(userId=self.hid, modifier=FLASHLIGHT, attribute=0, additionalAttribute='', count=0,
@@ -2172,7 +2172,7 @@ class World:
                 maxTime=ms, time=0))]))
 
     def rocket_hit(self, rocket):
-        """The rocket's hit chance: base (npc.json roket_isabet; BDR-1211 100%) x (1 + Heat-Seeking Missiles + DMG-H01 + status)."""
+        """The rocket's hit chance: base (npc.json rocket_hit_chance; BDR-1211 100%) x (1 + Heat-Seeking Missiles + DMG-H01 + status)."""
         if self.tech.full_rocket_hit():
             return 1.0                                      # Precision Targeter
         m = self.p.mods()
@@ -3529,7 +3529,7 @@ class World:
             n.next_think = max(n.next_think, now + sec)          # a standing alien does not set off to wander while held either
         return e
 
-    # ------------------------------------------------------------ alien behavior hooks (npc.json "davranis")
+    # ------------------------------------------------------------ alien behavior hooks (npc.json "behavior")
     def guarded(self, n):
         """invulnerable_while_summons_live: takes no damage while one of those it summoned lives (Battleray's Interceptors …)."""
         if not n.behavior.get('invulnerable_while_summons_live'):
@@ -3930,7 +3930,7 @@ class World:
             absorption = round(1 - absorption, 6)   # Kamikaze Mimesis (forum 127094): 80/20 shields take its blast 20/80
         if hull_only:
             absorption = 0.0                        # a bot's Venom Singularity passes the shield (bot/abilities.py)
-        to_shield = min(sh, dmg if shield_only else int(dmg * absorption))   # the shield generators' absorption ratio (esyalar.json)
+        to_shield = min(sh, dmg if shield_only else int(dmg * absorption))   # the shield generators' absorption ratio (items.json)
         if shield_only:
             dmg = to_shield
         hull = dmg - to_shield
@@ -4163,7 +4163,7 @@ class World:
             source_player.send(OS.on_kill(source_player, self))
 
     def raid_gate(self):
-        """A player with HP left in Hades can respawn on the gate map (within HADES_RESPAWN_SN after death)."""
+        """A player with HP left in Hades can respawn on the gate map (within HADES_RESPAWN_SEC after death)."""
         k = self.gate
         return bool(k and k.key == 'hades' and self.gate_lives and time.time() - self.death_time < HADES_RESPAWN_SEC)
 
@@ -4544,7 +4544,7 @@ class World:
                 and not self.in_peace(nx, ny)
                 and not n.engaged and not tied and now >= n.blocked):
             n.engaged = True
-            n.next_think = min(n.next_think, now)      # start chasing at once (even if frozen with --yakin-npc)
+            n.next_think = min(n.next_think, now)      # start chasing at once (even if frozen with --near-npc)
             self.log('   %s attacking (distance %d)' % (n.d['name'], dist))
         if n.engaged and (hero_safe or tied or (dist > 2500 and not hunt)):
             self.disengage(n, now, flee=not hunt)   # the player fled to a safe zone: let go of the chase

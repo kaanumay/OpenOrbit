@@ -236,7 +236,7 @@ class Technology:
             w.last_combat = now
             return [msg]
         if item == 'tech_npc-nuke':
-            # client: "burst of damage to NPCs in an area around your ship once every 10 seconds": no target needed, sure_sn / interval_sec hits
+            # client: "burst of damage to NPCs in an area around your ship once every 10 seconds": no target needed, duration_sec / interval_sec hits
             # to all aliens around the ship (nuke_tick)
             self.nuke = dict(next=now + c['interval_sec'], remaining=int(c['duration_sec'] // c['interval_sec']))
             return [used_msg('NNK')]
@@ -324,7 +324,7 @@ class Technology:
                 w.hit_npc(n.id, c['damage'], ATTACK_ROCKET)
 
     def nuke_tick(self, now):
-        """NPC Nuke: every interval_sec, damage to all aliens around the ship (yaricap); the shock wave is on the ship's id.
+        """NPC Nuke: every interval_sec, damage to all aliens around the ship (radius); the shock wave is on the ship's id.
         Hits are counted (6 x 100,000): the last hit falls at the same moment as the end of the duration, a tick delay does not lose it."""
         nk = self.nuke
         if not nk:

@@ -10,7 +10,7 @@ the mode's map (leaves your map; goals/mode_run.py).
 Modes: event gates (Gauntlet of Plutus, Trial of Terrors, Birthday, Quarantine Zone, Compromising Invasion, Permafrost,
 The Breach, Devolarium Attack), Voyagers' Ascent, Trinity Trials, Astral Ascension, Eternal Black Light, Deep Space Echoes,
 Battle of LoW, Vortex of Greed, Mimesis Mutiny, World Boss, Kristallon Apotheosis, Frozen Labyrinth. Passes (Dispatch,
-Galaxy Trek) via pasif() at decision time.
+Galaxy Trek) via passive() at decision time.
 """
 import random, time
 
@@ -61,7 +61,7 @@ def wave(groups, health=1.0, damage=1.0, table=None):
 
 
 def alien_wave(aliens):
-    """Event gate format: [{hp, kalkan, damage, count, reward}] -> wave."""
+    """Event gate format: [{hp, shield, damage, count, reward}] -> wave."""
     table = {str(i): u for i, u in enumerate(aliens)}
     return wave([[[str(i), u.get('count', 1)] for i, u in enumerate(aliens)]], table=table)
 
@@ -186,7 +186,7 @@ def _spend_or_take(bot, loot, uridium=None):
 
 
 class EventGate(Mod):
-    """data/event_gates.json kapilar.<key>: event, rule (daily+group, yearly, period, cooldown_sec, level,
+    """data/event_gates.json gates.<key>: event, rule (daily+group, yearly, period, cooldown_sec, level,
     max_level, company, once, cpu, quest), can, waves (aliens), reward.
 
     A gate without an entry limit (The Breach) can be run again and again: by value alone a third of the online pilots did only that.
@@ -741,7 +741,7 @@ def run(bot, mod, rng=random):
     return ul, top, duration * rng.uniform(1.1, 1.5) + 90, reward
 
 
-# ------------------------------------------------------------------------------------------------------------ pasif
+# ------------------------------------------------------------------------------------------------------------ passive
 def dispatch(bot, now):
     """Dispatch: a rich bot sends a gatherer (credit fee), when the time is up 4 rewards from its list (with the base counts)."""
     if not bot.permission.get('modes', True) or bot.level < 10:

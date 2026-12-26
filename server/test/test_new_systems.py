@@ -147,7 +147,7 @@ def data():
         assert b['code'] == code                     # HUD counter (AssembleBootyKeysUpdate): the User window's key tooltip
     assert QF.echo_box(5) == 'GREEN_ECHO_BOX' and QF.echo_box(50) == 'RED_ECHO_BOX' and QF.echo_box(7) is None
     m = SHP.Shop(new_profile('data'), game.TEMPLATE.replies, lambda *a: None)
-    assert m.payment['package_event-deal-armory-token'] == SHP.PRICE['package_event-deal-armory-token']['price']    # market dengesi
+    assert m.payment['package_event-deal-armory-token'] == SHP.PRICE['package_event-deal-armory-token']['price']    # market balance
     assert m.payment['package_event-deal-dse-key-r-s'] == SHP.PRICE['package_event-deal-dse-key-r-s']['price']
     for loot in ('resource_collectable_evocation-chip', 'resource_collectable_calling-chip', 'captain_captain-gen3-ups'):
         assert loot in m.catalog, loot
@@ -274,7 +274,7 @@ def nova():
         pr.nova_mods = lambda: {'gate_ep': 0.5, 'season_points': 0.2}
         ep0 = pr.d['pilot']['ep']
         o.s.gates.finish('alpha')
-        x2 = 2 if CAL.is_active('gg_double_reward') else 1                       # Pazar: GG Double Rewards
+        x2 = 2 if CAL.is_active('gg_double_reward') else 1                       # Sunday: GG Double Rewards
         assert pr.d['pilot']['ep'] - ep0 == int(GT.GATES['alpha']['reward']['ep'] * x2 * 1.5)
         q = next(q for q, m in SZN.MISSIONS.items() if m['type'] == SZN.DAILY and not m['gold'])
         p0 = o.s.season.st.get('points', 0)

@@ -27,7 +27,7 @@ class BotProfile(PF.Profile):
 
     def __init__(self, bot):
         self.bot = bot
-        super().__init__({}, path=os.path.join(PTH.LOGS, 'bot_profili_yok.json'), d=_skeleton(bot))   # the path is never written
+        super().__init__({}, path=os.path.join(PTH.LOGS, 'no_bot_profile.json'), d=_skeleton(bot))   # the path is never written
 
     def save(self, force=False):
         self.dirty = False
@@ -421,7 +421,7 @@ _SUFFIX = ('Legion', 'Knights', 'Wolves', 'Eagles', 'Raiders', 'Hunters', 'Order
 _SUFFIX_TR = ('Kurtlar', 'Kartallar', 'Akincilar', 'Savascilar', 'Lejyon', 'Ordu', 'Sahinler', 'Korsanlar')
 
 
-_ULKE = {'tr': 'Turkish', 'de': 'German', 'pl': 'Polish', 'ru': 'Russian', 'es': 'Spanish', 'fr': 'French', 'pt': 'Brazilian'}
+_COUNTRY = {'tr': 'Turkish', 'de': 'German', 'pl': 'Polish', 'ru': 'Russian', 'es': 'Spanish', 'fr': 'French', 'pt': 'Brazilian'}
 _SINGLE = ('Bandidos', 'Nocturnos', 'Inferno', 'Phantoms', 'Outlaws', 'Spartans', 'Vikings', 'Immortals', 'Mercenaries', 'Renegades',
         'Elite', 'Legends', 'Nemesis', 'Valhalla', 'Ragnarok', 'Apocalypse', 'Chaos', 'Exodus', 'Oblivion', 'Hellfire')
 _TAIL = ('Power', 'Army', 'Force', 'Elite', 'Warriors', 'Family', 'Team', 'Mafia')
@@ -432,7 +432,7 @@ def clan_name(b, r, tags=()):
     "Turkish Power"; the tag first from the pack's real tag pool (DOStats), otherwise initials, sometimes fancy (Λ И Σ)."""
     lang = b.k['personality'].get('name_lang') or b.k['personality'].get('lang')
     tr = lang == 'tr' and r.random() < 0.7
-    style = r.choices(('two_word', 'single', 'the', 'country', 'lowercase', 'wrapped'), (35, 20, 10, 15 if lang in _ULKE else 0, 10, 10))[0]
+    style = r.choices(('two_word', 'single', 'the', 'country', 'lowercase', 'wrapped'), (35, 20, 10, 15 if lang in _COUNTRY else 0, 10, 10))[0]
     single = r.choice(_SINGLE + (_SUFFIX_TR if tr else _SUFFIX))
     if style == 'two_word':
         name = '%s %s' % (r.choice(_PREFIX_TR if tr else _PREFIX), r.choice(_SUFFIX_TR if tr else _SUFFIX))
@@ -441,7 +441,7 @@ def clan_name(b, r, tags=()):
     elif style == 'the':
         name = 'The ' + single
     elif style == 'country':
-        name = '%s %s' % (_ULKE[lang], r.choice(_TAIL))
+        name = '%s %s' % (_COUNTRY[lang], r.choice(_TAIL))
     elif style == 'lowercase':
         name = single.lower() + r.choice(('', '', '.', ' clan', ' squad'))
     else:
@@ -697,7 +697,7 @@ def application_text(b, c, now=None):
 
 
 def application_decision(y, b, k, bs, now, final=False):
-    """Does the bot leader look at the application (kesin=False: has the reaction time elapsed) / accept it (kesin=True): level,
+    """Does the bot leader look at the application (final=False: has the reaction time elapsed) / accept it (final=True): level,
     relationship. The player's application is also evaluated this way (not at once, after some time)."""
     if not final:
         t = bs.get('_bot_seen')
@@ -887,13 +887,13 @@ def settle_bot(b, now):
     t = b.k['auction']['bids']
     for key, bid in list(t.items()):
         if bid['end_time'] + 120 > now:
-            continue                                     # a bit later so the player's result (Muzayede.settle) sees the bot's bid
+            continue                                     # a bit later so the player's result (Auction.settle) sees the bot's bid
         kind, loot = key.split('|', 1)
         lot = MZ.LOTS.get((kind, loot))
         en = MZ.best(MZ.bids(lot, bid['end_time'])) if lot else None
         del t[key]
         if lot and en and en[3] == b.uid and not _outbid_unseen(b, lot, int(bid['bid'])):
-            g = b.k['auction'].setdefault('history', [])          # the player's auction history shows it too (Muzayede.history)
+            g = b.k['auction'].setdefault('history', [])          # the player's auction history shows it too (Auction.history)
             g.insert(0, {'group': lot['group'], 'who': b.uid, 'bid': int(bid['bid']), 'date': MZ.stamp(bid['end_time'] - MZ.SPAN[kind]),
                          'loot': loot, 'type': kind, 'name': b.name})
             del g[MZ.D['history_limit']:]

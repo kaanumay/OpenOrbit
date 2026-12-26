@@ -1190,7 +1190,7 @@ def npc_to_bot(w, m, now):
     return True
 
 
-# ------------------------------------------------------------------------------------------------------------ taktik
+# ------------------------------------------------------------------------------------------------------------ tactics
 def think(w, n, now):
     """The bot's brain in the world loop (in place of think; called every step, thinks at its own interval)."""
     if not n.alive:
@@ -1202,7 +1202,7 @@ def think(w, n, now):
         return
     n.next_think = now + b.k['personality']['reaction_sec'] * random.uniform(0.6, 1.4)
     d = b.value()
-    if now - n.last_damage > COMBAT_SEC:                     # yenilenme
+    if now - n.last_damage > COMBAT_SEC:                     # regeneration
         from . import extras as EX
         k = REGEN_RATE * b.k['personality']['reaction_sec'] * 1.0
         rep = EX.repair_sec(b)
@@ -1234,7 +1234,7 @@ def think(w, n, now):
     in_gate = is_gate_world(w)
     if attackers and ratio < 0.18 + 0.32 * (1 - b.o('risk')) + PL.flee_shift(b) and not in_gate and flee(w, n, now):
         return                                           # (survival skill: unaware pilots flee late; cowards early, kamikazes hardly)
-    # 2) portal yolunda
+    # 2) on the way to a portal
     if b.en_route and not attackers and not in_gate:
         return portala(w, n, now)
     # 2b) damaged and nobody is hitting: stops and recovers
@@ -2043,4 +2043,4 @@ def rest(w, n, now):
     if math.hypot(park[0] - nx, park[1] - ny) > 60:
         _go_to(w, n, park[0], park[1], now, threshold=100)
     else:
-        n.next_think = now + random.uniform(3, 8)        # duruyor
+        n.next_think = now + random.uniform(3, 8)        # standing still

@@ -19,7 +19,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL           # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_hafta_sonu_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_weekend_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])
 import settings as SET             # noqa: E402
 import galaxy_gates as GALAXY           # noqa: E402
@@ -252,7 +252,7 @@ def return_of_hero():
     cmd = out[0][1]
     assert cmd['activityStatus'] == 2 and cmd['returnType'] == 1 and len(cmd['eventReturnOfHeroQuestCommand']['noRepeatQuests']) == 13
     assert len(cmd['eventReturnOfHeroQuestCommand']['dailyQuests']) == 5 and out[1][1]['exchangeType'] == 2
-    # SSS: exchange list (41 rows), linking within 24 hours of the first login in the event
+    # FAQ: exchange list (41 rows), linking within 24 hours of the first login in the event
     assert len(out[1][1]['rewardList']) == 41 and STO.RH_X['prometheus-laser']['cost'] == 56 and STO.RH_X['r-ic3-x60']['limit'] == 15
     assert 'first_login' in STO.Stores(pr, m, lambda s: None).rh()                # at login while the event is running
     d.rh()['first_login'] = time.time() - STO.CT['link_duration_sec'] - 1

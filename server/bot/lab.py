@@ -1,5 +1,5 @@
 """Refining and laboratory: refine raw ore in the cargo into Prometid, Duranium, Promerium and load it onto the laser, rocket and shield
-(like a player: shop.upgrade, items.json laboratuvar).
+(like a player: shop.upgrade, items.json lab).
 
 Recipes (per unit): Prometid 20 Prometium + 10 Endurium, Duranium 10 Endurium + 20 Terbium, Promerium 10 Prometid + 10
 Duranium + 1 Xenomit. Loading: laser (0) and rocket (1) Prometid +15%, Promerium +30%, Seprom +60%; shield (2) Duranium +10%,

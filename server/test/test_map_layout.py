@@ -322,7 +322,7 @@ def main():
     try:
         assert s.world.map_id == '93'
         hz = [f for t, n, f in sock.msgs if n == 'MapAddPOICommand']
-        assert len([f for f in hz if f['poiType']['typeValue'] == ML.NO_ACCESS]) == 87, len(hz)    # istemciye gitti
+        assert len([f for f in hz if f['poiType']['typeValue'] == ML.NO_ACCESS]) == 87, len(hz)    # sent to the client
         assert wait_for(lambda: s.world.near_gate is not None, 3)
         i = len(sock.msgs)
         s.on_packet('JumpRequest', 10, {}, None)

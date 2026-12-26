@@ -68,7 +68,7 @@ def main():
         try:
             q = P.encode_message(name, fields)
         except P.EncodeError as e:
-            fails[(d, name, 'kodlama: %s' % e)] += 1
+            fails[(d, name, 'encoding: %s' % e)] += 1
             continue
         if q == p:
             ok += 1

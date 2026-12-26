@@ -1323,7 +1323,7 @@
   },
   "part": "resource_collectable_infiltrator-fragment",
   "fragment_honor": 1,
-  "_source": "world_boss_2025.json: resmî SSS 2025/2026 (EN, TR), darkorbitwiki, istemcinin metinleri ve game.xml; tools/buyuk_icerikler.py",
+  "_source": "world_boss_2025.json: official FAQ 2025/2026 (EN, TR), darkorbitwiki, the client's texts and game.xml; tools/major_content.py",
   "_adaptation": "NPC values and attack damages are not in the source (the research's single-player suggestions, s=1); HP scales with the player's power (power); tier thresholds are multiples of the Fortress's HP in the fight; ranking is virtual (from the removed HP share); Guardian shields are additive (4 active = invulnerable)."
  },
  "mimesis": {

@@ -206,7 +206,7 @@ class Assembly:
             d.setdefault(k, v)
         return d
 
-    # ------------------------------------------------------------ tarifler
+    # ------------------------------------------------------------ recipes
     def visible(self):
         """Recipes shown in the window, in the save's order; then ONLY_WHEN_OWNED recipes held in storage, ones unlocked by a condition, ones not in the
         save (event_recipes) and ones with production in progress or uncollected (even if the event has ended). Recipes switched off in the world are

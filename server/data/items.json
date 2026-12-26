@@ -6,7 +6,7 @@
   },
   "equipment_weapon_laser_mp-1": {
    "damage": 75,
-   "_note": "istemci: \"up to 75\" ve Equipment verisi 75; oyunculara 70 (wiki, bot oyuncularla)",
+   "_note": "client: \"up to 75\" and the Equipment data 75; 70 against players (wiki, with bot players)",
    "pvp_damage": 70
   },
   "equipment_weapon_laser_lf-2": {
@@ -136,7 +136,7 @@
     "first_sec": 20,
     "next_sec": 10
    },
-   "_note": "Asmodeus: 3+ lazerde +%25; Fervor 5 basamakta toplam +%120 (set dahil)"
+   "_note": "Asmodeus: +25% with 3+ lasers; Fervor +120% in total over 5 steps (set included)"
   },
   "equipment_weapon_laser_lf-4-hp": {
    "damage": 225,
@@ -199,7 +199,7 @@
   "equipment_weapon_laser_lf-px01": {
    "damage": 280,
    "pet_only": true,
-   "_note": "P.E.T. lazeri; HEAT bonusu P.E.T. HEAT ile"
+   "_note": "P.E.T. laser; the HEAT bonus with P.E.T. HEAT"
   },
   "equipment_weapon_laser_aa-1": {
    "damage": 180,
@@ -3744,7 +3744,7 @@
     "Mimesis": 7,
     "Cyborg": 7
    },
-   "_note": "istemci: \"4x damage, and a total of 7x damage against rogue Mimesis AI Ships\"; fandom EMAA-20: \"x7 damage to all Cyborg AI enemies\" (Cowering, Troublemaker, Demolition, Shielded, Singularity, Phasing)"
+   "_note": "client: \"4x damage, and a total of 7x damage against rogue Mimesis AI Ships\"; fandom EMAA-20: \"x7 damage to all Cyborg AI enemies\" (Cowering, Troublemaker, Demolition, Shielded, Singularity, Phasing)"
   },
   "ammunition_laser_idb-125": {
    "multiplier": 1,
@@ -3758,7 +3758,7 @@
   "ammunition_laser_spacecup_group-a": {
    "multiplier": 4,
    "pvp_multiplier": 4,
-   "_note": "Cosmic Class A-H, istemci: \"deals x4 damage in PvP and xN in PvE\" (pvp_multiplier bot oyuncular gelince)"
+   "_note": "Cosmic Class A-H, client: \"deals x4 damage in PvP and xN in PvE\" (pvp_multiplier once there are bot players)"
   },
   "ammunition_laser_spacecup_group-b": {
    "multiplier": 4,
@@ -3799,7 +3799,7 @@
      "Styxus",
      "Lanatum"
     ],
-    "_source": "events/immortal-union: UCB-100 x6 (VB-142 x7: lazer_cephane vb-142)"
+    "_source": "events/immortal-union: UCB-100 x6 (VB-142 x7: laser_ammo vb-142)"
    }
   },
   "prosperous": {
@@ -3994,7 +3994,7 @@
     ]
    },
    "fx": "ICY_CUBE",
-   "_note": "R-IC3: hedef 2 sn donar"
+   "_note": "R-IC3: the target freezes for 2 s"
   },
   "ammunition_specialammo_k-300m": {
    "special": true,
@@ -4161,7 +4161,7 @@
   "equipment_generator_shield_sg3n-a02": {
    "shield": 2000,
    "absorb": 0.5,
-   "_note": "istemcinin Equipment verisi ve metni 2.000"
+   "_note": "the client's Equipment data and text 2,000"
   },
   "equipment_generator_shield_sg3n-a03": {
    "shield": 5000,
@@ -12747,7 +12747,7 @@
    "_note": "HM-7: 100 sale allowances; unlimited for those who own Goliath's Amber, Jade or Sapphire design (darkorbitwiki/fandom \"old rule\"; client items_equipment_extra_hmd-07_hint_unlimited)"
   },
   "equipment_extra_cpu_rd-x": {
-   "_note": "radar: diplomasi renkleri (bot oyuncularla)"
+   "_note": "radar: diplomacy colors (with bot players)"
   },
   "equipment_extra_cpu_anti-z1": {
    "right": 1,
@@ -12789,7 +12789,7 @@
      "BL-"
     ]
    },
-   "_note": "ana haritaya 20 atlama; 5-X ve BL'den olmaz"
+   "_note": "20 jumps to the home map; not from 5-X and BL"
   },
   "equipment_extra_cpu_ajp-01": {
    "advanced_jump": true,
@@ -12799,7 +12799,7 @@
      "BL-"
     ]
    },
-   "_note": "istenen haritaya; atlama kuponu ya da uridyum (savas_esyalari.gelismis_atlama)"
+   "_note": "to any map; jump voucher or uridium (combat_items.advanced_jump)"
   },
   "equipment_extra_cpu_cl04k-xs": {
    "right": 1,
@@ -14131,7 +14131,7 @@
     "cooldown_sec": 600,
     "shield": 400000,
     "old": "SBU2",
-    "_note": "bekleme 600 sn: darkorbitwiki events/agatus-breach \"Cooldown: 600s\" (fandom 20 dk, eski)"
+    "_note": "cooldown 600 s: darkorbitwiki events/agatus-breach \"Cooldown: 600s\" (fandom 20 min, outdated)"
    },
    "tech_battle-repair-bot": {
     "visual": 60,
@@ -14146,7 +14146,7 @@
     "cooldown_sec": 600,
     "hp_sec": 20000,
     "shield_per_sec": 35000,
-    "_note": "bekleme 600 sn: darkorbitwiki events/agatus-breach \"Cooldown: 600s\" (fandom 20 dk, eski)"
+    "_note": "cooldown 600 s: darkorbitwiki events/agatus-breach \"Cooldown: 600s\" (fandom 20 min, outdated)"
    },
    "tech_explosive-charging-blob": {
     "visual": 73,
@@ -14203,7 +14203,7 @@
     "duration_sec": 2,
     "cooldown_sec": 180,
     "speed": 1800,
-    "_note": "bekleme 180 sn: darkorbitwiki events/immortal-union ve protegit-pandemonium \"Cooldown: 180s\""
+    "_note": "cooldown 180 s: darkorbitwiki events/immortal-union and protegit-pandemonium \"Cooldown: 180s\""
    },
    "tech_versus-laser-overdrive": {
     "duration_sec": 900,

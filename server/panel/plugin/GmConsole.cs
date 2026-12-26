@@ -47,7 +47,7 @@ static class GmConsole
         }
         if (ui == null)
         {
-            Log?.LogWarning("GM konsolu: UIComponent bulunamadı (oyun henüz açılmadı mı?)");
+            Log?.LogWarning("GM console: UIComponent not found (has the game not started yet?)");
             return;
         }
         // Not an admin: the server answers the request with a message saying that the console is disabled (gm_console.Console.handle).
@@ -59,7 +59,7 @@ static class GmConsole
         if (UIComponentSystem.IsWindowVisible(ui, WindowId.WindowIDAdminTools))
         {
             UIComponentSystem.HideWindow(ui, WindowId.WindowIDAdminTools);
-            Log?.LogInfo("GM konsolu: pencere kapatıldı");
+            Log?.LogInfo("GM console: window closed");
             return;
         }
         // The "Quest" and "Box" pages stay grey until the server's CCInitCommand (their value lists) arrives; the request (CCInitRequest) was sent by the
@@ -71,13 +71,13 @@ static class GmConsole
         var baseWindow = UIComponentSystem.ReadyToShowBaseWindow(ui, WindowId.WindowIDAdminTools, data);
         if (baseWindow == null)
         {
-            Log?.LogWarning("GM konsolu: ReadyToShowBaseWindow = null (pencere yüklenemedi, istemci günlüğüne bakın)");
+            Log?.LogWarning("GM console: ReadyToShowBaseWindow = null (the window could not be loaded, see the client log)");
             return;
         }
         UIComponentSystem.RealShowWindow(ui, baseWindow, WindowId.WindowIDAdminTools, data);
         BindIcon(ui);
-        Log?.LogInfo("GM konsolu: pencere açıldı");
-        Report("hemen");
+        Log?.LogInfo("GM console: window opened");
+        Report("at once");
     }
 
     // The header's icon (top left) is a button in the prefab that the client never gives a handler: it closes the window, like the X (player
@@ -103,7 +103,7 @@ static class GmConsole
             }
             if (gm == null)
             {
-                Log?.LogWarning("GM konsolu: GmComponent bulunamadı (Quest/Box listeleri gelmeyecek)");
+                Log?.LogWarning("GM console: GmComponent not found (the Quest/Box lists will not arrive)");
                 return;
             }
             if (gm.IsInit)
@@ -111,11 +111,11 @@ static class GmConsole
             GmComponentSystem.SendInitRequest(gm);
             if (refused)
                 gm.IsInit = false;                // asked again at the next press, and for the lists once the console is on
-            Log?.LogInfo("GM konsolu: CCInitRequest gönderildi");
+            Log?.LogInfo("GM console: CCInitRequest sent");
         }
         catch (Exception e)
         {
-            Log?.LogError("GM konsolu başlatma isteği: " + e);
+            Log?.LogError("GM console init request: " + e);
         }
     }
 
@@ -134,24 +134,24 @@ static class GmConsole
             var w = ui == null ? null : UIComponentSystem.GetUIBaseWindow(ui, WindowId.WindowIDAdminTools);
             if (w == null)
             {
-                Log?.LogInfo("GM konsolu [" + when + "]: GetUIBaseWindow = null (pencere hiç oluşmadı)");
+                Log?.LogInfo("GM console [" + when + "]: GetUIBaseWindow = null (the window was never created)");
                 return;
             }
             var go = w.UIPrefabGameObject;
             var tr = w.UITransform;
-            Log?.LogInfo("GM konsolu [" + when + "]: IsOpen=" + w.IsOpen + " IsPreLoad=" + w.IsPreLoad + " sorting=" + w.SortingOrder
+            Log?.LogInfo("GM console [" + when + "]: IsOpen=" + w.IsOpen + " IsPreLoad=" + w.IsPreLoad + " sorting=" + w.SortingOrder
                 + " prefab=" + (go == null ? "null" : go.name + " activeSelf=" + go.activeSelf + " inHierarchy=" + go.activeInHierarchy)
                 + " transform=" + (tr == null ? "null" : "pos=" + tr.position + " scale=" + tr.localScale + " parent=" + (tr.parent == null ? "null" : tr.parent.name)));
             if (go != null)
             {
                 var canvas = go.GetComponent<Canvas>();
                 if (canvas != null)
-                    Log?.LogInfo("GM konsolu [" + when + "]: Canvas enabled=" + canvas.enabled + " renderMode=" + canvas.renderMode + " sortingOrder=" + canvas.sortingOrder);
+                    Log?.LogInfo("GM console [" + when + "]: Canvas enabled=" + canvas.enabled + " renderMode=" + canvas.renderMode + " sortingOrder=" + canvas.sortingOrder);
             }
         }
         catch (Exception e)
         {
-            Log?.LogError("GM konsolu raporu: " + e);
+            Log?.LogError("GM console report: " + e);
         }
     }
 }
@@ -174,7 +174,7 @@ public class GmWatcher : MonoBehaviour
         if (report > 0f && Time.realtimeSinceStartup >= report)
         {
             report = -1f;
-            GmConsole.Report("1 sn sonra");
+            GmConsole.Report("after 1 s");
         }
         bool now = Application.isFocused && Down(CTRL) && Down(SHIFT) && Down(Z);
         if (now && !was)
@@ -186,7 +186,7 @@ public class GmWatcher : MonoBehaviour
             }
             catch (Exception e)
             {
-                GmConsole.Log?.LogError("GM konsolu açılamadı: " + e);
+                GmConsole.Log?.LogError("GM console could not be opened: " + e);
             }
         }
         was = now;

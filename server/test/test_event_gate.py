@@ -178,7 +178,7 @@ def data():
     print('data: ok (%d / 256 gates are round-trip)' % back)
 
 
-# ------------------------------------------------------------------ kurallar
+# ------------------------------------------------------------------ rules
 def rules():
     CAL.configure(['x', '--event=none,plutus,halloween,birthday'])
     pr = new_profile('rules')
@@ -336,7 +336,7 @@ def plutus_session():
             assert boss.alive and boss.hp == hp0                                             # no damage while the towers live
             for t in turrets:
                 kill(w, t)
-            assert not boss.invulnerable()                                                   # Warhead'ler korumaz
+            assert not boss.invulnerable()                                                   # the Warheads do not protect it
         ep0, pib0 = pr.d['pilot']['ep'], pr.ammo('ammunition_laser_pib-100')
         assert any(n.tip == 'eg_plutus_easy_ek_warhead' for n in w.npcs.values())          # when hit it calls a Warhead
         i = len(sock.msgs)
@@ -352,7 +352,7 @@ def plutus_session():
         st_ = extra.plutus_cmds('plutus_easy')[0][1]['status']                 # finished today: countdown to tomorrow
         assert st_['mode'] == EKP.PLUTUS_DONE and 0 < st_['timeLeft'] <= 86400 * 1000          # ms (audit S5)
         assert extra.plutus_cmds('plutus')[0][1]['status']['mode'] == EKP.PLUTUS_DONE   # the same group (once a day)
-        assert 'log_msg_gg_completed_gop_easy' in sock.screen(i)                       # E9: istemcinin metni
+        assert 'log_msg_gg_completed_gop_easy' in sock.screen(i)                       # E9: the client's text
         pi = sock.last(i, 'PlutusInfoCommand')
         # O1: playerPoints is the event score (a range per alien; it was the completion count before), the reward tab's ranges
         assert wait_for(lambda: extra.score('plutus_easy')['points'] >= 2400, 3)       # Plutus's score with the reward (after 0.3 s)
@@ -371,7 +371,7 @@ def plutus_session():
     print('Gauntlet of Plutus: ok')
 
 
-# ------------------------------------------------------------------ Vortex: canlar
+# ------------------------------------------------------------------ Vortex: lives
 def vortex_lives():
     CAL.configure(['x', '--event=none,halloween'])
     pr = new_profile('vortex')
@@ -440,7 +440,7 @@ def labyrinth():
         corner = next(x for x in w.gates if x.get('paid'))
         i = len(sock.msgs)
         jump_through(corner['gateId'], ok=False)
-        assert s.world is w and 'log_msg_flb_no_accesskey' in sock.screen(i)          # E9: istemcinin metni
+        assert s.world is w and 'log_msg_flb_no_accesskey' in sock.screen(i)          # E9: the client's text
         # key drop
         rnd = random.random
         random.random = lambda: 0.0

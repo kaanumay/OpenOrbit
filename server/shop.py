@@ -64,7 +64,7 @@ import player_profile as PP
 HERE = os.path.dirname(os.path.abspath(__file__))
 ITEMS = DATA.shared('items.json')
 _F = json.load(open(os.path.join(HERE, 'data', 'prices.json'), encoding='utf8'))
-PRICE, EXCHANGE_RATE = _F['prices'], _F['exchange_rate']        # market balance (tools/market_balance.py); KUR: how many credits 1 U is
+PRICE, EXCHANGE_RATE = _F['prices'], _F['exchange_rate']        # market balance (tools/market_balance.py); EXCHANGE_RATE: how many credits 1 U is
 WORLD_SHOP = DATA.load('shop')['products']    # World Editor: lootId -> {price, currency ('C' | 'U'), on_sale}; refreshed with refresh() while the game is open
 
 
@@ -91,7 +91,7 @@ DEFAULT_SLOTS = {'laser': 15, 'generators': 15, 'extra': 3, 'rocket': 1, 'upgrad
                  'cannonShield': 6, 'drive': 0, 'lens': 0}
 EQUIP_SLOTS = ('laser', 'generators', 'extra', 'rocket', 'upgrades', 'QuantumFluidCore', 'cannon', 'cannonShield', 'drive', 'lens')
 CLIENT_SLOTS = {'laser': 'lasers', 'generators': 'generators'}       # the names in CLIENT_SHIP_SLOTS (capacity)
-MODULE_TYPE_IDS = {'DAMAGE': 1, 'HP': 2, 'SHIELD': 3, 'SPECIAL': 4}       # ShipUpgradeModuleUpdateCommand.moduleTypeIds (uyarlama)
+MODULE_TYPE_IDS = {'DAMAGE': 1, 'HP': 2, 'SHIELD': 3, 'SPECIAL': 4}       # ShipUpgradeModuleUpdateCommand.moduleTypeIds (adaptation)
 ORES = {int(t): loot for t, loot in ITEMS['ores']['kinds'].items()}     # OreType -> item (hangar inventory)
 DRONES = ITEMS['drones']
 FORMS = ITEMS['formations']
@@ -159,7 +159,7 @@ def res(key):
 
 def stack_extra(key, extra):
     """The text the client localizes (key) followed by a language-independent suffix (numbers): raw text "XXX<suffix>", XXX is translated in the client
-    (type 1 as in RES_YERINE). The placeholder in the suffix (_AMOUNT_) is not filled on this path (live test 2026-10-30): the values go inside the suffix."""
+    (type 1 as in RES_REPLACEMENT). The placeholder in the suffix (_AMOUNT_) is not filled on this path (live test 2026-10-30): the values go inside the suffix."""
     return mod('BaseStackCommand', type=1, enumBaseKey=0, stringBasekey='XXX' + extra,
                argsList=[mod('ArgStackCommand', type=0, value2=None, key=ARG_KEYS['XXX'], value=res(key))])
 
@@ -183,7 +183,7 @@ def stack_msg(key, **args):
 
 
 def raw_msg(text):
-    """Raw text (type 1: stringBasekey is shown as is; like RES_YERINE)."""
+    """Raw text (type 1: stringBasekey is shown as is; like RES_REPLACEMENT)."""
     return mod('BaseStackCommand', type=1, enumBaseKey=0, stringBasekey=text, argsList=[])
 
 
@@ -271,19 +271,19 @@ def loose_item(loot):
 
 
 def hidden(loot):
-    """Is it an item in the store (diger_esyalar) that is not visible in the inventory and that no system reads. Resources (resource_) are visible; a ship design
+    """Is it an item in the store (other_items) that is not visible in the inventory and that no system reads. Resources (resource_) are visible; a ship design
     that arrives while the ship is missing (pending_designs) and the CBS module (cbs.absorb) deliberately wait. A reward that falls on such an item counts as lost
     (2026-10-22: Season Pass's drone designs, reserves and Assembly's P.E.T. protocols were being lost this way)."""
     return not loot.startswith(('resource_', 'module_')) and not design_base(loot)
 
 
 def pet_only(loot):
-    """Laser/generator specific to the P.E.T. (LF-P01, SG3N-P01 ...; items.json yalniz_pet)."""
+    """Laser/generator specific to the P.E.T. (LF-P01, SG3N-P01 ...; items.json pet_only)."""
     return bool(ITEMS['lasers'].get(loot, ITEMS['shield_generators'].get(loot, {})).get('pet_only'))
 
 
 ITEM_TYPE = 'net.bigpoint.darkorbit.asset.item.ItemType'
-# the client's item classes (client_items.json 'sinif' short name -> full name; from the client's text constants)
+# the client's item classes (client_items.json 'class_name' short name -> full name; from the client's text constants)
 CLASS_PATHS = {c.split('.')[-1]: 'net.bigpoint.darkorbit.asset.' + c for c in (
     'cannonshield.CannonShieldType', 'weapon.CannonType', 'weapon.DriveType', 'lens.LensType', 'quantum.QuantumFluidCoreType',
     'shipupgrade.ShipUpgradeType', 'extra.ExtraType', 'extra.ModuleType', 'extra.UpgradeType', 'module.StationModuleType',
@@ -309,7 +309,7 @@ def drone_ok(loot):
 
 @functools.lru_cache(maxsize=None)
 def loot_type(loot):
-    """lootType of the hangar inventory: designs, items.json loot_turleri (prefixes verified with the save), otherwise the client's own
+    """lootType of the hangar inventory: designs, items.json loot_types (prefixes verified with the save), otherwise the client's own
     class. The client separates the hangar inventory by class: with the generic ItemType, outgoing cannons, drivers, lenses, breakers, QFCs
     and ship modules did not show in the inventory at all and could not be fitted in the hangar (live test H68)."""
     if loot in DESIGNS:
@@ -378,7 +378,7 @@ class Shop:
         self.lists, self.catalog = {}, {}
         self.payment = {}        # single player: an item sold for real money ("Payment") -> uridium price
         self.extra_entry = {}    # extra_shop row (calendar / once: the packages of the Ö7 shops)
-        self.credit = {}         # market balance: "Payment" product with credits -> credit price (data/fiyatlar.json)
+        self.credit = {}         # market balance: "Payment" product with credits -> credit price (data/prices.json)
         self.shop_gate = None    # (row, lootId) -> is it sold now (stores.py: event, campaign, one time, level)
         self.on_bought = []      # after the purchase (lootId, count) -> messages (stores.py: VIP, Pre-BF, Mileage counters)
         self.build_catalog(replies)
@@ -570,7 +570,7 @@ class Shop:
             return [('AttributeOreCountUpdateCommand', {'oreCountList': self.p.d['ores']})]
         self.p.remove_ores(need)
         totals = self.p.add_ores({t: n})
-        self.log('   rafine: %s x%d (%s)' % (ORES.get(t), n, ', '.join('%s %d' % (ORES.get(k), v) for k, v in need.items())))
+        self.log('   refined: %s x%d (%s)' % (ORES.get(t), n, ', '.join('%s %d' % (ORES.get(k), v) for k, v in need.items())))
         msgs = [('AttributeOreCountUpdateCommand', {'oreCountList': totals}), self.ore_pack(sorted(need) + [t])]
         return msgs + (self.quest('loot', loot=ORES.get(t), amount=n) if self.quest else [])
 
@@ -737,7 +737,7 @@ class Shop:
 
     # ------------------------------------------------------------ shop
     def drone_slots(self, loot):
-        """How many more drones of this type can be bought: Flax/Iris together at most dron_azami (8); Apis and Zeus one each, outside the limit
+        """How many more drones of this type can be bought: Flax/Iris together at most max_drones (8); Apis and Zeus one each, outside the limit
         (wiki: at most 10)."""
         ds = self.p.d['drones']
         if DRONES[loot].get('single'):
@@ -772,7 +772,7 @@ class Shop:
     def package_done(self, loot):
         """A unique package (containing a ship, design, formation, P.E.T. or unique drone; Defcom-Raven, Stellar, Dusklight ...) is bought once;
         if it was bought or all of its unique contents are already owned it does not appear in the shop and cannot be bought (player report 2026-10-27:
-        the Defcom package stayed in the list after it was bought). The panel's 'paket_siniri' setting turns this off (then owned content is skipped,
+        the Defcom package stayed in the list after it was bought). The panel's 'pack_limit' setting turns this off (then owned content is skipped,
         the rest is given: package_fit)."""
         if not SET.get('pack_limit'):
             return False
@@ -969,7 +969,7 @@ class Shop:
                     if u0:                                 # 0: not sold in the shop (the row in the save stays); u can be 0 with the multiplier (free)
                         r.update(price=int(u), cost='{:,} U.'.format(int(u)))
             if it['lootId'] == PETM.HULL and it.get('LevelDataList'):
-                # G-HP1 is a copy of G-REP1 (ek_magaza template): the detail panel and confirmation window read from LevelDataList, in the copy G-REP1's
+                # G-HP1 is a copy of G-REP1 (extra_shop template): the detail panel and confirmation window read from LevelDataList, in the copy G-REP1's
                 # prices stayed (2,500 U. was shown and 25,000 U. charged, live 2026-10-24): in each row the upgrade's price
                 it['LevelDataList'] = [dict(r, price=int(it['price'][0]), cost=it['cost']) for r in it['LevelDataList']]
         for it in t['itemList']:
@@ -1131,7 +1131,7 @@ class Shop:
 
     @staticmethod
     def contents(loot, amount):
-        """What is given on purchase [(lootId, count)]: ammo, equipment and the ship itself, packages from items.json odeme_paketleri.
+        """What is given on purchase [(lootId, count)]: ammo, equipment and the ship itself, packages from items.json payment_packages.
         None: the server cannot give this item yet (design, key ...). A ship is always 1 piece."""
         if loot in NO_EFFECT:
             return None
@@ -1150,7 +1150,7 @@ class Shop:
             return [(loot, amount)]
         if loot == 'resource_logfile' or loot in LOOT.KEYS or loot in ASSEMBLY_PARTS:   # log disc; loot keys; Assembly ingredient
             return [(loot, amount)]
-        if loot == 'resource_key_access-dse':        # DSE Travel Permit: Deep Space Echoes'un bileti (echoes.py)
+        if loot == 'resource_key_access-dse':        # DSE Travel Permit: the ticket of Deep Space Echoes (echoes.py)
             return [(loot, amount)]
         if loot == PET_FUEL:                         # P.E.T.'in deposuna (_reward)
             return [(loot, amount)]
@@ -1181,7 +1181,7 @@ class Shop:
             # wiki: P.E.T. level 4 for a level 2 gear/protocol, 8 for level 3, 20 for level 4 (client: pet_gear_shop_level_limit)
             self.log('   no purchase: %s level %d (P.E.T. level %d required)' % (loot, level, PETM.level_need(level)))
             return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('pet_gear_shop_level_limit'))]
-        if self.package_done(loot) and loot in self.p.d.get('unique_packages', []):     # a unique package once (panel: paket_siniri;
+        if self.package_done(loot) and loot in self.p.d.get('unique_packages', []):     # a unique package once (panel: pack_limit;
             # if its contents already exist the rules below give the game's own error: items_shop_error_ship_contains_ship ...)
             self.log('   no purchase: %s (unique package already bought)' % loot)
             return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('shop_item_not_found'))]
@@ -1369,8 +1369,8 @@ class Shop:
 
     def prize(self, loot, n, source='mod'):
         """Quest, gate, mode, event and Dispatch reward: reward()'s panel-aware path. Credits, uridium, EP and honor with their own multipliers;
-        stackable items (ammo, resources, keys, technology items) with the 'mod_odul' multiplier; single items (ship, laser, design,
-        booster, P.E.T., ticket) as they are. source: the panel's sub-setting (gorev, kapi, mod). The shop, package, exchange and GM paths use reward()
+        stackable items (ammo, resources, keys, technology items) with the 'mode_reward' multiplier; single items (ship, laser, design,
+        booster, P.E.T., ticket) as they are. source: the panel's sub-setting (quest, gate, mod). The shop, package, exchange and GM paths use reward()
         (not scaled)."""
         key = PRIZE_CURRENCY.get(loot)
         if key:
@@ -1396,7 +1396,7 @@ class Shop:
     def _reward(self, loot, n, level=1):
         """Quest reward (other than credits/uridium/EP/honor): ammo, equipment (fitted to the active ship if there is a free slot; as in the save;
         not fitted if "Auto-equip new items" is off), ship, ship design, ore, booster, gate energy, log disc. A reward with no counterpart on the server (Assembly
-        resource, voucher ...) is kept in the profile (diger_esyalar). level: the level of a P.E.T. gear/protocol with levels (Assembly recipes)."""
+        resource, voucher ...) is kept in the profile (other_items). level: the level of a P.E.T. gear/protocol with levels (Assembly recipes)."""
         msgs = []
         RT.note(self.p, 'received_item', loot, n)                              # logbook
         if loot == PET_LOOT:                       # on the reward path the P.E.T. fell into the store and vanished (live test H43)
@@ -1508,7 +1508,7 @@ class Shop:
             msgs += [BOOSTER.update_cmd(self.p), legacy('0|LM|ST|LOT|%s|%d' % (loot, n))] + self.apply_stats()
         elif loot == 'resource_extra-energy' and self.gates:
             msgs += self.gates.bonus_energy(n)       # the Galaxy Gate generator's free energy
-        elif loot in DRONES:                           # Assembly/Dispatch: drone (Flax/Iris at most dron_azami, Apis/Zeus one each)
+        elif loot in DRONES:                           # Assembly/Dispatch: drone (Flax/Iris at most max_drones, Apis/Zeus one each)
             for _ in range(n):
                 if not self.drone_room(loot):
                     break
@@ -1556,7 +1556,7 @@ class Shop:
                 msgs.append(legacy('0|LM|ST|LOT|%s|%d' % (loot, n)))
             if loot in LOOT.KEYS and LOOT.key_line(self.p, LOOT.KEYS[loot]):         # loot key: HUD counter
                 msgs.append(legacy(LOOT.key_line(self.p, LOOT.KEYS[loot])))
-            if hidden(loot):        # invisible in the inventory, no system reads it: this reward is lost (test_odul_yollari catches it)
+            if hidden(loot):        # invisible in the inventory, no system reads it: this reward is lost (test_reward_paths catches it)
                 self.log('   WARNING: reward not recognized, will not show in the inventory: %s x%d (kept in the store, total %d)' % (loot, n, total))
             else:
                 self.log('   reward in the store: %s x%d (total %d)' % (loot, n, total))
@@ -1616,8 +1616,8 @@ class Shop:
     # ------------------------------------------------------------ selling
     def sale_value(self, loot, n=1):
         """Sale -> (currency field, amount) or None. The client's own value (the item's "sellable" trait, shown as credits in the hangar's item info;
-        data/client_items.json); otherwise the price's satis_orani (adaptation), ref_value for an item with no shop price. It is not sold for more than (or
-        the same as) the purchase price: then the price's satis_orani (SL-01 was bought for 3,000 U and sold for the client's value of 1,250,000 C)."""
+        data/client_items.json); otherwise the price's sale_ratio (adaptation), ref_value for an item with no shop price. It is not sold for more than (or
+        the same as) the purchase price: then the price's sale_ratio (SL-01 was bought for 3,000 U and sold for the client's value of 1,250,000 C)."""
         v = UPG.ITEMS.get(loot, {}).get('selling')
         if v:
             pr = self.price(loot)
@@ -1634,7 +1634,7 @@ class Shop:
         return pr[0], int(pr[1] * n * ITEMS['sale_ratio'])
 
     def ref_value(self, loot):
-        """Value of an item not in the shop (items.json _satis_degerleri): laser/shield/speed are scaled by power against the strongest uridium shop item
+        """Value of an item not in the shop (items.json sale_values): laser/shield/speed are scaled by power against the strongest uridium shop item
         in the same table; the others from the prefix table."""
         for table, key in STAT_TABLES:
             row = ITEMS[table].get(loot)
@@ -1708,7 +1708,7 @@ class Shop:
 
     def sell_drone(self, f):
         """HangarShipSellDroneRequest {droneId}: the drone is sold; the items on it and its design return to the inventory. Value: the client's
-        "sellable" value (credits; Flax 100,000, Iris 500,000), otherwise the satis_orani of the price of the last drone of that type."""
+        "sellable" value (credits; Flax 100,000, Iris 500,000), otherwise the sale_ratio of the price of the last drone of that type."""
         x = self.p.drone(f.get('droneId') or 0)
         if not x or DRONES[x['lootId']].get('single'):        # Apis/Zeus are not sold (no "sellable" in the client)
             return [('HangarShipSellDroneCommand', dict(resultId=0, errorMessage=stack_msg('eqt_error_generic'), drones=self.drone_views()))]
@@ -1838,7 +1838,7 @@ class Shop:
 
     def drone_config_msg(self, cid, active, sid=None):
         """The drones and fitted items in one config of a ship (HangarDroneEquipmentMsg; item ids
-        SingleDroneEquipmentMsg.defaults, design and appearance design/visual; the designs are in the ship's config, dron_tasarim)."""
+        SingleDroneEquipmentMsg.defaults, design and appearance design/visual; the designs are in the ship's config, drone_design)."""
         dc = self.p.drone_config(cid, sid)
         drones = []
         team = self.p.design_mods(cid, sid).get('drone_laser', 0)   # Havoc, Cerberus: to the drone lasers when all drones have that design
@@ -2262,7 +2262,7 @@ class Shop:
         with self.p.lock:
             self.p.d['ships'][sid]['favorite'] = bool(f.get('favourite'))
             self.p.dirty = True
-        self.log('   hangar: %s favorite %s' % (self.p.ship(sid)['lootId'], 'evet' if f.get('favourite') else 'no'))
+        self.log('   hangar: %s favorite %s' % (self.p.ship(sid)['lootId'], 'yes' if f.get('favourite') else 'no'))
         return [('HangarShipFavouriteCommand', {'resultId': 1, 'errorMessage': None}), self.ships_cmd()]
 
     def clear_config(self, f):
@@ -2395,7 +2395,7 @@ class Shop:
 
     def import_config(self, f):
         """Transfer System: everything fitted on the source ship is moved to the target ship (the target's old items go to the inventory): the ship slots of both
-        configs, lasers/generators fitted to drones (dron_konfig), drone designs (dron_tasarim) and P.E.T. equipment (pet_konfig);
+        configs, lasers/generators fitted to drones (drone_config), drone designs (drone_design) and P.E.T. equipment (pet_config);
         all tied to the ship (hangar). Nothing stays fitted on the source: a ship module that cannot be fitted to the target and a QFC tied to another ship
         go to the inventory, with a warning on screen (user report 2026-10-25: designs, the P.E.T. and these modules stayed on the old ship and did not show in the
         normal inventory when the old ship was not selected). Every slot of the target must take the number of items moved."""
@@ -2486,12 +2486,12 @@ class Shop:
                 loot = self.p.d['items'].get(str(iid)) or ''
                 slot = slot_of(loot)
                 if not loot:
-                    fail('bilinmeyen eşya %s' % iid)
+                    fail('unknown item %s' % iid)
                 elif to_inv:
                     rest = [i for i in cfg.get('extra', []) if i not in ids]      # those removed in the same request do not count (clear_config)
                     if iid in cfg.get('extra', []) and len(rest) > self.capacity('extra', sid, extras=loots(rest)):
                         # the slot CPU cannot be removed while the slots it opened are full (the client's text: "Error: Slot CPU is currently in use.")
-                        fail('%s çıkmaz: ekstra yuvaları dolu' % loot)
+                        fail('%s can\'t be removed: the extra slots are full' % loot)
                         err = 'drone_slotCPUinUse'
                     elif detach(iid):
                         moved.append((iid, loot))
@@ -2505,17 +2505,17 @@ class Shop:
                         moved += [(o, self.p.d['items'].get(str(o), '')) for o in RS.equip(self.p, cfg, iid, loot)]
                         moved.append((iid, loot))
                 elif pet_only(loot) and dst != 'pet':
-                    fail('%s yalnız P.E.T.\'e takılır' % loot)
+                    fail('%s only fits the P.E.T.' % loot)
                 elif loot in DESIGNS:
                     # drone design: the drone's "design" or "visual" slot (by the item's type); the old one returns to the inventory
                     if dst != 'drone' or not drone:
-                        fail('%s yalnız drona takılır (%r)' % (loot, dst))
+                        fail('%s only fits a drone (%r)' % (loot, dst))
                         continue
                     old = self.p.drone_design_id(drone, DESIGNS[loot]['slot'], cid, sid)
                     if old == iid:
                         continue
                     if busy.get(iid, ship['hangarId']) != ship['hangarId']:
-                        fail('%s başka gemide takılı' % loot, 'other_ship')
+                        fail('%s is fitted on another ship' % loot, 'other_ship')
                         continue
                     detach(iid)
                     # only in this config of this ship (the design of the other config and the other ships stays the same)
@@ -2528,7 +2528,7 @@ class Shop:
                     if (f.get('slotSet') or '').lower() == 'heat' and PETM.heat_slot_ok(loot):
                         pslot = 'heat'                    # HEAT slot: laser or shield generator (HEAT active from level 4)
                     if not self.pet.owned or not pslot:
-                        fail("%s P.E.T.'e takılamaz" % loot)
+                        fail("%s can't be fitted on the P.E.T." % loot)
                         continue
                     lst = pcfg[pslot]
                     if iid in lst:
@@ -2537,13 +2537,13 @@ class Shop:
                         old = lst.pop()
                         moved.append((old, self.p.d['items'].get(str(old), '')))
                     if busy.get(iid, ship['hangarId']) != ship['hangarId']:
-                        fail('%s başka gemide takılı' % loot, 'other_ship')
+                        fail('%s is fitted on another ship' % loot, 'other_ship')
                     elif len(lst) >= self.pet.open_slots(pslot):
-                        fail('P.E.T. %s yuvaları dolu (%d)' % (pslot, self.pet.open_slots(pslot)), 'pet_full')
+                        fail('P.E.T. %s slots are full (%d)' % (pslot, self.pet.open_slots(pslot)), 'pet_full')
                     elif pslot in PETM.UNIQUE and loot in [self.p.d['items'].get(str(i)) for i in lst]:
-                        fail('%s zaten takılı' % loot, 'pet_already')
+                        fail('%s is already fitted' % loot, 'pet_already')
                     elif self.pet.d['level'] < PETM.level_need(self.p.item_level(iid)):
-                        fail('%s seviye %d: P.E.T. seviyesi %d gerekir' % (loot, self.p.item_level(iid),
+                        fail('%s level %d: needs P.E.T. level %d' % (loot, self.p.item_level(iid),
                                                                            PETM.level_need(self.p.item_level(iid))))
                         err = 'pet_gear_requirement'
                         # the client's text "Required: P.E.T. Level %level%" (live test: the placeholder stayed empty)
@@ -2553,16 +2553,16 @@ class Shop:
                         lst.append(iid)
                         moved.append((iid, loot))
                 elif not slot:
-                    fail('%s buraya takılamaz (%r)' % (loot, dst))
+                    fail('%s can\'t be fitted here (%r)' % (loot, dst))
                 elif dst == 'drone':
                     lst = dcfg.setdefault(str(drone['uid']), []) if drone else None
                     if lst is not None and iid in lst:
                         continue
                     held = extras_of([cfg.get('extra', [])] + list(dcfg.values()), iid) if loot in DRONE_EXTRAS else []
                     if not drone or not drone_ok(loot):
-                        fail('%s drona takılamaz (dron %s)' % (loot, f.get('droneId')))   # laser, shield generator and extras
+                        fail('%s can\'t be fitted on a drone (drone %s)' % (loot, f.get('droneId')))   # laser, shield generator and extras
                     elif busy.get(iid, ship['hangarId']) != ship['hangarId'] or len(lst) >= DRONES[drone['lootId']]['slot']:
-                        fail('dron %s dolu ya da eşya başka gemide' % f.get('droneId'))
+                        fail('drone %s is full or the item is on another ship' % f.get('droneId'))
                     elif loot in held or (loot.startswith(REPBOT) and any(l.startswith(REPBOT) for l in held)):
                         # one of each extra per config, ship and drones together (client FAQ drones_specials_p)
                         fail('%s: already in the config (ship or drone)' % loot)
@@ -2576,11 +2576,11 @@ class Shop:
                     if iid in lst:
                         continue
                     if busy.get(iid, ship['hangarId']) != ship['hangarId']:
-                        fail('%s başka gemide takılı' % loot, 'other_ship')
+                        fail('%s is fitted on another ship' % loot, 'other_ship')
                     elif slot == 'upgrades' and not GM.equip_allowed(self.p, iid, ship['lootId']):
-                        fail('%s bu gemiye takılmaz (%s)' % (loot, ship['lootId']))      # the module's ships
+                        fail('%s doesn\'t fit this ship (%s)' % (loot, ship['lootId']))      # the module's ships
                     elif slot == 'upgrades' and GM.type_taken(self.p, iid, lst):
-                        fail('%s: gemide %s türünden modül var' % (loot, GM.kind(loot)), 'same_module')    # one module of each type
+                        fail('%s: the ship already has a module of type %s' % (loot, GM.kind(loot)), 'same_module')    # one module of each type
                     elif slot == 'QuantumFluidCore' and QF.equip_allowed(self.p, iid, ship['lootId'], lst):
                         fail('%s: %s' % (loot, QF.equip_allowed(self.p, iid, ship['lootId'], lst)),     # linked ship, one each of AX/DF
                              'qfc_ship' if (QF.state(self.p, iid) or {}).get('ship') != ship['lootId'] else 'same_qfc')
@@ -2592,10 +2592,10 @@ class Shop:
                                               and any(l.startswith(REPBOT) for l in extras_of([lst] + list(dcfg.values()), iid))):
                         # one repair robot per config (user report 2026-10-24: two could be fitted); the client's text
                         # "Only one of these items is allowed per configuration."
-                        fail('%s: config\'te onarım robotu ya da dronda aynı ekstra var' % loot)
+                        fail('%s: the config already has a repair robot, or a drone has the same extra' % loot)
                         err = 'special_generic_hint'
                     elif len(lst) >= self.capacity(slot, sid, extras=loots(cfg.get('extra', []))):
-                        fail('%s yuvaları dolu' % slot)
+                        fail('%s slots are full' % slot)
                     else:
                         detach(iid)                                       # if fitted on a drone or P.E.T. it is taken from there
                         lst.append(iid)
@@ -2606,7 +2606,7 @@ class Shop:
                 self.p.dirty = True
                 self.p.sync_equipment()
             pet_changed = {k: list(v) for k, v in pcfg.items()} != pet_before
-        where = ' (dron %s%s)' % (f.get('droneId'), ' ' + f['slotSet'] if f.get('slotSet') else '') if 'drone' in (src, dst) else ''
+        where = ' (drone %s%s)' % (f.get('droneId'), ' ' + f['slotSet'] if f.get('slotSet') else '') if 'drone' in (src, dst) else ''
         self.log('   hangar %s config %s: %s %s -> %s%s%s' % (ship['lootId'], cid, ', '.join(l.rsplit('_', 1)[-1] for i, l in moved) or '-',
                                                             src, dst, where, ' (error: %s)' % err if err else ''))
         ok = bool(moved) or not err

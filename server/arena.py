@@ -3,9 +3,9 @@ Trinity Trials.
 
 Their common flow: a portal in X-1 and X-8; jumping to the portal (J) opens the client's gate window (VoyagersGateWindowCommand /
 TrinityTrialsGateWindowCommand: difficulties, free entry, token); the window's entry request (VoyagersGateEnterRequest {isFree,
-instanceLevel} / TrinityTrialsGateEnterRequest {attributeType, difficulty}) -> jump to the gate map; 20 waves (pve_ortak.Kosu);
+instanceLevel} / TrinityTrialsGateEnterRequest {attributeType, difficulty}) -> jump to the gate map; 20 waves (pve_common.Run);
 when the player dies the run ends (no respawn on the mode map). Daily entries per map (X-1 and X-8 separate): 1 free (VIP badge +1 / +2),
-extra ones with a token (Voyagers' Oath Token, Trinity Token). Pass (gecis.Gecis): free and VIP rewards from the points of the finishes.
+extra ones with a token (Voyagers' Oath Token, Trinity Token). Pass (mode_passes.Pass): free and VIP rewards from the points of the finishes.
 Voyagers' Ascent: 5 difficulties (opens when the previous one is finished with 3 stars); 1-3 stars by time (15/10/5 min); star rewards
 and pass points; 3 stars give one extra free entry; the token drops only on finishing. Voidmare: takes no damage for 5 s and, if the
 player is within 500 units, fires a missile worth 5% of HP every second.

@@ -1,4 +1,4 @@
-"""Achievements and titles (profile key "basarimlar"; data data/achievements.json <- the client's achievement XMLs, tools/achievements.py).
+"""Achievements and titles (profile key "achievements"; data data/achievements.json <- the client's achievement XMLs, tools/achievements.py).
 
 Record: AchievementListRequest {displayTitleId} -> AchievementListCommand {list: completed achievements (AchievementInfoCommand
 {achievementId, level: completed level, score: that level's target, lastUpdate}), unlockAchievements1: achievements in progress (level:
@@ -10,7 +10,7 @@ From the client code: on completion "0|A|ACG|<achievement>_<grade>|<count>" (gra
 Events arrive through player_profile.ach(type, ...) (world, quests, gates, shop, P.E.T.): kill, gain, box, box_ammo, quest, map, jump,
 distance, shot, damage, minute, formation, equip, gate, death, level, pet_level, ability, laser_types, tutorial, season_level,
 dispatch, event_score, assembly_collect, package, gate_wave; E6: display (the display setting's displayUse2d: 3D), egg (the client's
-EggTriggerRequest), wb_heal / wb_damage (HP repaired and damage taken in the World Boss fight), rekor_ebl / rekor_plutus (champion
+EggTriggerRequest), wb_heal / wb_damage (HP repaired and damage taken in the World Boss fight), record_ebl / record_plutus (champion
 achievements: in the single-player ranking the personal record is first place). Conditions with no counterpart (PvP, player conversion with WIZ-X, clan,
 Skylab, champions of dead mods ...) stay in the data and do not progress.
 """
@@ -319,7 +319,7 @@ class Achievements:
                     if v <= st['score'].get(aid, 0):
                         continue
                     st['score'][aid] = v
-                elif op == 'times':                  # number of events in the last v seconds (TriggerMine); reset on death (olumde_sifir)
+                elif op == 'times':                  # number of events in the last v seconds (TriggerMine); reset on death (reset_on_death)
                     t = time.time()
                     times = [x for x in st.setdefault('time', {}).get(aid, []) if t - x < v] + [t]
                     st['time'][aid] = times
@@ -359,7 +359,7 @@ class Achievements:
                 # (achievement_destroy_centuryfalcon has one level, grade 2): live test H29, an empty notification box appeared
                 msgs.append(legacy('0|A|ACG|%s_%d|%d' % (aid, c.get('grade', lv), target(c))))
                 self.log('   achievement: %s level %d (+%d points%s)' % (aid, lv, c.get('points', 0),
-                                                                   ', unvan %s' % c['title'] if c.get('title') else ''))
+                                                                   ', title %s' % c['title'] if c.get('title') else ''))
                 for meta in METAS.get(aid, ()):
                     with self.p.lock:
                         st['score'][meta] = lv
@@ -427,7 +427,7 @@ class Achievements:
                     st['title'] = t
                     self.p.dirty = True
                 msgs = self.title_msgs() or [legacy('0|n|trm|%d' % self.p.user_id)]     # removed: the client clears it (AssembleRemoveTitle)
-                self.log('   unvan: %s' % (TITLE_KEYS.get(t) or 'none'))
+                self.log('   title: %s' % (TITLE_KEYS.get(t) or 'none'))
             else:
                 self.log('   title not selected: %d is not owned' % t)
         self.sync()

@@ -10,7 +10,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server'))
-os.environ.setdefault('OO_SAVE_DIR', tempfile.mkdtemp())        # yollar.SAVE: the bot name log (ad_kaydi) is not the real one
+os.environ.setdefault('OO_SAVE_DIR', tempfile.mkdtemp())        # paths.SAVE: the bot name log (name_log) is not the real one
 import event_calendar as CAL_                                                  # events independent of the wall clock (like the server tests):
 CAL_._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL_.forced(k) or 'periods' in CAL_.EVENTS[k] or CAL_.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL_.EVENTS[k])))(CAL_._on)
 CAL_.configure(['x', '--event=none'])
@@ -666,7 +666,7 @@ class Society(unittest.TestCase):
         k = IX.decision(self.y, b, 'followup', 'Nova', who, '1-5', 'come to 1-5', self.now)
         self.assertEqual((k['accept'], k['template'][0]), (False, 'cant_come'))   # level too low: says so instead of promising
 
-    # ------------------------------------------------------------ renamed and deleted bots everywhere (ad_kaydi)
+    # ------------------------------------------------------------ renamed and deleted bots everywhere (name_log)
     def nova_clan_with(self, *bots):
         import clan as KL
         self.p.d['pilot']['credits'] = 1_000_000
@@ -1360,7 +1360,7 @@ class ReviewRegressions(unittest.TestCase):
         from bot import events as IX
         b = Bot(dict(no=1, name='a', company=1, personality=PS.generate_personality(random.Random(1))))
         table = {'drop': {'84': {'resource_logfile': {'count': 2, 'probability': 1.0}, 'resource_collectable_agate-splinter': [3, 3]}}}
-        with patch.object(IX, 'sections', return_value=[('agatus', table)]):       # Agatus: {adet, olasilik} broke the bots
+        with patch.object(IX, 'sections', return_value=[('agatus', table)]):       # Agatus: {count, probability} broke the bots
             IX.drop(b, 1, '84')
         self.assertEqual(b.k['stats'].get('event_drop'), 5)
 
@@ -2028,7 +2028,7 @@ class Languages(unittest.TestCase):
                 self.assertTrue(PS.NAME_PATTERN.match(PS.generate_name(r, code)), code)
             self.assertEqual(set(LD.LANGUAGES[code]['templates']), set(SPC.TEMPLATES), code)          # every situation in every language
             self.assertEqual(len(SPC.DIALOGUE[code]), len(SPC.DIALOGUE['en']), code)                  # and every short conversation
-            self.assertFalse(any('lag' in s or 'лага' in s for s in LD.LANGUAGES[code]['templates']['general']), code)   # complaints: sikayet
+            self.assertFalse(any('lag' in s or 'лага' in s for s in LD.LANGUAGES[code]['templates']['general']), code)   # complaints
             b = Bot(dict(no=1, name='x', company=1, personality=PS.generate_personality(random.Random(1), lang=code)))
             self.assertTrue(SPC.template(b, 'new_ship', ship='goliath'))
 
@@ -2150,7 +2150,7 @@ class PlayerSuggestions(unittest.TestCase):
         modes = MOD.sec(self.y)
         self.assertEqual(len(modes), 2)
         u = user(modes[0])
-        self.assertEqual((u['role'], u['clanTag']), ('mod', 'CM'))         # coloured by the client patch (ModeratorRengi)
+        self.assertEqual((u['role'], u['clanTag']), ('mod', 'CM'))         # coloured by the client patch (ModeratorColor)
         import clan as KL
         self.assertFalse(any(KL.Clan.valid_tag(t) for t in ('CM', 'cm', 'СМ', 'ᴄᴍ')))
         self.assertTrue(KL.Clan.valid_tag('GM'))
@@ -2283,7 +2283,7 @@ class PlayerSuggestions(unittest.TestCase):
         leader.k['level'], leader.k['credits'] = 12, 5_000_000
         leader.k['personality']['archetype'] = 'leader'
         leader.k['personality']['traits'].update(sociability=0.9, aggression=0.1)
-        leader.k['company'] = 1                                      # same company as the player's clan (firma 1)
+        leader.k['company'] = 1                                      # same company as the player's clan (company 1)
         self.y.settings['bots_per_clan'] = 1
         for _ in range(60):
             if leader.k.get('clan'):
@@ -2370,7 +2370,7 @@ class PlayerSuggestions(unittest.TestCase):
 
 
 class BotRankPoints(unittest.TestCase):
-    """Bot rank points follow the same wiki formula as the player's (rutbe.breakdown)."""
+    """Bot rank points follow the same wiki formula as the player's (ranks.breakdown)."""
 
     def test_formula_matches_wiki(self):
         import ranks as RT
@@ -2535,7 +2535,7 @@ class DefenseDronesAmmo(unittest.TestCase):
         self.assertTrue(AC.slow_down(w, n, w, 0.2, now + 2))                # badly hurt: freezes
         self.assertIn('frozen', w.hero_effects.d)
         self.assertEqual(b.k['stock'][AC.RIC], 1)
-        # through the combat step, attacking a player who doesn't shoot back (live: savas never reached yavaslat then)
+        # through the combat step, attacking a player who doesn't shoot back (live: combat never reached the slowing step then)
         w.hero_effects.d.clear()
         n.__dict__.pop('cooldown', None)
         dcr = b.k['stock'][AC.DCR]

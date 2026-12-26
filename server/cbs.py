@@ -17,7 +17,7 @@ CBS-4 Virtual rival clans: on empty asteroids a rival progresses over time (Prog
 enemy station (HOSTILE); its deflector is on outside prime time. Destroying a rival's modules gives 500-2,600 U, its center 5,000 U + 50,000 credits.
 Client: requests Equip/UnequipModule, BuildStation, DeflectorShieldStatusChange, EmergencyRepair, MapAssetActivation, TradeRequest (at the
 station), HangarShipRepairModule; emergency repair 20 s x 7,500 (official EN/DE FAQ; forum 127469 says 20 min: mistranslation); clan window ClanBattleStationInfo / BattleStationHistoryList;
-galaxy map StarmapStationCommand. In the profile: cbs {modules {iid: {loot, level, can, kalkan}}, asteroids {id: ...}, daily [...], stats}.
+galaxy map StarmapStationCommand. In the profile: cbs {modules {iid: {loot, level, hp, shield}}, asteroids {id: ...}, daily [...], stats}.
 On a multiplayer server (several clients, friend server) the asteroids are single for everyone: in the server player's save (shared); at first
 each player had their own asteroids, and the rival and stations looked different from client to client (user 2026-10-24). They belong to the
 clan of whoever built the station (clan): the clan's members manage it (rights clan.RIGHTS), others see it as another clan's station (colour:
@@ -168,7 +168,7 @@ def level_value(row, lv):
 
 
 def hp_sync(m):
-    """When the panel's CBS HP multiplier changes, a module's HP and shield (and for a rival the maximum) are scaled proportionally (m['ksi']: the
+    """When the panel's CBS HP multiplier changes, a module's HP and shield (and for a rival the maximum) are scaled proportionally (m['cbs']: the
     multiplier the saved values were scaled with; 1.0 if missing)."""
     k = float(SET.get('cbs_hp'))
     old = m.get('cbs', 1.0)
@@ -208,7 +208,7 @@ class Cbs:
     def __init__(self, profile, shop, log=print):
         self.p, self.m, self.log = profile, shop, log
         self.world = None
-        self.near = None                        # menzildeki asteroit
+        self.near = None                        # the asteroid in range
         self.shown_assets = []                  # entities sent on this map
         self.next_raid = {}
         self.raiders = {}                       # alien -> asteroid
@@ -601,7 +601,7 @@ class Cbs:
         hp = hp_max(m)
         return hp, min(SET.I32, int(hp * D['shield_ratio']))
 
-    # ------------------------------------------------------------ komutlar
+    # ------------------------------------------------------------ commands
     def module_cmd(self, iid, aid=-1, slot=-1, now=None):
         now = time.time() if now is None else now
         m = self.module(iid)
@@ -1655,7 +1655,7 @@ class Cbs:
 
     def raid_power(self, aid, n, now):
         """HP+shield per raider and shot damage per the station (the map's ordinary aliens could not scratch the 1-million satellites; live test: the
-        raid ended in 10 s): the weapons clear the raid unaided in ~sure_sn, and in that time the raid takes ~damage_ratio of the modules'
+        raid ended in 10 s): the weapons clear the raid unaided in ~duration_sec, and in that time the raid takes ~damage_ratio of the modules'
         HP+shield. If the player hits too it ends earlier."""
         B = D['raid']
         boost = 1 + self.booster_pct(aid, 'damage', now) / 100.0
@@ -1780,7 +1780,7 @@ class Cbs:
         return msgs
 
     def rival_repair(self, aid, a, now):
-        """When the attack stops (passive_repair.gecikme_sn) the rival's live modules are repaired and their shields refill; if on the map, health bars
+        """When the attack stops (passive_repair.delay_sec) the rival's live modules are repaired and their shields refill; if on the map, health bars
         every 5 s."""
         dt = min(5.0, max(0.0, now - a.get('last_repair', now)))
         a['last_repair'] = now
@@ -2188,7 +2188,7 @@ def race_leader(a):
 
 
 def refund_race(cid, modules):
-    """The modules of the bot clan that lost (or quit) the race on the asteroid go to the clan's stock (k['ksi']['stok'])."""
+    """The modules of the bot clan that lost (or quit) the race on the asteroid go to the clan's stock (k['cbs']['stock'])."""
     k = KL.CLANS.get(int(cid))
     if k is None or not modules:
         return

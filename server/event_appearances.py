@@ -82,7 +82,7 @@ def season(sid):
 
 
 def season_track(key, rows, sid):
-    """Reward track ('ucretsiz' | 'gold' | 'ext': [[level, lootId, count]]) -> with the season's designs: the season's drone and P.E.T.
+    """Reward track ('free' | 'gold' | 'ext': [[level, lootId, count]]) -> with the season's designs: the season's drone and P.E.T.
     designs instead of those of the season in the save; if the season has a ship design, instead of the Gold track's last reward (the big Gold reserve)."""
     s = season(sid)
     swap = {RECORDED['drone']: s['drone'], RECORDED['pet']: s['pet']}

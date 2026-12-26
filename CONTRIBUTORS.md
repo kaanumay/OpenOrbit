@@ -101,16 +101,16 @@ python tests/run_tests.py -j 2 -v          # 2 jobs at once, print every job
   load unchanged after your change.
 - **The client is not modified.** Client-side fixes go into the BepInEx plugin, which hooks methods at runtime. Build it
   locally to test (`dotnet build server/panel/plugin -c Release "-p:ClientDir=<client folder>"`), check that every patch
-  loads (`<client>/BepInEx/LogOutput.log` has one `istemci yaması: <name>` line per `Apply("...")` in `Patches.cs`, and no
-  `istemci yaması uygulanmadı`), then restore the DLL before committing: `git restore server/panel/plugin/OpenOrbitPatch.dll`.
+  loads (`<client>/BepInEx/LogOutput.log` has one `client patch: <name>` line per `Apply("...")` in `Patches.cs`, and no
+  `client patch not applied`), then restore the DLL before committing: `git restore server/panel/plugin/OpenOrbitPatch.dll`.
   Commit only the C# sources.
 - **Never connect anything to the official game servers.** The panel downloads the client from the official CDN with one
   connection; parallel range requests get the IP blocked. Don't add other network access to the server or the panel.
 - **Leave the user's machine as you found it.** Close only the game, server and panel processes you started. Don't touch
   `server/save/`, `server/logs/`, downloaded clients (`DarkOrbit_Version*/`) or generated protocol versions
   (`server/data/protocols/`).
-- Some log lines and plugin messages are still Turkish (the project's first language), e.g. `istemci yaması:`. Don't
-  translate strings that other code, tests or docs search for.
+- Code, comments, log lines and plugin messages are in English. The Turkish that remains is there on purpose: translations,
+  chat recognition, and names that saves, the protocol or old installs still use. Don't rename those.
 
 ## Checking a change in the game
 

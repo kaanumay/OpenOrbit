@@ -119,12 +119,12 @@ def jump_list():
     assert not any(H.name(m).startswith(('5-', 'BL-')) for m in sum(groups.values(), []))
     pr.d['pilot']['uridium'] = 0
     groups = dict(zip(CIT.jcpu_list(pr)[1]['message'].split('|')[4::2], CIT.jcpu_list(pr)[1]['message'].split('|')[5::2]))
-    assert '-2' in groups and '1000' not in groups                 # uridyum yetmiyor
+    assert '-2' in groups and '1000' not in groups                 # not enough uridium
     print('jump list: ok')
 
 
 def auto_refine():
-    pr = Profile(seed(), os.path.join(TMP, 'aritma.json'))
+    pr = Profile(seed(), os.path.join(TMP, 'refining.json'))
     pr.d['position'].update(mapId=5, x=10000, y=6000)
     sent = []
     w = world.World(pr, lambda m: sent.extend(m), lambda s: None, 5, None)
@@ -165,9 +165,9 @@ def auto_refine():
     assert not any(n == 'LegacyModule' and 'auto_ore_update' in f.get('message', '') for n, f in sent)
     gs['autoRefinement'] = True
     del sent[:]
-    w.finish_harvest(ore_at_hero(TERBIUM))                         # Terbium 13: Duranium'a yetmez; Prometid'e yeter
+    w.finish_harvest(ore_at_hero(TERBIUM))                         # Terbium 13: not enough for Duranium; enough for Prometid
     # 40 Prometium + 15 Endurium -> 1 Prometid (Endurium uses 10, the remaining 5 is not enough for a second); with 9+1 Prometid 9 Duranium
-    # Promerium'a yetmez
+    # not enough for Promerium
     assert counts() == {PROMETIUM: 20, ENDURIUM: 5, TERBIUM: 13, XENOMIT: 2, PROMETID: 10, DURANIUM: 9}, counts()
     assert any(n == 'LegacyModule' and 'auto_ore_update' in f.get('message', '') for n, f in sent)
     # cargo box: Endurium and Terbium come -> new Prometid and Duranium, and from them Promerium with Xenomit
@@ -185,7 +185,7 @@ def auto_refine():
     pr.add_ores({PROMETIUM: 200, ENDURIUM: 200, TERBIUM: 199, XENOMIT: 3})
     del sent[:]
     w.finish_harvest(ore_at_hero(TERBIUM))
-    # 10 Prometid (200 Prometium, 100 Endurium) + 10 Duranium (200 Terbium, 100 Endurium) -> 1 Promerium; kalan Xenomit 2
+    # 10 Prometid (200 Prometium, 100 Endurium) + 10 Duranium (200 Terbium, 100 Endurium) -> 1 Promerium; 2 Xenomit left
     assert counts() == {XENOMIT: 2, PROMERIUM: 1}, counts()
     pr.d['ores'] = []
     pr.add_ores({PROMETIUM: 400, ENDURIUM: 400, TERBIUM: 400, XENOMIT: 1})
@@ -224,7 +224,7 @@ def dark():
     import event_gate as EKP
     import settings as SET
     assert EKP.DARK_MAPS == {227, 230, 231, 232, 233, 234, 235, 236}, EKP.DARK_MAPS
-    pr = Profile(seed(), os.path.join(TMP, 'karanlik.json'))
+    pr = Profile(seed(), os.path.join(TMP, 'dark.json'))
     pr.d['position'].update(mapId=227, x=10000, y=6000)
     for dark, setting, want in ((True, True, True), (False, True, False), (True, False, False)):
         SET.configure(path=os.path.join(TMP, 'ay.json'))

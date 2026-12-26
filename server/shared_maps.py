@@ -132,7 +132,7 @@ class Map:
         o = self.owners(now).get(n.id)
         return (o if o is not None else self.leader) is w
 
-    # ------------------------------------------------------------ mesajlar
+    # ------------------------------------------------------------ messages
     def mirror(self, source, msgs):
         """The source world's messages visible to everyone, to the other members (those of the ships they know)."""
         out = [(m, uid_list(m)) for m in msgs if not (m[0] == 'VisualModifierCommand' and m[1].get('modifier') == FLASHLIGHT)]
@@ -177,7 +177,7 @@ class Map:
             if uid not in w.players:
                 w.players[uid] = sig = signature(w, m)
                 msgs += [(n, dict(f, clanDiplomacy=dict(f['clanDiplomacy'], type=sig[1]))) if n == 'ShipCreateCommand' and f.get('userId') == m.hid
-                         else (n, f) for n, f in m.gorunum_msgs(now)]
+                         else (n, f) for n, f in m.appearance_msgs(now)]
         for uid, m in cur.items():
             sig = pet_signature(w, m)
             if sig and uid not in w.pets:

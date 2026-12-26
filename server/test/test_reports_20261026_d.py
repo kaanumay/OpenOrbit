@@ -1,5 +1,5 @@
 """Player reports #11, #12, #13 test (no client, at session level):
-- #11 returning home from a gate: the exit portals have 'varis' = 'istasyon' (change_map lands at the target's station, not the centre); the
+- #11 returning home from a gate: the exit portals have 'arrival' = 'station' (change_map lands at the target's station, not the centre); the
   EBL exit to Black Light is an exception;
 - #12 Jump CPU: JP-01/JP-02 to the station, AJP-01 to a random place on the target map;
 - #13 LoW: the entrance is in the bottom-left corner, the relays are at fixed places and the first is visible from the entrance on, waves
@@ -55,7 +55,7 @@ def new_profile(name, map_id=5, faction=2):
 
 # ------------------------------------------------------------------ #11 and #12: return home, jump CPU
 def return_from_gate():
-    # every instance exit portal is the 'cikis' gate that returns home and lands at the station; the EBL exit goes to Black Light, not the station
+    # every instance exit portal is the 'exit' gate that returns home and lands at the station; the EBL exit goes to Black Light, not the station
     src = {f: open(os.path.join(SERVER, f), encoding='utf8').read() for f in
            ('galaxy_gates.py', 'event_gate.py', 'arena.py', 'astral.py', 'mimesis.py', 'apotheosis.py', 'world_boss.py', 'ebl.py')}
     for f, text in src.items():
@@ -86,7 +86,7 @@ def return_from_gate():
         # at a target without a station it lands next to the portal (old behaviour)
         s.change_map(200, dict(gateId=1, target=200, arrival='station'))
         assert pos() == H.arrival(5, 200, 2)
-        # the old forms are not broken: the 'varis' coordinate, an explicit position
+        # the old forms are not broken: the 'arrival' coordinate, an explicit position
         s.change_map(5, dict(gateId=1, target=5, arrival=(1234, 2345)))
         assert pos() == (1234, 2345)
         s.change_map(5, None, 'station')

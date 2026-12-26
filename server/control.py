@@ -67,14 +67,14 @@ TRACE = Trace()
 def chat_trace(direction, kind, body):
     """The chat server's frames (chat.py): the JSON ones with type 't', the others raw bytes."""
     if isinstance(body, dict):
-        TRACE.add(direction, 'Sohbet:t%s' % body.get('t'), body)
+        TRACE.add(direction, 'Chat:t%s' % body.get('t'), body)
     else:
         import json as _j
         try:
             d = _j.loads(bytes(body).decode('utf8'))
-            TRACE.add(direction, 'Sohbet:t%s' % d.get('t'), d)
+            TRACE.add(direction, 'Chat:t%s' % d.get('t'), d)
         except (ValueError, UnicodeDecodeError, AttributeError):
-            TRACE.add(direction, 'Sohbet:0x%02x' % kind, {'byte': bytes(body[:200]).hex(), 'length': len(body)})
+            TRACE.add(direction, 'Chat:0x%02x' % kind, {'byte': bytes(body[:200]).hex(), 'length': len(body)})
 
 
 def _json(v):
@@ -136,7 +136,7 @@ class Control:
             s = K.session()
             tot = G.PROFILE.gain(credits=credits, uridium=uridium, ep=ep, honor=honor)
             msgs = s.world.reward_msgs(tot, ep=ep, honor=honor) if s.world and (ep or honor) else []
-            s.send(msgs + s.shop.money_msgs(), 'kontrol: para')
+            s.send(msgs + s.shop.money_msgs(), 'control: money')
             return tot
 
         def give(loot, n=1):
@@ -226,8 +226,8 @@ class Control:
         if tree.body and isinstance(tree.body[-1], ast.Expr):
             last = ast.Expression(tree.body.pop().value)
         with contextlib.redirect_stdout(buf):
-            exec(compile(tree, '<kontrol>', 'exec'), ns)
-            val = eval(compile(last, '<kontrol>', 'eval'), ns) if last else ns.get('_')
+            exec(compile(tree, '<control>', 'exec'), ns)
+            val = eval(compile(last, '<control>', 'eval'), ns) if last else ns.get('_')
         return {'output': buf.getvalue(), 'value': _json(val)}
 
     # ------------------------------------------------------------------ commands

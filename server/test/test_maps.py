@@ -15,7 +15,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL        # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_hafta_sonu_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_weekend_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])     # yearly events off (tests are date-independent)
 import map_links as H            # noqa: E402
 import world                  # noqa: E402
@@ -97,7 +97,7 @@ def main():
         assets = [a for a in H.map_world(mid, tpl)['entry'] if a['_m'] == 'AssetCreateCommand']
         assert [a['type']['typeValue'] for a in assets] == [kind], (mid, assets)
         gs = H.gates(mid)
-        # official server record 2026-10-27: 1-5's Mission Control is 1,500 units from the 4-4 portal (harita_duzeni.json structures)
+        # official server record 2026-10-27: 1-5's Mission Control is 1,500 units from the 4-4 portal (map_layout.json structures)
         assert min(math.hypot(assets[0]['posX'] - g['x'], assets[0]['posY'] - g['y']) for g in gs) >= 1500, mid
     # the Trader of 5-2 is a visible pirate station (station_6; the refinery alone is not drawn, live trial); not a repair place; its safe zone
     # (user report 2026-10-25); its position, safe zone (1,500) and trade point are as in the official server record

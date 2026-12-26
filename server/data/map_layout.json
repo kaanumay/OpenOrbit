@@ -18,7 +18,7 @@
  },
  "maps": {
   "476": {
-   "_name": "DSE 3 (resmî istemcide Battlefield III)",
+   "_name": "DSE 3 (Battlefield III in the official client)",
    "_source": "Player report 2026-10-28, the official game's minimap image (Battlefield III 143/76): a hatched obstacle in the middle (7,000-13,000 x 4,000-8,000), alien clusters waiting below the obstacle on the left and right",
    "_adaptation": "Landing place (center) and cluster radius/detection distance are estimated from the image; the ambush only in 'destroy' levels (in protect/escort the aliens come to the friendly ship)",
    "obstacles": [

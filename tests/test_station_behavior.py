@@ -287,7 +287,7 @@ class StationBehavior(unittest.TestCase):
         self.assertTrue(self.w.beacon_msg(self.now)[1]['inStation'])
 
     def test_player_shooting_from_inside_cbs_can_be_attacked_back(self):
-        n = self.npc(self.x+400,self.y)       # inside npc_menzil (450)
+        n = self.npc(self.x+400,self.y)       # inside npc_range (450)
         n.d['damage'] = 100
         self.w.target, self.w.attacking = n.id, True        # the pilot keeps fighting (laser attack on)
         self.w.hit_npc(n.id,1,1)
@@ -319,7 +319,7 @@ class StationBehavior(unittest.TestCase):
 
     def launcher_npc(self):
         # Actual configured Annihilator: native three-projectile launcher salvo.
-        n = world_module.NPC(91002,'114',self.x+400,self.y)       # inside npc_menzil (450)
+        n = world_module.NPC(91002,'114',self.x+400,self.y)       # inside npc_range (450)
         self.w.npcs[n.id] = n
         return n
 
@@ -347,7 +347,7 @@ class StationBehavior(unittest.TestCase):
         gate = self.w.gates[0]
         self.w.hero = world_module.Mover(gate['x'],gate['y'])
         n = self.launcher_npc()
-        n.mover = world_module.Mover(gate['x']+400,gate['y'])       # inside npc_menzil (450)
+        n.mover = world_module.Mover(gate['x']+400,gate['y'])       # inside npc_range (450)
         self.w.target, self.w.attacking = n.id, True        # the pilot keeps fighting (laser attack on)
         self.w.hit_npc(n.id,1,1)
         self.w.alien.rocket(n,self.now+.01)

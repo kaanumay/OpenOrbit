@@ -7,7 +7,7 @@ data/gates.json).
   run       when a gate is built the bot (if strong enough) moves to the gate map (leaves your map); time and success come from the
             waves' aliens: total HP / the bot's damage, damage taken / the bot's HP x number of lives. On success the gate's reward and its
             aliens' kill rewards; on failure the gate (with its parts) is lost. The Kronos part comes from the other gates.
-State bot.k['kapi'] = {'parca': {gate: count}, 'kurulu': [gate ...], 'carpan': n, 'kronos': count}.
+State bot.k['gate'] = {'part': {gate: count}, 'built': [gate ...], 'multiplier': n, 'kronos': count}.
 """
 import random
 
@@ -152,7 +152,7 @@ def target_gate(bot):
 
 
 def generator(bot):
-    """At decision time: spins if it has energy; a quester and a rich bot also with uridium (permission 'kapi', from level 10)."""
+    """At decision time: spins if it has energy; a quester and a rich bot also with uridium (permission 'gate', from level 10)."""
     if not bot.permission.get('gate', True) or bot.level < 10:
         return 0
     k = target_gate(bot)

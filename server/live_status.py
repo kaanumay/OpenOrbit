@@ -34,7 +34,7 @@ def _world_info(w):
 
 
 def snapshot(game):
-    """game: the game.py module (PROFIL, CURRENT) -> status dict."""
+    """game: the game.py module (PROFILE, CURRENT) -> status dict."""
     import map_links as H
     import event_calendar as CAL
     p = game.PROFILE

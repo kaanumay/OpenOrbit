@@ -27,7 +27,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL        # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_hafta_sonu_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_weekend_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])     # yearly events are closed (tests are independent of the date)
 import world                  # noqa: E402
 import quest as G             # noqa: E402
@@ -126,7 +126,7 @@ def data_checks():
     extra = T['330']['extra_reward']
     assert extra['resource_collectable_darksilver-coin'] == 75 and extra['equipment_weapon_laser_caucasus'] == {'count': 1, 'probability': 0.005}
     assert extra['resource_collectable_isochronate'] == {'count': [20, 40], 'probability': 0.45}
-    assert T['331']['extra_reward']['resource_booty-key-silver'] == {'count': 1, 'probability': 0.25}      # wiki "CHANCE:" (oran uyarlama; UZAYLILAR-26)
+    assert T['331']['extra_reward']['resource_booty-key-silver'] == {'count': 1, 'probability': 0.25}      # wiki "CHANCE:" (the rate is an adaptation; UZAYLILAR-26)
     assert T['225']['extra_reward']['resource_collectable_mindfire-cerebrum'] == [31, 41]
     assert world.extra_count(5) == 5 and 2 <= world.extra_count([2, 4]) <= 4
     assert world.extra_count({'count': 3, 'probability': 0}) == 0 and world.extra_count({'count': [7, 7], 'probability': 1}) == 7
@@ -375,7 +375,7 @@ def abilities(pr):
     i = len(SENT)
     w.alien.rocket(a, time.time())
     dmg = since(i, 'HellstormAttackCommand')
-    assert dmg and dmg[0]['attackerId'] == a.id and dmg[0]['targetId'] == w.hid and dmg[0]['currentLoad'] == 3   # fandom: 3 roket
+    assert dmg and dmg[0]['attackerId'] == a.id and dmg[0]['targetId'] == w.hid and dmg[0]['currentLoad'] == 3   # fandom: 3 rockets
     run_timers(w)
     assert len(since(i, 'HellstormAttackCommand')) == 1                                    # a curved salvo with a single command
     run_timers(w)                                    # rockets falling in the same window merge into one count (merge_hits)
@@ -392,7 +392,7 @@ def abilities(pr):
     assert vm and vm[-1]['activated'] and vm[-1]['userId'] == w.hid
     i = len(SENT)
     for k in range(1, 20):
-        w.hit_until.clear()                              # her saniye kendi penceresinde (merge_hits)
+        w.hit_until.clear()                              # each second in its own window (merge_hits)
         w.alien.dot_tick(t0 + k + 0.01)
     dots = [f['damage'] for f in since(i, 'AttackHitCommand') if f['attackerId'] == st.id]
     assert 260000 <= sum(dots) <= 300000 and set(dots) == {20000}, dots
@@ -489,7 +489,7 @@ def abilities(pr):
     w.hit_npc(e.id, 1300000, 1)
     ex, ey = e.mover.pos(time.time())
     assert 1000 <= math.hypot(ex - 10000, ey - 6000) <= world.COMBAT["sight_range"] and e.ab.get("hidden") and w.target is None
-    fakes = [n for n in w.npcs.values() if n.tip == 'sahte_' + ekey]
+    fakes = [n for n in w.npcs.values() if n.tip == 'fake_' + ekey]
     assert len(fakes) == 2 and all(f.d['name'] == e.d['name'] and f.model == '123' and f.hp == 1 for f in fakes)
     assert 'ShipDeselectionCommand' in [n for n, f in SENT[i:]]
     e.hp -= 100000
@@ -499,7 +499,7 @@ def abilities(pr):
     f0 = fakes[0]
     w.hero = world.Mover(*[int(v) for v in f0.mover.pos(time.time())])
     timers0 = len(w.timers)
-    w.hit_until.clear()                                  # kendi penceresinde (merge_hits)
+    w.hit_until.clear()                                  # in its own window (merge_hits)
     i = len(SENT)
     kill(f0)
     boom = [f for f in since(i, 'AttackHitCommand') if f['attackerId'] == f0.id]
@@ -690,7 +690,7 @@ def session(pr):
         w = s.world
         # ------------------------------------------------ proximity to the quest giver
         pr.d['quests']['done'] += [20000]
-        q = 118012                                                                # Alien Ore: 100 Xenomit topla
+        q = 118012                                                                # Alien Ore: collect 100 Xenomit
         assert G.QUESTS[q]['name'] == 'Alien Ore' and s.quest.status(q)[0] == G.NOT_STARTED
         with w.lock:
             w.hero = world.Mover(10000, 6000)
@@ -793,7 +793,7 @@ def session(pr):
         jump_through(next(g for g in w.gates if g['target'] == 94))
         w = ready_after_jump()
         assert w.map_id == '94' and pr.resource('resource_booty-key-silver') == 0
-        assert pr.resource('resource_collectable_darksilver-coin') == 30         # sikke harcanmaz
+        assert pr.resource('resource_collectable_darksilver-coin') == 30         # the coin is not spent
 
         # ------------------------------------------------ gate rewards: the Kuiper design, Kronos's Goliath Saturn
         w = goto(5, (st['posX'], st['posY']))

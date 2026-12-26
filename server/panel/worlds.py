@@ -119,7 +119,7 @@ def var(did):
 
 
 def read(did):
-    """The world (standard: with the draft's patches). DunyaHatasi if missing."""
+    """The world (standard: with the draft's patches). WorldError if missing."""
     if did == STANDARD:
         d = _read_file(_route(did)) or {}
         return {'id': STANDARD, 'name': _('Standard world'), 'description': _("The game's own content. It can't be edited: save your changes as a new world."),
@@ -320,7 +320,7 @@ def import_(data):
     with _LOCK:
         d = read(did)
         d['patches'] = cleared
-        _save(did, d)                          # as they are first, so the filter sees the world's own types (ozel_*)
+        _save(did, d)                          # as they are first, so the filter sees the world's own types (custom_*)
         order = sorted(((f, y) for f, patch_count in cleared.items() for y in patch_count), key=lambda x: (x[0] != 'npc.json' or not x[1].startswith('/types/'), x))
         for f, y in order:
             try:
@@ -343,7 +343,7 @@ def discard_draft():
         os.remove(p)
 
 
-# ------------------------------------------------------------------ yamalar
+# ------------------------------------------------------------------ patches
 def allowed(file, route):
     return any(d == file and r.match(route) for d, r in PATHS)
 
@@ -467,7 +467,7 @@ def _int(v, sub=0, parent=10 ** 9):
 
 
 def clean_up(did, file, route, v):
-    """Brings the value to the form the game will read; a value that does not fit raises DunyaHatasi."""
+    """Brings the value to the form the game will read; a value that does not fit raises WorldError."""
     part = DATA.path_parts(route)
     if isinstance(v, dict) and v.get(DATA.DELETE):
         if file == 'npc.json' and part[0] == 'types' and not part[1].startswith(NEW_ALIEN):
@@ -1087,7 +1087,7 @@ def aliens(did):
     import alien as U
     used_in = {}
     for mid, m in npc['maps'].items():
-        for g in m.get('npc', []) + m.get('scheduled', []):          # zamanli: timed Black Light strays
+        for g in m.get('npc', []) + m.get('scheduled', []):          # scheduled: timed Black Light strays
             if map_name(mid) not in used_in.get(g['tip'], []):
                 used_in.setdefault(g['tip'], []).append(map_name(mid))
     order = list(used_in)                 # those spawned on death and those summoned (Blighted Gygerthrall, Lordakium spore) on their ancestor's maps
@@ -1448,7 +1448,7 @@ def ores(did, mid):
             'route': DATA.build_path('ores', 'maps', name)}
 
 
-# ---- in-game quest texts (plugin: GorevMetinleri.cs)
+# ---- in-game quest texts (plugin: QuestTexts.cs)
 TEXT_FILE = os.path.join('BepInEx', 'openorbit', 'quest_texts.json')
 
 

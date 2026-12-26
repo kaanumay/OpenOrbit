@@ -1,8 +1,8 @@
-"""Technology items and the rocket launcher (like a player: Assembly recipes, savas_esya, technology.py).
+"""Technology items and the rocket launcher (like a player: Assembly recipes, combat_items.py, technology.py).
 
 Technology items are produced with Assembly's money recipes (data/recipes.json: Backup Shields and Battle Repair Bot 2,800 U,
 Chain Impulse 1,800 U, Energy Leech 6,500 U, Precision Targeter 250 U); recipes that need event resources are closed to bots. Stock is in
-bot.k['stok']. Usage:
+bot.k['stock']. Usage:
   concrete  when HP falls below 40% Backup Shields (shield) or Battle Repair Bot (repair); with 3+ aliens nearby Chain Impulse
   abstract  in a PvP encounter Backup Shields and Battle Repair Bot add power; against a tough alien Precision Targeter (rockets always
             hit) and Energy Leech (efficiency)

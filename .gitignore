@@ -1,12 +1,11 @@
 # IDE
 .idea
 
-# Your saves, settings and logs stay on your computer / Kayıtlar, ayarlar ve günlükler bilgisayarında kalır
+# Your saves, settings and logs stay on your computer
 server/save/
 server/logs/
 
 # Personal login templates; the repository ships shareable ones in server/data/defaults/
-# Kişisel giriş şablonları; depodaki paylaşılabilir kopyalar server/data/defaults/ altında
 server/data/giris.json
 server/data/haritalar.json
 server/data/yanitlar.json
@@ -17,29 +16,29 @@ server/data/v1_backup_*.zip
 server/data/v2_backup_*.zip
 server/data/templates_format.json
 
-# Original game client and its unfinished download / Orijinal oyun istemcisi ve yarım indirmesi
+# Original game client and its unfinished download
 DarkOrbit_Version*/
 istemci_indiriliyor/
 client_downloading/
 
-# Protocol versions built by the Client page (tools/il2cpp/protocol_update.py) / İstemci sayfasının ürettiği protokol sürümleri
+# Protocol versions built by the Client page (tools/il2cpp/protocol_update.py)
 server/data/protokol/
 server/data/protocols/
 
-# Game images, downloaded from the official CDN when the game first asks for them / Oyunun görselleri, oyun ilk istediğinde resmî CDN'den iner
+# Game images, downloaded from the official CDN when the game first asks for them
 server/cdn/do_img/
 
-# Build output of the client plugin; the built OpenOrbitPatch.dll is in the repository / İstemci eklentisinin derleme çıktısı; derlenmiş OpenOrbitPatch.dll depoda
+# Build output of the client plugin; the built OpenOrbitPatch.dll is in the repository
 server/panel/plugin/bin/
 server/panel/plugin/obj/
 
-# Test durations of your own runs (tests/run_tests.py) / Kendi test koşularının süreleri
+# Test durations of your own runs (tests/run_tests.py)
 tests/.durations.json
 
 # macOS Finder
 .DS_Store
 
-# Caches / Önbellekler
+# Caches
 __pycache__/
 *.pyc
 *.pkl

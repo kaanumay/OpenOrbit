@@ -773,7 +773,7 @@ class Saves:
         with self.lock:
             p = self._backup_path(slot, name)
             validate_profile(_read_json(p))
-            copy = p + '.geri'                       # when the oldest 'before' backup was restored, the safety backup's rotation deleted it
+            copy = p + '.restore'                       # when the oldest 'before' backup was restored, the safety backup's rotation deleted it
             shutil.copy2(p, copy)
             try:
                 safety = self.backup(slot, 'before', _('Before restore (%s)', name))

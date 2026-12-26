@@ -8,7 +8,7 @@ Persistent record (k):
   map, x, y                         last position
   mood, memory                      mood and relationships toward people (personality.Mood, personality.Memory)
   clan, friends                     clan id or None; friend names (a copy of the contact list)
-  stats                             npc, player, death, quest, sure_sn, spend_*
+  stats                             npc, player, death, quest, duration_sec, spend_*
   quest                             current quest {id, conditions: {condition: count}} or None; done: quests it finished
   target, intent                    its last goal (brain) and the LLM's inclination {target, pay, end_time, plan}
 """

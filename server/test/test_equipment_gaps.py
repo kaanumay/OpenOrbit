@@ -91,7 +91,7 @@ def lasers():
     assert LS['equipment_weapon_laser_aap-1']['pet_only']
     assert E['shield_generators']['equipment_generator_shield_ugs-hp01']['shield'] == 30000
     # P.E.T.'in AAP-1'i Mimesis'e x2,33 (525)
-    pr = new_profile('pet_lazer')
+    pr = new_profile('pet_laser')
     pr.d['pet'] = PETM.new_pet(pr)
     pet = PETM.Pet(pr, lambda s: None)
     pet.config()['lasers'].append(pr.new_item('equipment_weapon_laser_aap-1'))
@@ -149,7 +149,7 @@ def designs():
     print('ship designs: values, bonuses, ability row, slots when the design changes')
 
 
-# ------------------------------------------------------------------ cephaneler
+# ------------------------------------------------------------------ ammunition
 def ammo_types():
     C = E['laser_ammo']
     assert C['ammunition_laser_spacecup_group-c'] == {'multiplier': 6.5, 'pvp_multiplier': 4}
@@ -330,7 +330,7 @@ def cpus():
     print("CPUs: Chaos Alien CPU (map, type, single alien, cooldown), Ghostifier; Saturn/Radar left out")
 
 
-# ------------------------------------------------------------------ boosterlar
+# ------------------------------------------------------------------ boosters
 def boosters():
     pr = new_profile('booster', 17)
     BOOSTER.add(pr, 'booster_kappa-b01')
@@ -347,7 +347,7 @@ def boosters():
     BOOSTER.add(pr, 'booster_as-b01')
     w.extra_loot(types.SimpleNamespace(d={}), {net: 3})
     assert pr.resource(net) == 9
-    print('boosterlar: KAPPA-B01, EP-50, HON-50, REP-S01, RC/RM-B01, PRM-B00, AS-B01 (Agate x2), DROPCH-B01')
+    print('boosters: KAPPA-B01, EP-50, HON-50, REP-S01, RC/RM-B01, PRM-B00, AS-B01 (Agate x2), DROPCH-B01')
 
 
 # ------------------------------------------------------------------ shop
@@ -366,7 +366,7 @@ def shop_test():
         assert l in shown, l
     for l in ('booster_rc-b01', 'booster_rm-b01'):         # no effect point: not sold
         assert l not in shown, l
-    for l in ('booster_dropch-b01', 'booster_rwrddbl-b01'):         # the Proxium effect came in KAPI2: sold (test_wiki_devir.py)
+    for l in ('booster_dropch-b01', 'booster_rwrddbl-b01'):         # the Proxium effect came in KAPI2: sold (test_wiki_handover.py)
         assert l in shown, l
     u0 = pr.d['pilot']['uridium']
     send(m.buy('ship_tempest', 1, 'ship', 'ship'))

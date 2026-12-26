@@ -1,7 +1,7 @@
 /* OpenOrbit panel — Saves and the character editor (saves.py, save_editor.py; /api/saves..., /api/editor...). Uses panel.js's
-   helpers and the game's images (ogYukle, sprite, esyaSprite, esyaAdi: the BepInEx dump).
+   helpers and the game's images (loadGameImages, sprite, itemSprite, itemName: the BepInEx dump).
    Library: the active save's scene (ship, company portrait, level progress, wallet), cards of the other saves, deleted ones.
-   Editor: works on the save's draft (duzenleme.json). Every action is applied to the draft with the game's rules (hangar, reward path) and the view is
+   Editor: works on the save's draft (edit_base.json). Every action is applied to the draft with the game's rules (hangar, reward path) and the view is
    refreshed; Save takes a safety backup and writes to the save, Discard throws the draft away. Read-only if the save is in game. */
 'use strict';
 
@@ -24,13 +24,13 @@ const fmtShort = n => { try { return new Intl.NumberFormat(LOC(), { notation: 'c
 const seEmpty = (size, iconEl) => h('span', { class: 'sprite vacant', style: { width: size + 'px', height: size + 'px' } }, icon(iconEl));
 const spr = (name, size, iconEl = 'box') => GI.index?.sprite[name] ? sprite(name, size) : seEmpty(size, iconEl);
 // ship: large top-down view (_top), otherwise the shop icon; the design's own look first (ship_sentinel_design_sentinel-carbonite)
-function shipSprite(lid, firma) {
+function shipSprite(lid, company) {
   const k = lid.replace(/^ship_/, ''), last = k.split('_').pop(), base = k.split('_')[0];
-  for (const c of [last, last + '-' + firma, base, base + '-' + firma]) for (const b of ['_top', '_100x100']) if (GI.index?.sprite[c + b]) return c + b;
-  return itemSprite(lid, firma);
+  for (const c of [last, last + '-' + company, base, base + '-' + company]) for (const b of ['_top', '_100x100']) if (GI.index?.sprite[c + b]) return c + b;
+  return itemSprite(lid, company);
 }
-const shipImage = (lid, size, firma) => {
-  const sp = lid && GI.index && shipSprite(lid, firma), el = sp ? sprite(sp, size) : seEmpty(size, 'ship');
+const shipImage = (lid, size, company) => {
+  const sp = lid && GI.index && shipSprite(lid, company), el = sp ? sprite(sp, size) : seEmpty(size, 'ship');
   if (lid) el.dataset.loot = lid;              // item tooltip: values, slots, bonus (panel.js itemHint)
   return el;
 };
@@ -49,7 +49,7 @@ const droneImage = (lid, lv, size) => {
 // level 0 looks like level 1
 const petLoot = lv => 'pet-basic-' + Math.min(20, Math.max(1, lv || 0));
 const petImage = (lv, size) => spr(GI.index?.sprite['pet10-' + (lv || 0) + '_top'] ? 'pet10-' + (lv || 0) + '_top' : 'pet10_100x100', size, 'paw');
-const itemIcon = (lid, size, firma) => gameIcon(lid, size, firma || companyLower(SE.v?.pilot.company), 'box');
+const itemIcon = (lid, size, company) => gameIcon(lid, size, company || companyLower(SE.v?.pilot.company), 'box');
 // the company's character portrait in the game (CommonUI eic_char), otherwise the panel's crest
 const portrait = (f, cls = 'se-portrait', size = 112) => GI.index?.sprite[companyLower(f) + '_char'] ? h('span', { class: cls }, sprite(companyLower(f) + '_char', size))
   : h('span', { class: cls + ' emblem' }, art('company_' + (companyLower(f) || 'eic'), 'crest'));
@@ -72,7 +72,7 @@ async function renderSaves() {
     h('span', { class: 'spacer' }),
     r.entries.length ? h('span', { class: 'small muted' }, T('{0} saves', r.entries.length)) : null,
     btn(T('Saves folder'), () => act(() => api('/api/open_folder', { what: 'saves' })), 'ghost', 'folder'));
-  $('#content').replaceChildren(h('div', { class: 'stack ke-kitap' }, tools,
+  $('#content').replaceChildren(h('div', { class: 'stack ke-library' }, tools,
     active ? saveScene(active) : h('div', { class: 'card empty' }, art('empty_save'), h('h3', null, T('No saves yet')),
       h('div', null, T('Create a new save or import a backup.'))),
     others.length ? h('div', { class: 'section-title' }, T('Other saves ({0})', others.length)) : null,
@@ -116,7 +116,7 @@ function saveScene(k) {
       h('div', { class: 'se-scene-head' }, portrait(k.company),
         h('div', { style: { minWidth: 0 } }, h('h2', { class: 'se-scene-name' }, k.name),
           h('div', { class: 'se-pilot' }, h('b', null, k.pilot), k.clan ? h('span', { class: 'se-clan' }, '[' + k.clan + ']') : null,
-            badge(k.company || '?', firmaCls(k.company)), k.premium ? badge('Premium', 'orange') : null))),
+            badge(k.company || '?', companyCls(k.company)), k.premium ? badge('Premium', 'orange') : null))),
       h('div', { class: 'se-lv' }, h('div', { class: 'se-lv-num' }, h('small', null, T('Level')), h('b', null, k.level ?? '?')),
         h('div', { class: 'grow' }, h('div', { class: 'row between small muted' }, h('span', null, T('Experience')),
           h('span', { class: 'mono' }, k.next_level ? fmtShort(k.ep) + ' / ' + fmtShort(k.next_level) + ' EP' : fmtShort(k.ep) + ' EP')),
@@ -141,7 +141,7 @@ function saveCard(k) {
       h('div', { class: 'se-card-ship' }, shipImage(k.ship_appearance, 96, f)),
       h('div', { class: 'grow', style: { minWidth: 0 } },
         h('div', { class: 'row', style: { gap: '6px', minWidth: 0 } }, h('span', { class: 'se-card-name', title: k.name }, k.name)),
-        h('div', { class: 'se-pilot small' }, h('b', null, k.pilot), k.clan ? h('span', { class: 'se-clan' }, '[' + k.clan + ']') : null, badge(k.company || '?', firmaCls(k.company))),
+        h('div', { class: 'se-pilot small' }, h('b', null, k.pilot), k.clan ? h('span', { class: 'se-clan' }, '[' + k.clan + ']') : null, badge(k.company || '?', companyCls(k.company))),
         h('div', { class: 'row', style: { gap: '8px', marginTop: '6px' } }, h('span', { class: 'se-lv-mini' }, T('Lv {0}', k.level ?? '?')),
           h('div', { class: 'grow' }, epBar(k.ep, k.level_base, k.next_level, 'ince')))),
       btn('', ev => saveMenu(k, ev), 'ghost icon sm', 'more', { title: T('More') })),
@@ -323,7 +323,7 @@ function seIdentity(v) {
     h('div', { class: 'se-identity-scene' }, h('div', { class: 'se-ring' }), shipStage(g.appearance || g.lootId, shipImage(g.appearance, 170, f), SE_EDGE[f], 'identity')),
     h('div', { class: 'se-identity-head' }, portrait(p.company, 'se-portrait lowercase', 84),
       h('div', { style: { minWidth: 0 } }, h('div', { class: 'se-identity-name' }, p.name), h('div', { class: 'se-pilot small' }, p.clan ? h('span', { class: 'se-clan' }, '[' + p.clan + ']') : null,
-        badge(COMPANY_TAG[p.company] || '?', firmaCls(COMPANY_TAG[p.company])), p.premium ? badge('Premium', 'orange') : null))),
+        badge(COMPANY_TAG[p.company] || '?', companyCls(COMPANY_TAG[p.company])), p.premium ? badge('Premium', 'orange') : null))),
     h('div', { class: 'se-lv sm' }, h('div', { class: 'se-lv-num' }, h('small', null, T('Lv')), h('b', null, p.level)),
       h('div', { class: 'grow' }, h('div', { class: 'row between small muted' }, h('span', null, itemName(g.lootId)), h('span', { class: 'mono' }, fmtShort(p.ep) + ' EP')),
         epBar(p.ep, p.level_base, p.next_level))),
@@ -611,7 +611,7 @@ async function seCatalog(o = {}) {
   render();
 }
 
-// ================================================================== SEKMELER
+// ================================================================== TABS
 function sePilot(v) {
   const p = v.pilot, ro = v.read_only;
   const op = x => seApply(Object.assign({ operation: 'pilot' }, x));

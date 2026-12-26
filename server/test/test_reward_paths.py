@@ -24,7 +24,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL          # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_hafta_sonu_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_weekend_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])     # yearly events off (tests are date-independent)
 import shop as MZ           # noqa: E402
 import pet as PETM            # noqa: E402
@@ -37,7 +37,7 @@ NOT_REWARDS = {'client_items.json', 'protocol.json', 'protocol_read.json', 'mess
                'login.json', 'responses.json', 'gm_npc.json'}      # item list, protocol and record templates: not reward tables
 PACKAGE = re.compile(r'^(package|deal)_[a-z0-9_.\-]+$')
 SHOPS = {'prices.json', 'items.json', 'items_o6.json', 'stores.json'}   # their packages are opened on purchase (shop.buy, contents)
-# packages that do not reach reward(): the Trinity pass ones are opened by arena.reward; the achievement's 'odul' and the event's 'paket' are only names
+# packages that do not reach reward(): the Trinity pass ones are opened by arena.reward; the achievement's 'reward' and the event's 'package' are only names
 OWN = set(json.load(open(os.path.join(DATA, 'pve_modes.json'), encoding='utf8'))['trinity']['packages']) | {
     'package_event_reward-prosperous-alphabetagamma-sub', 'package_event_reward-winterquests'}
 

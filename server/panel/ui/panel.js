@@ -1,7 +1,7 @@
 /* OpenOrbit local server panel — the UI (panel.py's /api/... endpoints). No external library.
    Language: texts are written in English (the source language), T() gives the selected language's version (<code>.json, Turkish included: tr.json; if absent the text
    itself; shared with the Python side, lang.py).
-   On first start the setup wizard: language, game folder, first pilot, game settings (panel.json 'dil', 'kurulum_tamam'). If the game is not
+   On first start the setup wizard: language, game folder, first pilot, game settings (panel.json 'lang', 'setup_done'). If the game is not
    found on the computer the game folder step starts downloading it (client_download.py; also from the Client page). When the panel installs a new version from GitHub
    and restarts (updater.py) the token changes: the page refreshes itself. */
 'use strict';
@@ -150,7 +150,7 @@ function fmtWhen(str) {
 }
 const fmtBytes = b => b == null ? '—' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB'
   : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB';
-const firmaCls = f => ({ MMO: 'mmo', EIC: 'eic', VRU: 'vru' }[f] || '');
+const companyCls = f => ({ MMO: 'mmo', EIC: 'eic', VRU: 'vru' }[f] || '');
 const lvl = v => T('Lv') + ' ' + (v ?? '?');
 
 // ------------------------------------------------------------------ API
@@ -371,7 +371,7 @@ function renderPlayBody() {
     left = h('div', null,
       h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'slot-name' }, a.name),
         btn(T('Switch'), ev => switchSaveMenu(ev.currentTarget), 'ghost sm', 'refresh')),
-      h('div', { class: 'pilot' }, firmaCls(a.company) ? art('company_' + firmaCls(a.company), 'crest-sm') : null, a.pilot, badge(a.company, firmaCls(a.company)), a.clan ? badge('[' + a.clan + ']', 'info') : null),
+      h('div', { class: 'pilot' }, companyCls(a.company) ? art('company_' + companyCls(a.company), 'crest-sm') : null, a.pilot, badge(a.company, companyCls(a.company)), a.clan ? badge('[' + a.clan + ']', 'info') : null),
       h('div', { class: 'meta' },
         [[T('Level'), a.level], [T('Ship'), a.ship], [T('Map'), a.map], [T('Play time'), fmtDur(a.play_sec)],
           [T('Last played'), fmtWhen(a.last_played || a.last_save)]].map(([k, v]) => h('span', null, k + ' ', h('b', null, v)))),
@@ -487,7 +487,7 @@ function multiCard(d) {
   const otherRows = others.map(k => {
     const why = extraBlock(d, k), busy = S.multiBusy === k.id;
     return h('div', { class: 'row multi-row' }, h('span', { style: { minWidth: 0, flex: 1 } }, h('b', null, k.pilot || '?'), ' ',
-      badge(k.company || '?', firmaCls(k.company)), h('span', { class: 'small muted' }, ' ' + lvl(k.level) + ' · ' + k.name)),
+      badge(k.company || '?', companyCls(k.company)), h('span', { class: 'small muted' }, ' ' + lvl(k.level) + ' · ' + k.name)),
       why && !busy ? h('span', { class: 'small dim' }, why) : null,
       btn(busy ? T('Opening…') : T('Open in extra client'), () => openExtra(k.id, k.pilot), 'primary sm', busy ? null : 'play', { disabled: !!why || busy }));
   });
@@ -1858,7 +1858,7 @@ async function renderServer() {
 
 function renderServerCards() {
   const box = $('#srv-cards'), d = S.state; if (!box || !d) return;
-  // the signature uses the time text shown on screen (fmtDur): the per-second sure_sn rebuilt the cards on every poll and swallowed the click on the button under the mouse
+  // the signature uses the time text shown on screen (fmtDur): the per-second duration_sec rebuilt the cards on every poll and swallowed the click on the button under the mouse
   const s = d.processes, duration = x => x && Object.assign({}, x, { duration_sec: x.duration_sec == null ? null : fmtDur(x.duration_sec) });
   const sig = JSON.stringify([Object.assign({}, s, { servers: { web: duration(s.servers.web), game: duration(s.servers.game) }, client: duration(s.client) }), d.play.running]);
   if (S.sig.srv === sig) return; S.sig.srv = sig;
@@ -2021,12 +2021,12 @@ async function renderPanel() {
   S.timers.forEach(clearInterval); S.timers = [];          // redrawn after Create shortcut: the old cards' refreshes stop
   const pathRow = (label, p, ne) => h('div', { class: 'set-row' }, h('div', null, h('div', { class: 'name' }, label), h('div', { class: 'help mono' }, p)),
     h('div', { class: 'ctl' }, ne ? btn(T('Open'), () => act(() => api('/api/open_folder', { what: ne })), 'sm', 'folder') : null));
-  const langSeg = h('div', { class: 'seg diller' }, I18N.list.map(({ code: k, name: t }) => h('button', { class: I18N.lang === k ? 'on info' : '', onclick: async () => {
+  const langSeg = h('div', { class: 'seg languages' }, I18N.list.map(({ code: k, name: t }) => h('button', { class: I18N.lang === k ? 'on info' : '', onclick: async () => {
     if (k === I18N.lang) return;
     const x = await act(() => api('/api/panel_settings', { values: { lang: k } })); if (x) location.reload();
   } }, t)));
   const gameLang = r.game_lang || 'en';       // never chosen: the client opens in English
-  const gameLangSeg = h('div', { class: 'seg diller' }, I18N.list.map(({ code: k, name: t }) => h('button', { class: gameLang === k ? 'on info' : '', onclick: async () => {
+  const gameLangSeg = h('div', { class: 'seg languages' }, I18N.list.map(({ code: k, name: t }) => h('button', { class: gameLang === k ? 'on info' : '', onclick: async () => {
     if (k === r.game_lang) return;
     if (await act(() => api('/api/game_language', { lang: k }), T('Saved.'))) renderPanel();
   } }, t)));
@@ -2070,8 +2070,8 @@ async function renderPanel() {
 }
 
 // ================================================================== SETUP WIZARD
-// On first start (if panel.json has no 'dil' or 'kurulum_tamam') and from the Panel page. The steps use the existing APIs;
-// 'kurulum_tamam' is written at the end.
+// On first start (if panel.json has no 'lang' or 'setup_done') and from the Panel page. The steps use the existing APIs;
+// 'setup_done' is written at the end.
 const WZ_STEPS = [['lang', N('Language')], ['welcome', N('Welcome')], ['folder', N('Game folder')], ['pilot', N('Pilot')], ['settings', N('Game settings')], ['finished', N('Ready')]];
 const WZ = { step: 0, draw: 0 };
 
@@ -2229,7 +2229,7 @@ const WZ_PAGES = {
         sub: WZ.created ? T('The save was created and made active.') : T('You already have {0} save(s): continue with the active one or create a new pilot.', r.entries.length),
         content: [h('div', { class: 'card save-card active' },
           h('div', { class: 'head' }, h('div', { style: { minWidth: 0, flex: 1 } },
-            h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'title' }, a.pilot), badge(a.company || '?', firmaCls(a.company)), badge(T('ACTIVE'), 'info')),
+            h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'title' }, a.pilot), badge(a.company || '?', companyCls(a.company)), badge(T('ACTIVE'), 'info')),
             h('div', { class: 'sub' }, `${a.name} · ${T('Level')} ${a.level ?? '?'} · ${a.ship} · ${a.map}`)))),
           r.entries.length > 1 ? h('div', { class: 'small muted' }, T('You can switch the active save later on the Saves page.')) : null,
           h('div', { class: 'row' }, btn(T('Create a new pilot'), () => { WZ.newPilot = true; drawWizard(); }, 'ghost', 'plus'))],
@@ -2323,15 +2323,15 @@ function sprite(name, size) {
   return box;
 }
 // lootId -> sprite name: the last part of the id (lf-4_100x100); ships by company (aegis-eic), drones by level (flax-1)
-function itemSprite(lid, firma) {
+function itemSprite(lid, company) {
   const k = lid.includes('_') ? lid.slice(lid.indexOf('_') + 1) : lid, last = k.split('_').pop();
-  for (const c of [last, k.replace(/_/g, '-'), k, last + '-' + firma, last + '-1'])
+  for (const c of [last, k.replace(/_/g, '-'), k, last + '-' + company, last + '-1'])
     for (const b of ['_100x100', '_63x63', '_top', '_30x30', '']) if (GI.index?.sprite[c + b]) return c + b;
   return null;
 }
 const itemName = lid => GI.names[lid] || lid.slice(lid.indexOf('_') + 1).replace(/[_-]/g, ' ').toUpperCase();
-const gameIcon = (lid, size, firma, iconEl = 'hangar') => {
-  const sp = lid && itemSprite(lid, firma), el = sp ? sprite(sp, size) : h('span', { class: 'sprite vacant', style: { width: size + 'px', height: size + 'px' } }, icon(iconEl));
+const gameIcon = (lid, size, company, iconEl = 'hangar') => {
+  const sp = lid && itemSprite(lid, company), el = sp ? sprite(sp, size) : h('span', { class: 'sprite vacant', style: { width: size + 'px', height: size + 'px' } }, icon(iconEl));
   if (lid) el.dataset.loot = lid;                // item tooltip (itemHint)
   return el;
 };
@@ -2374,7 +2374,7 @@ function hintValue(v, b) {
 const hintPlaceholder = (s, ph) => s.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
   .replace(/%([A-Za-z_]+)%/g, (m, k) => { const v = ph && (ph[k] ?? ph[k.toUpperCase()]); return v != null && v !== '' ? String(v) : '…'; });
 
-function itemHint(lid, es, firma) {
+function itemHint(lid, es, company) {
   const txt = hintText(lid), b = IP.info?.[lid] || {}, ph = b.ph;
   const row = (k, v, cls = '') => h('div', { class: 'tip-row ' + cls }, h('span', null, k), h('b', null, v));
   const body = [];
@@ -2401,13 +2401,13 @@ function itemHint(lid, es, firma) {
   }
   const ships = r?.ships || (r?.ship ? [r.ship] : null) || b.gm;
   if (ships?.length) body.push(h('div', { class: 'tip-block' }, h('div', { class: 'tip-title' }, r?.ships || r?.ship ? T('Ships it works on') : b.stats?.some(d => d[0] === 'min_value') ? T('Ships it rolls more often') : T('Ships it works on')),
-    h('div', { class: 'tip-ships' }, ships.map(g => h('span', null, gameIcon(g, 22, firma, 'ship'), itemName(g))))));
+    h('div', { class: 'tip-ships' }, ships.map(g => h('span', null, gameIcon(g, 22, company, 'ship'), itemName(g))))));
   if (es?.right != null) body.push(row(T('Charges left'), fmtN(es.right[0]) + ' / ' + fmtN(es.right[1])));
   if (txt?.[4]) body.push(h('div', { class: 'ip-not' }, icon('info'), hintPlaceholder(txt[4], ph)));
   const sub = [b.tk ? T('Fits: {0}', b.tk.map(x => T(HINT_PLACE[x] || x)).join(', ')) : null, b.sell ? T('Sells for {0}', fmtN(b.sell) + ' C.') : null].filter(Boolean);
   if (txt?.[5]) body.push(h('div', { class: 'tip-resource' }, hintPlaceholder(txt[5], ph)));
   return h('div', { class: 'tooltip' },
-    h('div', { class: 'tip-head' }, gameIcon(lid, 52, firma, 'box'), h('div', { style: { minWidth: 0 } },
+    h('div', { class: 'tip-head' }, gameIcon(lid, 52, company, 'box'), h('div', { style: { minWidth: 0 } },
       h('b', null, itemName(lid) + (es?.upgrade ? ' +' + es.upgrade : '')), txt?.[1] ? h('div', { class: 'tip-kind' }, txt[1]) : null,
       es?.level ? h('div', { class: 'tip-kind' }, T('Lv {0}', es.level)) : null)),
     body.length ? body : h('div', { class: 'tip-description dim' }, lid),
@@ -2492,7 +2492,7 @@ async function renderShop() {
 }
 
 function shopCard(it) {
-  // tiered product (P.E.T. gear, protocol): the price is per level, maxAmount is the highest level the P.E.T. allows (magaza.shop_list)
+  // tiered product (P.E.T. gear, protocol): the price is per level, maxAmount is the highest level the P.E.T. allows (shop.shop_list)
   const leveled = (it.price || []).length > 1, unaffordable = it.maxAmount === -1;
   const lv = Math.min(SHP.level[it.lootId] || 1, leveled ? Math.max(1, it.maxAmount) : 1);
   const many = !leveled && (!!it.amountsSelectable || it.maxAmount > 1);
@@ -2603,7 +2603,7 @@ async function renderHangar() {
       h('div', { class: 'hg-slots' }, v.pet_slots.filter(y => y !== 'heat' || pc.heat.capacity || pc.heat.price).map(y => slotBox(y, pc[y], 'pet', openSlot(y)))));
   } else section = v.cpus.length ? h('div', { class: 'hg-cpus' }, v.cpus.map(c => h('div', { class: 'hg-cpu' }, iconName(c.lootId, 40),
     h('div', { class: 'grow' }, h('b', null, itemName(c.lootId)), c.type === 'ammunition' ? h('div', { class: 'lbl' }, T('buys {1} when below {0}', fmtN(c.threshold), fmtN(c.count))) : null),
-    c.type === 'ackapa' ? btn(c.on ? T('On') : T('Off'), () => hangarAction({ operation: 'cpu', lootId: c.lootId }), 'sm ' + (c.on ? 'primary' : 'ghost'))
+    c.type === 'on_off' ? btn(c.on ? T('On') : T('Off'), () => hangarAction({ operation: 'cpu', lootId: c.lootId }), 'sm ' + (c.on ? 'primary' : 'ghost'))
       : h('select', { class: 'input', onchange: e => hangarAction({ operation: 'cpu_ammo', item: c.id, ammunition: e.target.value }, T('Auto-buy ammo chosen.')) },
         h('option', { value: '', disabled: true, selected: !c.selected }, T('Choose ammo')),
         c.options.map(o => h('option', { value: o, selected: o === c.selected }, itemName(o)))))))
@@ -2954,8 +2954,8 @@ async function skylabRobot(module, tip) {
 }
 
 // ================================================================== IN GAME: AUCTION
-// Lots, bids and instant buy with the client's Auction* requests (panel_channel.py /muzayede). Auto-bid and alarm rules are
-// on the game server (muzayede.oto): they work even when the panel is closed, an alarm becomes an on-screen message in the game. Events (outbid, won, auto
+// Lots, bids and instant buy with the client's Auction* requests (panel_channel.py /auction). Auto-bid and alarm rules are
+// on the game server (auction.auto): they work even when the panel is closed, an alarm becomes an on-screen message in the game. Events (outbid, won, auto
 // bid ...) appear as notifications on every page of the panel (auctionEventTick; a desktop notification if permission is granted).
 const AUCTION_KIND = { hour: N('Hourly'), day: N('Daily'), week: N('Weekly') };
 const AUCTION_GROUP = { ship: N('Ships'), shipdesign: N('Ship designs'), extra: N('Extras'), module: N('Modules'), booster: N('Boosters'),

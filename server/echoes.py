@@ -16,7 +16,7 @@ block with uridium. Monthly period: when the month changes progress and ranking 
 first in the single-player ranking: in the new period the Cosmic Tyrant title, ranking[].title). Ranking: highest level,
 ties by total time (single-player: only the player). When a boss level (every 5th) ends an Echo chest drops (Stage 9; qfc.py): the color
 depends on the level reached, to open it the same color Echo Key (keyed box system, loot.py); inside Quantum Fluid Core.
-In the profile: pve.echoes {period, level, highest, sure, first [], roster [hangarId], none [hangarId], order {block: [level ...]}, run}.
+In the profile: pve.echoes {period, level, highest, duration, first [], roster [hangarId], none [hangarId], order {block: [level ...]}, run}.
 """
 import datetime, math, os, random, time
 
@@ -142,7 +142,7 @@ class Echoes:
             with self.p.lock:
                 self.st['roster'] = ids
                 self.p.dirty = True
-            self.log('   Echoes kadrosu: %s' % ids)
+            self.log('   Echoes roster: %s' % ids)
         return [('ExpeditionSelectShipCommand', dict(result=ok, stack=stack_msg('eqt_error_generic') if not ok else
                                                      mod('BaseStackCommand', type=0, enumBaseKey=0, stringBasekey='', argsList=[])))] +             [('ExpeditionShowUiCommand', dict(type=UI_CLOSE_ROSTER if ok else UI_SELECT_ERR, param0='', param1=''))]
 

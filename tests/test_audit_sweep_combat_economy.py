@@ -105,10 +105,10 @@ class AlienRemoval(WorldBase):
         key = next(GT.npc_type('hades', n, i) for n, w in enumerate(GT.GATES['hades']['waves'])
                    for i, a in enumerate(w['alien_spawns']) if a['npc_id'] == 113)
         s = self.npc(key, 5300, 5000)
-        self.w.hero_effect('weakness', 3600, 0.1, source='kapsul_%d' % s.id)
-        self.w.hero_effect('weakness', 3600, 0.1, source='kapsul_999999')          # an Emperor already gone
+        self.w.hero_effect('weakness', 3600, 0.1, source='capsule_%d' % s.id)
+        self.w.hero_effect('weakness', 3600, 0.1, source='capsule_999999')          # an Emperor already gone
         self.w.alien.capsule_tick(time.time())
-        self.assertEqual([e['source'] for e in self.w.hero_effects.get('weakness')], ['kapsul_%d' % s.id])
+        self.assertEqual([e['source'] for e in self.w.hero_effects.get('weakness')], ['capsule_%d' % s.id])
         self.w.npcs.pop(s.id)                                                     # gate teardown: no kill
         self.w.alien.capsule_tick(time.time())
         self.assertFalse(self.w.hero_effects.get('weakness'))

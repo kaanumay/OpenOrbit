@@ -237,7 +237,7 @@ class Ebl:
         r['option'] = out
 
     def choose(self, f):
-        """EternalBlacklightChooseOptionRequest {choosenOption} -> mesajlar."""
+        """EternalBlacklightChooseOptionRequest {choosenOption} -> messages."""
         r = self.run
         if not r or r['points'] <= 0 or not r['option']:
             return [self.booster_cmd()]

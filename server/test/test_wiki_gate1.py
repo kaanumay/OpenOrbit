@@ -65,7 +65,7 @@ def count(gate, wave, name):
 
 
 def check(a, hp=None, shield=None, dmg=None, ep=None, honor=None, credits=None, uri=None, no_cargo=False, **cargo):
-    """Is the alien row the same as the wiki values (those given); cargo: Pm=..., Tb=... (if given exactly these ores; kargo_yok: no cargo)."""
+    """Is the alien row the same as the wiki values (those given); cargo: Pm=..., Tb=... (if given exactly these ores; no_cargo: no cargo)."""
     for got, want, what in ((a['hp'], hp, 'hp'), (a['shield'], shield, 'shield'), (a['damage'], dmg, 'damage'), (a['reward']['ep'], ep, 'ep'),
                             (a['reward']['honor'], honor, 'honor'), (a['reward']['credits'], credits, 'credits'), (a['reward']['uridium'], uri, 'uridium')):
         assert want is None or got == want, (a['name'], what, got, want)
@@ -417,7 +417,7 @@ def monthly_ranking():
                 11: (40, 'title_monthlyranking-pilot', 'monthly_pilot'), 10: (20, 'title_monthlyranking-pilot', 'monthly_pilot'),
                 6: (20, 'title_monthlyranking-pilot', 'monthly_pilot'), 5: (0, None, None), 1: (0, None, None)}
     for rank, (tokens, title, kind) in expected.items():
-        pr = setup('aylik%d' % rank)[0]
+        pr = setup('monthly%d' % rank)[0]
         fired = []
         pr.ach = lambda k, **kw: fired.append(k) or []
         pr.d['rank'] = dict(ay='2026-09', rank=rank, day='2026-09-30',

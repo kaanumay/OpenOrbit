@@ -8,7 +8,7 @@ id; for a person not on the server a fixed id derived from the name is given (fa
 (ContactListEntryTypeCommand.contactEntryTypes).
 After every request the client locks the window and opens it when ContactUiUnblockCommand arrives. Changes to the list: removals use
 ContactListRemoveContactsCommand, additions and changes ContactListUpdateContactsCommand (on an incoming request the client shows a notification);
-online, map and level are polled every GUNCELLEME_SN. The log texts are the client's (log_msg_contact_*).
+online, map and level are polled every UPDATE_SEC. The log texts are the client's (log_msg_contact_*).
 """
 import threading, time, zlib
 import community as TP

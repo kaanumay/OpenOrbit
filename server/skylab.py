@@ -18,7 +18,7 @@ with efficiency (robot bonus) and the storage limit; refineries consume inputs f
 Times run while the game is closed too (computed from where it left off on login and every second).
 Adaptations: in a timed upgrade the resources spent come from the Skylab storage; the Xeno module provides Xenomit (data/skylab.json _xeno);
 instant send / finish uses the transportPrice in the recording (1,250 U). Normal transport is 7.2 s per ore, Premium 3.6 s (wikiwiki).
-In the profile: skylab {modules: {type: {level, 'etkin' (active), upgrade: end | None}}, storage: {ore id: amount}, robots: {type: [[type,
+In the profile: skylab {modules: {type: {level, 'enabled' (active), upgrade: end | None}}, storage: {ore id: amount}, robots: {type: [[type,
 end]]}, backup: {type: [type]}, transport: {end_time, cargo} | None, last}.
 """
 import json, math, os, time
@@ -36,7 +36,7 @@ ORDER = ['DURANIUM_REFINERY', 'BASE_MODULE', 'ENDURIUM_COLLECTOR', 'SOLAR_MODULE
 ORE_ORDER = ['1', '2', '3', '11', '12', '4', '13', '14']           # order of the storage list in the recording
 COUNT_FIELDS = {'count' + v[0]: k for k, v in ORES.items()}         # SkylabActionRequest.countPrometium ... -> ore id
 ALWAYS_ON = ('BASE_MODULE', 'SOLAR_MODULE', 'STORAGE_MODULE')     # the client shows no on/off button for these
-UPGRADE_RES = (('1', 33), ('2', 34), ('3', 35))                     # Prometium, Endurium, Terbium yetmezse BaseKey
+UPGRADE_RES = (('1', 33), ('2', 34), ('3', 35))                     # Prometium, Endurium, Terbium; if not enough, BaseKey
 REFINE_ORDER = ['PROMETID_REFINERY', 'DURANIUM_REFINERY', 'PROMERIUM_REFINERY', 'SEPROM_REFINERY']
 CARGO = {k: v[2] for k, v in ORES.items()}                          # Skylab ore -> the ship's OreType
 STEP_SEC = 600                                                       # calculation step of offline accumulation
@@ -234,7 +234,7 @@ class Skylab:
         self.log('   Skylab: transport arrived %s' % got)
         return ([('_ores', got)] if got else []) + [('_receipt', 'TRANSPORT_MODULE', 'startTransport', [], [53])]
 
-    # ------------------------------------------------------------ mesajlar
+    # ------------------------------------------------------------ messages
     def main_view(self):
         mods = []
         for key in ORDER:

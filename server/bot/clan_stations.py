@@ -1,4 +1,4 @@
-"""Clan Battle Stations (CBS, "ksi") of bot clans (user request 2026-10-31): with bots present there is no fake rival (cbs.with_bots), asteroids are
+"""Clan Battle Stations (CBS) of bot clans (user request 2026-10-31): with bots present there is no fake rival (cbs.with_bots), asteroids are
 opened empty; the leaders of bot clans (and officers with the right to build) really compete. The fastest-growing clan takes the best spot.
 
   target     the most valuable empty asteroid (4-x, X-BL, X-5..7, X-3/4; the map of its own company first), someone else if the leading rival is far ahead
@@ -11,7 +11,7 @@ opened empty; the leaders of bot clans (and officers with the right to build) re
              map, the station's range); otherwise it flies there first (goal 'assist' with the asteroid's point)
   growth     modules of a built station rise level by level (0-15), a destroyed satellite is repaired as the budget allows: every station is different
   defense    when a player attacks, the leader sends online members to the station (clan_orders 'git'), announcement and mass mail, grudge against the attacker
-The clan's record holds k['ksi'] = {target, plan, stock: [module], last_*}; the asteroid's record is in the shared profile (cbs.shared)."""
+The clan's record holds k['cbs'] = {target, plan, stock: [module], last_*}; the asteroid's record is in the shared profile (cbs.shared)."""
 import math
 import random
 
@@ -23,7 +23,7 @@ from . import catalog as K
 from . import clan_management as CMG
 
 DEFAULTS = {'price': {}, 'level_multiplier': 0.35, 'repair_ratio': 0.4, 'upgrade_sec': 3600, 'build_min': [5, 30],
-              'defense_sec': 1800}                     # actual values in cbs.json bot_klan
+              'defense_sec': 1800}                     # actual values in cbs.json bot_clan
 WEAPONS = ('module_ltm-lr', 'module_ltm-mr', 'module_ltm-hr', 'module_ram-la', 'module_ram-ma')
 BOOSTER = ('module_honm-1', 'module_xpm-1', 'module_dmgm-1')
 
@@ -403,7 +403,7 @@ def defend(y, b, k, asteroids, now):
     """A player is attacking the station: news and mass mail (every defense_sec), the leader holds a grudge against the attacker. Online members are not
     all sent at once but in stages (clan_orders 'git'): the first DEFENSE_FIRST immediately, the rest DEFENSE_WAVE every DEFENSE_GAP_SEC; total
     defense_quota(number of attackers). If there has been no attack for longer than DEFENSE_LAST_SEC the queue is dropped. The pending queue is in the clan's record
-    (k['ksi']['savunma'], clans.json): even if the server restarts, the rest are sent in an ongoing attack."""
+    (k['cbs']['defense'], clans.json): even if the server restarts, the rest are sent in an ongoing attack."""
     defense_state = cbs(k).setdefault('defense', {})
     for aid, a in _mine(asteroids, k).items():
         ongoing = now - a.get('last_player', 0) <= DEFENSE_LAST_SEC

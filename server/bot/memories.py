@@ -6,7 +6,7 @@ consequences born from memories (follow-up). In the save:
   k['memories']   [{t, who, summary, type, emotion (-1..1), importance (1-3), n, followup}]; summary is the English note sent to the model
   ("Kaan shot me down on 2-4")
   k['impression']  {lowercase name: {name, text, t}}: a dense opinion about a person (the model updates it with the conversation summary)
-follow-up: {purpose (promise | intikam | thanks | rekabet | merak), due (moment), tool (none | follow | group_invite | duel | go_help),
+follow-up: {purpose (promise | revenge | thanks | rivalry | curiosity), due (moment), tool (none | follow | group_invite | duel | go_help),
 map, finished}. When its time comes and both sides are online, llm.Brain raises the topic in the bot's own words and runs the tool
 (due_followups).
 

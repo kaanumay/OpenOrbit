@@ -11,12 +11,12 @@ from . import catalog as K
 from . import personality as PS
 
 BONUS_URIDIUM_PER_HOUR = 220          # uridium per hour from bonus boxes (grows per level; ~200 on 1-x, more boxes higher up)
-BOX_URIDIUM = 170 / 19.0                 # average uridium of a bonus box (world.CFG['bonus_kutu']: 19 equally likely contents)
+BOX_URIDIUM = 170 / 19.0                 # average uridium of a bonus box (world.CFG['bonus_boxes']: 19 equally likely contents)
 DEATH_WAIT = (25, 70)       # from death until respawn (death screen, repair choice, return to base)
 
 
 def go(bot, target, y=None, now=None):
-    """Builds the portal route -> is there a route. On the route one map is crossed per ATLAMA_SN (depending on speed)."""
+    """Builds the portal route -> is there a route. On the route one map is crossed per JUMP_SEC (depending on speed)."""
     now = now or (y.now if y is not None else time.time())
     target = int(target)
     if target == bot.game_map:
@@ -48,7 +48,7 @@ def journey(bot, y, now=None):
     if not bot.en_route:
         return False
     now = now or (y.now if y is not None else time.time())
-    if bot.body is not None:            # concrete: the ship flies to the portal, govde makes the jump
+    if bot.body is not None:            # concrete: the ship flies to the portal, ship.py makes the jump
         return True
     if now >= bot.en_route_time:
         jump_to(bot, bot.en_route.pop(0), y, now)
@@ -80,7 +80,7 @@ def _collect_boxes(bot, dt, speed):
 
 
 def farm(bot, dt, y, target_kind=None):
-    """Alien grinding for dt seconds: gain, quest progress, cargo, ammo consumption, death. hedef_tip: the alien the quest wants (chases only
+    """Alien grinding for dt seconds: gain, quest progress, cargo, ammo consumption, death. target_kind: the alien the quest wants (chases only
     that: slower). Ammo and rockets from stock (weapons.py): x2/x3 against a tough alien, and the rocket's damage too if there is one; when the ammo runs out
     it grinds that much less."""
     from . import weapons as WP
@@ -196,7 +196,7 @@ def pick_repair(bot, y, killer=None):
 
 
 def death(bot, y, reason='npc', killer=None, now=None):
-    """The bot died: mood, statistics, repair choice as on the player's death screen (tamir_sec). Repair at the station: after a while
+    """The bot died: mood, statistics, repair choice as on the player's death screen. Repair at the station: after a while
     at the company's base (X-1 or X-8 depending on level) around the station; portal and in_place repair: on the same map, in a short
     time. Cargo stays (a player does not lose cargo on death either)."""
     now = now or (y.now if y is not None else time.time())
@@ -252,7 +252,7 @@ def _poisson(r, lam):
 # ------------------------------------------------------------------------------------------------------------ bot-bot PvP
 def encounter(a, b, y, now=None):
     """Two enemy bots met on the same map (manager.pvp_tick chooses): the attacker attacks, the other fights or flees; the result depends
-    on the power ratio, luck and personality. -> ('kazandi', winner, loser) | ('kacti', fleeing, chasing) | None"""
+    on the power ratio, luck and personality. -> ('won', winner, loser) | ('fled', fleeing, chasing) | None"""
     now = now or time.time()
     from . import extras as EX
     from . import technology as TECH

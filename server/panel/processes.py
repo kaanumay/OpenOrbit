@@ -424,7 +424,7 @@ class Manager:
         self.world = None                   # the world of the open servers (world_signature; standard: None)
         self.client = None                 # Popen
         self.client_started = None
-        self.last_client = None             # {'sure_sn', 'early', 'code'}
+        self.last_client = None             # {'duration_sec', 'early', 'code'}
         self.on_client_exit = None          # the panel binds: (early) -> None
 
     # ------------------------------------------------------------ servers

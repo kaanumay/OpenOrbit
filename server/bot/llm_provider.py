@@ -1,7 +1,7 @@
 """Language model provider of Advanced mode: the built-in local model (llm_server: llama-server + Qwen3 4B) or a provider the user picks
 (OpenAI, Anthropic, Gemini, DeepSeek ...; Ollama, LM Studio or another OpenAI-compatible server on the computer).
 
-The choice is single and global: save/llm/provider.json {selected, providers: {uid: {anahtar, address, model}}}. Keys never go into the
+The choice is single and global: save/llm/provider.json {selected, providers: {uid: {key, address, model}}}. Keys never go into the
 bot packages; the panel shows them only masked. The remote client offers the same interface as Server (launch, ask, stop): Brain does
 not tell them apart. The built-in model speaks only English (weak in Turkish); with the other providers the bots speak their own
 languages (multilingual).
@@ -20,7 +20,7 @@ import paths as PTH
 LOCAL = 'local'
 # id -> name, type ('openai' compatible or 'anthropic'), default address and model, whether a key is needed, whether it runs on the computer
 PROVIDERS = {
-    LOCAL: dict(name='Dahili yerel model (Qwen3 4B)', type='builtin', address='', model='', key=False, local=True),
+    LOCAL: dict(name='Built-in local model (Qwen3 4B)', type='builtin', address='', model='', key=False, local=True),
     'openai': dict(name='OpenAI', type='openai', address='https://api.openai.com/v1', model='gpt-4.1-mini', key=True, local=False),
     'anthropic': dict(name='Anthropic Claude', type='anthropic', address='https://api.anthropic.com/v1', model='claude-haiku-5-5',
                       key=True, local=False),
@@ -52,7 +52,7 @@ def _route():
 
 
 def setting():
-    """{selected, providers: {uid: {anahtar, address, model}}} (the built-in model if the file does not exist)."""
+    """{selected, providers: {uid: {key, address, model}}} (the built-in model if the file does not exist)."""
     try:
         with open(_route(), encoding='utf8') as fh:
             d = json.load(fh)
@@ -65,7 +65,7 @@ def setting():
 
 
 def selected():
-    """The selected provider's full setting {uid, type, address, model, anahtar}."""
+    """The selected provider's full setting {uid, type, address, model, key}."""
     d = setting()
     return full(d['selected'], d['providers'].get(d['selected']) or {})
 

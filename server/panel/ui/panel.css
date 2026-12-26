@@ -1,6 +1,6 @@
 /* OpenOrbit local server panel — the "Orbital HUD" design language (offline: system fonts, no external resources).
    Dark navy glass modules, cyan corner brackets, chamfered filled buttons, Bahnschrift headings and numerals, amber PLAY.
-   Images are under arayuz/images/ (WebP); their originals and the order ledger are in the OpenOrbit image pack on the desktop (Orders.md). */
+   Images are under ui/images/ (WebP); their originals and the order ledger are in the OpenOrbit image pack on the desktop (Orders.md). */
 :root {
   --bg: #050a14;
   --bg-2: #08101e;
@@ -274,7 +274,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .pill b { color: var(--text); font-weight: 650; }
 .pill svg { width: 15px; height: 15px; flex: none; color: var(--accent); }
 
-/* ---------------------------------------------------------------- formlar */
+/* ---------------------------------------------------------------- forms */
 .field { display: grid; gap: 6px; }
 .grid > .field { align-content: end; }        /* in side-by-side fields, two-line label boxes should not shift things */
 .field > label, .lbl { font: 600 11.5px/1.3 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -301,7 +301,7 @@ select.input option { background: var(--panel-solid); }
 .seg { display: inline-flex; padding: 3px; border-radius: var(--radius); background: rgba(4, 9, 18, .8); border: 1px solid var(--line-2); gap: 2px; flex-wrap: wrap; }
 .seg button { border: 0; background: transparent; color: var(--muted); padding: 6.5px 11px;      /* same height as the select box (.input) */ border-radius: 3px; cursor: pointer; font-size: 12.5px;
   font-weight: 600; transition: .15s; white-space: nowrap; }
-.seg.diller { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }   /* Panel > Language: proper ordering */
+.seg.languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }   /* Panel > Language: proper ordering */
 .seg button:hover { color: var(--text); background: rgba(110, 160, 220, .06); }
 .seg button.on { background: var(--panel-3); color: #fff; box-shadow: inset 0 0 0 1px var(--line-2); }
 .seg button.on.ok { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 1px rgba(62, 229, 155, .4); }
@@ -334,7 +334,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rg
   background:
     linear-gradient(90deg, rgba(5, 10, 20, .92) 0%, rgba(5, 10, 20, .7) 40%, rgba(5, 10, 20, .2) 62%, transparent 75%),
     linear-gradient(0deg, rgba(5, 10, 20, .6), transparent 50%),
-    url(images/zemin_hero.webp) right center / auto 300px no-repeat, #070d1a;   /* right 420 px mirrored extension: the ship is to the left of the PLAY box;
+    url(images/bg_hero.webp) right center / auto 300px no-repeat, #070d1a;   /* right 420 px mirrored extension: the ship is to the left of the PLAY box;
        fixed height: when the card grows the ship should not grow and go under the text */
   display: grid; grid-template-columns: minmax(0, 560px) auto; justify-content: space-between; gap: 26px; align-items: center; box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .05);
 }
@@ -413,8 +413,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rg
 .prep-head b { margin-left: auto; color: var(--accent); font: 600 15px var(--display); font-variant-numeric: tabular-nums; }
 .prep .meter-bar { height: 9px; margin-top: 0; }
 .prep .meter-bar span { background: linear-gradient(90deg, var(--accent-deep), #b5f5ff, var(--accent-deep)); background-size: 200% 100%;
-  animation: prep-akis 1.6s linear infinite; }
-@keyframes prep-akis { from { background-position: 200% 0; } to { background-position: 0 0; } }
+  animation: prep-flow 1.6s linear infinite; }
+@keyframes prep-flow { from { background-position: 200% 0; } to { background-position: 0 0; } }
 .prep-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 12px; }
 .prep-stage { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--dim); }
 .prep-stage .ic { width: 16px; height: 16px; display: grid; place-items: center; flex: none; }
@@ -482,14 +482,14 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rg
 .meter.hp .meter-bar span { background-color: var(--ok); color: var(--ok); }
 .meter.sh .meter-bar span { background-color: var(--accent); color: var(--accent); }
 .meter.cg .meter-bar span { background-color: var(--warn); color: var(--warn); }
-/* testler */
+/* tests */
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; max-width: 52%; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 /* multi-client card: the saves that can be opened on an extra client */
 .multi-row { gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(4, 9, 18, .4); }
 .multi-row .badge { margin: 0 4px; }
 
-/* ---------------------------------------------------------------- tablolar */
+/* ---------------------------------------------------------------- tables */
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .table th { text-align: left; color: var(--muted); font: 600 11px/1.2 var(--display); letter-spacing: .14em; text-transform: uppercase;
   padding: 9px 10px; border-bottom: 1px solid var(--line-2); position: sticky; top: 0; background: var(--panel-2); }
@@ -690,7 +690,7 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
 .wizard { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; overflow: auto; animation: fade .2s ease-out;
   background:
     radial-gradient(900px 600px at 50% 50%, rgba(5, 10, 20, .55), rgba(5, 10, 20, .9)),
-    url(images/zemin_sihirbaz.webp) center / cover no-repeat, #04070e; }
+    url(images/bg_wizard.webp) center / cover no-repeat, #04070e; }
 .wz-box { width: min(920px, 100%); max-height: calc(100vh - 48px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   background: linear-gradient(180deg, rgba(14, 25, 45, .9), rgba(8, 14, 27, .94)); border: 1px solid var(--line-2); border-radius: var(--radius);
   box-shadow: var(--shadow), 0 0 60px rgba(64, 223, 255, .08); animation: pop .2s ease-out; backdrop-filter: blur(10px); position: relative; }
@@ -992,7 +992,7 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
 @keyframes coffee-slide { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .coffee-marquee { animation-duration: 60s !important; } }
 
-/* ---------------------------------------------------------------- item tooltip (panel.js esyaIpucu): Hangar, Shop, Auction, character editor */
+/* ---------------------------------------------------------------- item tooltip (panel.js itemHint): Hangar, Shop, Auction, character editor */
 .tooltip { position: fixed; z-index: 400; width: 340px; max-height: calc(100vh - 16px); overflow: hidden; pointer-events: none; padding: 12px 14px; display: grid; gap: 8px;
   border: 1px solid var(--line-hi); border-radius: var(--radius); font-size: 12.5px; color: var(--steel);
   background: linear-gradient(180deg, rgba(14, 26, 46, .98), rgba(6, 12, 24, .98)); box-shadow: var(--shadow), 0 0 0 1px rgba(64, 223, 255, .08), var(--glow);
@@ -1060,7 +1060,7 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
 /* inline stage (Save editor hangar): the 2D picture until the model is drawn, then the canvas fades in over the hangar pad */
 .s3d-inline { position: absolute; inset: 0; display: grid; place-items: center; }
 .s3d-fallback { display: grid; place-items: center; transition: opacity .45s ease, transform .45s ease; }
-.s3d-fallback > .sprite { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .7)); animation: ke-suzul 7s ease-in-out infinite; }
+.s3d-fallback > .sprite { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .7)); animation: ke-float 7s ease-in-out infinite; }
 .s3d-inline-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .45s ease; cursor: grab; touch-action: pan-y; }
 .s3d-inline-canvas.held { cursor: grabbing; }
 .s3d-shadow { position: absolute; left: 50%; top: 54%; width: 58%; height: 26%; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0;

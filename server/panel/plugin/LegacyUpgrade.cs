@@ -1,14 +1,14 @@
-// Old upgrade system (panel: eski_yukseltme; user request 2026-10-31): the 2018 Skylab > Tech Factory > Item Upgrading window is
+// Old upgrade system (panel: legacy_upgrade; user request 2026-10-31): the 2018 Skylab > Tech Factory > Item Upgrading window is
 // not in the Unity client; upgrades stay in the Assembly's Upgrade tab, and the cost is uridium only. The client shows the cost from its own recipe
 // and checks affordability against it (TargetItemRecipeModel.CollectSteps / GetIngredients: RecipeAttributes.Costs[level].Parts;
 // recipes are built in DarkOrbit.Upgrade.Initialize).
-// On PLAY and when settings are saved, the panel writes the server's costs (yukseltme.eski_tablo) to <client>/BepInEx/openorbit/eski_yukseltme.json:
+// On PLAY and when settings are saved, the panel writes the server's costs (upgrades.legacy_table) to <client>/BepInEx/openorbit/legacy_upgrade.json:
 // {"upgrade_upgrade-class1": [level 1's U., level 2's U., ...]}; {} when off (then the client's own lists are left alone). E1: once recipes are built, once the recipe model is
 // built and before the cost is calculated, the recipe's Parts list is replaced with the uridium from the table (0: free, an empty list); a recipe not in the table returns to the client's
 // own ingredient list. The skip cost (Isochronate) does not change. The file is checked once a second (OldUpgradeWatcher), and when it changes
 // all recipes are adapted at once. The recipe model builds the ingredient rows (Ingredients) in its constructor from the recipe's ingredients at that moment; afterwards
 // if the ingredient type changes GetIngredients throws NullReferenceException, the window stays at the old cost (live 2026-11-01: on the switch
-// from on to off uridium stayed). So when the setting changes the server resends the recipe list (after 2 s) (yukseltme.Yukseltme.tick):
+// from on to off uridium stayed). So when the setting changes the server resends the recipe list (after 2 s) (upgrades.Upgrade.tick):
 // the models are rebuilt with the current recipe.
 using System;
 using System.Collections.Generic;
@@ -143,7 +143,7 @@ static class OldUpgrade
         }
         catch (Exception e)
         {
-            ImageDump.Log?.LogWarning("eski yükseltme bedelleri okunamadı: " + e.Message);
+            ImageDump.Log?.LogWarning("old upgrade costs could not be read: " + e.Message);
         }
     }
 }

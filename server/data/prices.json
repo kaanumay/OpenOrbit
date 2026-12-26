@@ -1,6 +1,6 @@
 {
- "_description": "Market balance: prices of all products sold for real money (Payment) in the store and those added in single-player (ek_magaza) at a single",
- "_source": "tools/market_dengesi.py",
+ "_description": "Market balance: prices of all products sold for real money (Payment) in the store and those added in single-player (extra_shop) at a single",
+ "_source": "tools/market_balance.py",
  "exchange_rate": 100,
  "package_discount": 0.85,
  "protection": 1.25,
@@ -65,7 +65,7 @@
   "drone_designs_havoc": 100000,
   "drone_designs_hercules": 100000,
   "pet_upgrade-g-hp1": 5000,
-  "booster_saat": 1000,
+  "booster_hour": 1000,
   "booster_prm-b01": 50000,
   "booster_prc-b01": 100000,
   "resource_ext-gold-pass": 200000,
@@ -175,7 +175,7 @@
    "price": 300,
    "category": "ammunition",
    "old": 300,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "ammunition_slug_els-a04": {
    "value": 300,
@@ -184,7 +184,7 @@
    "price": 300,
    "category": "ammunition",
    "old": 300,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "ammunition_slug_ths-a04": {
    "value": 300,
@@ -193,7 +193,7 @@
    "price": 300,
    "category": "ammunition",
    "old": 300,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "ammunition_specialammo_emote_alien-angry": {
    "value": 50,
@@ -202,7 +202,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-cheers": {
    "value": 50,
@@ -211,7 +211,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-cool": {
    "value": 50,
@@ -220,7 +220,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-cry": {
    "value": 50,
@@ -229,7 +229,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-dizzy": {
    "value": 50,
@@ -238,7 +238,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-flyingkiss": {
    "value": 50,
@@ -247,7 +247,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-horror": {
    "value": 50,
@@ -256,7 +256,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-laughcry": {
    "value": 50,
@@ -265,7 +265,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-mask-up": {
    "value": 50,
@@ -274,7 +274,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-party": {
    "value": 50,
@@ -283,7 +283,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-roger": {
    "value": 50,
@@ -292,7 +292,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-sick": {
    "value": 50,
@@ -301,7 +301,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-sleepy": {
    "value": 50,
@@ -310,7 +310,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-smile": {
    "value": 50,
@@ -319,7 +319,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-smirk": {
    "value": 50,
@@ -328,7 +328,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-sorry": {
    "value": 50,
@@ -337,7 +337,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-starryeyes": {
    "value": 50,
@@ -346,7 +346,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_alien-wink": {
    "value": 50,
@@ -355,7 +355,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_bunny-confused": {
    "value": 50,
@@ -364,7 +364,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_bunny-cool": {
    "value": 50,
@@ -373,7 +373,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_bunny-sad": {
    "value": 50,
@@ -382,7 +382,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_bunny-sleepy": {
    "value": 50,
@@ -391,7 +391,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_bunny-stare": {
    "value": 50,
@@ -400,7 +400,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_eat-turkey": {
    "value": 50,
@@ -409,7 +409,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_injection": {
    "value": 50,
@@ -418,7 +418,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_like-turkey": {
    "value": 50,
@@ -427,7 +427,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_pumpkin-alien": {
    "value": 50,
@@ -436,7 +436,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_pumpkin-smile": {
    "value": 50,
@@ -445,7 +445,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_snowman-brr": {
    "value": 50,
@@ -454,7 +454,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_snowman-rolleyes": {
    "value": 50,
@@ -463,7 +463,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_specialammo_emote_snowman-thinking": {
    "value": 50,
@@ -472,7 +472,7 @@
    "price": 5000,
    "category": "ammunition",
    "old": 50,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "ammunition_spool_gsp-300": {
    "value": 20,
@@ -481,7 +481,7 @@
    "price": 20,
    "category": "ammunition",
    "old": 20,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "booster_bb-01": {
    "value": 10000,
@@ -490,7 +490,7 @@
    "price": 10000,
    "category": "booster",
    "old": 10000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "booster_prm-b01": {
    "value": 50000,
@@ -499,7 +499,7 @@
    "price": 50000,
    "category": "booster",
    "old": 50000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "booster_qr-01": {
    "value": 10000,
@@ -508,7 +508,7 @@
    "price": 10000,
    "category": "booster",
    "old": 10000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "booster_rc-b00": {
    "value": 10000,
@@ -517,7 +517,7 @@
    "price": 10000,
    "category": "booster",
    "old": 10000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "booster_rm-b00": {
    "value": 10000,
@@ -526,7 +526,7 @@
    "price": 10000,
    "category": "booster",
    "old": 10000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "captain_captain-gen3-ups": {
    "value": 150000,
@@ -535,7 +535,7 @@
    "price": 150000,
    "category": "extras",
    "old": 150000,
-   "source": "ek_magaza:yeni_sistemler"
+   "source": "extra_shop:new_systems"
   },
   "drone_designs_havoc": {
    "value": 100000,
@@ -544,7 +544,7 @@
    "price": 100000,
    "category": "customization",
    "old": 100000,
-   "source": "ek_magaza:-"
+   "source": "extra_shop:-"
   },
   "drone_designs_hercules": {
    "value": 100000,
@@ -553,7 +553,7 @@
    "price": 100000,
    "category": "customization",
    "old": 100000,
-   "source": "ek_magaza:-"
+   "source": "extra_shop:-"
   },
   "equipment_extra_hmd-07": {
    "value": 15000,
@@ -1228,7 +1228,7 @@
    "price": 140000,
    "category": "extras",
    "old": 80000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-mileage-coin-m": {
    "value": 84625,
@@ -1237,7 +1237,7 @@
    "price": 72000,
    "category": "extras",
    "old": 40000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-mileage-coin-s": {
    "value": 39050,
@@ -1246,7 +1246,7 @@
    "price": 33000,
    "category": "extras",
    "old": 20000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-mileage-coin-starter": {
    "value": 33500,
@@ -1255,7 +1255,7 @@
    "price": 28000,
    "category": "extras",
    "old": 15000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-mileage-coin-xl": {
    "value": 344750,
@@ -1264,7 +1264,7 @@
    "price": 290000,
    "category": "extras",
    "old": 140000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-mileage-coin-xxl": {
    "value": 499000,
@@ -1273,7 +1273,7 @@
    "price": 420000,
    "category": "extras",
    "old": 180000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-mileage-coin-xxxl": {
    "value": 705000,
@@ -1282,7 +1282,7 @@
    "price": 600000,
    "category": "extras",
    "old": 240000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-mileage-gg-l": {
    "value": 165000,
@@ -1480,7 +1480,7 @@
    "price": 22000,
    "category": "extras",
    "old": 40000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-permit-ultimate": {
    "value": 105000,
@@ -1489,7 +1489,7 @@
    "price": 89000,
    "category": "extras",
    "old": 120000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-permit-xl": {
    "value": 52000,
@@ -1498,7 +1498,7 @@
    "price": 44000,
    "category": "extras",
    "old": 60000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-phantasm-berserker": {
    "value": 107250,
@@ -1570,7 +1570,7 @@
    "price": 8900,
    "category": "extras",
    "old": 25000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-pre-bf-2": {
    "value": 25800,
@@ -1579,7 +1579,7 @@
    "price": 22000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-pre-bf-3": {
    "value": 49900,
@@ -1588,7 +1588,7 @@
    "price": 42000,
    "category": "extras",
    "old": 90000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-pre-bf-4": {
    "value": 107500,
@@ -1597,7 +1597,7 @@
    "price": 91000,
    "category": "extras",
    "old": 180000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-pre-bf-5": {
    "value": 275500,
@@ -1606,7 +1606,7 @@
    "price": 230000,
    "category": "extras",
    "old": 400000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-resistance": {
    "value": 177000,
@@ -1633,7 +1633,7 @@
    "price": 350000,
    "category": "extras",
    "old": 130000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-returnee-m": {
    "value": 246500,
@@ -1642,7 +1642,7 @@
    "price": 210000,
    "category": "extras",
    "old": 70000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-returnee-s": {
    "value": 104000,
@@ -1651,7 +1651,7 @@
    "price": 88000,
    "category": "extras",
    "old": 30000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-returnee-xl": {
    "value": 765000,
@@ -1660,7 +1660,7 @@
    "price": 650000,
    "category": "extras",
    "old": 250000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-salvage-core-xl": {
    "value": 100500,
@@ -1669,7 +1669,7 @@
    "price": 85000,
    "category": "extras",
    "old": 100000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-season-point": {
    "value": 15000,
@@ -1858,7 +1858,7 @@
    "price": 76000,
    "category": "extras",
    "old": 100000,
-   "source": "ek_magaza:dukkanlar_o7"
+   "source": "extra_shop:stores_o7"
   },
   "package_event-deal-vog-pep-m": {
    "value": 100000,
@@ -2092,7 +2092,7 @@
    "price": 5000,
    "category": "petgear",
    "old": 5000,
-   "source": "ek_magaza:-"
+   "source": "extra_shop:-"
   },
   "resource_attack-adhesion": {
    "value": 2000,
@@ -2101,7 +2101,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_attack-aftershock": {
    "value": 2000,
@@ -2110,7 +2110,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_attack-collapse": {
    "value": 2000,
@@ -2119,7 +2119,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_attack-evernight": {
    "value": 2000,
@@ -2128,7 +2128,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_attack-expansion": {
    "value": 2000,
@@ -2137,7 +2137,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_attack-stagnation": {
    "value": 2000,
@@ -2146,7 +2146,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_beacon-crystal": {
    "value": 250,
@@ -2155,7 +2155,7 @@
    "price": 250,
    "category": "extras",
    "old": 250,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_calling-chip": {
    "value": 5000,
@@ -2164,7 +2164,7 @@
    "price": 5000,
    "category": "extras",
    "old": 5000,
-   "source": "ek_magaza:yeni_sistemler"
+   "source": "extra_shop:new_systems"
   },
   "resource_collectable_containment-node": {
    "value": 2000,
@@ -2173,7 +2173,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-citadel-plus": {
    "value": 50000,
@@ -2182,7 +2182,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-cyborg": {
    "value": 50000,
@@ -2191,7 +2191,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-diminisher": {
    "value": 50000,
@@ -2200,7 +2200,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-goliath-plus": {
    "value": 50000,
@@ -2209,7 +2209,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-hammerclaw-plus": {
    "value": 50000,
@@ -2218,7 +2218,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-hyperion": {
    "value": 50000,
@@ -2227,7 +2227,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-orcus": {
    "value": 50000,
@@ -2236,7 +2236,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-paladin": {
    "value": 50000,
@@ -2245,7 +2245,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-pusat-plus": {
    "value": 50000,
@@ -2254,7 +2254,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-retiarus-plus": {
    "value": 50000,
@@ -2263,7 +2263,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-solace-plus": {
    "value": 50000,
@@ -2272,7 +2272,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-solaris-plus": {
    "value": 50000,
@@ -2281,7 +2281,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-spearhead-plus": {
    "value": 50000,
@@ -2290,7 +2290,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-spectrum-plus": {
    "value": 50000,
@@ -2299,7 +2299,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-helios-venom": {
    "value": 50000,
@@ -2308,7 +2308,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-citadel-plus": {
    "value": 50000,
@@ -2317,7 +2317,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-cyborg": {
    "value": 50000,
@@ -2326,7 +2326,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-diminisher": {
    "value": 50000,
@@ -2335,7 +2335,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-goliath-plus": {
    "value": 50000,
@@ -2344,7 +2344,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-hammerclaw-plus": {
    "value": 50000,
@@ -2353,7 +2353,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-hyperion": {
    "value": 50000,
@@ -2362,7 +2362,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-orcus": {
    "value": 50000,
@@ -2371,7 +2371,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-paladin": {
    "value": 50000,
@@ -2380,7 +2380,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-pusat-plus": {
    "value": 50000,
@@ -2389,7 +2389,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-retiarus-plus": {
    "value": 50000,
@@ -2398,7 +2398,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-solace-plus": {
    "value": 50000,
@@ -2407,7 +2407,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-solaris-plus": {
    "value": 50000,
@@ -2416,7 +2416,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-spearhead-plus": {
    "value": 50000,
@@ -2425,7 +2425,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-spectrum-plus": {
    "value": 50000,
@@ -2434,7 +2434,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-indra-venom": {
    "value": 50000,
@@ -2443,7 +2443,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-citadel-plus": {
    "value": 50000,
@@ -2452,7 +2452,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-cyborg": {
    "value": 50000,
@@ -2461,7 +2461,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-diminisher": {
    "value": 50000,
@@ -2470,7 +2470,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-goliath-plus": {
    "value": 50000,
@@ -2479,7 +2479,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-hammerclaw-plus": {
    "value": 50000,
@@ -2488,7 +2488,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-hyperion": {
    "value": 50000,
@@ -2497,7 +2497,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-orcus": {
    "value": 50000,
@@ -2506,7 +2506,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-paladin": {
    "value": 50000,
@@ -2515,7 +2515,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-pusat-plus": {
    "value": 50000,
@@ -2524,7 +2524,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-retiarus-plus": {
    "value": 50000,
@@ -2533,7 +2533,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-solace-plus": {
    "value": 50000,
@@ -2542,7 +2542,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-solaris-plus": {
    "value": 50000,
@@ -2551,7 +2551,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-spearhead-plus": {
    "value": 50000,
@@ -2560,7 +2560,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-spectrum-plus": {
    "value": 50000,
@@ -2569,7 +2569,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_energy-nidhogg-venom": {
    "value": 50000,
@@ -2578,7 +2578,7 @@
    "price": 50000,
    "category": "extras",
    "old": 50000,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_evocation-chip": {
    "value": 40,
@@ -2587,7 +2587,7 @@
    "price": 40,
    "category": "extras",
    "old": 40,
-   "source": "ek_magaza:yeni_sistemler"
+   "source": "extra_shop:new_systems"
   },
   "resource_collectable_galaxy-coupon": {
    "value": 601,
@@ -2596,7 +2596,7 @@
    "price": 600,
    "category": "extras",
    "old": 600,
-   "source": "ek_magaza:market_dengesi"
+   "source": "extra_shop:market_balance"
   },
   "resource_collectable_horizon-shard": {
    "value": 500,
@@ -2605,7 +2605,7 @@
    "price": 500,
    "category": "extras",
    "old": 500,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_optigrad-chip": {
    "value": 200,
@@ -2614,7 +2614,7 @@
    "price": 200,
    "category": "extras",
    "old": 200,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_pulse-core": {
    "value": 50,
@@ -2623,7 +2623,7 @@
    "price": 50,
    "category": "extras",
    "old": 50,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_collectable_voyagers-oath-token": {
    "value": 10000,
@@ -2632,7 +2632,7 @@
    "price": 10000,
    "category": "extras",
    "old": 10000,
-   "source": "ek_magaza:pve_modlari"
+   "source": "extra_shop:pve_modes"
   },
   "resource_defensive-detachment": {
    "value": 2000,
@@ -2641,7 +2641,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_defensive-entry-buffer": {
    "value": 2000,
@@ -2650,7 +2650,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_defensive-grav-tolerance": {
    "value": 2000,
@@ -2659,7 +2659,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_defensive-slowing-resistance": {
    "value": 2000,
@@ -2668,7 +2668,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_defensive-zone-adaptation": {
    "value": 2000,
@@ -2677,7 +2677,7 @@
    "price": 2000,
    "category": "extras",
    "old": 2000,
-   "source": "ek_magaza:esyalar_o6"
+   "source": "extra_shop:items_o6"
   },
   "resource_ftl-key": {
    "value": 8298,
@@ -2686,7 +2686,7 @@
    "price": 8300,
    "category": "extras",
    "old": 8300,
-   "source": "ek_magaza:market_dengesi"
+   "source": "extra_shop:market_balance"
   },
   "resource_ignishard-l01": {
    "value": 250,
@@ -2695,7 +2695,7 @@
    "price": 250,
    "category": "extras",
    "old": 250,
-   "source": "ek_magaza:parcacik"
+   "source": "extra_shop:particle"
   },
   "resource_lottery-capsule": {
    "value": 6867,
@@ -2704,7 +2704,7 @@
    "price": 6900,
    "category": "extras",
    "old": 6900,
-   "source": "ek_magaza:market_dengesi"
+   "source": "extra_shop:market_balance"
   },
   "package_event-deal-voyagers-vip-badge": {
    "value": 150000,
@@ -2713,7 +2713,7 @@
    "price": 150000,
    "category": "extras",
    "old": 150000,
-   "source": "ek_magaza:pve_modlari"
+   "source": "extra_shop:pve_modes"
   },
   "ship_a-elite_design_a-elite-poison": {
    "value": 50000,
@@ -2992,7 +2992,7 @@
    "price": 8500,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:surum_115"
+   "source": "extra_shop:version_115"
   },
   "package_event-deal-ap-boody-key-m": {
    "value": 100000,
@@ -3001,7 +3001,7 @@
    "price": 85000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:surum_115"
+   "source": "extra_shop:version_115"
   },
   "package_event-deal-return-pass-vip-badge": {
    "value": 150000,
@@ -3010,7 +3010,7 @@
    "price": 150000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:surum_115"
+   "source": "extra_shop:version_115"
   },
   "package_event-deal-return-vip-special": {
    "value": 650000,
@@ -3019,7 +3019,7 @@
    "price": 550000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:surum_115"
+   "source": "extra_shop:version_115"
   },
   "package_event-deal-cnyl": {
    "value": 100000,
@@ -3028,7 +3028,7 @@
    "price": 85000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-cnym": {
    "value": 50000,
@@ -3037,7 +3037,7 @@
    "price": 42000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-cnyplatinum": {
    "value": 1247500,
@@ -3046,7 +3046,7 @@
    "price": 1100000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-cnypremium": {
    "value": 575000,
@@ -3055,7 +3055,7 @@
    "price": 490000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-cnys": {
    "value": 25000,
@@ -3064,7 +3064,7 @@
    "price": 21000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-cnyxl": {
    "value": 200000,
@@ -3073,7 +3073,7 @@
    "price": 170000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-empyrian-exquisite": {
    "value": 1247500,
@@ -3082,7 +3082,7 @@
    "price": 1100000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-empyrian-l": {
    "value": 100000,
@@ -3091,7 +3091,7 @@
    "price": 85000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-empyrian-m": {
    "value": 50000,
@@ -3100,7 +3100,7 @@
    "price": 42000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-empyrian-premium": {
    "value": 575000,
@@ -3109,7 +3109,7 @@
    "price": 490000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-empyrian-s": {
    "value": 25000,
@@ -3118,7 +3118,7 @@
    "price": 21000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-empyrian-xl": {
    "value": 200000,
@@ -3127,7 +3127,7 @@
    "price": 170000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-ftl-l": {
    "value": 165960,
@@ -3136,7 +3136,7 @@
    "price": 140000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-ftl-m": {
    "value": 41490,
@@ -3145,7 +3145,7 @@
    "price": 35000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-ftl-s": {
    "value": 8298,
@@ -3154,7 +3154,7 @@
    "price": 8300,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-ftl-xl": {
    "value": 414900,
@@ -3163,7 +3163,7 @@
    "price": 350000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-ftl-xxl": {
    "value": 1244700,
@@ -3172,7 +3172,7 @@
    "price": 1100000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-laurel-key-l": {
    "value": 120000,
@@ -3181,7 +3181,7 @@
    "price": 100000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-laurel-key-m": {
    "value": 50000,
@@ -3190,7 +3190,7 @@
    "price": 42000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-laurel-key-s": {
    "value": 25000,
@@ -3199,7 +3199,7 @@
    "price": 21000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-laurel-key-xl": {
    "value": 200000,
@@ -3208,7 +3208,7 @@
    "price": 170000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-laurel-key-xxl": {
    "value": 440000,
@@ -3217,7 +3217,7 @@
    "price": 370000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-lucent-key-l": {
    "value": 125000,
@@ -3226,7 +3226,7 @@
    "price": 110000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-lucent-key-m": {
    "value": 60000,
@@ -3235,7 +3235,7 @@
    "price": 51000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-lucent-key-s": {
    "value": 30000,
@@ -3244,7 +3244,7 @@
    "price": 26000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-lucent-key-xl": {
    "value": 240000,
@@ -3253,7 +3253,7 @@
    "price": 200000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-perseus-key-l": {
    "value": 125000,
@@ -3262,7 +3262,7 @@
    "price": 110000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-perseus-key-m": {
    "value": 60000,
@@ -3271,7 +3271,7 @@
    "price": 51000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-perseus-key-s": {
    "value": 30000,
@@ -3280,7 +3280,7 @@
    "price": 26000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-perseus-key-xl": {
    "value": 240000,
@@ -3289,7 +3289,7 @@
    "price": 200000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-perseus-key-xxl": {
    "value": 320000,
@@ -3298,7 +3298,7 @@
    "price": 270000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-worldboss-topup-l": {
    "value": 42500,
@@ -3307,7 +3307,7 @@
    "price": 36000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-worldboss-topup-m": {
    "value": 21250,
@@ -3316,7 +3316,7 @@
    "price": 18000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-worldboss-topup-s": {
    "value": 10500,
@@ -3325,7 +3325,7 @@
    "price": 8900,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-worldboss-topup-xl": {
    "value": 76250,
@@ -3334,7 +3334,7 @@
    "price": 65000,
    "category": "extras",
    "old": 0,
-   "source": "ek_magaza:esya2"
+   "source": "extra_shop:items2"
   },
   "package_event-deal-laser-aml-triple": {
    "value": 240000,

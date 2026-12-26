@@ -8,7 +8,7 @@ from ..brain import Goal, target
 from .. import catalog as K
 from .. import personality as PS
 
-EXCHANGE_RATE = 100                 # how many credits 1 uridium is worth (fiyatlar.json kur)
+EXCHANGE_RATE = 100                 # how many credits 1 uridium is worth (prices.json exchange_rate)
 MAX_TRIP_ITEMS = 15           # at most this many items in one shopping trip
 try:
     import game_data as DATA

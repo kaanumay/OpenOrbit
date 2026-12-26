@@ -68,7 +68,7 @@
      "count": 3
     }
    ],
-   "_source": "aliens.md (Lordakium Spore): Lordakium 3 spor"
+   "_source": "aliens.md (Lordakium Spore): Lordakium 3 spores"
   },
   "21": {
    "_name": "Boss Lordakium",
@@ -78,7 +78,7 @@
      "count": 4
     }
    ],
-   "_source": "aliens.md: Boss Lordakium 4 spor"
+   "_source": "aliens.md: Boss Lordakium 4 spores"
   },
   "35": {
    "_name": "Uber Lordakium",
@@ -88,7 +88,7 @@
      "count": 5
     }
    ],
-   "_source": "aliens.md: Uber Lordakium 5 spor"
+   "_source": "aliens.md: Uber Lordakium 5 spores"
   },
   "62": {
    "_name": "Battleray",
@@ -192,8 +192,8 @@
     "damage": 3000,
     "cooldown_sec": 6
    },
-   "_source": "aliens.md: azami hasar 1.000 lazer / 3.000 roket",
-   "_adaptation": "6 sn'de bir roket"
+   "_source": "aliens.md: max damage 1,000 laser / 3,000 rocket",
+   "_adaptation": "one rocket every 6 s"
   },
   "61": {
    "_name": "Annihilator",
@@ -448,7 +448,7 @@
     "cooldown_sec": 6,
     "type": 3
    },
-   "_source": "fandom: PLT-2021 roketi, 4.000 hasar",
+   "_source": "fandom: PLT-2021 rocket, 4,000 damage",
    "_adaptation": "every 6 s (StreuneR's)"
   },
   "59": {
@@ -481,7 +481,7 @@
     "sec": 5
    },
    "_source": "fandom: reverses the ship's direction when its shield runs out",
-   "_adaptation": "5 sn (Boss Saimon'unki), bir kez"
+   "_adaptation": "5 s (as Boss Saimon's), once"
   },
   "17": {
    "_name": "Boss Saimon",
@@ -608,8 +608,8 @@
    "critical_emp": {
     "hp_ratio": 0.2
    },
-   "_source": "fandom (Spookfish): kritik canda EMP-01 salar (Saimon gibi)",
-   "_adaptation": "kritik can %20, bir kez"
+   "_source": "fandom (Spookfish): releases EMP-01 at critical HP (like Saimon)",
+   "_adaptation": "critical HP 20%, once"
   },
   "300": {
    "_name": "Hitac Underboss",

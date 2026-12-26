@@ -362,7 +362,7 @@ def dialog(kind, **kw):
     with _dialog_lock:
         if sys.platform == 'darwin':
             q = lambda s: '"%s"' % str(s).replace('\\', '\\\\').replace('"', '\\"')
-            ask = '%s with prompt %s' % ({'folder': 'choose folder', 'ac': 'choose file', 'save': 'choose file name'}[kind],
+            ask = '%s with prompt %s' % ({'folder': 'choose folder', 'open': 'choose file', 'save': 'choose file name'}[kind],
                                          q(kw.get('title', '')))
             if kind == 'save' and kw.get('initialfile'):
                 ask += ' default name ' + q(kw['initialfile'])
@@ -376,7 +376,7 @@ def dialog(kind, **kw):
             if os.name == 'nt' or not shutil.which('zenity'):
                 raise Error(_('The file dialog needs tkinter (Debian/Ubuntu: sudo apt install python3-tk).'))
             a = ['zenity', '--file-selection', '--title=%s' % kw.get('title', '')]
-            a += {'folder': ['--directory'], 'ac': [], 'save': ['--save']}[kind]
+            a += {'folder': ['--directory'], 'open': [], 'save': ['--save']}[kind]
             if kw.get('initialfile') or kw.get('initialdir'):
                 a.append('--filename=%s' % os.path.join(kw.get('initialdir') or '', kw.get('initialfile') or ''))
             return subprocess.run(a, capture_output=True, text=True).stdout.strip()
@@ -384,7 +384,7 @@ def dialog(kind, **kw):
         root.withdraw()
         root.attributes('-topmost', True)
         try:
-            fn = {'folder': filedialog.askdirectory, 'ac': filedialog.askopenfilename, 'save': filedialog.asksaveasfilename}[kind]
+            fn = {'folder': filedialog.askdirectory, 'open': filedialog.askopenfilename, 'save': filedialog.asksaveasfilename}[kind]
             return fn(parent=root, **kw) or ''
         finally:
             root.destroy()
@@ -1156,7 +1156,7 @@ def idle(strict=False):
 
 
 def update_tick(now):
-    """GitHub check (every GUNCELLEME_SN), automatic install and restart after installation (when idle)."""
+    """GitHub check (every UPDATE_SEC), automatic install and restart after installation (when idle)."""
     mode = CFG.get('update')
     st = UPD.state()
     if st['running']:
@@ -1370,7 +1370,7 @@ def mac_shortcut(script):
 
 
 def _mac_icon(out):
-    """The panel's icon (arayuz/icon.png, 512x512) -> .icns; None if it fails (the app opens with the generic icon)."""
+    """The panel's icon (ui/icon.png, 512x512) -> .icns; None if it fails (the app opens with the generic icon)."""
     import tempfile
     try:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1489,7 +1489,7 @@ def _schema_row(s):
 
 
 def write_legacy_upgrade(folder=None, slot=None):
-    """Uridium costs of the old upgrade system into the client's BepInEx folder (the plugin's EskiYukseltme patch replaces the Assembly's
+    """Uridium costs of the old upgrade system into the client's BepInEx folder (the plugin's OldUpgrade patch replaces the Assembly's
     recipes with them; {} when off: the client's own ingredients). On PLAY and when settings are saved."""
     folder = folder or client_folder()
     if not folder or not os.path.isdir(os.path.join(folder, 'BepInEx')):
@@ -1634,7 +1634,7 @@ def api_client():
     return {'selected': sel, 'used': used, 'control': IST.check(used), 'candidates': IST.candidates(),
             'resolutions': IST.RESOLUTIONS, 'screen': screen_size(), 'settings': CFG.all(),
             'command': launch_command(), 'runner': RUN.summary(CFG), 'supported': IST.supported(),
-            'protokol': ADAPTER.state(), 'download': DL.state(), 'patch': PATCHER.state(used)}
+            'protocol': ADAPTER.state(), 'download': DL.state(), 'patch': PATCHER.state(used)}
 
 
 def extra_logs():
@@ -1674,7 +1674,7 @@ def world_get(path, q):
     if path == '/api/world':
         did = world_arg(q)
         is_open = bool(MANAGER.running() and MANAGER.world and WLD.file_path(did) and MANAGER.world[0] == os.path.normcase(WLD.file_path(did)))
-        # yeniden_gerekli: after the server opened, a change that cannot be applied while the game is open was made (shop and auction are
+        # restart_needed: after the server opened, a change that cannot be applied while the game is open was made (shop and auction are
         # live)
         return dict(WLD.summary(did, world_users()), server_in_this_world=is_open,
                     restart_needed=is_open and PR.world_signature(WLD.file_path(did)) != MANAGER.world)
@@ -1761,7 +1761,7 @@ def world_post(path, b):
         if b.get('code'):
             data = WLD.from_code(b['code'])
         else:
-            src = dialog('ac', title=_('Import world'), filetypes=[(_('OpenOrbit world'), '*.json'), (_('All files'), '*.*')])
+            src = dialog('open', title=_('Import world'), filetypes=[(_('OpenOrbit world'), '*.json'), (_('All files'), '*.*')])
             if not src:
                 return {'cancelled': True}
             data = read_json(src, None)
@@ -2302,7 +2302,7 @@ def h_post(path, b):
     if path == '/api/settings/import_check':          # what a pasted code would import (shown before importing)
         return import_check(b.get('code'))
     if path == '/api/settings/import_file':           # a template file chosen in the dialog -> the same check as a pasted code
-        src = dialog('ac', title=_('Import a settings template'), filetypes=[(_('Settings template'), '*.txt'), (_('All files'), '*.*')])
+        src = dialog('open', title=_('Import a settings template'), filetypes=[(_('Settings template'), '*.txt'), (_('All files'), '*.*')])
         if not src:
             return {'cancelled': True}
         try:
@@ -2363,7 +2363,7 @@ def h_post(path, b):
         SAV.export(sid, dest, bool(b.get('with_backups', True)))
         return {'route': dest}
     if path == '/api/saves/import':
-        src = dialog('ac', title=_('Import save'), filetypes=[(_('DarkOrbit save'), '*.zip *.json'), (_('All files'), '*.*')])
+        src = dialog('open', title=_('Import save'), filetypes=[(_('DarkOrbit save'), '*.zip *.json'), (_('All files'), '*.*')])
         if not src:
             return {'cancelled': True}
         return {'id': SAV.import_file(src)}
@@ -2609,7 +2609,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, b'none', 'text/plain')
         data = open(p, 'rb').read()
         if name == 'index.html':
-            data = data.replace(b'{{BELIRTEC}}', TOKEN.encode())
+            data = data.replace(b'{{TOKEN}}', TOKEN.encode())
         self._send(200, data, TYPES.get(os.path.splitext(p)[1], 'application/octet-stream'),
                    {'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"})
 

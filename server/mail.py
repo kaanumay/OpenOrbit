@@ -69,7 +69,7 @@ class Mail:
     # -------------------------------------------------------- message creation (other systems use it too)
     def add(self, kind, subject, body, sender='', sender_id=0, attachments=(), extra=None, inbox=True):
         """New message in the box -> record. extra: type-specific fields (auction: lootId, auctionType, amount, msgType, auctionId;
-        clan: clanTag; info: degistirmeler)."""
+        clan: clanTag; info: replacements)."""
         if attachments:
             kind = INFO                                # the client shows attachments only in an info message
         with self.p.lock:
@@ -251,7 +251,7 @@ class Mail:
             page = [self.box(True, pos // PAGE * PAGE)]
         return [('UserMessageLootCommand', {'ids': done})] + msgs + page
 
-    # -------------------------------------------------------- notlar
+    # -------------------------------------------------------- notes
     def note_cmd(self, n):
         return mod('UserMessageNoteInfoCommand', insertDate=n['date'], noteId=n['id'], body=n['text'], subject=n['subject'])
 

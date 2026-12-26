@@ -73,7 +73,7 @@ def factor(p, item, key):
 
 
 def special(p, item):
-    """The ship's own values for this ability (the client's ship data: sure_sn, cooldown_sec; wiki: effect)."""
+    """The ship's own values for this ability (the client's ship data: duration_sec, cooldown_sec; wiki: effect)."""
     return row(p).get('special', {}).get(item, {})
 
 
@@ -110,7 +110,7 @@ def active_items(p, now=None):
 
 
 def effect(p, key, now=None):
-    """One effect of the active abilities (e.g. gorus, gizlen, rocket_cooldown_ms) -> value or None."""
+    """One effect of the active abilities (e.g. vision, cloak, rocket_cooldown_ms) -> value or None."""
     for i in active_items(p, now):
         e = effect_def(p, i)
         if key in e:
@@ -148,8 +148,8 @@ def mods(p, now=None):
 
 
 def charge(p, kind, n=1):
-    """Charge for the charge-accumulating abilities (Momentum, Stockpile: alien kill 'oldurme'; Volt Discharge: Voltage Link jump
-    'zincir'), at most the maximum."""
+    """Charge for the charge-accumulating abilities (Momentum, Stockpile: alien kill 'kills'; Volt Discharge: Voltage Link jump
+    'chain'), at most the maximum."""
     for i in ship_items(p):
         y = effect_def(p, i).get('cargo')
         if y and y['source'] == kind and n > 0:
@@ -260,7 +260,7 @@ class Engine:
         self.flags = dict(cloak=bool(effect(self.p, 'cloak', now)), vision=effect(self.p, 'vision', now) or 1.0,
                           rocket=effect(self.p, 'rocket_cooldown_ms', now))
 
-    # ------------------------------------------------------------ sorgular (world.py)
+    # ------------------------------------------------------------ queries (world.py)
     def cloaked(self, now=None):
         return self.flags['cloak']
 
@@ -361,7 +361,7 @@ class Engine:
                 and math.hypot(*(a - b for a, b in zip(o.hero_pos(now), (hx, hy)))) <= radius]
 
     def mate_bots(self, now, radius=GROUP_RANGE):
-        """On the map, within radius, the ships of the bots in its group (bot/govde; player report 2026-10-31: Solace did not repair them)."""
+        """On the map, within radius, the ships of the bots in its group (bot/ship.py; player report 2026-10-31: Solace did not repair them)."""
         w = self.w
         hx, hy = w.hero_pos(now)
         return [n for n in list(w.npcs.values()) if n.bot is not None and n.alive and w.is_group_member(n.bot.uid)

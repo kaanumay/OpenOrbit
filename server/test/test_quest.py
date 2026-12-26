@@ -172,7 +172,7 @@ def main():
         s.send(s.quest.event('loot', loot='resource_ore_prometium', amount=10, map=5))
         u = updates(sock, i)
         assert (2000301, 10, False, True) in u and (2000302, 0, True, False) in u, u
-        assert sock.first(i, 'CreateMinimapMark')['uid'] == 'quest_20003_2'                  # rafineri
+        assert sock.first(i, 'CreateMinimapMark')['uid'] == 'quest_20003_2'                  # refinery
         i = len(sock.msgs)
         s.send(s.quest.event('sell', ore=1, amount=10, map=5))                                 # Endurium: not counted
         assert not updates(sock, i)

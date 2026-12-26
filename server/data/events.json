@@ -40,7 +40,7 @@
     ]
    ],
    "kinds": [],
-   "_source": "istemcinin metni bn_upgradeBounsHour_content (%25 uridyum indirimi); takvim uyarlama",
+   "_source": "the client's text bn_upgradeBounsHour_content (25% uridium discount); the calendar is an adaptation",
    "_calendar": "board-en bp-calendar 2022-01..2026-11 (scraped 2026-11-05, belgeler/arastirma/bp_calendar.md): Upgrade Bonus Hour 19-20 on every other Friday, alternating with Gold Booty (the phase of 2026-08..11; the real calendar resets it now and then: a 5th Friday or a month start can repeat one)",
    "news": [
     "upgradeBounsHour"
@@ -62,7 +62,7 @@
     4
    ],
    "kinds": [],
-   "_source": "wiki: pazartesi ve cuma (dispatch.py)",
+   "_source": "wiki: Monday and Friday (dispatch.py)",
    "news": [
     "dispatchDay"
    ],
@@ -79,7 +79,7 @@
     6
    ],
    "kinds": [],
-   "_source": "wiki galaxy_gates: hafta sonu enerji -%15 (kapi.py)",
+   "_source": "wiki galaxy_gates: weekend energy -15% (galaxy_gates.py)",
    "_calendar": "darkorbitwiki galaxy-gates-events: \"Galaxy Gates Materialiser Discount: -15%\" and the GG Special Rewards banner \"15% cost reduction for each energy spin\" (Friday-Sunday together with the Special Rewards weekends; listed in the Weekly Event Calendar for the 23-25.10.2026 weekend). There is no separate entry in bp-calendar; whether it applies every weekend or only on Special Rewards weekends is not recorded: every Saturday-Sunday (adaptation; Friday was not seen in the recording)"
   },
   "kronos_day": {
@@ -96,7 +96,7 @@
     4
    ],
    "kinds": [],
-   "_source": "wiki: iki haftada bir cuma (ganimet.py)",
+   "_source": "wiki: every other Friday (loot.py)",
    "_calendar": "board-en bp-calendar 2022-01..2026-11 (scraped 2026-11-05, belgeler/arastirma/bp_calendar.md): Gold Booty on every other Friday, alternating with the Upgrade Bonus Hour (the phase of 2026-08..11; the real calendar resets it now and then: a 5th Friday or a month start can repeat one)",
    "week_cycle": [
     2,
@@ -1757,7 +1757,7 @@
       }
      },
      "_source": "wiki: Pumpkin Box X-2..X-8 (probabilities), Curcubitor Treat and Boss Curcubitor boxes (probabilities), Candy Corn quantity by map (curcubitor and boss-curcubitor pages); quantities, box count, Giant Pumpkin (fandom: yellow box with a large quantity) x5 are adaptation",
-     "_tool": "tools/etkinlik_kutulari.py"
+     "_tool": "tools/event_boxes.py"
     }
    ]
   },
@@ -3339,7 +3339,7 @@
        ]
       }
      ],
-     "_tool": "tools/etkinlik_kutulari.py",
+     "_tool": "tools/event_boxes.py",
      "_source": "wiki events/birthday-event and boxes/gift-box: 15 rows (no probability: equal; quantity ranges are the wiki's); Birthday Event days (08-12 … 25-12) are inside the winter period, the days are the calendar's; Santa-1100101 wiki",
      "periods": [
       [
@@ -3450,7 +3450,7 @@
        "count": 1
       }
      ],
-     "_tool": "tools/etkinlik_kutulari.py",
+     "_tool": "tools/event_boxes.py",
      "periods": [
       [
        "2023-12-24",
@@ -3526,7 +3526,7 @@
        "count": 1
       }
      ],
-     "_tool": "tools/etkinlik_kutulari.py",
+     "_tool": "tools/event_boxes.py",
      "periods": [
       [
        "2023-12-24",
@@ -3792,7 +3792,7 @@
       }
      ],
      "_source": "wiki: Thanksgiving Box X-2..X-8 (the wiki image is a sun box; no probability: equal)",
-     "_tool": "tools/etkinlik_kutulari.py",
+     "_tool": "tools/event_boxes.py",
      "periods": [
       [
        "thanksgiving_day",
@@ -3819,7 +3819,7 @@
       "5-3"
      ],
      "cargo_kind": "TURKEY_CARGO",
-     "_tool": "tools/etkinlik_kutulari.py",
+     "_tool": "tools/event_boxes.py",
      "_source": "wiki: during Thanksgiving the cargo boxes look like Roast Turkey Cargo Box, contents the same"
     }
    ],
@@ -4076,7 +4076,7 @@
       }
      ],
      "_source": "wiki boxes/ice-box: on Frozen Labyrinth maps, 1 Labyrinth Key in each box (counter on the profile: labyrinth.py) and a reward from the list (no probability: equal); box count and respawn are adaptation",
-     "_tool": "tools/etkinlik_kutulari.py"
+     "_tool": "tools/event_boxes.py"
     }
    ],
    "_calendar": "board-en.darkorbit.com announcements 2023-2026 (belgeler/arastirma/tarama_2026-10-22/web_takvim.md)",
@@ -5025,7 +5025,7 @@
       }
      },
      "_source": "wiki: Luminium box by alien stage (I 5-15 … V 100-150), on X-2..X-8, 4-1..4-5 and X-BL maps; drop chance 35% adaptation",
-     "_tool": "tools/etkinlik_kutulari.py"
+     "_tool": "tools/event_boxes.py"
     },
     {
      "maps": [
@@ -5485,7 +5485,7 @@
        ]
       }
      },
-     "_tool": "tools/etkinlik_kutulari.py",
+     "_tool": "tools/event_boxes.py",
      "_source": "wiki empyrian-march: Luminium box when killing an alien at the Alpha (map 51), Beta (52), Gamma (53) gates; the stage is from the alien's type (gates.json), probability 10% adaptation (waves are dense in the gate; the completion reward of 500 / 1,800 / 3,000 Luminium is separate)"
     }
    ],
@@ -5843,7 +5843,7 @@
       }
      ],
      "_source": "wiki: Alien Egg X-2..X-8 keyless, 1-2 Lucent Key; no probability (equal), box count is adaptation",
-     "_tool": "tools/etkinlik_kutulari.py"
+     "_tool": "tools/event_boxes.py"
     }
    ],
    "_calendar": "board-en.darkorbit.com announcements 2023-2026 (belgeler/arastirma/tarama_2026-10-22/web_takvim.md)",
@@ -6022,7 +6022,7 @@
       }
      ],
      "_source": "wiki events/chaos-omen (2026-05-13): 14-row Sun Box list, X-2..X-8, 4-X, 5-X (quantity ranges; no probability: equal; UCB-100's quantity is \"?\" on the page: Goal Rush's 8-10, adaptation). The appearance is the client's \"bonusBoxSun\" (SOLAR_CLASH box)",
-     "_tool": "tools/etkinlik_kutulari.py"
+     "_tool": "tools/event_boxes.py"
     }
    ],
    "_calendar": "board-en.darkorbit.com announcements 2023-2026 (belgeler/arastirma/tarama_2026-10-22/web_takvim.md)"
@@ -6735,7 +6735,7 @@
    ],
    "kinds": [],
    "achievement": [],
-   "_source": "diger_etkinlikler.json fever (saatler fever.py'de); tools/ek_etkinlikler.py",
+   "_source": "diger_etkinlikler.json fever (the hours are in fever.py); tools/extra_events.py",
    "together": [
     "plutus",
     "mimesis_mutiny",
@@ -7007,7 +7007,7 @@
    "currency": [
     "resource_collectable_infiltrator-fragment"
    ],
-   "_source": "world_boss_2025.json takvim 2026: 17 Haziran - 1 Temmuz; tools/buyuk_icerikler.py",
+   "_source": "world_boss_2025.json calendar 2026: 17 June - 1 July; tools/major_content.py",
    "_calendar": "board-en.darkorbit.com announcements 2023-2026 (belgeler/arastirma/tarama_2026-10-22/web_takvim.md)",
    "news": [
     "worldBoss{Y}{m}",
@@ -7180,7 +7180,7 @@
       }
      },
      "_source": "wiki aliens (Mimesis types X-3, X-4, 4-1..4-4), boxes/mimesis-box (Terror and Reflector, Top 3: Escort Key, Byte Remnant, EMAA-20, PLD-8); population and box quantities are adaptation. Cloned and Kamikaze are only summoned (alien_abilities.json)",
-     "_tool": "tools/etkinlik_kutulari.py"
+     "_tool": "tools/event_boxes.py"
     }
    ]
   },
@@ -7461,7 +7461,7 @@
     6
    ],
    "kinds": [],
-   "_source": "bp-calendar: her Pazar; istemcinin newGgDblRewards metni",
+   "_source": "bp-calendar: every Sunday; the client's newGgDblRewards text",
    "news": [
     "ggDouble"
    ],
@@ -8685,7 +8685,7 @@
        ]
       }
      ],
-     "_tool": "tools/takvim_e8.py",
+     "_tool": "tools/calendar_e8.py",
      "_source": "wiki cosmic-cache: contents (quantities \"?\": adaptation); count and respawn are adaptation; no short lifetime (adaptation)"
     }
    ],
@@ -8996,7 +8996,7 @@
        ]
       }
      ],
-     "_tool": "tools/takvim_e8.py",
+     "_tool": "tools/calendar_e8.py",
      "_source": "in the real game from Gift Box and Green Booty Box; here the client's FOOTBALL_BOX (adaptation); contents: 28 Champion designs + the wiki's 16 consumable items (equal weight, quantities are the wiki ranges)"
     }
    ],

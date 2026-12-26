@@ -372,7 +372,7 @@ def laser_end_goes_to_client():
     i = len(s.sent)
     s.think(m)
     assert m.engaged and not m.firing and aborts(s, i) == [m.id], (m.engaged, m.firing, aborts(s, i))
-    # donuk (EMP, dondurma)
+    # frozen (EMP, freeze)
     s.hero_at(hx, hy)
     m = s.npc(9074, hx + 200, hy)
     s.think(m)

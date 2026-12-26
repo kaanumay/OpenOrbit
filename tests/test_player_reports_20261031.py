@@ -143,12 +143,12 @@ class Shopping(unittest.TestCase):
     def test_saving_for_an_unaffordable_uridium_target_still_spends_idle_credits(self):
         b = Bot(dict(no=3, name='g', company=1, personality=PS.generate_personality(random.Random(6), 'grinder')))
         b.k['gear'].update(ship='ship_goliath', laser={'equipment_weapon_laser_lf-3': 7}, shield={}, speed={}, drone={})
-        b.k.update(credits=66_000_000, uridium=22_000, savings='ship_citadel')       # 80.000 U gemi: yetmez
+        b.k.update(credits=66_000_000, uridium=22_000, savings='ship_citadel')       # 80,000 U ship: not enough
         b._candidates = None
         c, target = TB.SHOP.candidate(b)
         self.assertEqual(target[3], 'ship_citadel')
         self.assertIsNotNone(c)
-        self.assertEqual(c[1], 'C')                                # kredi, hedefin uridyumuna dokunmaz
+        self.assertEqual(c[1], 'C')                                # credits, does not touch the target's uridium
 
     def test_one_shopping_trip_buys_several_upgrades_with_credits(self):
         b = Bot(dict(no=2, name='k', company=1, personality=PS.generate_personality(random.Random(5), 'grinder')))

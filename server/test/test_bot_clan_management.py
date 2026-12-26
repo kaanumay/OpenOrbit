@@ -112,7 +112,7 @@ def management(y):
 
 
 def logos(y, k, k2):
-    tmp = tempfile.mkdtemp(prefix='klan_logo_')
+    tmp = tempfile.mkdtemp(prefix='clan_logo_')
     old = CMG.LOGO_FOLDER
     CMG.LOGO_FOLDER = tmp
     try:
@@ -120,7 +120,7 @@ def logos(y, k, k2):
         k2.pop('logo', None)
         assert CMG.pick_logo(k) is None                     # pool empty: no logo
         for i in (1, 2):
-            open(os.path.join(tmp, 'klan_logo_%03d.webp' % i), 'wb').close()
+            open(os.path.join(tmp, 'clan_logo_%03d.webp' % i), 'wb').close()
         a, b = CMG.pick_logo(k), CMG.pick_logo(k2)
         assert a and b and a != b, (a, b)
         k3 = {'id': -1}

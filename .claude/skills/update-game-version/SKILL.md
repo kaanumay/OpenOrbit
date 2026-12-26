@@ -113,11 +113,11 @@ with the new client, take it from `server/logs/gs.log`: `<- VersionRequest(666) 
 3. **Fix compile errors**: renamed compiler-generated closures are typical (`__c__DisplayClassNN_0`). Find the new name in the
    IL2CPP symbols. From `tools/il2cpp` with `OO_CLIENT` set:
    `python -c "from il2types import S; print([n for n in S.name2addr if '<MethodName>' in n])"`.
-4. **Check at runtime**: every patch logs `istemci yaması: <name>` in `<client>/BepInEx/LogOutput.log`, or
-   `istemci yaması uygulanmadı (<name>)` with the exception. Patches looked up by string (`AccessTools.Method(type, "Name")`)
+4. **Check at runtime**: every patch logs `client patch: <name>` in `<client>/BepInEx/LogOutput.log`, or
+   `client patch not applied (<name>)` with the exception. Patches looked up by string (`AccessTools.Method(type, "Name")`)
    are only checked here, not by the compiler. `client.command()` copies the new DLL into `<client>/BepInEx/plugins/`.
    A windowless start (`PATCH._hidden(...)` with `cmd + PATCH.WARMUP`, until `Chainloader startup complete` is in the log)
-   checks it without opening a game window. The number of `istemci yaması:` lines must match the `Apply("...")` calls in
+   checks it without opening a game window. The number of `client patch:` lines must match the `Apply("...")` calls in
    `Patches.cs`.
 5. Read the header comments of `GmConsole.cs` and the other plugin files that were written from a disassembly. If a
    behaviour depends on client internals that changed, test it in game.

@@ -13,7 +13,7 @@ Not in the record, from the client's code and texts (GalaxyGateComponentSystem, 
   on the gate map GalaxyGateBuilderGateWaveUpdateCommand (sub-wave counter), GateLifeLostCommand (death), GateCompleteCommand (end)
   on-screen messages with MessageCommand (client: MessageCommandHandler; BIG = big notification + log, NORMAL = short message at the top).
   Since the gate was not played in the record, the real server's texts are unknown: the client's own texts (atk_wave_started,
-  log_galaxygate_wave_name, log_msg_gg_completed_*) and data/gates.json "mesajlar" (countdown, wave over ...). The client's
+  log_galaxygate_wave_name, log_msg_gg_completed_*) and data/gates.json "messages" (countdown, wave over ...). The client's
   countdown commands (EpicFightMessageCommand, CountdownStatusCommand) have empty handlers in this version and cannot be used.
 Built gate (2026-10-19, user report: energy on a built gate gave "An unidentified error"): the client keeps the energy button enabled
 regardless of the gate's state, and the response has only 0 / not enough uridium / "unclassified_error" (ParseProduceResponse);
@@ -22,7 +22,7 @@ opens Prepare jump and the client shows the "Gate ALPHA construction finished" n
 so that the notification appears once, when the client already has the same info the window's request goes unanswered (info_request). When the gate is prepared
 (PREPARE JUMP, its portal in X-1) the state IN_PROGRESS is sent.
 Gate map: main waves, each with sub-waves ("groups": the unit of the window's wave counter). When a wave starts all
-aliens queue up and spawn one by one spawn_interval_sec apart, dogma_uzaklik away from the player, and come at them; when all are dead the wave
+aliens queue up and spawn one by one spawn_interval_sec apart, spawn_distance away from the player, and come at them; when all are dead the wave
 ends (user report 2026-10-28: like the real game; a mass spawn on a ring caused piling up and getting stuck). The escort groups of the shielded boss
 (Zeta Devourer) spawn together around the boss (boss_spawn). After a main wave two portals open in the middle
 (official gate guide): the left one to the next wave (same map; on entering it starts with a countdown), the right one home. If the player goes home
@@ -32,7 +32,7 @@ Gate-specific rules:
   Alpha, Beta, Gamma (ABG): shared spin in the builder; a part drops to one of the three regardless of the selected gate (the other rewards as usual).
   Zeta (3 maps) and Kuiper (5 maps): after the map's last wave the left portal leads to the next map; the gate portal in X-1
   leads to the map of the wave you were on.
-  Zeta Devourer ("kalici"): comes at the start of the wave; the escort groups are around it, the species of one family (normal, Boss, Uber)
+  Zeta Devourer ("permanent"): comes at the start of the wave; the escort groups are around it, the species of one family (normal, Boss, Uber)
   spawn together; while a group is alive its Insta-Shield is on and it takes no damage, when the group ends the shield drops for shield_gap_sec (10), then the next group
   (fandom Galaxy Gates); in the gap its HP stops at the next group's share (7 groups: 6/7, 5/7 ...) and reaching it brings the next group at
   once, so it dies only after the last group (forum 127323: "you must destroy all 7 groups"; Run.boss_floor).
@@ -64,9 +64,9 @@ NEXT_PORTAL = 100                         # + 100 + id (the next map in a multi-
 NEUTRAL_SEC = 300                         # a cleared map of a multi-map gate: home after 5 min (client text msg_gg_move_next_gate)
 HOME_MAP = {1: 1, 2: 5, 3: 9}
 # shield absorption of gate aliens (if the type has none of its own): player report 2026-10-27, in the real game gate aliens have 50% (map
-# aliens 70%, npc.json savas.npc_kalkan_emme); with the Moth formation they die before their shield runs out. No number in the source
+# aliens 70%, npc.json combat.npc_shield_absorb); with the Moth formation they die before their shield runs out. No number in the source
 GATE_ABSORB = 0.5
-ABG = ('alpha', 'beta', 'gamma')        # shared spin in the builder: the part drops to one of the three (Kapilar.draw)
+ABG = ('alpha', 'beta', 'gamma')        # shared spin in the builder: the part drops to one of the three (Gates.draw)
 MAP_W, MAP_H = 21000, 13100
 # Gate rings (ShipInitializationCommand / ShipCreateCommand galaxyGatesDone): the client reads a 7-bit mask
 # (UnitDataComponentSystem.UpdateIcons: if bit i is set the ith ring on the name plate; icons alphaToDelta_gg x4, epsilonZeta_gg x2,
@@ -87,7 +87,7 @@ def rings(profile):
 
 
 DISPLAY_BOTH, STYLE_BIG, STYLE_NORMAL = 2, 0, 1       # MessageCommand.DisplayTarget / DisplayStyle (client)
-VM_SHIELD = 33                                        # VisualModifier INVINCIBILITY: the shielded boss's Insta-Shield (Kosu.shield)
+VM_SHIELD = 33                                        # VisualModifier INVINCIBILITY: the shielded boss's Insta-Shield (Run.shield)
 
 
 def screen(text, big=False, **wild):
@@ -108,7 +108,7 @@ from legacy_protocol import legacy, loot_line, stm  # noqa: E402,F401  (old text
 
 
 def npc_type(key, wave, i):
-    """The NPC type of a gate alien (added to world.CFG tipler): by its order in the wave (the same alien can appear several times in a wave)."""
+    """The NPC type of a gate alien (added to world.CFG types): by its order in the wave (the same alien can appear several times in a wave)."""
     return 'gg_%s_%d_%d' % (key, wave, i)
 
 
@@ -145,7 +145,7 @@ def ring(hx, hy, groups, map_w, map_h, radius=None):
     """A gate wave's spawn ring: evenly spaced around the player, the aliens of each type spread along the ring (user
     report 2026-10-24: a sub-wave spawned stacked on a single point). Those that do not fit the ring (spacing at least group_spacing) go on a second
     ring outside; the ring's center is the point closest to the player such that the ring fits the map. groups: [(key, count)] -> [(key, x, y)].
-    radius: the first ring's radius range (dogma_uzaklik if absent; the Devourer's escorts are around it: shield_spawn)."""
+    radius: the first ring's radius range (spawn_distance if absent; the Devourer's escorts are around it: shield_spawn)."""
     order = [key for _, key in sorted(((j + 0.5) / n, key) for key, n in groups for j in range(n))]
     rings, r, left = [], random.uniform(*(radius or K['spawn_distance'])), len(order)
     while left > 0:
@@ -167,7 +167,7 @@ def ring(hx, hy, groups, map_w, map_h, radius=None):
 
 
 def far_spot(hx, hy, map_w, map_h, distance=None):
-    """A single alien's spawn point: dogma_uzaklik away from the player in a random direction; avoids directions that get shorter at the map edge (if none
+    """A single alien's spawn point: spawn_distance away from the player in a random direction; avoids directions that get shorter at the map edge (if none
     suffices, the farthest). An alien that spawns far away only catches up while the player is cutting the previous one down. distance: [min, max]
     instead (a stationary alien never catches up: it spawns in sight)."""
     lo_hi = distance or K['spawn_distance']
@@ -435,7 +435,7 @@ class Gates:
 
     def info_cmd(self):
         """GalaxyGateBuilderInfoCommand: the template in the record (gate order and probability modules), values from the profile; galaxyGateDay:
-        Sunday GG Double Rewards (event_calendar.py gg_cift_odul; official server record 2026-10-25 Sunday: galaxyGateDay true, bonusRewardsDay
+        Sunday GG Double Rewards (event_calendar.py gg_double_reward; official server record 2026-10-25 Sunday: galaxyGateDay true, bonusRewardsDay
         false)."""
         import event_calendar as CAL
         price, sale = self.energy_price()
@@ -780,7 +780,7 @@ class Gates:
             return None
         g, G = GATES[kronos], self.gate(kronos)
         import event_calendar as CAL
-        n = 2 if CAL.is_active('kronos_day') and not dispatch else 1     # cumartesi (event_calendar.py)
+        n = 2 if CAL.is_active('kronos_day') and not dispatch else 1     # Saturday (event_calendar.py)
         with self.p.lock:
             have = G['source'].get(key, 0)
             got = min(n, g['sources'][key] - have)
@@ -797,8 +797,8 @@ class Gates:
         """Gate completed (last wave on the gate map or Dispatch's gate dispatch): rewards (wiki; lucky rewards by their probability),
         Kronos part, the gate is reset (a part in the reward is the new gate's first part). reward_msgs: the world's reward messages (otherwise the money
         update). dispatch: quests do not count, no N.O.V.A. bonus (darkorbitwiki dispatch-gate: "boosters don't apply and missions
-        don't count"; the achievement counts). Sunday GG Double Rewards (event_calendar.py gg_cift_odul; in Dispatch too): EP, honor, Xenomit, log
-        disk, coupon, green key, Kronos ammo/energy and the count of lucky rewards doubled -> (messages, {new, kronos, sans}). In Dispatch the event's
+        don't count"; the achievement counts). Sunday GG Double Rewards (event_calendar.py gg_double_reward; in Dispatch too): EP, honor, Xenomit, log
+        disk, coupon, green key, Kronos ammo/energy and the count of lucky rewards doubled -> (messages, {new, kronos, chance}). In Dispatch the event's
         gate rewards (Empyrian, Prosperous, Galaxy Trek ...) and the Booty Day Schism are absent (wiki dispatch-gate: "will not include rewards
         from special events"; Special Booty Days: "This will not be dropped from Dispatch"); the bonus reward and Double Rewards Day are exceptions."""
         import event_calendar as CAL
@@ -918,7 +918,7 @@ class Gates:
         return msgs, dict(new=new, kronos=kronos, chance=got, bonus=bonus, bonus_ship=ship, currency=dict(ep=ep, honor=honor, uridium=uri))
 
     def dispatch_complete(self, key, multiplier=1):
-        """Dispatch's gate dispatch finished: completion rewards and the loot message (DispatchLootMessageCommand); carpan: Dispatch Day."""
+        """Dispatch's gate dispatch finished: completion rewards and the loot message (DispatchLootMessageCommand); multiplier: Dispatch Day."""
         msgs, info = self.finish(key, dispatch=True, multiplier=multiplier)
         P = info['currency']                                   # given (with the panel's multipliers), the same in the message
         loots = [mod('LootModule', lootId=l, amount=n, modifier='') for l, n in
@@ -983,7 +983,7 @@ class Run:
         return self.g['waves'][min(G['wave'], len(self.g['waves']) - 1)]
 
     def say(self, event, wild=None, **extra):
-        """The event in data/gates.json "mesajlar" -> on-screen messages (big and/or short; wild: the text's other placeholders for "key:")."""
+        """The event in data/gates.json "messages" -> on-screen messages (big and/or short; wild: the text's other placeholders for "key:")."""
         G = self.k.gate(self.key)
         waves = self.g['waves']
         n = min(G['wave'], len(waves) - 1)
@@ -1306,7 +1306,7 @@ class Run:
         self.w.auto_jump(self.k.exit_portal(self.key, self.map, side=True), NEUTRAL_SEC)
 
     def complete(self):
-        """Last wave: rewards (Kapilar.finish), exit portal, on-screen messages."""
+        """Last wave: rewards (Gates.finish), exit portal, on-screen messages."""
         k, w = self.k, self.w
         t0 = k.__dict__.get('start', {}).pop(self.key, None)
         if t0:

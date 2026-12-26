@@ -191,7 +191,7 @@ class Console:
                     args=[attr('accept', quest_list), attr('finish', quest_list), attr('fail', quest_list), attr('finishAll')])
         return 'CCInitCommand', {'commands': [box, quest]}
 
-    # ------------------------------------------------------------ komutlar
+    # ------------------------------------------------------------ commands
     def cmd_jump(self, rows, d):
         import map_links as H
         dest = num(d.get('map'))

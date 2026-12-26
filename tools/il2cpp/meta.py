@@ -37,14 +37,14 @@ class Metadata:
     def _parse(self):
         # Il2CppImageDefinition: nameIndex, assemblyIndex, typeStart, typeCount, exportedTypeStart, exportedTypeCount, entryPointIndex, token, caStart, caCount
         self.images = [dict(name=self.s(r[0]), typeStart=r[2], typeCount=r[3], token=r[7]) for r in self.table('images', '<IiiIiIiIiI')]
-        # Il2CppTypeDefinition v31 (88 bayt)
+        # Il2CppTypeDefinition v31 (88 bytes)
         tfmt = '<IIiiiiiIiiiiiiii8HII'
         self.types = []
         for r in self.table('typeDefinitions', tfmt):
             self.types.append(dict(name=self.s(r[0]), ns=self.s(r[1]), byval=r[2], declaring=r[3], parent=r[4], flags=r[7],
                                    fieldStart=r[8], methodStart=r[9], eventStart=r[10], propertyStart=r[11], nestedStart=r[12],
                                    method_count=r[16], property_count=r[17], field_count=r[18], nested_count=r[20], token=r[25]))
-        # Il2CppMethodDefinition v31 (36 bayt): nameIndex, declaringType, returnType, returnParameterToken, parameterStart, genericContainerIndex, token, flags, iflags, slot, parameterCount
+        # Il2CppMethodDefinition v31 (36 bytes): nameIndex, declaringType, returnType, returnParameterToken, parameterStart, genericContainerIndex, token, flags, iflags, slot, parameterCount
         self.methods = [dict(name=self.s(r[0]), type=r[1], ret=r[2], pstart=r[4], token=r[6], flags=r[7], slot=r[9], pcount=r[10])
                         for r in self.table('methods', '<IiiIiiIHHHH')]
         # Il2CppParameterDefinition: nameIndex, token, typeIndex

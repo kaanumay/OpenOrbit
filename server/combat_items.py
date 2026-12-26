@@ -49,7 +49,7 @@ LAUNCHER_COLOR = {'ammunition_rocketlauncher_eco-10': 4, 'ammunition_rocketlaunc
                   'ammunition_rocketlauncher_sar-01': 5, 'ammunition_rocketlauncher_sar-02': 5,
                   'ammunition_rocketlauncher_pir-100': 5, 'ammunition_rocketlauncher_cbr': 4,
                   'ammunition_rocketlauncher_obr-100': 0}
-TOGGLES = S['on_off']                      # menu item -> extra's property (nisan, oto_roket, oto_fircatici)
+TOGGLES = S['on_off']                      # menu item -> extra's property (aim, auto_rocket, auto_launcher)
 ALIEN_CPUS = S['alien_cpu']                  # Chaos Alien CPUs, Cubi Portal -> map classes, spawned types
 ALIEN_CPUS.update(json.load(open(os.path.join(HERE, 'data', 'event_gates.json'), encoding='utf8')).get('cpu', {}))   # Bountiful (Gauntlet of Plutus; tools/event_gates.py)
 FORMATIONS = _E['formations']               # drone formation menu items: one shared wait between two changes (S['formation'])
@@ -66,7 +66,7 @@ IGNITE = 'ammunition_firework_ignite'
 # spray (K6): in the client the AssetCreateCommand type is SPRAY (69), designId is lib_assets.xml's spray_<n> pattern (order as there). Cooldown
 # group from the client's menu (57); the official Mimesis Mutiny FAQ (2020): "last for 30 seconds and have a 45 second cooldown which
 # applies to all sprays". The client adds (+200, +130)
-# to the position and puts the image 330 units deep: when the ship's position was sent the image stayed below the screen (live K6), SPRAY_KAYMA
+# to the position and puts the image 330 units deep: when the ship's position was sent the image stayed below the screen (live K6), SPRAY_OFFSET
 # brings it under the ship
 SPRAY_OFFSET = (-200, -400)
 SPRAY_PREFIX = 'ammunition_specialammo_spray_'
@@ -96,7 +96,7 @@ def stm(key):
 
 # ------------------------------------------------------------ item classes
 def ammo_kind(loot):
-    """The type of the selected ammo: laser, rocket (special rockets included), fircatici or None (single-use items)."""
+    """The type of the selected ammo: laser, rocket (special rockets included), launcher or None (single-use items)."""
     if loot.startswith('ammunition_laser_'):
         return 'laser'
     if loot.startswith('ammunition_rocketlauncher_'):
@@ -234,7 +234,7 @@ def launchers(p):
 
 
 def launcher_upgrade(p):
-    """The launcher's rocket damage multiplier: upgrade (upgrades.py; the client's ratio). The Plus launcher's roket_bonus is information: the level-20
+    """The launcher's rocket damage multiplier: upgrade (upgrades.py; the client's ratio). The Plus launcher's rocket_bonus is information: the level-20
     total is 1 + level x ratio (official forum 161353: Neptune 28.5%, Triskelion 47.5%); with several launchers the highest."""
     import upgrades as UPG
     eq, lv = p.d.get('equipment', {}).get('rocket', []), p.d.get('equipment_level', {}).get('rocket', [])
@@ -661,7 +661,7 @@ class Items:
         p.use_ammo(loot, 1)
         self.seq += 1
         h = 'M%d_%d' % (w.hid, self.seq)
-        self.mines[h] = dict(loot=loot, x=x, y=y, owner=w.hid, armed_at=now + cfg.get('arm_sec', M['arm_sec']),   # SLM-01 1 sn
+        self.mines[h] = dict(loot=loot, x=x, y=y, owner=w.hid, armed_at=now + cfg.get('arm_sec', M['arm_sec']),   # SLM-01 1 s
                              end_time=now + cfg.get('lifetime_sec', M['lifetime_sec']),
                              damage=max(0.0, 1 + p.mods().get('mine', 0) + p.mods().get('mine_lance', 0)),     # Lance only to mines
                              radius=M['explosion'] * max(0.0, 1 + p.mods().get('mine_radius', 0)),
@@ -699,7 +699,7 @@ class Items:
         self.log('   fireworks fired: %d' % len(dmg))
 
     def spray(self, loot, now):
-        """A spray in the ship's place (the client draws the pattern's image on the ground), removed after SPRAY_SN."""
+        """A spray in the ship's place (the client draws the pattern's image on the ground), removed after SPRAY_SEC."""
         w, p = self.w, self.p
         if w.hero_dead or w.jumping or p.ammo(loot) <= 0 or not self.ready(SPRAY_GROUP, now):
             return
@@ -1062,7 +1062,7 @@ class Items:
         p.use_ammo(loot, 1)
         self.ghost_end = now + c['duration_sec']
         self.send(w.ammo_msgs(loot) + [self.cooldown(loot, now), self.ghost_msg(True)])
-        self.log('   Ghostifier: %d sn' % c['duration_sec'])
+        self.log('   Ghostifier: %d s' % c['duration_sec'])
 
     # ------------------------------------------------------------ cloak CPU
     def cloaked(self):
@@ -1226,7 +1226,7 @@ class Items:
         hit = random.random() < cfg.get('hit', 1.0)
         self.store(ammo, 0)
         if random.random() < p.ship_row().get('extra_rocket_chance', 0):
-            cnt += 1                                    # Tartarus Plus: "1 in 5 chance of firing an extra rocket" (cephanesiz)
+            cnt += 1                                    # Tartarus Plus: "1 in 5 chance of firing an extra rocket" (without ammo)
         self.next_load = now + LAUNCHER_COOLDOWN + RELOAD_GAP + (S['launcher']['refill_sec'] * max(0.1, 1 + p.mods().get('launcher_cooldown', 0))   # Star +%33 …
                                 * SET.multiplier('rocket_cooldown'))                                               # panel
         p.ach('shot', weapon='ROCKET_LAUNCHER')
@@ -1328,7 +1328,7 @@ class Items:
             return
         if r.get('look_sec'):                                                               # WIZ-X: another ship's look
             models = {int(t.get('model', k)) for k, t in _N['types'].items() if str(t.get('model', k)).isdigit()}
-            ev = [m for k, m in sorted(r.get('look_event', {}).items()) if CAL.is_active(k)]    # Thanksgiving: hindi, her isabette
+            ev = [m for k, m in sorted(r.get('look_event', {}).items()) if CAL.is_active(k)]    # Thanksgiving: turkey, on every hit
             pool = [m for k, ms in sorted(r.get('look_chances', {}).items()) if CAL.is_active(k) for m in ms]    # event designs
             if ev:
                 model = str(ev[0])
@@ -1376,13 +1376,13 @@ class Items:
     def start_jump(self, dest, loot, now, voucher=False):
         w = self.w
         if now - w.last_combat < S['jump_cpu']['combat_sec']:
-            self.send([stm('jump_cpu_failed_attack3')])          # "5 s after combat with an alien" (savas_sn)
+            self.send([stm('jump_cpu_failed_attack3')])          # "5 s after combat with an alien" (combat_sec)
             return False
         if w.radiation_since is not None:                      # forum 127075: no jumping in a radiation zone
             self.send([stm('jump_cpu_failed_map')])
             return False
         if loot == 'ajp' and now < self.p.d.get('ajp_ready', 0) and not YM.is_open(self.p):
-            self.send([stm('ttip_block_cooldown')])                 # "CPU cooling down. Jump not possible." (forum 127075: 120 sn)
+            self.send([stm('ttip_block_cooldown')])                 # "CPU cooling down. Jump not possible." (forum 127075: 120 s)
             return False
         sec = S['jump_cpu']['countdown_sec_ajp' if loot == 'ajp' else 'countdown_sec']     # JP-01/02 instant, AJP-01 10 s
         self.jump = dict(target=dest, time=now + sec, cpu=loot, start=now, voucher=voucher, place=w.hero_pos(now))

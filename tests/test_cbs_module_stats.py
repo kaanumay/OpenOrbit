@@ -216,14 +216,14 @@ class PublishedNonweaponModuleStats(unittest.TestCase):
 
 
 class StationStrengthSettings(unittest.TestCase):
-    """Panel multipliers ksi_can / ksi_hasar apply to every station and rescale saved current HP instead of leaving it stuck."""
+    """Panel multipliers cbs_hp / cbs_damage apply to every station and rescale saved current HP instead of leaving it stuck."""
     setUp, equip = StationWeaponFire.setUp, StationWeaponFire.equip
 
     def scale(self, hp=1.0, damage=1.0):
         old = world.SET.get
         return patch.object(world.SET, 'get', lambda k: {'cbs_hp': hp, 'cbs_damage': damage}[k] if k in ('cbs_hp', 'cbs_damage') else old(k))
 
-    def test_ksi_hp_scales_max_and_current_hp_and_shield_of_a_rival_module(self):
+    def test_cbs_hp_scales_max_and_current_hp_and_shield_of_a_rival_module(self):
         x, y = self.equip('module_ltm-lr')
         row = self.a['slots']['2']
         row.update(maximum=1560000, hp=780000, shield=156000)
@@ -235,7 +235,7 @@ class StationStrengthSettings(unittest.TestCase):
             self.c.ast(2)
             self.assertEqual((row['maximum'], row['hp'], row['shield']), (780000, 390000, 78000))
 
-    def test_ksi_hp_scales_a_player_module_and_respects_the_32_bit_cap(self):
+    def test_cbs_hp_scales_a_player_module_and_respects_the_32_bit_cap(self):
         iid = 7
         self.c.st['modules'][str(iid)] = m = dict(loot='module_hulm-1', level=15, hp=7605000, shield=760500)
         with self.scale(hp=1000.0):
@@ -243,7 +243,7 @@ class StationStrengthSettings(unittest.TestCase):
             self.assertLessEqual(m['hp'], world.SET.I32)
             self.assertLessEqual(m['shield'], world.SET.I32)
 
-    def test_ksi_damage_scales_weapon_damage(self):
+    def test_cbs_damage_scales_weapon_damage(self):
         x, y = self.equip('module_ltm-lr')
         self.w.hero = world.Mover(x, y)
         with self.scale(damage=2.0), patch.object(cbs.random, 'random', return_value=0):

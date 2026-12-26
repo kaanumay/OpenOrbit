@@ -8307,7 +8307,7 @@
           3
          ]
         ],
-        "_adaptation": "adetler kaynakta yok"
+        "_adaptation": "the counts are not in the source"
        },
        "permanent": true,
        "behavior": {
@@ -9408,7 +9408,7 @@
      ]
     }
    },
-   "_source": "darkorbitwiki quarantine-zone, resmî SSS: Immunizer CPU, tek can, 50 Viral Kristallon sonra Gygerim Overlord, Quarantine Box",
+   "_source": "darkorbitwiki quarantine-zone, official FAQ: Immunizer CPU, a single life, 50 Viral Kristallon then Gygerim Overlord, Quarantine Box",
    "_adaptation": "single-player (instead of 2-8 players), extra wave counts, the Overlord's death beam alien ability (alien_abilities.json 128), no picking of the far one",
    "messages": {
     "done": {
@@ -21587,7 +21587,7 @@
    }
   ],
   "_source": "fandom Plutus Experiment Event (belgeler/wiki/etkinlikler/plutus_deney.json): three risks, box tiers (damage range -> progress points, Tarnom, Opitite, extras), progress point exchange; client texts msg_npc_spawning_beacon_*",
-  "_adaptation": "Plutus’ Experiments is not in the calendar: it runs in the Gauntlet of Plutus window (if the calendar has plutus_deney, that one); the beacon tower spawns on X-1 / X-5 / 4-4, not on maps 401-404; the damage thresholds that determine which alien appears, the Overlord/Devourer total HP and the extra chances (chance 10%, small 2%, rare 0.5%) have no source; PvE instead of High Risk PvP; since the progress window is dead, the reward of the point thresholds is given automatically when reached, there is no reset (15,000 uridium)"
+  "_adaptation": "Plutus’ Experiments is not in the calendar: it runs in the Gauntlet of Plutus window (if the calendar has plutus_experiment, that one); the beacon tower spawns on X-1 / X-5 / 4-4, not on maps 401-404; the damage thresholds that determine which alien appears, the Overlord/Devourer total HP and the extra chances (chance 10%, small 2%, rare 0.5%) have no source; PvE instead of High Risk PvP; since the progress window is dead, the reward of the point thresholds is given automatically when reached, there is no reset (15,000 uridium)"
  },
  "cpu": {
   "ammunition_specialammo_bountiful-alien-cpu-normal": {

@@ -21,7 +21,7 @@ import chat as CHT               # noqa: E402
 E = SHP.ITEMS
 
 
-def iki(fa=1, fb=2, map_id=4):
+def pair(fa=1, fb=2, map_id=4):
     p1, p2 = T.new_profile('fp_a', map_id=map_id), T.new_profile('fp_b', map_id=map_id)
     p1.d['pilot']['factionId'], p2.d['pilot']['factionId'] = fa, fb
     w1, s1 = T.world(p1, map_id)
@@ -37,7 +37,7 @@ def iki(fa=1, fb=2, map_id=4):
 def reward_and_pushing():
     """Killing an enemy: the destruction reward of the wiki ship template (by ship class); after 5 per day the same victim gives 15% less each time; at 0
     no reward (official forum 127379, 127509)."""
-    p1, p2, w1, w2, _ = iki()
+    p1, p2, w1, w2, _ = pair()
     ep0, hon0 = OS.destroy_reward(p2.ship()['lootId'])         # wiki destroy rewards by ship class (items.json player_kill)
     gains = []
     p1.gain = lambda **kw: gains.append(kw) or kw
@@ -59,7 +59,7 @@ def reward_and_pushing():
 
 def friendly_fire():
     """Attacking your own company: forbidden on the first two maps, allowed elsewhere with a warning; killing costs a doubling negative honor and -1,000 credits."""
-    p1, p2, w1, w2, s1 = iki(1, 1, map_id=1)                   # 1-1 (MMO start)
+    p1, p2, w1, w2, s1 = pair(1, 1, map_id=1)                   # 1-1 (MMO start)
     now = time.time()
     w2.hero = type(w1.hero)(*w1.hero_pos(now))
     w1.in_pvp_peace = w2.in_pvp_peace = lambda *a: False
@@ -96,7 +96,7 @@ def drone_points():
     """The drone points table for killing a player: the row is the victim, the column the killer's ship (forum 127526)."""
     t = E['drone_points']['player']
     assert t['ship_goliath'] == [25] * 10 and t['ship_phoenix'][0] == 10 and t['ship_phoenix'][-1] == 0
-    p1, p2, w1, w2, _ = iki()
+    p1, p2, w1, w2, _ = pair()
     p1.d['drones'] = [{'type': 'drone_iris', 'level': 1, 'points': 0}]
     got = []
     w1.add_drone_points = lambda n: got.append(n) or []
@@ -178,7 +178,7 @@ class Client:
 def chat_rooms():
     """/create, /invite, /join, /leave, /close and /report (official forum 127334, 132515; the client's AChatGameClientConnection)."""
     srv = CHT.Chat(log=lambda *a: None, port=0)
-    srv.report_path = os.path.join(tempfile.mkdtemp(), 'rapor.jsonl')
+    srv.report_path = os.path.join(tempfile.mkdtemp(), 'report.jsonl')
     a, b = Client(srv, 'Ali', 1), Client(srv, 'Veli', 2)
     r = a.req('/roomSvc/usr/createRoom/', 1, roomName='private_kahve')
     assert r == {'t': CHT.T_RESPONSE, 'requestId': 1, 'data': {'success': True}}

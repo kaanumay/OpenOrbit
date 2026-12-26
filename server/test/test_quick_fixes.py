@@ -414,7 +414,7 @@ def indicators():
     print('indicators: ok')
 
 
-# ------------------------------------------------------------------ tamir istasyonu
+# ------------------------------------------------------------------ repair station
 def repair_station():
     pr = new_profile('repair')
     w, sent = world(pr)
@@ -552,7 +552,7 @@ def quests():
         # world: approaching the hangar, a mission event
         w = o.w
         h = next((a for a, x, y, tip in w.assets if w.asset_types.get(a) == 48), None)
-        assert h, 'hangar nesnesi none'
+        assert h, 'no hangar object'
         got = []
         w.quest_event = lambda kind, **kw: got.append((kind, kw)) or []
         hx, hy = next((x, y) for a, x, y, tip in w.assets if a == h)

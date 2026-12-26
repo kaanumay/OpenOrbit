@@ -407,7 +407,7 @@ def _ranked(p, value, extra=None):
     return rows, mine
 
 
-def hof_sira(p, now=None):
+def hof_rank(p, now=None):
     """The pilot card's rank: among the players on the server by rank points."""
     _, mine = _ranked(p, user_score)
     return mine[0]['rank'] if mine else 1

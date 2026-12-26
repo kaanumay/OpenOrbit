@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- İstemci düzeltmelerinin BepInEx eklentisi (Patches.cs). Derleme: dotnet build server/panel/plugin -c Release
-       BepInEx'li bir istemci klasörü gerekir (BepInEx/interop'u istemcinin ilk açılışı üretir); başka klasör için -p:ClientDir=<yol>.
-       Çıktı bu klasördeki OpenOrbitPatch.dll'in yerine kopyalanır (panel onu istemcinin BepInEx/plugins'ine koyar). -->
+  <!-- BepInEx plugin with the client fixes (Patches.cs). Build: dotnet build server/panel/plugin -c Release
+       Needs a client folder with BepInEx (the client's first start generates BepInEx/interop); for another folder: -p:ClientDir=<path>.
+       The output is copied over this folder's OpenOrbitPatch.dll (the panel puts it into the client's BepInEx/plugins). -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>OpenOrbitPatch</AssemblyName>
@@ -35,7 +35,7 @@
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.Physics2DModule.dll" Private="false" />
     <Reference Include="$(ClientDir)\BepInEx\interop\UnityEngine.ImageConversionModule.dll" Private="false" />
   </ItemGroup>
-  <Target Name="Kopyala" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+  <Target Name="CopyToPanel" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)" />
   </Target>
 </Project>

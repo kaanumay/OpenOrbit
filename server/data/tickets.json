@@ -19345,7 +19345,7 @@
    "hitac": {
     "file": "pass_offline_hitac.xml",
     "source": "written from: darkorbitwiki events/hitac-assault; 26 objectives, 171 Battle Keys",
-    "adaptation": "Hitac 2.0/2.5 and Minion 2.0/2.5 damage from roaming mother ships (hitac.gezgin). The \"Last Lap\" title does not exist in the client: the pass's last id is 500362 (Exhaustion).",
+    "adaptation": "Hitac 2.0/2.5 and Minion 2.0/2.5 damage from roaming mother ships (hitac.rover). The \"Last Lap\" title does not exist in the client: the pass's last id is 500362 (Exhaustion).",
     "rewards": {
      "500342": {
       "reward": [

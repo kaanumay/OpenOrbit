@@ -35,7 +35,7 @@ def _load(name):
 
 
 def station_pos(map_id):
-    """The position of the map's station (like game.Sablonlar.station) or None."""
+    """The position of the map's station (like game.Templates.station) or None."""
     import map_links as H
     maps = _load('maps.json')
     rec = maps.get(str(map_id))

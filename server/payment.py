@@ -11,7 +11,7 @@ The command that opens the shop is ExpeditionBuyTicketCommand {result False}: th
 resource_key_access-dse"; this also happens when there is not enough uridium for an Echoes ticket). In the shop's product list paid products are bought with uridium (shop.py).
 Since the server does not send MileageMarketBuyCommand, VIPMerchantExchangeBuyCommand, ReturneeLoginBundleBuyCommand, UridiumBankClaimCommand
 (the client opens a payment request with these too), every request of the client to 443 is the player pressing a payment button; the coupon code and
-image upload also go to 443, and they are told apart by the last opened window (CEVRIMDISI). Other local programs connect to 443 too (a Linux
+image upload also go to 443, and they are told apart by the last opened window (OFFLINE). Other local programs connect to 443 too (a Linux
 player's shop opened by itself, 2026-12): only the client's own TLS request counts (is_click).
 With several clients (multiple clients, friend server) the client that clicked is found by the connecting process's id (connecting_pid).
 """
@@ -101,7 +101,7 @@ class Windows:
         return max(rows)[1] if rows else None
 
     def offline(self, now=None):
-        """The text of the last opened window if it is the window of a non-payment HTTPS request (CEVRIMDISI), otherwise None."""
+        """The text of the last opened window if it is the window of a non-payment HTTPS request (OFFLINE), otherwise None."""
         now = time.time() if now is None else now
         rows = [(t, i) for i, t in self.last.items() if now - t <= WINDOW_SEC]
         return OFFLINE.get(max(rows)[1]) if rows else None

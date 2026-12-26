@@ -498,7 +498,7 @@ class Pet:
         self.log('   P.E.T. HP upgrade %d: maximum HP %d' % (self.d['hp_upgrade'], self.hp_max()))
         return [self.hp_msg(), self.status_msg()] if self.active else []
 
-    # ------------------------------------------------------------ mesajlar
+    # ------------------------------------------------------------ messages
     def send(self, msgs):
         msgs = [m for m in msgs if m]
         if not msgs:

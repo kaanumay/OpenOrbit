@@ -136,7 +136,7 @@ def grind_plan(bot, ehp):
 
 
 def consume(bot, ehp_total, lasers, rocket, dps, laser_dps):
-    """Rounds and rockets spent to melt ehp_toplam of alien HP -> sufficiency ratio (0..1; if the rounds run out it falls short)."""
+    """Rounds and rockets spent to melt ehp of alien HP -> sufficiency ratio (0..1; if the rounds run out it falls short)."""
     if dps <= 0 or ehp_total <= 0:
         return 1.0
     duration = ehp_total / dps

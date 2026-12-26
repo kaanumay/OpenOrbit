@@ -225,7 +225,7 @@ function btPickLang(value, onchange, mixedName, locked) {
   return h('select', { class: 'input bt-lang', disabled: !!locked, onchange: e => onchange(e.target.value) },
     [['mixed', mixedName]].concat(BT_LANGS).map(([v, name]) => h('option', { value: v, selected: v === value }, name)));
 }
-// the source of names (panel/botlar.AD_KAYNAKLARI): the generator in the style of real servers, or real players from dostats.info
+// the source of names (panel/bots.NAME_SOURCES): the generator in the style of real servers, or real players from dostats.info
 const BT_NAME_SOURCE_DESCRIPTION = N("Generated names are decorated like on real servers (-»Λd«-, ツ, ᵀᴹ). With DOStats, names and clan tags are taken from real players on dostats.info (needs internet; applies to newly added bots and regeneration).");
 function btNameSource(value, onchange) {
   return h('select', { class: 'input', onchange: e => onchange(e.target.value) },
@@ -264,10 +264,10 @@ function btStep3(w, render) {
     field(T('Your own bots (optional)'), btCustomField(w.special, v => { w.special = v; })));
 }
 
-// the user's own bots (panel/botlar.ozel_cozumle): one per line "name, company, behavior, language"; all but the name are optional
+// the user's own bots (panel/bots.parse_custom): one per line "name, company, behavior, language"; all but the name are optional
 function btCustomField(value, onchange) {
   return h('div', { class: 'stack', style: { gap: '6px' } },
-    h('textarea', { class: 'input bt-custom', rows: 5, spellcheck: false, placeholder: 'Kaan\nStarHunter, VRU\nOldMiner, MMO, kasici, tr\nRedBaron, EIC, avci', oninput: e => onchange(e.target.value) }, value || ''),
+    h('textarea', { class: 'input bt-custom', rows: 5, spellcheck: false, placeholder: 'Kaan\nStarHunter, VRU\nOldMiner, MMO, grinder, tr\nRedBaron, EIC, hunter', oninput: e => onchange(e.target.value) }, value || ''),
     h('div', { class: 'small muted' }, T('One bot per line: name, then optionally company (MMO, EIC, VRU), behaviour ({0}) and chat language ({1}). Anything left out, and all other bots, are generated as usual.',
       Object.keys(BT_ARCHETYPE).join(', '), BT_LANGS.map(d => d[0]).join(', '))));
 }
@@ -535,14 +535,14 @@ function btRosterTable(roster, d) {
     else tbody.append(h('tr', null, h('td', { colspan: column.length + 2, class: 'bt-empty' }, T('No bots match the filter.'))));
     selChanged();
     counter.textContent = T('{0} / {1} bots', entries.length, roster.length);
-    firmaSec.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === s.company));
+    companySec.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === s.company));
     sortSelect.value = s.order;
     directionBtn.replaceChildren(icon(s.reverse ? 'down' : 'up'));
     directionBtn.title = s.reverse ? T('Descending: click for ascending') : T('Ascending: click for descending');
   };
   const choice = (value, options, on) => h('select', { class: 'input', onchange: e => { on(e.target.value); render(); } },
     options.map(([v, name]) => h('option', { value: v, selected: String(v) === String(value) }, name)));
-  const firmaSec = h('div', { class: 'seg bt-company-pick' }, [T('All'), ...btCompany].map((name, i) =>
+  const companySec = h('div', { class: 'seg bt-company-pick' }, [T('All'), ...btCompany].map((name, i) =>
     h('button', { type: 'button', class: i ? 'f-' + name.toLowerCase() : '', onclick: () => { s.company = i; render(); } }, name)));
   const sortSelect = choice(s.order, [['no', T('Roster order')]].concat(BT_SORT.concat(BT_SORT_EXTRA).map(([k, name]) => [k, T(name)])), v => {
     s.order = v; s.reverse = !BT_SORT_TEXT.includes(v) && v !== 'no'; });
@@ -551,7 +551,7 @@ function btRosterTable(roster, d) {
     h('label', { class: 'bt-search' }, icon('search'), h('input', { class: 'input', type: 'search', placeholder: T('Search by name'), value: s.search,
       // once the typing pauses, not on every key
       oninput: e => { s.search = e.target.value; clearTimeout(BT.searchTimer); BT.searchTimer = setTimeout(render, 180); } })),
-    firmaSec,
+    companySec,
     choice(s.archetype, [['', T('All personalities')]].concat(Object.entries(BT_ARCHETYPE).map(([k, name]) => [k, T(name)])), v => { s.archetype = v; }),
     h('div', { class: 'bt-sort' }, h('span', { class: 'small muted' }, T('Sort')), sortSelect, directionBtn),
     h('label', { class: 'row small bt-custom-toggle' }, btKey(s.special, v => { s.special = v; render(); }), T('Only your own bots')),
@@ -801,7 +801,7 @@ function btRadar(o) {
 }
 
 // ------------------------------------------------------------------ bot editor: identity card and section menu on the left, section on the right
-// (bot/edit.py; /api/bot/detay). Changes accumulate, Save writes in a single request. While the game is open with this pack the live bot is read and
+// (bot/edit.py; /api/bot/detail). Changes accumulate, Save writes in a single request. While the game is open with this pack the live bot is read and
 // the edit takes effect in the game at once.
 const BT_D_TABS = [['profile', N('Profile'), 'user', N('Name, level, wallet, map and current activity.')],
   ['personality', N('Personality'), 'brain', N('The traits behind its decisions and its current mood.')],
@@ -875,7 +875,7 @@ async function btBotDetail(no, tab = 'profile') {
     btDetailIcon(s), h('span', null, T(s[1])), n[s[0]] ? h('span', { class: 'se-count' }, fmtN(n[s[0]])) : null)));
   }
 
-  // ---- Profil
+  // ---- Profile
   function profile() {
     const p = v.profile || {};
     let name = v.name;

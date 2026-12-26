@@ -3,12 +3,12 @@
 In single player only the player themselves; on a friend server (multiplayer.py) the server's own player and the guests, with multiple
 clients the extra players (the other saves on this computer). Everyone whose save is on the server is known (a disconnected guest's save
 also stays in memory: mail and contact requests are written to it, its latest state goes to their panel); someone with a game connection
-is online. A guest's id on the server differs at each join (cok_oyunculu._yeni_uid): persistent links (contacts) are kept by name.
+is online. A guest's id on the server differs at each join (multiplayer._new_uid): persistent links (contacts) are kept by name.
 """
 import multiplayer as CO
 
-GAME = None          # the game module (game.py binds): PROFIL, CURRENT
-BOTS = None        # () -> {id: Kisi}: the bot package's pilots (bot/toplum.kaydol)
+GAME = None          # the game module (game.py binds): PROFILE, CURRENT
+BOTS = None        # () -> {id: Person}: the bot package's pilots (bot/society.register)
 
 
 class Person:
@@ -54,7 +54,7 @@ def _humans(g):
 
 
 def all_():
-    """id -> Kisi: the server's player, unfinished guest sessions and the extra players of multiple clients."""
+    """id -> Person: the server's player, unfinished guest sessions and the extra players of multiple clients."""
     g = GAME
     if g is None:
         return {}
@@ -107,5 +107,5 @@ def ranking(p, value, max_count=10):
 
 
 def person(profile):
-    """The profile's Kisi (with its session) or only with the profile (dropped from the server)."""
+    """The profile's Person (with its session) or only with the profile (dropped from the server)."""
     return all_().get(profile.user_id) or Person(profile, None)

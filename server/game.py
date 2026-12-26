@@ -161,7 +161,7 @@ class Templates:
         self.produced = {}
 
     def map_world(self, map_id):
-        """The map's world messages {'giris', 'hazir'}: from the record if it is there; otherwise produced (on maps with a station the 2-1 station in the record
+        """The map's world messages {'entry', 'ready'}: from the record if it is there; otherwise produced (on maps with a station the 2-1 station in the record
         is moved, map.map_world) and the portals from the client's spacemap-config.xml."""
         rec = self.maps.get(str(map_id))
         if rec is not None:
@@ -178,7 +178,7 @@ class Templates:
         return None
 
     def batch(self, kind, profile):
-        """Produces the 'giris' or 'hazir' bundle as [(name, fields)]."""
+        """Produces the 'entry' or 'ready' bundle as [(name, fields)]."""
         if not self.entry:
             if kind == 'entry':
                 return [profile.generate('@gemi'), profile.generate('@giris_yaniti')]
@@ -286,7 +286,7 @@ PASS_LOGIN = dict({n: 'season' for n in ('SeasonPassStatusCommand', 'SeasonPassM
                   **{n: 'ticket' for n in ('BattlePassInfoCommand', 'BattlePassKeyExchangeInfoCommand', 'BattlePassWindowSettingsModule')},
                   **{n: 'reward' for n in ('MonthlyDeluxeInfoCommand', 'MiniClientRewardInfoCommand', 'EventUnityClientRewardQuestCommand')})
 DRW_REQUESTS = ('MiniClientRewardClaimRequest', 'MonthlyDeluxeClaimRequest', 'ClaimUnityClientRewardRequest')
-# --reklamsiz: do not send campaign/promo windows that open on their own at login
+# --no-popups: do not send campaign/promo windows that open on their own at login
 POPUP_MSGS = {'DisplayOfferCommand', 'HintWindowAddComand', 'HintWindowListInitCommand', 'DailyLoginRewardDayCommand',
               'MonthlyDeluxeInfoCommand', 'CommandCenterDontShowInfoCommand', 'SeasonPassStatusCommand',
               'SeasonPassMissionInfoCommand', 'SeasonPassRewardInfoCommand'}
@@ -557,7 +557,7 @@ class Session:
         if kind == 'level':                       # level up: the invitation hint for the new feature (hints.py)
             hint = self.hint.level(kw.get('value', 1))
             if hint:
-                self.send(hint, 'ipucu: seviye')
+                self.send(hint, 'hint: level')
         return self.achievement.event(kind, **kw)
 
     def event_tips(self, now=None):
@@ -586,7 +586,7 @@ class Session:
         for key, lv in self.skylab.levels().items():
             msgs += self.quest.event('skylab', module=key, level=lv)
         if self.profile.d.get('clan'):
-            msgs += self.quest.event('clan')                 # IN_CLAN: klanda olmak
+            msgs += self.quest.event('clan')                 # IN_CLAN: being in a clan
         return msgs
 
     def pass_event(self, kind, **kw):
@@ -675,7 +675,7 @@ class Session:
                 'playTime': int(p.d.get('play_sec', 0) // 3600),     # clock
                 'userName': p.d['pilot'].get('userName', ''),          # its profile's, not the name in the record
                 'userId': p.user_id, 'registrationDate': p.d.get('created', '') + '.0',    # not the record account's
-                'ranking': RT.hof_sira(p),                                  # among the players on the server (ranks.hof_top)
+                'ranking': RT.hof_rank(p),                                  # among the players on the server (ranks.hof_top)
                 'clanName': k.get('name', ''), 'clanRank': next((i + 1 for i, (c, _) in enumerate(order) if c is k), 0),
                 'clanMemberCount': len(k.get('members', ()))}
         return [(n, dict(f, **{k: v for k, v in dict(bio, **rank).items() if k in f})) if n == 'InternalPilotBioUserProfileCommand'
@@ -852,7 +852,7 @@ class Session:
                 continue
             group = PASS_LOGIN.get(n)                 # Season Pass, Battle Pass, daily rewards: from the profile (in place of the recorded ones)
             if group:
-                if group not in passes:               # what stays in the bundle (windows come out on a map change and with --reklamsiz)
+                if group not in passes:               # what stays in the bundle (windows come out on a map change and with --no-popups)
                     passes.add(group)
                     out += no_popups([m for m in {'season': self.season, 'ticket': self.ticket, 'reward': self.reward}[group].login_msgs()
                                       if m[0] in present or PASS_LOGIN.get(m[0]) != group])     # (showTips off with pop-ups hidden)
@@ -1162,7 +1162,7 @@ class Session:
             msgs = self.quest.event('giver') if w and w.near_giver == f.get('questGiverId') else []
             self.send(msgs or [self.quest.list_cmd()], 'quest giver')
         elif name == 'TradeRequest' and w:
-            self.send([w.trade_info()], 'rafineri: fiyatlar')
+            self.send([w.trade_info()], 'refinery: prices')
         elif name == 'KillScreenRepairRequest' and w:
             w.kill_screen_repair(f)
         elif name == 'AchievementListRequest':
@@ -1197,7 +1197,7 @@ class Session:
             self.pet.gear_request(f)
         elif name == 'MapAssetActivationRequest':
             if self.cbs.handles(name, f):                # Clan Battle Station asteroid/station (Ö5): window data
-                self.send(self.cbs.handle(name, f), 'CBS: pencere')
+                self.send(self.cbs.handle(name, f), 'CBS: window')
             # for a portal JumpRequest follows
         elif name == 'HangarShipActivateShipRequest':
             # only at the station as in the game; when the ship changes the client reloads the map with the new ship (like a respawn)
@@ -1257,7 +1257,7 @@ class Session:
             else:                                     # window opened notification (social.py): the ship warp window
                 resp = self.social.window(item) + self.extra.window(item)       # Ö3: Pursuit of Prestige window ...
                 if resp:
-                    self.send(resp, 'pencere: %s' % item)
+                    self.send(resp, 'window: %s' % item)
         elif name == 'HangarShipAutoBuyCpuAmmoRequest':   # ammo choice for the auto-buy CPU in the hangar
             self.send(self.shop.auto_buy_ammo(f), 'auto-buy ammo')
         elif name == 'HallOfFameTopRequest':
@@ -1265,9 +1265,9 @@ class Session:
         elif name == 'HallOfFamePagesRequest':
             self.send(RT.hof_pages(self.profile, f), 'Hall of Fame page')
         elif name == 'HallOfFameDataListRequest':
-            self.send(RT.hof_events(self.profile, f), 'Hall of Fame etkinlikleri')
+            self.send(RT.hof_events(self.profile, f), 'Hall of Fame events')
         elif name == 'LogbookDataListRequest':
-            self.send(RT.logbook(self.profile, f), 'seyir defteri')
+            self.send(RT.logbook(self.profile, f), 'logbook')
         elif name == 'BalanceInfoListRequest':
             self.send(RT.balance(self.profile, f), 'account history')
         elif name == 'LogoutCancelRequest':
@@ -1311,7 +1311,7 @@ class Session:
         elif name in CT.REQUESTS:                                    # the contacts tab of the contacts and mail window (contacts.py)
             resp = CT.handle(TP.person(self.profile), name, f)
             if resp:
-                self.send(resp, 'rehber: %s' % name)
+                self.send(resp, 'contacts: %s' % name)
         elif name == 'CommandCenterNewsClickedRequest':              # a click on news (E8; it has no reply): the counter in the profile
             with self.profile.lock:
                 c = self.profile.d.setdefault('news_read', {})
@@ -1380,11 +1380,11 @@ class Session:
         elif name in SO.REQUESTS:
             resp = self.social.handle(name, f, time.time())             # stage 10: the social part (social.py)
             if resp:
-                self.send(resp, 'sosyal: %s' % name)
+                self.send(resp, 'social: %s' % name)
         elif name in NS.REQUESTS:
             resp = self.new_.handle(name, f)                           # stage 9's systems (new_systems.py)
             if resp:
-                self.send(resp, 'yeni sistem: %s' % name)
+                self.send(resp, 'new system: %s' % name)
         elif self.extra.handles(name):
             resp = self.extra.handle(name, f)                             # events of Ö3 (extra_events.py)
             if resp:
@@ -1408,7 +1408,7 @@ class Session:
                         self.pet.trade_close(time.time())
                 resp = self.extra.window_update(f)        # window opened/closed (those that do not send UIButtonTriggerRequest)
                 if resp:
-                    self.send(resp, 'pencere: %s' % f.get('itemId'))
+                    self.send(resp, 'window: %s' % f.get('itemId'))
         else:
             resp = no_popups(TEMPLATE.response(name, f) or [])
             if resp:
@@ -1493,7 +1493,7 @@ class Session:
         if msg:                                       # coupon code or image upload: the shop does not open
             log('   443: non-payment request -> %s' % msg)
             with self.packet_lock:
-                self.send([GALAXY.screen(msg)], '443: ekran metni')
+                self.send([GALAXY.screen(msg)], '443: screen text')
             return
         # The top-right cart ('shop') also calls the payment page, then opens the shop itself (OnClickMenuBtn -> 'new_shop'). Opening it once
         # more through the 'shop' item lit that icon for good (also with the original 1.1.116 client; user 2026-11-04): wait for the client's

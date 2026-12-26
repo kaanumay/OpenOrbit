@@ -73,7 +73,7 @@ def destroy_reward(ship):
 
 
 def on_kill(killer, victim):
-    """A player destroyed a player (dunya.hero_death source_player): if it is their own company (and their clan is not at war) a penalty; otherwise honor/XP
+    """A player destroyed a player (world.hero_death source_player): if it is their own company (and their clan is not at war) a penalty; otherwise honor/XP
     decreasing by the daily counter, rank counter, quest event and drone points (official forum 127379, 127509, 127526)."""
     import ranks as RT
     import world as D
@@ -148,7 +148,7 @@ def laser(w, other, now):
         w.send(err)
         w.laser_stop()
         return
-    w.last_pvp = other.last_pvp = now           # neither side can use a portal in 4-X (dunya.jump)
+    w.last_pvp = other.last_pvp = now           # neither side can use a portal in 4-X (world.jump)
     w.side_laser(now, other.hid, other.hero_pos(now),
                  lambda normal, shield: _hit(w, other, now, normal, shield), pvp=True)
     if other.hero_dead:

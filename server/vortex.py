@@ -283,7 +283,7 @@ class Vortex:
                 msgs += self.m.reward(loot, n)
             if self.titles and D['treasure'].get('title'):
                 msgs += self.titles(D['treasure']['title'])
-        self.log('   Vortex evacuation: %d SC credited (this week %d/%d)%s' % (got, st['earnings'], self.limit(), ', hazine' if bounty else ''))
+        self.log('   Vortex evacuation: %d SC credited (this week %d/%d)%s' % (got, st['earnings'], self.limit(), ', treasure' if bounty else ''))
         return msgs + self.m.money_msgs()
 
     def home(self):

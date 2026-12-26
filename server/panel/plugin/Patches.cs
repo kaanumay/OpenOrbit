@@ -19,7 +19,7 @@ using UnityEngine.Events;
 
 namespace OpenOrbit;
 
-[BepInPlugin("openorbit.patch", "OpenOrbit istemci yamaları", "1.0.0")]
+[BepInPlugin("openorbit.patch", "OpenOrbit client patches", "1.0.0")]
 public class Plugin : BasePlugin
 {
     public override void Load()
@@ -33,18 +33,18 @@ public class Plugin : BasePlugin
         Apply("Omega AutoTactic box selection", () => SelectedBoxes.Apply(h));
         Apply("drone equipment removal", () => DroneRemoval.Apply(h));
         Apply("P.E.T. destruction log", () => PetDestructionLog.Apply(h));
-        Apply("müzayede sayacı", () => Auction.Apply(h));
-        Apply("rütbe penceresi", () => RankWindow.Apply(h));
-        Apply("mağaza tutarı", () => ShopAmount.Apply(h));
+        Apply("auction countdown", () => Auction.Apply(h));
+        Apply("rank window", () => RankWindow.Apply(h));
+        Apply("shop amount", () => ShopAmount.Apply(h));
         Apply("assembly amount on redraw", () => AssemblyAmount.Apply(h));
         Apply("upgrade tab redraw", () =>
         {
             UpgradeRedraw.Apply(h);
             AddComponent<UpgradeRedrawWatcher>();
         });
-        Apply("otomatik pilot kaçışı", () => AutopilotEscape.Apply(h));
-        Apply("sohbet moderatörü rengi", () => ModeratorColor.Apply(h));
-        Apply("otomatik kuşanma ayarı", () => AutoEquip.Apply(h));
+        Apply("autopilot escape", () => AutopilotEscape.Apply(h));
+        Apply("chat moderator color", () => ModeratorColor.Apply(h));
+        Apply("auto-equip setting", () => AutoEquip.Apply(h));
         Apply("automatic login", () =>
         {
             AutoStart.Apply(h);
@@ -56,10 +56,10 @@ public class Plugin : BasePlugin
             SettingsReset.Apply(h);
             AddComponent<SettingsResetWatcher>();
         });
-        Apply("gemi motor izi", () => ShipTrail.Apply(h));
-        Apply("görev metinleri", () => QuestTexts.Apply(h));
+        Apply("ship engine trail", () => ShipTrail.Apply(h));
+        Apply("quest texts", () => QuestTexts.Apply(h));
         Apply("pilot points past 50", () => ResearchPoints.Apply(h));
-        Apply("eski yükseltme sistemi", () =>
+        Apply("old upgrade system", () =>
         {
             OldUpgrade.Apply(h);
             AddComponent<OldUpgradeWatcher>();
@@ -84,7 +84,7 @@ public class Plugin : BasePlugin
             MenuButtons.Log = Log;
             MenuButtons.Apply(h);
         });
-        Apply("GM konsolu", () =>
+        Apply("GM console", () =>
         {
             GmConsole.Log = Log;
             GmConsole.Apply(h);
@@ -125,7 +125,7 @@ public class Plugin : BasePlugin
             CbsInventory.Apply(h, Config);
             AddComponent<CbsWatcher>();
         });
-        Apply("görsel dökümü", () =>
+        Apply("image dump", () =>
         {
             ImageDump.Log = Log;
             AddComponent<ImageDump>();
@@ -143,11 +143,11 @@ public class Plugin : BasePlugin
         try
         {
             patch();
-            Log.LogInfo("istemci yaması: " + name);
+            Log.LogInfo("client patch: " + name);
         }
         catch (Exception e)
         {
-            Log.LogError("istemci yaması uygulanmadı (" + name + "): " + e);
+            Log.LogError("client patch not applied (" + name + "): " + e);
         }
     }
 
@@ -155,7 +155,7 @@ public class Plugin : BasePlugin
     internal static void Find(params MethodBase[] targets)
     {
         if (Array.IndexOf(targets, null) >= 0)
-            throw new MissingMethodException("istemcide beklenen metot yok (1.1.115 değil mi?)");
+            throw new MissingMethodException("the client lacks the expected method (not version 1.1.115?)");
     }
 }
 
@@ -392,7 +392,7 @@ static class AssemblyAmount
 //   HangUpAI.ExecuteAttackAction fires when the target is within attackRange and then calls UpdateCloseRangeEscapeMovement. If the nearest
 //   threat is closer than attackRange - 5 (+ 45 with multiple threats) it makes the ship flee from the threat (range - distance) + 120 (250 with multiple threats)
 //   units, at least that much, at most 650 away: the escape ends each time at range + 115 / + 290, the target falls out of range, is chased,
-//   and when it comes close again it flees. O1: when computing the escape attackRange is KACIS_PAYI lower: the escape starts only when the threat is really close and leaves the ship
+//   and when it comes close again it flees. O1: when computing the escape attackRange is ESCAPE_MARGIN lower: the escape starts only when the threat is really close and leaves the ship
 //   within range (range - 10 with multiple threats); firing and chasing use their own range (the finalizer puts it back).
 static class AutopilotEscape
 {

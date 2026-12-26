@@ -18,7 +18,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL        # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_hafta_sonu_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_weekend_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])     # yearly events off (tests are date-independent)
 import world                  # noqa: E402
 from player_profile import Profile     # noqa: E402
@@ -188,7 +188,7 @@ def main():
 
         # the session key in the request is not written to the log
         log = open(os.path.join(TMP, 'gs.log'), encoding='utf8').read()
-        assert 'KillScreenRepairRequest' in log and SECRET not in log and '<gizlendi>' in log
+        assert 'KillScreenRepairRequest' in log and SECRET not in log and '<hidden>' in log
 
         # quitting while the ship is destroyed: a dead profile on a map without a station (2-4), at login with full health at the 2-1 station
         w.stop()

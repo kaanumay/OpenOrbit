@@ -111,7 +111,7 @@ def _dt(now):
 
 
 def _easter(y):
-    """Paskalya (Gregoryen; anonim algoritma)."""
+    """Easter (Gregorian; anonymous algorithm)."""
     a, b, c = y % 19, y // 100, y % 100
     h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
     l = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7

@@ -268,7 +268,7 @@ def _copy(k, p):
 
 def bind(p, log=print):
     """On login: the copy in the profile is merged with the main record (see the module note). First the bot names changed or deleted in
-    the panel are applied to the copy and the main records (ad_kaydi): the bots of a deleted pack leave the clan, one whose name changed
+    the panel are applied to the copy and the main records (name_log): the bots of a deleted pack leave the clan, one whose name changed
     shows with the new name."""
     import name_log as NL
     NL.apply_profile(p)

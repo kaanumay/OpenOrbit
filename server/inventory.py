@@ -3,13 +3,13 @@ spend them without caring which store they sit in.
 
   currency_credits / currency_uridium     the pilot's credits / uridium (spending is written to the account history)
   resource_ore_<ore>                      ore in the cargo (shop.ORES types)
-  resource_logfile                        log disks (gate counter: profile kapilar.log_disk)
+  resource_logfile                        log disks (gate counter: profile gates.log_disk)
   ammunition_*                            ammo
   tech_*                                  technology items (technology.py counter)
   equipment_* / drone_* / pet_*           unequipped item instances in the inventory (profile items)
   ship_*                                  inactive ships (Plus recipes spend the base ship; stage 6): the ship and its configs are deleted,
                                           its equipped items return to the inventory, its designs are kept (keep_designs)
-  others                                  resource store (profile diger_esyalar: Assembly materials, keys, coupons ...)
+  others                                  resource store (profile other_items: Assembly materials, keys, coupons ...)
 """
 import os
 

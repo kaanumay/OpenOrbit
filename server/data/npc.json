@@ -1509,7 +1509,7 @@
      15
     ]
    },
-   "_model_note": "istemci: npcId 176 = Black Light 2 (217)",
+   "_model_note": "client: npcId 176 = Black Light 2 (217)",
    "range": 670
   },
   "221": {
@@ -1542,7 +1542,7 @@
      25
     ]
    },
-   "_model_note": "istemci: npcId 177 = Black Light 3 (221)",
+   "_model_note": "client: npcId 177 = Black Light 3 (221)",
    "_speed_note": "wiki: Invoke XVI hareketsiz (belgeler/wiki/aliens.md)",
    "chest": {
     "type": "INVOKE_XVI_BOX_3",
@@ -1603,7 +1603,7 @@
      41
     ]
    },
-   "_model_note": "istemci: npcId 178 = Black Light 4 (225)",
+   "_model_note": "client: npcId 178 = Black Light 4 (225)",
    "chest": {
     "type": "MINDFIRE_BEHEMOTH_BOX_3",
     "count": 8,
@@ -1882,7 +1882,7 @@
    "_source": "wiki (belgeler/wiki/aliens.md: abide_i); speed, aggressiveness adaptation; damage adaptation",
    "npc_id": 268,
    "model": "214",
-   "_model_note": "istemci: npcId 268 = Black Light yellow (214) \"Abide I\"",
+   "_model_note": "client: npcId 268 = Black Light yellow (214) \"Abide I\"",
    "range": 800
   },
   "npc269": {
@@ -2331,7 +2331,7 @@
      96
     ]
    },
-   "_model_note": "istemci: \"Strokelight Barrage Boss (Blacklight Event)\" (320)"
+   "_model_note": "client: \"Strokelight Barrage Boss (Blacklight Event)\" (320)"
   },
   "event_spinel_x3": {
    "name": "-=[ Spinel ]=-",
@@ -10283,7 +10283,7 @@
  "_behavior": "Optional fields per type (if absent, the combat values): notice_distance (the distance at which an aggressive type notices the player), shot_interval_sec, hit, range; behavior: spawn_on_death [{type, count}] (those that spawn on death, they do not respawn), summon_on_hit {type, count, max_count, cooldown_sec}, regeneration {hp_sec, shield_per_sec, cooldown_sec} (time passed without being hit), invulnerable_while_summons_live (bool). Content (Cubikon, Lordakium spores, Battleray …) in stage 4 of the roadmap.",
  "_extra_reward": "types.extra_reward: extra reward on death {lootId: count} (aliens.md \"Extra destroy rewards\"; Palladium goes to cargo, the others to the resource storage). Probabilistic rewards (Stinger: 20-40 Isochronate, 45% …) are not there yet.",
  "_event_kinds": "event_* types via tools/event_aliens.py (map events, Stage 7).",
- "_event_boxes": "etk_santa_*, etk_hitac_* tools/etkinlik_kutulari.py ile.",
+ "_event_boxes": "event_santa_*, event_hitac_* from tools/event_boxes.py.",
  "_forum_tr": "Official Turkish forum (2026-10-26): Darksilver speeds and Stinger/Pike (160525), Impulse II/Attend IX speeds (141806), LF-4 upgrade Bifenon table (129125: Interceptor 20%, Deadly Battleray 2, Uber Kristallon 30%, Uber Kristallin 25%), 1 log file from Bosses and 2 from Uber Kristallon (127585; the 5% rate is an adaptation), Protegit speed 420 (127543; old scale like board-en 1005, the official recording gives 472)",
  "_forum_tr_plagued": "Plagued Kristallin permanently only on X-6 (the client's spacemap-config.xml, darkorbitwiki X-6); on X-4 and X-5 only in the Plague Mutation event (official Turkish forum 154610: during the event the spawn rate increases on X-4, X-5, X-6): events.json plague_mutation map_extra, event_plagued_kristallin 2 each (counts are an adaptation)"
 }

@@ -9,7 +9,7 @@ battle_pass.py, season.py and data/tickets.json).
               reward of each quest is collected; a bot that bought the pass (200,000 U, rich and ambitious bot) also gets a key per quest;
               keys are spent in the exchange table on the reward with the best value / key ratio (within its limit)
   Season Pass points from daily and weekly quests (with hours played); when the level's point cost is filled, the free track's reward
-State: bot.k['pass'] = {'period', 'done', 'purchased', 'sure', 'exchange': {reward: count}}, bot.k['season'] = {'period', 'points', 'level'}.
+State: bot.k['pass'] = {'period', 'done', 'purchased', 'duration', 'exchange': {reward: count}}, bot.k['season'] = {'period', 'points', 'level'}.
 """
 import random, time
 
