@@ -22,6 +22,7 @@ import world as WD
 import combat_items as CI
 import map_links as H
 import map_layout as ML
+import swarm as SW
 from legacy_protocol import legacy
 from . import catalog as K
 from . import abstract_sim as S
@@ -934,6 +935,8 @@ def hit_npc(w, n, m, dmg, now, atype, once=(), shield=False, ammo=None, hull=Fal
         if getattr(m, 'at_floor', None):
             m.at_floor(m)
     m.last_hit = now
+    if dmg > 0:
+        SW.hit(w, m, ('b', n.id), now)                 # the Cubikon's defense (swarm.py)
     w.alien.on_hit(m, dmg, n.id, now, to_player=player_near(w, m, now))
     if not m.alive or m.id not in w.npcs:                 # disappeared or left (alien.on_hit)
         return
@@ -948,7 +951,7 @@ def hit_npc(w, n, m, dmg, now, atype, once=(), shield=False, ammo=None, hull=Fal
     _broadcast(w, msgs, n.id, m.id)
     if m.hp <= 0:
         kill_npc(w, m, n, now)
-    elif m.bot_target is None and m.d['damage'] > 0:
+    elif m.bot_target is None and m.d['damage'] > 0 and m.defends is None:
         m.bot_target = n.id                     # the alien turns on the bot (if it fights the player too: the nearer one, npc_to_bot)
         m.next_think = now
 
@@ -1168,7 +1171,7 @@ def npc_to_bot(w, m, now):
     if now < m.next_think and now < m.next_shot:
         return True
     post = w.ward_of(m)
-    if dist > 2500 or (post and w.leashed(m, post, tx, ty, now)):
+    if (dist > 2500 and m.defends is None) or (post and w.leashed(m, post, tx, ty, now)):
         # a guard (Cubikon's Protegits) does not chase the bot away from its summoner all the way to the portal: the same as the player's leash (world.leashed)
         m.bot_target = None
         return False
@@ -1177,6 +1180,8 @@ def npc_to_bot(w, m, now):
         if dist > m.keep + 60:
             a = math.atan2(my - ty, mx - tx) + m.spread
             gx, gy = tx + math.cos(a) * m.keep, ty + math.sin(a) * m.keep
+            if m.defends is not None:
+                gx, gy = m.defends.inside(gx, gy, now)
             ms = m.mover.go(gx, gy, m.speed() * m.effect.speed_factor(now), now)
             w.send([('MoveCommand', dict(userId=m.id, x=int(gx), y=int(gy), timeToTarget=ms))])
     if now >= m.next_shot and dist <= w.npc_range(m) and m.d['damage'] > 0 and not m.effect.frozen(now):
@@ -1187,6 +1192,10 @@ def npc_to_bot(w, m, now):
         evade = AB.mods(t, now).get('evasion', 0) if t.__dict__.get('ab_on') else 0
         if random.random() < m.d.get('hit', WD.COMBAT['npc_hit_chance']) * (1 - evade):
             bot_damage(w, t, int(m.d['damage'] * random.uniform(0.8, 1.0)), m.id, now, npc=m, laser=True)
+        if m.defends is not None:
+            m.defends.attacked(m)
+    elif dist > w.npc_range(m) and m.defends is not None:
+        m.defends.out_of_range(w, m, dist, now)
     return True
 
 

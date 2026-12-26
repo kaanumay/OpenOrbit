@@ -16,7 +16,7 @@ Abilities (the data fields are in alien_abilities.json's description):
                                                        refills HP and shield while hidden
   kamikaze at an HP threshold (Barracuda)              glows red when HP drops, waits in place, then approaches and explodes
   reversed controls (Boss StreuneR, Boss Saimon)       when the shield runs out / HP drops, the player's movement is reversed for a while
-  summons disperse on death (Cubikon)                  the Protegits wander without chasing anyone, then vanish
+  summons disperse on death (Ice Meteoroid)            the Icys wander without chasing anyone, then vanish (Cubikon and Protegits: swarm.py)
   sticky bomb (Emperor Kristallon)                     delayed big damage at intervals (single player: divided by the group size)
   speed skill and capsules (Emperor Sibelon)           speeds up as the shield runs out; capsules appear on the map, if the Emperor collects them
                                                        it grows stronger (HP, shield, damage), if a player passes near, the capsule vanishes
@@ -929,7 +929,7 @@ class Abilities:
 
     # ------------------------------------------------------------ death
     def on_kill(self, n, x, y):
-        """The alien died: one that explodes (fake Emperor) hits a nearby player; its summons disperse (Cubikon); the DMG capsule's effect on the player
+        """The alien died: one that explodes (fake Emperor) hits a nearby player; its summons disperse (Ice Meteoroid); the DMG capsule's effect on the player
         is lifted."""
         w = self.w
         p = n.behavior.get('explode_on_death')
@@ -940,7 +940,9 @@ class Abilities:
                 msgs += w.hurt_hero(p['damage'], n, atype=0)
                 w.log('   %s exploded: %d damage' % (n.d['name'], p['damage']))
         g = n.behavior.get('summons_scatter_on_death')
-        if g:
+        if n.swarm is not None:
+            n.swarm.fall(w, time.time())                                # the Cubikon: its Protegits defend its last place (swarm.py)
+        elif g:
             end = time.time()
             for cid in n.children:
                 c = w.npcs.get(cid)

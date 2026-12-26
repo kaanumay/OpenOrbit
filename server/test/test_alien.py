@@ -150,45 +150,38 @@ def abilities(pr):
     kill = lambda n: w.hit_npc(n.id, 10 ** 10, 1)
     now = time.time()
 
-    # Cubikon: fixed points; when hit, 20 Protegits after 5.4 s (official server recording 2026-10-27; attacks immediately; user report 2026-10-25: they used to
-    # come out right at the first shot), at most 30; when not hit, 125,000 per second
+    # Cubikon: fixed points; the first damage releases its Protegits 5.4 s later (official server recording 2026-10-27), at most 30; when not
+    # hit, 125,000 per second. The whole encounter (waves, targets, area, death): test_cubikon_swarm
     pts = [tuple(p) for p in w.rules['fixed_spots']['80']]
     cubs = [w.spawn_npc('80', announce=False) for _ in range(4)]
     assert sorted((c.mover.x1, c.mover.y1) for c in cubs) == sorted(pts)
+
+    def wave(c):
+        """The Cubikon's first wave at once -> its Protegits."""
+        while c.swarm.phase != 'watch':
+            c.swarm.next = 0
+            c.swarm.tick(w, time.time())
+        return [w.npcs[k] for k in c.children]
     c = npc('80')
-    t0 = len(w.timers)
     w.hit_npc(c.id, 1000, 1)
-    assert not c.children and c.next_summon >= time.time() + 4.9 and len(w.timers) == t0 + 1
+    due = c.swarm.next
+    assert not c.children and 4.9 <= due - time.time() <= 5.5
     w.hit_npc(c.id, 1000, 1)
-    assert not c.children and len(w.timers) == t0 + 1                # continuing to hit does not bring the summon forward
-    when, fn = w.timers.pop()
-    assert 4.9 <= when - time.time() <= 5.5
-    c.next_summon = 0                                             # 5.4 s passed
+    c.swarm.tick(w, time.time())
+    assert not c.children and c.swarm.next == due                    # continuing to hit does not bring it forward
     w.visible.add(c.id)
     i = len(SENT)
-    fn()
-    # at the start of the summon the Cubikon opens ("0|n|s|<id>", persistent visual: also for anyone who enters view later); the swarm appears in groups of 2-3 per second
-    # within 100-2650 units of the player (official server recording 2026-10-27); the next summon starts after the whole swarm has appeared
-    assert [f['message'] for f in since(i, 'LegacyModule') if '|n|s|' in f['message']] == ['0|n|s|%d' % c.id]
+    c.swarm.tick(w, due)
+    # at the start of the wave the Cubikon opens ("0|n|s|<id>", persistent visual: also for anyone who enters view later), after it it closes;
+    # the swarm appears in groups of 2-3 per second within 100-2650 units of the player (official server recording 2026-10-27)
+    assert [m for m in texts(i) if '|n|s|' in m] == ['0|n|s|%d' % c.id]
     assert w.show(c, time.time())[-1] == world.legacy('0|n|s|%d' % c.id)
-    first = len(c.children)
-    assert first in (2, 3) and len(w.timers) == t0 + 20 - first
-    gaps = sorted(t - time.time() for t, f in w.timers[t0:])
-    assert 5.9 <= gaps[-1] <= 9.1 and c.next_summon >= time.time() + gaps[-1] + 0.9, gaps
-    secs = [round(g) for g in gaps] + [0] * first
-    assert all(2 <= secs.count(x) <= 3 for x in set(secs) if x < max(secs)), secs      # the last group is the remainder
-    run_timers(w)
-    kids = [w.npcs[k] for k in c.children]
-    assert len(kids) == 20 and all(k.tip == '81' and k.summoned and k.engaged and k.next_think <= time.time() for k in kids)
+    assert len(c.children) in (2, 3) and c.swarm.next == due + 1
+    kids = wave(c)
+    assert [m for m in texts(i) if '|n|s|end|' in m] == ['0|n|s|end|%d' % c.id] and not c.images
+    assert len(kids) == 30 and all(k.tip == '81' and k.summoned and k.prey == ('h', w.hid) for k in kids)
     hx, hy = w.hero_pos()
     assert all(99 <= math.hypot(k.mover.x1 - hx, k.mover.y1 - hy) <= 2651 for k in kids)
-    w.hit_npc(c.id, 1000, 1)
-    assert len(c.children) == 20                                  # cooldown
-    for _ in range(15):
-        c.next_summon = 0
-        w.hit_npc(c.id, 1000, 1)
-    run_timers(w)
-    assert len(c.children) == 30 and not c.ab['summon_queued']      # the queued ones count toward 30 at most
     c.hp, c.last_hit, c.next_regen = 1000000, time.time() - 11, 0
     w.npc_regen(c, time.time())
     assert c.hp == 1125000
@@ -200,13 +193,12 @@ def abilities(pr):
     w.effects_tick(time.time())                                    # once a second
     assert s.shield == max(1, int(s.d['shield'] * 0.0025))
     # Protegits hit and run (user report 2026-10-27): they come 150-320 units beside the player, wait one or two shots,
-    # move away to 450-850 units, come back shortly after; they stay on their own side (the swarm does not bunch up on the ship). While not attacking they roam around
-    # the Cubikon; if the player is farther than 1,600 units from the Cubikon they give up the chase (2026-10-25)
+    # move away to 450-850 units, come back shortly after; they stay on their own side (the swarm does not bunch up on the ship)
     k = kids[0]
     w.visible.add(k.id)                                               # can spawn up to 2,650 units away (outside view)
     assert k.guard[0] == c.id and w.ward_of(k) is c
     cx, cy = c.mover.pos(time.time())
-    for hero in ((hx, hy), (cx + 1300, cy)):                          # the second: far from the Cubikon but inside the leash
+    for hero in ((hx, hy), (cx + 700, cy)):                           # the second: farther away, the whole hit-and-run still in the area
         w.hero = world.Mover(*hero)
         hx, hy = w.hero_pos()
         k.ab.pop('nearby', None)
@@ -221,52 +213,27 @@ def abilities(pr):
             dists.append(math.hypot(mv[0]['x'] - hx, mv[0]['y'] - hy))
             assert mv[0]['x'] > hx - 50, mv                              # on its own side (the player's right)
         assert all(148 <= d <= 322 for d in dists[0::2]) and all(448 <= d <= 852 for d in dists[1::2]), dists
-    # player report 2026-10-28: when the attack is dropped it does not turn back, it fights until the Cubikon dies (no give-up time)
-    c.last_hit = k.last_hit = time.time() - 600
-    k.mover = world.Mover(hx + 400, hy + 100)
-    k.engaged, k.next_think = True, 0
-    w.think(k, time.time())
-    assert k.engaged and not w.leashed(k, c, hx, hy, time.time())
-    w.hero = world.Mover(cx + 3000, cy)                               # player far from the Cubikon: it gives up the chase and returns to the Cubikon
-    hx, hy = w.hero_pos()
-    for _ in range(4):
-        k.mover = world.Mover(hx - 200, hy + 100)
-        k.engaged, k.next_think = True, 0
-        i = len(SENT)
-        w.think(k, time.time())
-        mv = [f for f in since(i, 'MoveCommand') if f['userId'] == k.id]
-        assert mv and 249 <= math.hypot(mv[0]['x'] - cx, mv[0]['y'] - cy) <= 751 and not k.engaged, mv
-        w.think(k, time.time())
-        assert not k.engaged                                          # aggression does not restart
-    w.hero = world.Mover(2000, 2000)                                  # player far away: it roams around the Cubikon
-    for _ in range(6):
-        k.engaged, k.next_think = False, 0
-        i = len(SENT)
-        w.think(k, time.time())
-        mv = [f for f in since(i, 'MoveCommand') if f['userId'] == k.id]
-        assert mv and 249 <= math.hypot(mv[0]['x'] - cx, mv[0]['y'] - cy) <= 751 and not k.engaged, mv
-        k.mover = world.Mover(mv[0]['x'], mv[0]['y'])
-    w.hero = world.Mover(10000, 6000)
-    c.alive = False
-    assert w.ward_of(k) is None                                        # when the Cubikon dies, like an ordinary alien
-    c.alive = True
-    # when the Cubikon dies only its own Protegits roam without chasing anyone and vanish within 20 s at most; the other Cubikon's stay
+    # when the Cubikon dies only its own Protegits vanish, within 20 s at most once the attackers are gone; the other Cubikon's stay
     # (user report 2026-10-25)
-    c2 = npc('80', dx=-3000)
-    c2.ab['summon_hit'] = time.time()                                # the first cooldown passed
+    w.hero = world.Mover(10000, 6000)
+    c2 = npc('80', dx=-1300)
     w.hit_npc(c2.id, 1000, 1)
-    run_timers(w)
-    kids, kids2 = [w.npcs[x] for x in c.children], [w.npcs[x] for x in c2.children]
-    assert len(kids) == 30 and len(kids2) == 20
+    kids2 = wave(c2)
+    assert len(kids2) == 30
+    w.hero = world.Mover(cx - 1700, cy)                               # out of the first one's area only
     kill(c)
     end = time.time()
     assert not c.alive and all(k.passive and not k.engaged and end + 9 <= k.ab['lifetime'] <= end + 20.5 for k in kids)
+    assert w.ward_of(k).mover.pos(end) == (cx, cy)                    # its last place stays their center
+    c2.swarm.tick(w, end)
     assert not any('lifetime' in k.ab for k in kids2)
     w.alien.tick(end + 20.5)
     assert not any(k.id in w.npcs for k in kids) and all(w.npcs.get(k.id) is k and k.alive for k in kids2)
+    w.hero = world.Mover(2000, 2000)
     kill(c2)
     w.alien.tick(time.time() + 20.5)
     assert not any(k.id in w.npcs for k in kids2)
+    w.hero = world.Mover(10000, 6000)
 
     # Lordakium spores: 3 / 4 / 5; they do not respawn; in the gate they join the wave
     for key, want in (('77', 3), ('28', 4), ('41', 5)):
