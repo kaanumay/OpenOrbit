@@ -7,6 +7,8 @@ data/gates.json).
   run       when a gate is built the bot (if strong enough) moves to the gate map (leaves your map); time and success come from the
             waves' aliens: total HP / the bot's damage, damage taken / the bot's HP x number of lives. On success the gate's reward and its
             aliens' kill rewards; on failure the gate (with its parts) is lost. The Kronos part comes from the other gates.
+  calendar  the player's gate days (event_calendar.py): weekend energy -15%, double Kronos parts on Saturday, GG Double Rewards on Sunday, the
+            events' own gate rewards (LF-4 day ...). Rich bots spin more on the cheap days, patient ones keep a built gate for the double day
 State bot.k['kapi'] = {'parca': {gate: count}, 'kurulu': [gate ...], 'carpan': n, 'kronos': count}.
 """
 import random
@@ -21,7 +23,29 @@ ABG = ('alpha', 'beta', 'gamma')
 ORDER = ('alpha', 'beta', 'gamma', 'lambda', 'hades', 'delta', 'epsilon', 'kappa', 'zeta', 'streuner')
 ENERGY = 'resource_extra-energy'
 PROBABILITY = {c: w for c, w in D['probability']}            # 1 ammo, 2 resource, 3 voucher, 4 part, 5 special, 6 log
+SAVE_SEC = 86400.0             # behaviour: a patient pilot keeps a built gate at most this long for the double rewards
 _difficulty = {}
+_soon = [-1e18, False]
+
+
+def on_day(bot, key):
+    """Is this calendar event on for the bot (not in a new pack's simulated past)."""
+    from . import events as EV
+    return not bot.__dict__.get('_past') and key in EV._refresh()['active']
+
+
+def energy_price(bot):
+    """The price of one spin: the weekend's discount as for the player (galaxy_gates.Gates.energy_price)."""
+    sale = D['weekend_discount'] if on_day(bot, 'gate_weekend') else 0
+    return D['energy_price'] * (1 - sale) * bot.game_settings.multiplier('shop_price')
+
+
+def double_day_soon(now):
+    """GG Double Rewards starts within SAVE_SEC and is not on yet."""
+    import event_calendar as CAL
+    if abs(now - _soon[0]) > 600:
+        _soon[:] = now, not CAL.is_active('gg_double_reward', now) and CAL.is_active('gg_double_reward', now + SAVE_SEC)
+    return _soon[1]
 
 
 def state(bot):
@@ -88,10 +112,11 @@ def draw(bot, gate, n):
     st = state(bot)
     s = stock(bot)
     crafted = 0
+    price = energy_price(bot)
     for _ in range(n):
         if s.get(ENERGY, 0) > 0:
             s[ENERGY] -= 1
-        elif not bot.pay('U', D['energy_price'] * bot.game_settings.multiplier('shop_price')):
+        elif not bot.pay('U', price):
             break
         crafted += 1
         _draw(bot, st, gate)
@@ -163,7 +188,8 @@ def generator(bot):
     n = stock(bot).get(ENERGY, 0)
     t = bot.o('frugality')
     if bot.o('ambition') + bot.o('rivalry') > 1.1 and bot.k['uridium'] > D['energy_price'] * 300 * (1 + 2 * t):
-        n += int(bot.k['uridium'] * 0.15 // D['energy_price'])
+        share = 0.25 if on_day(bot, 'gate_weekend') else 0.15      # behaviour: more on the cheap days
+        n += int(bot.k['uridium'] * share // max(1.0, energy_price(bot)))
     return draw(bot, k, min(n, 200)) if n else 0
 
 
@@ -176,40 +202,62 @@ def run_result(bot, gate, rng=random):
 
 
 def grant_reward(bot, gate, speed=1.0):
-    """The gate's completion reward and its aliens' kill rewards; the Kronos part."""
+    """The gate's completion reward and its aliens' kill rewards; the Kronos part. On GG Double Rewards Day the player's rule (Gates.finish):
+    EP, honor, Xenomit, log disks, vouchers, green keys, ammo and lucky items twice; uridium, UCB-100 and the aliens' rewards once."""
     from . import weapons as WP
+    x2 = 2 if on_day(bot, 'gg_double_reward') else 1
     o = GATES[gate].get('reward') or {}
     if isinstance(o, str):
         import ast
         o = ast.literal_eval(o)
     _, aliens = difficulty(gate)
-    bot.reward('quest', speed, ep=o.get('ep', 0) + aliens.get('ep', 0), honor=o.get('honor', 0) + aliens.get('honor', 0),
+    bot.reward('quest', speed, ep=o.get('ep', 0) * x2 + aliens.get('ep', 0), honor=o.get('honor', 0) * x2 + aliens.get('honor', 0),
              uridium=o.get('uridium', 0) + aliens.get('uridium', 0), credits=aliens.get('credits', 0))
     for loot, n in (o.get('ammunition') or {}).items():
-        WP.add(bot, loot, n)
+        WP.add(bot, loot, n * (1 if loot == WP.UCB else x2))
     if o.get('xenomit'):
         bot.k.setdefault('cargo', {})
-        bot.k['cargo']['3'] = bot.k['cargo'].get('3', 0) + o['xenomit']
+        bot.k['cargo']['3'] = bot.k['cargo'].get('3', 0) + o['xenomit'] * x2
     s = stock(bot)
     for loot, n in (('resource_logfile', o.get('log_disk', 0)), ('resource_jumpvoucher', o.get('voucher', 0)),
                     ('resource_booty-key', (o.get('booty') or {}).get('green_key', 0))):
         if n:
-            s[loot] = s.get(loot, 0) + n
+            s[loot] = s.get(loot, 0) + n * x2
     st = state(bot)
     for c in o.get('chance') or ():                  # the gate's laser chance (LF-4: Epsilon first run sure, Kappa, Hades): the bots' only source of
         loot = c.get('item', '')                     # lasers above the shop's LF-3 (player report 2026-11-02: rich generals with weak lasers)
         if loot in K.ITEMS['lasers'] and (c.get('first_guaranteed') and gate not in st.get('done', ()) or random.random() < c.get('probability', 0)):
-            bot.add(loot, c.get('count', 1))
+            bot.add(loot, c.get('count', 1) * x2)
     if gate != 'kronos':
-        st['kronos'] = min(GATES['kronos']['part'], st['kronos'] + 1)
+        st['kronos'] = min(GATES['kronos']['part'], st['kronos'] + (2 if on_day(bot, 'kronos_day') else 1))
         if st['kronos'] >= GATES['kronos']['part'] and 'kronos' not in st['built']:
             st['built'].append('kronos')
     if gate not in st.setdefault('done', []):
         st['done'].append(gate)                      # gate ring (appearance.rings)
+    if not bot.__dict__.get('_past'):
+        event_reward(bot, gate)
     bot.ist('gate_done')
     from . import passes as PASS
     PASS.note(bot, 'gate', 1, type='%s_GATE' % gate.upper())
     bot.event('gate_done', gate=GATES[gate]['name'])
+
+
+def event_reward(bot, gate, rng=random):
+    """The running events' rewards for this gate, as for the player: fragments and keys, one of a choice (LF-4 day), a package's items.
+    Ships and looks are left out: a bot flies what it bought (goals/shopping.py) and picks its looks itself (appearance.py)."""
+    import event_calendar as CAL
+    from . import loot as LT
+    rows = [(l, n) for l, n, p in CAL.gate_rewards(gate) if rng.random() < p]
+    for s in CAL.gate_choices(gate):
+        if rng.random() < s['probability']:
+            row = rng.choices(s['choice'], [r[2] if len(r) > 2 else 1 for r in s['choice']])[0]
+            rows += row[1] if row[0] == LT.LOOT.PACKAGE else [row[:2]]
+    for s in CAL.gate_bundles(gate):
+        if rng.random() < s['probability']:
+            rows += [(l, n) for l, n, p in s['items'] if rng.random() < p]
+    for loot, n in rows:
+        if not loot.startswith('ship_') and '_designs_' not in loot:
+            LT.give(bot, loot, n)
 
 
 def record_duration(save, key, sec):
