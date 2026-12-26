@@ -272,7 +272,7 @@ class LiveWorld(LiveBase):
         self.enable(mode='quest')
         self.pilot.start(self.t)
         act = self.pilot.act
-        act.quest_goal = lambda only, now, skip: None if (1, 1) in skip else dict(g)
+        act.quest_goal = lambda only, now, skip, order: None if (1, 1) in skip else dict(g)
         act.rules = lambda: dict(forbid=set(), no_laser=False, no_rocket=False, no_death=False)
         TQ.update(self.pilot, self.t)
         self.assertEqual(self.pilot.quest_goal['kind'], 'point')

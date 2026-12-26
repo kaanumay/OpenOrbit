@@ -115,6 +115,7 @@ class Pilot:
         self.quest_track = None                                           # ((quest, condition, left to do, map), since when): no progress
         self.act_at, self.asset_out = 0.0, False                          # a one-off action's last try; out of a station object's reach
         self.quest_at = self.quest_block = 0.0
+        self.quest_picked = self.cfg['quests']['maps']                    # the quest maps in force (a change chooses the map again)
 
     # ------------------------------------------------------------ extra-events hooks
     def attach(self, world):
@@ -645,6 +646,7 @@ class Pilot:
                     if now - self.catalog_at >= CATALOG_SEC or not self.catalog:
                         self.catalog_at = now
                         self.catalog = dict(maps=act.map_list(), gates=act.gates_catalog(), quests=act.active_quests(),
+                                            quest_names={q: act.quest_name(q) for q in self.cfg['quests']['order']},
                                             **act.combat_catalog(), **act.economy_catalog())
             except Exception:
                 self.log('   auto mode: status error\n%s' % traceback.format_exc())

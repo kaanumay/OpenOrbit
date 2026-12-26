@@ -4,6 +4,8 @@ aliens hunts (kill: the quest's aliens and nothing else; grind: the Hunt list of
 when no active quest can be played and a slot is free, the bot flies to a quest giver and takes the lowest-level quest it can play (then the
 next ones up); with daily / weekly / event on, those quests too, before the others. When no quest can be
 played nor taken, the mode ends (Pilot.mode_end: its 'then', stop or another mode).
+The player's order (quests.order) goes before that choice: the first quest of the list that can be played now; a finished one keeps its
+place for when it comes back. The player's quest maps (quests.maps) say where to play when a quest names no map or several.
 A chosen quest (quests.qid; 0: automatic) is the only one played, no other is taken; when it is done (or no longer accepted, or cannot be
 played) the mode ends the same way."""
 from ..act import quests as QA
@@ -12,6 +14,7 @@ from . import economy as ECON
 REFRESH_SEC = 1.0             # the quests are read again this often (a condition done: its aliens are not hunted a moment longer)
 BLOCK_SEC = 300.0             # no quest to take at the giver: not asked again for this long
 HANDED_SEC = 10.0             # after handing a quest in, before the next look at the giver
+ANYWHERE = ('grind', 'boxes', 'travel', 'stay')      # goals that often name no map: played on the player's quest maps (quests.maps)
 HUNTS = ('kill', 'grind', 'pvp')     # the goals that take new targets (inside a galaxy gate every goal fights its waves)
 PALLADIUM = 8
 ASSET_OUT = 700               # the quest counts an arrival within 500 of the object
@@ -42,7 +45,10 @@ def update(pilot, now):
         pilot.mode_end('quest_done' if done else 'quest_gone')
         return
     pilot.quest_skip = {k: t for k, t in pilot.quest_skip.items() if t > now}
-    g = pilot.act.quest_goal(qid or None, now, pilot.quest_skip)
+    c = pilot.cfg['quests']
+    g = pilot.act.quest_goal(qid or None, now, pilot.quest_skip, c['order'])
+    if c['maps'] != pilot.quest_picked:             # the player changed the quest maps: the map is chosen again
+        pilot.quest_picked, pilot.hunt_map = c['maps'], None
     old = pilot.quest_goal
     if (g and (g['qid'], g['cid'])) != (old and (old['qid'], old['cid'])):
         if g:
@@ -66,7 +72,8 @@ def update(pilot, now):
         pilot.note('Quest step made no progress for {0} minutes: set aside.', int(STUCK_SEC // 60))
         skip(pilot, g, now)
         return
-    pilot.quest_maps = g['maps'] or (pilot.cfg['travel']['maps'] if g['kind'] == 'grind' else None)
+    pilot.quest_maps = (g['maps'] or (c['maps'] if g['kind'] in ANYWHERE else None)
+                        or (pilot.cfg['travel']['maps'] if g['kind'] == 'grind' else None))
     pilot.quest_aliens = g.get('by_map') if g['kind'] == 'kill' else None
 
 

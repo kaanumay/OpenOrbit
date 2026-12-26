@@ -25,6 +25,7 @@ OWN_MOVE_SEC = 6.0            # a MoveRequest to one of our destinations within 
 OWN_MOVE_DIST = 90
 ON_TOP = 40                   # a box / ore this close is under the ship
 RADIATION_REACH = 600         # how far past the map's edge a radiation quest may take the ship
+MATERIAL = 'resource_collectable_'     # the Assembly's materials (a cargo box can hold some too)
 WAY_BUDGET = 0.04             # s per step for working out the ways around walls of the targets and boxes compared (pilot/walls.length)
 MINE_PAD = 40                 # kept past a mine's trigger distance (user report 2026-11-05: Auto Mode flew into the map's mines)
 
@@ -90,12 +91,12 @@ class Base:
             elif tip in self.cargo_box_types() and cargo_room and (stolen or not SET.get('cargo_ownership') or w.own_tag(b.get('owner_tag'))):
                 kind = 'cargo'
             elif tip in W.RESOURCE_BOXES.values():          # Mucosum, Scrap, Prismatium box: no cargo room needed
-                kind = 'cargo'
+                kind = 'material'
             else:
                 continue
             if WALLS.in_zone(b['x'], b['y'], mines):          # picking it up would set the mine off
                 continue
-            boxes.append(dict(hash=h, x=b['x'], y=b['y'], kind=kind))
+            boxes.append(dict(hash=h, x=b['x'], y=b['y'], kind=kind, material=any(k.startswith(MATERIAL) for k in b.get('extra') or ())))
         safe = []
         s = w.home_station()
         if s:

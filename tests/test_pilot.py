@@ -63,6 +63,11 @@ class Settings(unittest.TestCase):
         self.assertEqual(c['priority'], {'1': ['71', '84']})
         self.assertEqual(c['stuck_sec'], 20)
 
+    def test_material_boxes_follow_the_cargo_switch_of_older_settings(self):
+        self.assertTrue(C.clean({})['boxes']['material'])
+        self.assertFalse(C.clean({'boxes': {'cargo': False}})['boxes']['material'])
+        self.assertTrue(C.clean({'boxes': {'cargo': False, 'material': True}})['boxes']['material'])
+
     def test_profiles_keep_the_areas(self):
         c = C.clean({'zones': {'3': {'work': [0, 0, 5000, 5000]}}})
         c = C.profile_action(c, 'save', 'Farm')
@@ -467,6 +472,47 @@ class Live(unittest.TestCase):
         c = C.load(path)
         self.assertEqual((c['enabled'], c['flee_hp']), (False, 30))
 
+    def test_assembly_materials_without_the_other_cargo_boxes(self):
+        """User request: always collect the Assembly's materials, leave the ore boxes alone (or the other way round)."""
+        self.w.boxes.update(ore=dict(x=10100, y=6000, tip='FROM_SHIP', contents={'0': 5}),
+                            mixed=dict(x=10200, y=6000, tip='FROM_SHIP', contents={'0': 5}, extra={'resource_collectable_bifenon': 1}),
+                            ammo=dict(x=10150, y=6000, tip='FROM_SHIP', contents={'0': 5}, extra={'ammunition_laser_ucb-100': 1}),
+                            own=dict(x=10300, y=6000, tip='MUCOSUM', contents={}, extra={'resource_collectable_mucosum': 1}))
+
+        def taken(**boxes):
+            self.enable(boxes=dict(bonus=False, event=False, **boxes))
+            c = self.pilot.hunt_cfg(time.time())
+            s = self.pilot.act.snapshot(time.time(), c)
+            return {b['hash'] for b in s['boxes'] if B.pick_box(dict(s, boxes=[b]), c, [])}
+        self.assertEqual(taken(cargo=False, material=True), {'mixed', 'own'})
+        self.assertEqual(taken(cargo=True, material=False), {'ore', 'mixed', 'ammo'})
+        self.assertEqual(taken(cargo=False, material=False), set())
+
+    def test_cargo_sold_on_the_spot_with_the_trade_drone(self):
+        import combat_items as CIT
+        import extras as EX
+        from pilot.tasks import economy as ECON
+        self.p.add_ores({0: 40, 1: 20})
+        self.assertFalse(self.w.at_trade())
+        trips = []
+        self.pilot.act.go_to_station = lambda now, maps=None: trips.append(1) or 'moving'
+        ore = dict(self.pilot.cfg['ore'], sell=True, sell_free=self.p.cargo_free())
+        left = [2]                                                               # uses of the HM-7: one per ore
+        with unittest.mock.patch.object(EX, 'owned', lambda p, loot: loot == CIT.HM7), \
+                unittest.mock.patch.object(EX, 'uses', lambda p, loot: left[0]), \
+                unittest.mock.patch.object(EX, 'use', lambda p, loot: left.__setitem__(0, left[0] - 1) or left[0]):
+            self.enable(ore=dict(ore, drone=False))
+            self.assertEqual(ECON.sell_goal(self.pilot, None, time.time()), 'sell')      # off: the trip to the base
+            self.enable(ore=dict(ore, drone=True))
+            before = self.p.d['pilot']['credits']
+            self.assertIsNone(ECON.sell_goal(self.pilot, None, time.time()))
+            self.assertEqual((self.p.ore_count(0), self.p.ore_count(1), left[0], len(trips)), (0, 0, 0, 1))
+            self.assertGreater(self.p.d['pilot']['credits'], before)
+            self.p.add_ores({0: 100})
+            self.pilot.sell_block = 0.0
+            self.assertEqual(ECON.sell_goal(self.pilot, None, time.time()), 'sell')      # used up: the trip again
+            self.assertEqual(self.p.ore_count(0), 100)
+
     def test_steal_quest_collects_cargo_boxes(self):
         p = self.pilot
         p.run_mode = 'quest'
@@ -665,6 +711,49 @@ class QuestMode(Live):
         self.step()
         self.assertEqual(self.pilot.quest_goal['qid'], 990006)
 
+    def test_the_players_order_goes_first(self):
+        """User request: numbered quests; the first of the list that can be played, a finished one keeps its place."""
+        for qid in (990140, 990141, 990142):
+            self.quest(qid, cond(1, 13, 5000))
+        self.quest(990143, cond(1, 13, 5000), duration_sec=600)
+        self.p.d['quests']['active']['990143'] = {self.QU.START: self.t}
+        self.enable(mode='quest', quests=dict(order=[990142, 990141]))
+        self.step()
+        self.assertEqual(self.pilot.quest_goal['qid'], 990142)                   # before the quest against the clock too
+        del self.p.d['quests']['active']['990142']
+        self.step()
+        self.assertEqual(self.pilot.quest_goal['qid'], 990141)
+        self.assertEqual(self.pilot.cfg['quests']['order'], [990142, 990141])
+        self.p.d['quests']['active']['990142'] = {}                              # taken again: first again
+        self.step()
+        self.assertEqual(self.pilot.quest_goal['qid'], 990142)
+        for qid in ('990141', '990142'):
+            del self.p.d['quests']['active'][qid]
+        self.step()
+        self.assertEqual(self.pilot.quest_goal['qid'], 990143)                   # none of the list left: the usual order
+
+    def test_the_players_quest_maps(self):
+        """User request: where to play a quest that names no map, or several; never a map where it does not count."""
+        self.p.d['pilot'].update(level=20)
+        trips = []
+        self.pilot.act.travel_to = lambda dest, now: trips.append(dest) or 'moving'
+        self.quest(990150, cond(1, 6, 5, ['2'], [(77, ['@1-1', '@1-3'])]))
+        self.enable(mode='quest', quests=dict(maps=[5, 3]))                      # 2-1: not one of the quest's maps
+        self.step()
+        self.assertEqual(trips[-1:], [3])
+        self.enable(mode='quest', quests=dict(maps=[1]))                         # changed while running
+        self.pilot.cfg_mtime = None
+        self.pilot.tick(self.t)
+        self.step()
+        self.assertEqual(self.pilot.hunt_map, 1)
+        del self.p.d['quests']['active']['990150']
+        self.quest(990151, cond(1, 55, 5))                                       # bonus boxes, no map named
+        self.enable(mode='quest', quests=dict(maps=[3]))
+        self.pilot.cfg_mtime = None
+        self.pilot.tick(self.t)
+        self.step()
+        self.assertEqual((self.pilot.quest_goal['kind'], trips[-1]), ('boxes', 3))
+
     def test_restrictions(self):
         """A forbidden alien is never fired at, even when it attacks; forbidden rockets are not fired; a quest that fails on death
         flees at half the HP."""
@@ -838,7 +927,7 @@ class QuestReach(QuestMode):
         self.assertEqual((g['kind'], g['harvest'], g['refine']), ('ore', [0, 1], 4))        # Prometium + Endurium, refined
         self.assertIn(1, g['maps'])
         g = act.cond_goal(cond(1, 67, 50, ['resource_collectable_prismatium'])['condition'])
-        self.assertEqual((g['kind'], g['box']), ('kill', 'cargo'))                          # Kristallin / Kristallon cargo boxes
+        self.assertEqual((g['kind'], g['box']), ('kill', 'material'))                       # Kristallin / Kristallon Prismatium boxes
         self.assertIn('78', g['aliens'])
         g = act.cond_goal(cond(1, 67, 5, ['resource_ore_promerium'])['condition'])
         self.assertEqual(g['kind'], 'kill')                                                  # no Xenomit to refine with: bosses' cargo

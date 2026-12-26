@@ -160,7 +160,8 @@ TOP = {
     'priority': ('fn', {}, _aliens),               # map id (text) -> type keys taken first when one is around (the map's star in the panel)
     'zones': ('fn', {}, _zones),                   # map id (text) -> the work area and the areas to avoid drawn on the map
     'stuck_sec': ('int', 20, 0, 600),              # the target lost no HP / shield for this long: left alone for a while (0: never)
-    'boxes': ('block', None, {'bonus': ('bool', True), 'cargo': ('bool', True), 'event': ('bool', True)}),
+    'boxes': ('block', None, {'bonus': ('bool', True), 'cargo': ('bool', True), 'event': ('bool', True),
+                                'material': ('bool', True)}),      # Assembly materials: their own boxes and the cargo boxes holding some
     'laser_ammo': ('fn', '', _laser_ammo),         # lootId selected when the bot starts; empty: keep the current ammo
     'rockets': ('bool', True),                     # fire the selected rocket at the target each time it is ready (rocket range)
     'rocket_ammo': ('fn', '', _rocket_ammo),       # rocket selected when the bot starts; empty: keep the current one
@@ -212,6 +213,7 @@ BLOCKS = {
         'radius': ('int', 3000, 0, 30000),
         'sell': ('bool', False),                   # sell the cargo at the station when it is full (Hunt; Quests mode too: off, only a sale quest's ore)
         'sell_free': ('int', 0, 0, 100000),        # free cargo space at or below which the ship goes to sell
+        'drone': ('bool', False),                  # sell with the HM-7 trade drone where the ship is, while it has uses left
     },
     'supply': {                                    # ammo resupply
         'rules': ('rules', [], _supply_rules),
@@ -228,6 +230,8 @@ BLOCKS = {
     },
     'quests': {                                    # Quests mode: the active quests lead the hunt
         'qid': ('int', 0, 0, 10 ** 9),             # the quest to play (one of the accepted ones); 0: the first one that can be played
+        'order': ('ints', [], 30),                 # quest ids played before the others, in this order (a finished one keeps its place)
+        'maps': ('ints', [], 20),                  # the maps to play on, in this order, when a quest leaves the choice; empty: the nearest
         'accept': ('bool', False),                 # take a new quest at a quest giver when none can be played
         'daily': ('bool', False),                  # accept: the quest giver's daily quests too (they and the next two go before the others)
         'weekly': ('bool', False),                 # accept: the weekly quests too (galaxy gates: within the Galaxy gate settings' spins)
@@ -250,6 +254,7 @@ BLOCKS = {
         'types': ('ints', [], 12),                 # empty: all
         'radius': ('int', 3000, 0, 30000),
         'sell_free': ('int', 0, 0, 100000),        # free cargo space at or below which the ship goes to sell
+        'drone': ('bool', False),                  # sell with the HM-7 trade drone where the ship is, while it has uses left
         'leave_empty_sec': ('int', 120, 0, 3600),  # no ore for this long: on to the next map of the list (0: never)
     },
 }
@@ -323,6 +328,9 @@ def clean(d):
     out['mode'] = d.get('mode') if isinstance(d.get('mode'), str) and d.get('mode') in MODES else _old_mode(d)
     for name, spec in BLOCKS.items():
         out[name] = _clean_block(spec, d.get(name))
+    boxes = d.get('boxes')
+    if isinstance(boxes, dict) and 'material' not in boxes:         # settings from before the switch: these boxes went with the cargo boxes
+        out['boxes']['material'] = out['boxes']['cargo']
     profs = d.get('profiles')
     out['profiles'] = {str(n)[:40]: settings(p) for n, p in list(profs.items())[:MAX_PROFILES]
                        if str(n).strip() and isinstance(p, dict)} if isinstance(profs, dict) else {}

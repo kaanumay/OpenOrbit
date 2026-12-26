@@ -18,18 +18,21 @@ def wants_sale(pilot, now):
 
 
 def sell_goal(pilot, s, now):
-    """The trip to sell the cargo -> a label while on the way."""
+    """The trip to sell the cargo (none when the trade drone sells it on the spot) -> a label while on the way."""
+    from . import modes as MODES
     if not wants_sale(pilot, now):
         return None
     act = pilot.act
-    st = act.go_to_station(now, act.sell_maps())
-    if st == 'no_route':
-        pilot.sell_block = now + SELL_FAIL_SEC
-        pilot.note('Cargo full but no station within reach.')
-        return None
-    if st != 'here':
-        return 'sell'
-    earned = act.sell_all()
+    earned = act.sell_all(drone=True) if MODES.ore_settings(pilot)['drone'] else 0
+    if not earned:
+        st = act.go_to_station(now, act.sell_maps())
+        if st == 'no_route':
+            pilot.sell_block = now + SELL_FAIL_SEC
+            pilot.note('Cargo full but no station within reach.')
+            return None
+        if st != 'here':
+            return 'sell'
+        earned = act.sell_all()
     if earned > 0:
         pilot.stats.add('sales')
         pilot.note('Cargo sold: {0} credits.', earned)
