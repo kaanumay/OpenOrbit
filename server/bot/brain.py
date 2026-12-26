@@ -87,6 +87,11 @@ class Context:
         return self.y.setting(name, vars) if self.y is not None else vars
 
 
+HOME_MAPS = ('X-7', 'X-8')       # a company's own upper maps that pay less than its X-6
+HOME_PULL = 1.2                  # an empty one gains this share of the best map's utility (behaviour weight)
+HOME_FEW = 2                     # fewer other bots of the company than this on one: it draws its capable pilots (behaviour weight)
+
+
 def map_candidates(bot, value, y=None):
     """The maps it can enter, by grinding utility. Utility: the gain the personality wants (EP / credits / uridium) - death risk x caution
     - travel cost; hunters and risk-takers like other companies' maps, cautious ones like their own company's. The pack's map limit (the highest
@@ -140,6 +145,12 @@ def map_candidates(bot, value, y=None):
         best = max(u for u, _, _ in out)
         few = lambda m: max(0, BLK.PIRATE_FEW - len(y.on_map.get(m, ())) + (1 if m == bot.game_map else 0)) / BLK.PIRATE_FEW
         out = [(u + (0.5 + 0.4 * o['risk']) * max(0.0, best) * few(m) if m in BLK.PIRATE_MAPS else u, m, r) for u, m, r in out]
+        # nor are the company's own X-7 and X-8 (player report 2026-12-26: X-7 empty after 150 h): X-6 pays more at every strength, so
+        # they never came among the first candidates and the PvP quests on the enemy X-7 / X-8 had no targets
+        mates = lambda m: sum(1 for x in y.on_map.get(m, ()) if x is not bot and x.company == company)
+        out = [(u + HOME_PULL * max(0.0, best) * max(0, HOME_FEW - mates(m)) / HOME_FEW
+                if K.H.map_class(m) in HOME_MAPS and K.H.company(m) == company and not PL.avoided(bot, m, y.now) else u, m, r)
+               for u, m, r in out]
     if out and y is not None and bot.k.get('clan'):
         # clan mates draw each other (user request 2026-11-26), whatever their company, most on the pirate maps where every company meets
         from . import society as SO, blacklight as BLK
