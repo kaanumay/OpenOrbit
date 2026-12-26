@@ -3889,5 +3889,22 @@
 "Destroy the holder to take a title. There is one of each.": "Уничтожьте владельца, чтобы забрать титул. Каждый существует в одном экземпляре.",
 "You lose it when destroyed, except in a Galaxy Gate.": "Титул теряется при уничтожении корабля, кроме галактических врат.",
 "Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).": "Также теряется: 48 ч без игры, 2 ч в безопасной зоне или вратах, меньше 8 ежедневных заданий за 48 ч (первые 48 ч свободны).",
-"Show all ({0})": "Показать все ({0})"
+"Show all ({0})": "Показать все ({0})",
+"Share logs": "Поделиться журналами",
+"Collecting the logs…": "Сбор журналов…",
+"What happened? What did you expect?": "Что произошло? Чего вы ожидали?",
+"Technical summary": "Техническая сводка",
+"Message copied: paste it in Discord.": "Сообщение скопировано: вставьте его в Discord.",
+"File copied: press Ctrl+V in the Discord channel to attach it.": "Файл скопирован: нажмите Ctrl+V в канале Discord, чтобы прикрепить его.",
+"Its folder opened: drag the .zip into Discord.": "Папка открыта: перетащите .zip в Discord.",
+"{0} logs": "Журналов: {0}",
+"Copy the message and paste it in the channel, then do the same with the .zip.": "Скопируйте сообщение и вставьте его в канал, затем сделайте то же с .zip.",
+"1. Copy message": "1. Копировать сообщение",
+"2. Copy .zip": "2. Копировать .zip",
+"Open Discord": "Открыть Discord",
+"Opens a new issue with this text; drag the .zip into it (needs a GitHub account).": "Открывает новый issue с этим текстом; перетащите в него .zip (нужен аккаунт GitHub).",
+"Open an issue": "Открыть issue",
+"Show the file": "Показать файл",
+"Create the log file again.": "Создайте файл журналов заново.",
+"Removed: your user name in paths, internet addresses, passwords, session keys and whispers. Pilot names and room chat stay. Saves are not included, and nothing is sent until you post it.": "Удалены: имя пользователя в путях, интернет-адреса, пароли, ключи сессий и личные сообщения. Имена пилотов и чат комнат остаются. Сохранения не включены, и ничего не отправляется, пока вы сами не опубликуете."
 }

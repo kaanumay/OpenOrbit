@@ -3889,5 +3889,22 @@
 "Destroy the holder to take a title. There is one of each.": "Destruye a quien lo lleva para quedarte el título. Hay uno de cada.",
 "You lose it when destroyed, except in a Galaxy Gate.": "Lo pierdes si te destruyen, salvo en una puerta galáctica.",
 "Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).": "También se pierde con: 48 h sin conexión, 2 h en zona segura o puerta, o menos de 8 misiones diarias cada 48 h (las primeras 48 h son libres).",
-"Show all ({0})": "Mostrar todos ({0})"
+"Show all ({0})": "Mostrar todos ({0})",
+"Share logs": "Compartir registros",
+"Collecting the logs…": "Reuniendo los registros…",
+"What happened? What did you expect?": "¿Qué pasó? ¿Qué esperabas?",
+"Technical summary": "Resumen técnico",
+"Message copied: paste it in Discord.": "Mensaje copiado: pégalo en Discord.",
+"File copied: press Ctrl+V in the Discord channel to attach it.": "Archivo copiado: pulsa Ctrl+V en el canal de Discord para adjuntarlo.",
+"Its folder opened: drag the .zip into Discord.": "Se abrió su carpeta: arrastra el .zip a Discord.",
+"{0} logs": "{0} registros",
+"Copy the message and paste it in the channel, then do the same with the .zip.": "Copia el mensaje y pégalo en el canal; luego haz lo mismo con el .zip.",
+"1. Copy message": "1. Copiar mensaje",
+"2. Copy .zip": "2. Copiar .zip",
+"Open Discord": "Abrir Discord",
+"Opens a new issue with this text; drag the .zip into it (needs a GitHub account).": "Abre un issue nuevo con este texto; arrastra el .zip dentro (requiere una cuenta de GitHub).",
+"Open an issue": "Abrir un issue",
+"Show the file": "Mostrar el archivo",
+"Create the log file again.": "Vuelve a crear el archivo de registros.",
+"Removed: your user name in paths, internet addresses, passwords, session keys and whispers. Pilot names and room chat stay. Saves are not included, and nothing is sent until you post it.": "Se eliminan: tu nombre de usuario en las rutas, direcciones de internet, contraseñas, claves de sesión y susurros. Los nombres de piloto y el chat de sala se conservan. Las partidas no se incluyen y no se envía nada hasta que lo publiques."
 }

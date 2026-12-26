@@ -1849,6 +1849,7 @@ async function renderServer() {
           [200, 400, 1000, 3000].map(n => h('option', { value: n, selected: logState.row === n }, T('{0} lines', n)))),
         h('label', { class: 'row small muted' }, h('span', { class: 'switch' }, h('input', { type: 'checkbox', checked: logState.auto, onchange: e => { logState.auto = e.target.checked; } }), h('span')), T('Live')),
         btn('', () => loadLog(), 'ghost sm icon', 'refresh', { title: T('Refresh') }),
+        btn(T('Share logs'), () => shareLogs(), 'primary sm', 'link'),
         btn(T('Folder'), () => act(() => api('/api/open_folder', { what: 'logs', name: logState.name })), 'ghost sm', 'folder'),
         btn(T('Clear'), async () => { if (await confirmBox(T('Clear the log?'), T('{0} will be emptied.', logState.name), { ok: T('Clear'), danger: true })) act(() => api('/api/log/clear', { name: logState.name }), T('Cleared.')).then(loadLog); }, 'ghost sm', 'trash'))),
     h('div', { class: 'log-tabs', id: 'log-tabs', style: { margin: '10px 0' } }), h('div', { class: 'log-view', id: 'log-view' }));
@@ -1895,6 +1896,39 @@ async function checkPorts() {
       p.ours ? h('div', { class: 'small' }, T('A server of this project left over from a previous session.')) : h('div', { class: 'small' }, T("Another program: the panel won't close it; close it yourself."))),
     p.ours ? btn(T('Close'), () => act(() => api('/api/ports/close', { pid: p.pid }), T('Process closed.')).then(() => checkPorts()), 'sm', 'x') : null)))
     : h('div', { class: 'row small', style: { marginBottom: '12px', color: 'var(--ok)' } }, icon('check'), T('No process outside the panel is holding the ports.')));
+}
+
+// ---- sharing the logs (log_report.py): one .zip for Discord or a GitHub issue; the panel uploads nothing, the player sends it
+let sharingLogs = false;
+async function shareLogs() {
+  if (sharingLogs) return; sharingLogs = true;
+  toast(T('Collecting the logs…'), 'info');
+  const r = await act(() => api('/api/log/report', {})); sharingLogs = false; if (!r) return;
+  const what = h('textarea', { class: 'input', rows: 3, maxlength: 600, placeholder: T('What happened? What did you expect?') });
+  const message = () => (what.value.trim() ? what.value.trim() + '\n' : '') + '```\n' + r.facts + '\n```';
+  const facts = h('textarea', { class: 'input mono', readonly: true, rows: 7, 'aria-label': T('Technical summary') }, r.facts);
+  const copyMessage = async () => {
+    try { await navigator.clipboard.writeText(message()); toast(T('Message copied: paste it in Discord.'), 'ok'); } catch (e) { facts.select(); }
+  };
+  const copyZip = async () => {
+    const x = await act(() => api('/api/log/report_copy', {})); if (!x) return;
+    toast(x.copied ? T('File copied: press Ctrl+V in the Discord channel to attach it.') : T('Its folder opened: drag the .zip into Discord.'), x.copied ? 'ok' : 'info');
+  };
+  modal({ title: T('Share logs'), sub: `${r.name} · ${fmtBytes(r.size)} · ${T('{0} logs', r.files.length)}`, wide: true,
+    body: [what, facts,
+      h('div', { class: 'we-share-paths' },
+        h('div', { class: 'we-share-path', style: { alignContent: 'start' } }, icon('users'), h('b', null, 'Discord'),
+          h('div', { class: 'small muted' }, T('Copy the message and paste it in the channel, then do the same with the .zip.')),
+          h('div', { class: 'row wrap' }, btn(T('1. Copy message'), copyMessage, 'primary sm', 'copy'), btn(T('2. Copy .zip'), copyZip, 'primary sm', 'copy'),
+            btn(T('Open Discord'), () => act(() => api('/api/discord', {}), T('The invite link opened in your browser.')), 'ghost sm', 'users'))),
+        h('div', { class: 'we-share-path', style: { alignContent: 'start' } }, icon('note'), h('b', null, 'GitHub'),
+          h('div', { class: 'small muted' }, T('Opens a new issue with this text; drag the .zip into it (needs a GitHub account).')),
+          h('div', { class: 'row wrap' }, btn(T('Open an issue'), () => act(async () => {
+            await api('/api/log/report_issue', { description: what.value }); await api('/api/log/report_show', {});
+          }), 'primary sm', 'link')))),
+      h('div', { class: 'alert info' }, icon('info'), h('div', null,
+        T('Removed: your user name in paths, internet addresses, passwords, session keys and whispers. Pilot names and room chat stay. Saves are not included, and nothing is sent until you post it.')))],
+    foot: [btn(T('Show the file'), () => act(() => api('/api/log/report_show', {})), 'ghost', 'folder')] });
 }
 
 function showLog(name) { logState.name = name; loadLog(); const v = $('#log-view'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -2046,6 +2080,7 @@ async function renderPanel() {
       h('p', { class: 'desc' }, T('Community server: announcements, help, bug reports and suggestions, with Turkish and English channels.')),
       h('div', { class: 'row wrap' },
         btn(T("Join Discord"), () => act(() => api('/api/discord', {}), T('The invite link opened in your browser.')), 'primary', 'users'),
+        btn(T('Share logs'), () => shareLogs(), '', 'link'),
         h('span', { class: 'small muted mono' }, r.discord))),
     rpCard(),
     updCard(),
