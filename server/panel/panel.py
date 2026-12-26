@@ -96,8 +96,8 @@ EVENT_DESCRIPTIONS = {
                         '(Reputation Fever, Flux and Mire crates, milestone rewards).'),
     'sector_control': ('Sector Control at the beacon in the middle of X-1: the three companies (bot pilots) fight for 4 control points and tickets '
                        '(SC-1 level 8-13, SC-2 14+); the last company with tickets wins the EP & Honor bonus.'),
-    'spaceball': ('Spaceball on 4-4: the companies (and bot pilots) shoot the ball to their own portal to X-5; a goal drops prize boxes there, the '
-                  "day's winner company gets bonuses the next day."),
+    'spaceball': ('Spaceball on 4-4, a one-hour match every two hours: the companies (and bot pilots) shoot the ball to their own portal to X-5; '
+                  'a goal drops prize boxes there, the winning company gets bonuses for 24 hours.'),
     'capture_the_beacon': ("Capture the Beacon on the X-2 maps: steal your company's beacon from an enemy X-2 and deliver it to your own X-2; enemy bot pilots "
                            "raid yours; the hour's winner company gets +5% EP and Honor."),
     'levelup_sale': 'Level Up Booster Packs in the shop (the real weekly rotation, Thursday to Monday).',
@@ -615,7 +615,7 @@ def season_banners():
 
 
 SESSION_NAMES = {'vortex': 'Vortex session', 'world_boss': 'Boss fight', 'kristallon': 'Apotheosis window',
-                'mimesis': 'Mimesis run', 'title_hunt': 'Prestige title hunt', 'alien': 'Event aliens',
+                'mimesis': 'Mimesis run', 'title_hunt': 'Prestige title hunt', 'spaceball': 'Spaceball match', 'alien': 'Event aliens',
                 'box': 'Event boxes', 'map': 'Map event'}
 
 

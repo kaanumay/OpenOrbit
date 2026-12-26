@@ -1241,7 +1241,8 @@ def think(w, n, now):
     if not attackers and recover(w, n, now, d):
         return
     # 3) retaliate against an attack or flee
-    if attackers and (n.target is None or n.target not in attackers):
+    ball = on_ball(w, n)
+    if attackers and (n.target is None or n.target not in attackers) and not (ball and attackers[-1] in w.npcs):
         u = attackers[-1]
         if u in w.npcs and w.npcs[u].bot is None:
             n.target = u                                  # an alien hit: retaliate
@@ -1252,7 +1253,7 @@ def think(w, n, now):
             n.target = u
             b.memory.event(_name(w, u), 'insult', now, multiplier=0.3)
     # 4) PvP opportunity
-    if n.target is None or n.target in w.npcs and w.npcs[n.target].bot is None:
+    if not ball and (n.target is None or n.target in w.npcs and w.npcs[n.target].bot is None):
         t = pvp_target(w, n, now)
         if t is not None:
             n.target = t
@@ -1270,6 +1271,13 @@ def think(w, n, now):
     if h == 'resting':
         return rest(w, n, now)
     return go_hunt(w, n, now)
+
+
+def on_ball(w, n):
+    """Shooting the Spaceball as a pilot signed up for the match (goals/spaceball.py): it does not let other bots draw it into a duel, its
+    fights are bot/tactics.py spaceball_bots' choice. A player who attacks it still gets an answer."""
+    goal, t = n.bot.target, w.npcs.get(n.target)
+    return goal is not None and goal.name == 'spaceball' and t is not None and getattr(t, 'company_damage', None) is not None
 
 
 def _name(w, uid):

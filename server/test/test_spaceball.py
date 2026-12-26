@@ -3,7 +3,7 @@
 - the company with the most damage of the last 10 s leads it to its portal to its X-5 (speed 1-3 by the lead; a tie stops it);
 - a bot pilot's hit counts for its company; the bots near the ball shoot it;
 - a goal: the score, "%COMPANY% has just scored a goal!", the cargo boxes at the portal (the wiki's prizes), the ball back to the middle;
-- the day's winner company gets the next day's bonus (EP, cargo selling, bonus box).
+- the match's winner company gets a day's bonus (EP, cargo selling, bonus box).
 No real save is used (temporary folder). Usage: python -I test_spaceball.py
 """
 import os, sys, time
@@ -96,13 +96,12 @@ def main():
     w.take_box(h)
     assert got == [('ammunition_laser_sab-50', 457)], got
     assert SB.state(pr)['scores']['2'] == 1 and sb.owner == 0
-    # the day's winner: EIC led yesterday -> the bonus
-    st = SB.state(pr)
-    import datetime                                  # yesterday by the calendar (now - 86400 s is two days back after a DST change: SW3)
-    st['day'] = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()     # (an older day gives no bonus: audit S6)
-    SB.roll_day(pr, 2)
-    assert pr.mods().get('ep', 0) >= 0.1 and st['scores'] == {'1': 0, '2': 0, '3': 0}
-    print('OK: Spaceball (ball, AI off, lead and speed, tie, bot hits, bots shoot, goal, boxes, prize, day bonus)')
+    # the match ends: EIC won -> the bonus, the scores start over with the next match
+    SB.settle(pr, 2, time.time())
+    assert pr.mods().get('ep', 0) >= 0.1
+    SB.begin(pr, SB.match(), time.time())
+    assert SB.state(pr)['scores'] == {'1': 0, '2': 0, '3': 0}
+    print('OK: Spaceball (ball, AI off, lead and speed, tie, bot hits, bots shoot, goal, boxes, prize, winner bonus)')
 
 
 if __name__ == '__main__':

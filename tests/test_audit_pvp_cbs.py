@@ -213,15 +213,13 @@ class Modes(unittest.TestCase):
         self.assertTrue(any(n == 'PVPSummerEventReputationUpdateCommand' and f['reputation'] == -1 for n, f in out), out)
 
     def test_spaceball_old_lead_gives_no_bonus(self):
-        st = SB.state(self.pr)
-        import datetime                                    # pinned to noon, days by the calendar (now - 86400 s missed a day after DST)
-        d0 = datetime.date.today()
-        noon = time.mktime(d0.timetuple()) + 12 * 3600
-        for days, bonus in ((3, False), (1, True)):
+        """A match settled at a later login: the bonus counts from the end of the match."""
+        st, now = SB.state(self.pr), time.time()
+        for hours, bonus in ((72, False), (3, True)):
             st.pop('bonus_until', None)
-            st.update(day=(d0 - datetime.timedelta(days=days)).isoformat(), scores={'1': 0, '2': 5, '3': 0})
-            SB.roll_day(self.pr, 2, noon)
-            self.assertEqual(bool(st.get('bonus_until')), bonus, days)
+            st.update(match=int(now) - hours * 3600, scores={'1': 0, '2': 5, '3': 0})
+            self.assertEqual(SB.settle(self.pr, 2, now), 2)
+            self.assertEqual(bool(SB.company_mods(self.pr)), bonus, hours)
 
     def test_spaceball_ball_goes_when_event_ends(self):
         CAL.configure(['x', '--event=none,spaceball'])

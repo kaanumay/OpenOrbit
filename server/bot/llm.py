@@ -46,7 +46,7 @@ TRAIT_NAME = {'aggression': 'aggressive', 'rivalry': 'competitive', 'sociability
               'loyalty': 'loyal', 'helpfulness': 'helpful', 'talkativeness': 'chatty', 'frugality': 'thrifty', 'ambition': 'ambitious'}
 GOAL_NAME = {'grinding': 'farming aliens', 'quest': 'doing quests', 'pvp': 'hunting enemy players', 'shopping': 'shopping',
             'resting': 'taking a break at base', 'exploring': 'checking out a new map', 'group': 'playing in a group',
-            'assist': 'going to help someone', 'simple': 'farming aliens'}
+            'assist': 'going to help someone', 'spaceball': 'playing Spaceball on 4-4', 'simple': 'farming aliens'}
 ARCHETYPE_NAME = {'grinder': 'a grinder who mostly farms aliens', 'hunter': 'a PvP hunter', 'social': 'a social player who loves to chat',
               'trader': 'a trader who watches the auction', 'quester': 'a quest player', 'casual': 'a casual player',
               'leader': 'a natural clan leader'}

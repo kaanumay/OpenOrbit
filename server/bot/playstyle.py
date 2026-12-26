@@ -29,7 +29,7 @@ PRACTICE = {        # goal -> skill domains it trains (weight per hour)
     'grinding': dict(combat=1.0, survival=0.4, focus=0.3), 'quest': dict(combat=0.8, navigation=0.6, survival=0.3, focus=0.3),
     'pvp': dict(pvp=1.0, survival=0.6, combat=0.2), 'duel': dict(pvp=1.0, survival=0.3), 'gate': dict(combat=0.9, survival=0.7, focus=0.6),
     'mod': dict(combat=0.9, survival=0.6, focus=0.5), 'exploring': dict(navigation=1.0, survival=0.3), 'group': dict(combat=0.7, pvp=0.2),
-    'assist': dict(pvp=0.7, survival=0.3), 'selling': dict(economy=0.4, navigation=0.5), 'resting': dict(economy=0.1)}
+    'spaceball': dict(pvp=0.6, combat=0.4), 'assist': dict(pvp=0.7, survival=0.3), 'selling': dict(economy=0.4, navigation=0.5), 'resting': dict(economy=0.1)}
 PRACTICE_TAU_H = 14.0          # hours of practice that close ~63% of the gap between skill and talent (at learning speed 1)
 
 TALENT_BIAS = {

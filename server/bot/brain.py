@@ -180,7 +180,8 @@ def event_maps(now):
         import capture_beacon as CB
         out.update({m: 'ctb' for m in CB.X2.values()})
     sb = MD.EX.get('spaceball') or {}
-    if sb and CAL.is_active('spaceball', now):
+    import spaceball as SB
+    if sb and SB.active(now):
         out[int(sb['map'])] = 'pvp'
     _event_maps.update(t=now, maps=out)
     return out

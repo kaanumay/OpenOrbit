@@ -68,6 +68,11 @@ def sessions(a, b):
     if u:
         out.append({'uid': 'title_hunt', 'event': u.get('event', 'title_hunt'),
                     'ranges': [[s, e, 0] for s, e in CAL._daily(a, b, lambda d: u.get('hours', []))]})
+    b_ = EX.get('spaceball')
+    if b_:
+        out.append({'uid': 'spaceball', 'event': 'spaceball', 'ranges': [
+            [s, s + datetime.timedelta(hours=1), 0]
+            for s, _ in _starts(a, b, [datetime.timedelta(hours=h) for h in b_['match']['hours']], duration=3600)]})
     for x in out:
         x['ranges'] = [r for r in x['ranges'] if r[1] > a and r[0] < b]
     return out
