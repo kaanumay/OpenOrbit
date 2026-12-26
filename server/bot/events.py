@@ -43,12 +43,15 @@ def sections(game_map):
 
 def event_types(bot, game_map):
     """Event alien types it is strong enough for."""
+    from . import weapons as WP
     d = bot.value()
     out = set()
     for _, s in sections(game_map):
         for u in s.get('alien_spawns', []):
             tip = str(u['type']).replace('{x}', 'x%s' % map_number(game_map)) if '{x}' in str(u['type']) else str(u['type'])
             v = K.npc_value(tip) or K.npc_value(str(u['type']))
+            if v and v['ammo_only'] and not WP.only_ammo(bot, v['ammo_only']):
+                continue                                  # the Referee-Bot takes no damage from other ammo
             if v and d['dps'] > 0 and v['ehp'] / d['dps'] < 120 and v['dps'] * v['ehp'] / d['dps'] < d['ehp'] * 0.6:
                 out.add(tip if K.npc_value(tip) else str(u['type']))
     return out
@@ -92,6 +95,7 @@ def open_box(bot, spec):
 
 def abstract(bot, dt, y, dps):
     """Abstract: hunts the event aliens (their drops and kill reward) and comes across the map's event boxes."""
+    from . import weapons as WP
     if not bot.permission.get('event', True):
         return
     bl = sections(bot.game_map)
@@ -108,6 +112,11 @@ def abstract(bot, dt, y, dps):
                 continue
             ratio = min(u.get('count', 1) * dt / 60.0 / crowd, dt * 0.25 * dps / max(1.0, v['ehp']))    # event alien share
             n = int(ratio) + (bot.r.random() < ratio - int(ratio))
+            only = WP.only_ammo(bot, v['ammo_only']) if n and v['ammo_only'] else None
+            if only:                                      # its special ammo is spent like any other (weapons.consume), and limits the kills
+                need = v['ehp'] / max(1.0, dps) / K.LASER_INTERVAL * max(1, len(K.outfit(bot.k['gear'], bot.shield_share())['laser']))
+                n = min(n, int(WP.stock(bot).get(only, 0) / max(1.0, need)))
+                WP.spend(bot, only, n * need)
             for _ in range(n):
                 o = v['reward']
                 bot.reward('npc', speed, ep=o.get('ep', 0), credits=o.get('credits', 0), uridium=o.get('uridium', 0), honor=o.get('honor', 0))

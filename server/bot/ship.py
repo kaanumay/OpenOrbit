@@ -43,6 +43,8 @@ JUMP_SEC = H.JUMP_DELAY_SEC
 TAKEOFF_SEC = 4.0                  # typical wait after arriving on a map before setting off (BotShip.takeoff's mode)
 WANDER = 3000                      # a grinding bot that has flown farther than this since it arrived can be anywhere on the map
 WAY_KEEP = 800                     # a goal that moved less than this keeps the way around the walls (only its last leg is new)
+NEAREST_SEC = 0.02                 # working out which portal, zone or ore is the nearest by the way takes at most about this long
+BEHIND_WALL = 1.5                  # behaviour: an alien behind a wall counts this much farther (as walls.DETOUR), one in sight comes first
 WAY_SHARE = 4                      # after working out a way, the map's bots wait this many times its duration before the next one
 COMBAT_INTERVAL = WD.COMBAT['laser_interval_sec']
 
@@ -360,6 +362,24 @@ def _free(w, x, y):
     """The point, or the free place nearest to it when it is inside a wall."""
     x, y = WALLS.free(w.map_id, w.map_w, w.map_h, x, y) if WALLS.has(w.map_id) else (x, y)
     return int(x), int(y)
+
+
+def _nearest(w, x, y, places, spot, now, slack=None):
+    """The place a ship at (x, y) reaches first: the shortest way around the walls, not the straight line (a portal just behind a wall of
+    5-X or the Black Light maps can be the farthest one). spot(place) -> (x, y); slack(place): taken off its distance (a zone's radius).
+    Ways not worked out within NEAREST_SEC count as WALLS.DETOUR times the straight line, so the step stays short. None: no place."""
+    slack = slack or (lambda p: 0.0)
+    line = sorted(((math.dist((x, y), spot(p)) - slack(p), i, p) for i, p in enumerate(places)), key=lambda t: t[:2])
+    if len(line) < 2 or not WALLS.has(w.map_id):
+        return line[0][2] if line else None
+    best, best_d, end = None, 1e18, time.perf_counter() + NEAREST_SEC
+    for d, _, p in line:
+        if d >= best_d:
+            break                                        # the way is never shorter than the straight line: the rest is farther
+        d = WALLS.length(w.map_id, w.map_w, w.map_h, x, y, *spot(p), now, end) - slack(p)
+        if d < best_d:
+            best, best_d = p, d
+    return best
 
 
 def _along(w, ax, ay, bx, by, f):
@@ -826,7 +846,8 @@ def _ammo(n, target, m, o):
     if getattr(n, 'ammo_target', (None,))[0] != target or WP.stock(b).get(n.ammo_target[1], 0) <= 0:
         pvp = o is not None or (m is not None and m.bot is not None)
         ehp = 0 if pvp or m is None else m.d.get('hp', 0) + m.d.get('shield', 0)
-        n.ammo_target = (target, WP.pick_laser(b, ehp, pvp))
+        only = None if m is None else m.d.get('ammo_only')
+        n.ammo_target = (target, (WP.only_ammo(b, only) if only else None) or WP.pick_laser(b, ehp, pvp))
     ammo = n.ammo_target[1]
     if ammo is None:
         return None
@@ -1559,8 +1580,9 @@ def flee(w, n, now):
     jumps = y is None or y.mode != 'simple'
     sh = getattr(n, 'shelter', None)
     if sh is None:
+        n.escape = None
         zones = shelters(w, b)
-        sh = n.shelter = min(zones, key=lambda z: math.hypot(z[0] - nx, z[1] - ny) - z[2]) if zones else 'portal'
+        sh = n.shelter = _nearest(w, nx, ny, zones, lambda z: z[:2], now, lambda z: z[2]) or 'portal'
         b.event('fled', map=H.name(w.map_id))
     if sh != 'portal':
         cx, cy, r = sh
@@ -1578,7 +1600,9 @@ def flee(w, n, now):
     if not gs:
         n.shelter = None
         return False
-    g = min(gs, key=lambda g: math.hypot(g['x'] - nx, g['y'] - ny))
+    # the portal picked first is kept: on a winding way another one can come closer, and it would turn back under fire
+    g = next((g for g in gs if g['target'] == n.__dict__.get('escape')), None) or _nearest(w, nx, ny, gs, lambda g: (g['x'], g['y']), now)
+    n.escape = g['target']
     if not jumps:
         _go_to(w, n, g['x'] + random.uniform(-200, 200), g['y'] + random.uniform(-200, 200), now)    # simple: no zone protects it here
         return True
@@ -1700,6 +1724,9 @@ def portala(w, n, now, urgent=False):
 def can_kill(b, m):
     """An alien not in the map's fixed list (event, Urgent Missions target, Hitac carrier ...): if it is strong enough (cached by kind; a real
     player fires at everything it sees and can kill)."""
+    from . import weapons as WP
+    if m.d.get('ammo_only') and not WP.only_ammo(b, m.d['ammo_only']):
+        return False                                     # Referee-Bot without its ammo: every shot would do 0
     c = b.__dict__.setdefault('_can_kill', {})
     v = c.get(m.tip)
     if v is None or v[1] != b.value()['power']:
@@ -1733,7 +1760,7 @@ def go_hunt(w, n, now):
     wanted = b.plan.get('tip')
     rude = random.random() < 0.15 * b.o('aggression') * (1 - b.o('helpfulness'))
     style = PL.profile(b)['target']                     # nearest / weakest (lowest HP) / richest (best reward) first
-    en, best_score = None, 1e18
+    en, best_score, walled = None, 1e18, WALLS.has(w.map_id)
     for m in w.npcs.values():
         if m.bot is not None or not m.alive or m.d.get('friendly') or getattr(m, 'hidden', False):
             continue                                     # cannot see a cloaked commando (Infiltration)
@@ -1752,6 +1779,8 @@ def go_hunt(w, n, now):
                 dd *= 0.4 + (m.hp + m.shield) / max(1.0, m.d.get('hp', 1) + m.d.get('shield', 0))
             else:
                 dd /= 0.5 + min(3.0, (m.d.get('reward') or {}).get('ep', 0) / max(1.0, 400.0 * b.level))
+        if dd < best_score and walled and not WALLS.sees(w.map_id, nx, ny, mx, my):
+            dd *= BEHIND_WALL                            # the way to it is longer than it looks: one in sight first
         if dd < best_score:
             en, best_score = m, dd
     if en is not None and best_score < 3500:
@@ -1789,8 +1818,11 @@ def go_logout(w, n, now):
     if s and s.get('type') == b.company:
         hx, hy = s['posX'], s['posY']
     else:
-        g = min(H.gates(w.map_id, b.company) or [{'x': nx, 'y': ny}], key=lambda g: math.hypot(g['x'] - nx, g['y'] - ny))
-        hx, hy = g['x'], g['y']
+        door = n.__dict__.get('exit')                    # chosen once: around walls the nearest one changes on the way
+        if door is None or door[0] != str(w.map_id):
+            g = _nearest(w, nx, ny, H.gates(w.map_id, b.company), lambda g: (g['x'], g['y']), now) or {'x': nx, 'y': ny}
+            door = n.exit = (str(w.map_id), g['x'], g['y'])
+        hx, hy = door[1:]
     if math.hypot(hx - nx, hy - ny) > 250:
         p = n.approach_points.get('exit')
         if p is None or math.hypot(p[0] - hx, p[1] - hy) > 200:
@@ -2026,22 +2058,13 @@ def collect_palladium(w, n, now):
     if int(now // PD.COLLECT_PHASE_SEC) % 2 and not PD.quest_needs(b):
         return False                                     # in turns with hunting (a quest's collection goes on all the time)
     nx, ny = n.mover.pos(now)
-    en, best = None, 1e18
+    field = [h for h, o in list(getattr(w, 'ores', {}).items()) if not o.get('busy') and int(o.get('tip', -1)) == PD.PALLADIUM]
     kept = n.__dict__.get('ore')                         # the piece it is flying to: around a wall the nearest one changes on the way
-    for h, o in list(getattr(w, 'ores', {}).items()):
-        if o.get('busy') or int(o.get('tip', -1)) != PD.PALLADIUM:
-            continue
-        d = math.hypot(o['x'] - nx, o['y'] - ny)
-        if h == kept:
-            en, best = h, d
-            break
-        if d < best:
-            en, best = h, d
-    n.ore = en
+    en = n.ore = kept if kept in field else _nearest(w, nx, ny, field, lambda h: (w.ores[h]['x'], w.ores[h]['y']), now)
     if en is None:
         return False
     o = w.ores[en]
-    if best > 60:
+    if math.hypot(o['x'] - nx, o['y'] - ny) > 60:
         _go_to(w, n, o['x'], o['y'], now, threshold=40)
         return True
     del w.ores[en]

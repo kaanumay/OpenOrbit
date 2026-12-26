@@ -8,6 +8,7 @@ import math, random, time
 
 import map_links as H
 import stealable_titles as ST
+from pilot import walls as WALLS
 from . import catalog as K
 from . import personality as PS
 
@@ -221,7 +222,10 @@ def death(bot, y, reason='npc', killer=None, now=None):
         bot.dead_until = now + bot.r.uniform(5, 15)    # chose immediately on the death screen
         x, yy = bot.k.get('x') or 0, bot.k.get('y') or 0
         if repair == 'portal':
-            g = min(H.gates(bot.game_map, bot.company) or [{'x': x, 'y': yy}], key=lambda g: math.hypot(g['x'] - x, g['y'] - yy))
+            w, h = H.map_size(bot.game_map)               # the nearest by the way a ship flies (5-X, Black Light: around the walls)
+            end = time.perf_counter() + 0.02
+            g = min(H.gates(bot.game_map, bot.company) or [{'x': x, 'y': yy}],
+                    key=lambda g: WALLS.length(bot.game_map, w, h, x, yy, g['x'], g['y'], now, end))
             bot.k['x'], bot.k['y'] = int(g['x'] + bot.r.uniform(-150, 150)), int(g['y'] + bot.r.uniform(-150, 150))
         else:
             bot.in_place_repair = True                  # the body spawns with 10% HP and 10 s of protection (ship.tick)

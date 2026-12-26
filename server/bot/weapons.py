@@ -18,6 +18,7 @@ MINE_COOLDOWN = K.ITEMS['combat_items']['mine']['cooldown_sec']
 ROCKETS = ('ammunition_rocket_r-310', 'ammunition_rocket_plt-2026', 'ammunition_rocket_plt-2021', 'ammunition_rocket_plt-3030')
 STARTER_STOCK = {LCB: 1000, ROCKETS[0]: 20}             # a new player's stock (profile template)
 ROCKET_COOLDOWN = K.COMBAT['rocket_cooldown_ms'] / 1000.0
+ONLY_AMMO_MIN = 500                                   # behaviour: fewer rounds of an alien's special ammo do not start a fight with it
 HARD_SEC = 90                                         # an alien that takes longer than this with LCB-10 is "tough"
 
 
@@ -56,6 +57,15 @@ def pick_laser(bot, ehp=0.0, pvp=False):
     if s.get(LCB, 0) > 0:
         return LCB
     return next((c for c in (MCB25, MCB50, UCB, RSB) if s.get(c, 0) > 0), None)      # SAB-50 does not hit the hull: only the shield in PvP
+
+
+def only_ammo(bot, kinds):
+    """The laser ammo in stock for an alien that only some ammo damages (npc.json ammo_only: the Referee-Bot takes CBO-100 and CBR alone);
+    None: nothing it can fire hurts that alien."""
+    if not bot.permission.get('custom_ammunition', True):
+        return None
+    s = stock(bot)
+    return next((c for c in kinds if c.startswith('ammunition_laser_') and s.get(c, 0) >= ONLY_AMMO_MIN), None)
 
 
 def pick_rocket(bot):
