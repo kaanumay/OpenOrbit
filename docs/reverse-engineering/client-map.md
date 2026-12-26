@@ -23,8 +23,8 @@ The game's code follows the pattern of the ET framework: objects that only hold 
 `Game.Scene` is the root and lives as long as the process. The scene from `ZoneSceneManagerComponentSystem.ZoneScene(entity)` holds the
 session, the player's data and the windows. The scene of the current map is made again at every jump.
 
-Who listens to an internal event is not visible in `callers`: look up the enum value, then `Q uses <the enum>`, and read the
-`AddListener` methods.
+Who listens to an internal event is not visible in `callers`. `outline` names the event (`enum EnumWindowEventType.RefreshShopInfo`) before `Publish`
+or `AddListener`; `Q uses EnumWindowEventType` lists the methods to look at. For windows, `windows.md` has the result.
 
 ## From the start to the map
 

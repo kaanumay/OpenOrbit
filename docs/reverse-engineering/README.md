@@ -15,6 +15,7 @@ Read only the file you need:
 |---|---|
 | this one | first: the facts that decide the approach |
 | [`client-map.md`](client-map.md) | you need to know which client class does something |
+| [`windows.md`](windows.md) | a window is empty or wrong, or a button does nothing |
 | [`static-analysis.md`](static-analysis.md) | you need to read the client's code (`GameAssembly.dll`) |
 | [`plugin.md`](plugin.md) | you write or debug a patch in `server/panel/plugin/` |
 | [`messages.md`](messages.md) | the server sends something and nothing happens, or before you send something new |
@@ -109,12 +110,12 @@ Mark each finding, in comments and in the PR:
 **Whoever moves OpenOrbit to a new client also updates this folder, in the same pull request.** `tests/test_reverse_engineering_docs.py` fails
 until it is done.
 
-1. `python tools/il2cpp/docs_check.py` (with `OO_CLIENT`) lists what no longer fits: ignored messages, requests never sent, names that are gone,
+1. `python tools/il2cpp/windows.py --write` (with `OO_CLIENT`) renews the table in `windows.md`. `python tools/il2cpp/docs_check.py` lists what no longer fits: ignored messages, requests never sent, names that are gone,
    plugin targets that are now merged or not called. Correct the documents until it says that they fit.
-2. It does not read prose. Check the claims with numbers or conditions in `client-map.md` again with `query.py` (start-up, windows, dropped
+2. It does not read prose. Check the claims with numbers or conditions in `client-map.md` and `windows.md` again with `query.py` (start-up, windows, dropped
    moves and requests), and add new classes that others will look for.
 3. Correct or delete what changed. No history of old versions: `git log` has it.
-4. Only then set the new version in the "Checked against client" line of `README.md`, `client-map.md` and `messages.md`. Never change that line
+4. Only then set the new version in the "Checked against client" line of `README.md`, `client-map.md`, `messages.md` and `windows.md`. Never change that line
    without the check: the next agent relies on it.
 
 ## Keeping this folder useful

@@ -12,7 +12,8 @@ Facts, maps and traps are in `docs/reverse-engineering/`. Read `README.md` there
 
 1. **Say what the player sees**, in which mode (2D or 3D), window and map, and what should happen instead.
 2. **Look at what is known.** `git grep -n "<class, window or message>" -- server docs`, then `git log -S <name> --oneline`.
-3. **Look at the server's side.** Is the message sent (`server/logs/gs.log`)? Does the client listen to it at all (`messages.md`)? Most fixes end
+3. **Look at the server's side.** Is the message sent (`server/logs/gs.log`)? Does the client listen to it at all (`messages.md`), and which message does the window
+   wait for (`windows.md`)? Most fixes end
    here, without touching the client.
 4. **Find the method** with `client-map.md` and `python tools/il2cpp/query.py find ... + outline ...`. Read `asm` only at the branch that decides.
    No client: `static-analysis.md`, "Setup". If the user does not want the download, say what stays a guess.

@@ -7,7 +7,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs', 'reverse-engineering')
-MARKED = 'README.md', 'client-map.md', 'messages.md'
+MARKED = 'README.md', 'client-map.md', 'messages.md', 'windows.md'
 
 
 def read(*path):

@@ -172,12 +172,61 @@ def note(x):
     return None
 
 
-def outline(va):
-    last = None
+ENUMS = {t['byval']: i for i, t in enumerate(m.types) if t['parent'] >= 0 and type_name(t['parent']) == 'System.Enum'}
+
+
+def enum_of(x):
+    """The enum whose class an instruction pushes (the first step of boxing one of its values), or None."""
+    g = re.fullmatch(r'dword ptr \[(0x[0-9a-f]+)\]', x.op_str) if x.mnemonic == 'push' else None
+    o = pe.va2off(int(g.group(1), 16)) if g else None
+    if o is None:
+        return None
+    v = struct.unpack_from('<I', pe.b, o)[0]
+    return ENUMS.get((v & 0x1FFFFFFE) >> 1) if v & 1 and v >> 29 in (1, 2) else None
+
+
+def enum_value(ti, v):
+    size = {'byte': 1, 'sbyte': 1, 'short': 2, 'ushort': 2}.get(next(tn for n, tn, _ in describe(ti) if n == 'value__'), 4)
+    names = [m.fields[f]['name'] for f in m.type_fields(ti) if constant(f) is not None and (constant(f) ^ v) & ((1 << 8 * size) - 1) == 0]
+    return '%s.%s' % (m.types[ti]['name'], names[0] if names else v)
+
+
+def notes(va):
+    """(address, (kind, text)) of what each instruction calls or loads; a boxed enum constant (the name of an event) as 'enum'."""
+    regs, slots, slot, box = {}, {}, None, None
     for x in insns(va):
         n = note(x)
-        if n and n != last:
+        if n:
             yield x.address, n
+        dst, _, src = x.op_str.partition(', ')
+        place = re.fullmatch(r'(?:dword|word|byte) ptr \[((?:ebp|esp) [-+] \w+)\]', dst)
+        value = int(src, 0) if re.fullmatch(r'-?(0x[0-9a-f]+|\d+)', src) else regs.get(src)
+        if x.mnemonic == 'mov' and place:
+            slots[place.group(1)] = value
+        elif x.mnemonic == 'mov':
+            regs[dst] = value
+        elif x.mnemonic == 'xor' and dst == src:
+            regs[dst] = 0
+        elif x.mnemonic == 'lea':
+            slot = src.strip('[]')
+            regs.pop(dst, None)
+        elif x.mnemonic not in ('push', 'cmp', 'test', 'call'):
+            regs.pop(dst, None)
+        if enum_of(x) is not None:
+            box = enum_of(x), slot
+        elif x.mnemonic == 'call':
+            if box and slots.get(box[1]) is not None:
+                yield x.address, ('enum', enum_value(box[0], slots[box[1]]))
+            box = None
+            for k in ('eax', 'ecx', 'edx'):
+                regs.pop(k, None)
+
+
+def outline(va):
+    last = None
+    for a, n in notes(va):
+        if n != last:
+            yield a, n
             last = n
 
 
@@ -351,4 +400,7 @@ def main(args):
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    main(sys.argv[1:])
+    try:
+        main(sys.argv[1:])
+    except BrokenPipeError:                                          # ... | head
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())

@@ -96,9 +96,59 @@ class Query(unittest.TestCase):
             self.ask('explain', 'Shop')
 
     @unittest.skipUnless(importlib.util.find_spec('capstone'), 'needs capstone (pip package of tools/il2cpp)')
+    def test_outline_names_the_value_of_a_boxed_enum(self):
+        # mov dword ptr [ebp - 4], 2; lea eax, [ebp - 4]; push eax; push [class]; call box
+        body = b'\xc7\x45\xfc\x02\0\0\0' + b'\x8d\x45\xfc' + b'\x50' + b'\xff\x35' + struct.pack('<I', STRING + 4) + b'\xe8\0\0\0\0' + b'\xc3'
+        image = bytearray(self.q.pe.b)
+        image[CODE + 0x20:CODE + 0x20 + len(body)] = body
+        image[DATA + 4:DATA + 8] = struct.pack('<I', 1 << 29 | 70 << 1 | 1)
+        with mock.patch.object(self.q.pe, 'b', bytes(image)), mock.patch.object(self.q, 'ENUMS', {70: 0}), \
+                mock.patch.object(self.q, 'enum_value', lambda ti, v: 'Event.%d' % v), mock.patch.object(self.q, 'type_name', lambda i: 'Event'):
+            self.assertIn(('enum', 'Event.2'), [n for _, n in self.q.notes(TARGET)])
+
+    @unittest.skipUnless(importlib.util.find_spec('capstone'), 'needs capstone (pip package of tools/il2cpp)')
     def test_outline_lists_strings_and_calls_in_order(self):
         out = self.ask('outline', 'Shop.Buy')
         self.assertLess(out.index("string 'buy_label'"), out.index('call   Game.Shop.Price'))
+
+
+class Windows(unittest.TestCase):
+    """tools/il2cpp/windows.py: from the notes of query.py to the messages and requests of a window."""
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('il2cpp_windows_under_test', os.path.join(TOOLS, 'windows.py'))
+        self.w = importlib.util.module_from_spec(spec)
+        path = sys.path[:]
+        try:
+            spec.loader.exec_module(self.w)
+        finally:
+            sys.path[:] = path
+
+    def test_messages_and_requests_of_a_window(self):
+        event, publish, listen = ('enum', 'EnumShop.Refresh'), ('call', 'DarkOrbit.EventSystem.Publish'), ('call', 'DarkOrbit.EventSystem.AddListener')
+        uses = {
+            'DarkOrbit.ListCommandHandler.Handle': [event, publish],
+            'DarkOrbit.BuyCommandHandler.Handle': [('call', 'DarkOrbit.Hero.Update')],                     # a hub: not followed
+            'DarkOrbit.Hero.Update': [('call', 'DarkOrbit.UIShopSystem.Draw')],
+            'DarkOrbit.AsyncCommandHandler.Handle': [],
+            'DarkOrbit.AsyncCommandHandler.<Handle>d__0.MoveNext': [('call', 'DarkOrbit.UIShopSystem.Draw')],
+            'DarkOrbit.ShopRefresh.AddListener': [event, ('method', 'DarkOrbit.ShopRefresh.Run'), listen],
+            'DarkOrbit.ShopRefresh.Run': [('call', 'DarkOrbit.UIShopSystem.Draw')],
+            'DarkOrbit.UIShopSystem.Draw': [('call', 'DarkOrbit.UIMailSystem.Draw')],                      # ends at the first window
+            'DarkOrbit.UIMailSystem.Draw': [('type', 'net.bigpoint.x.MailRequest')],
+            'DarkOrbit.UIShopSystem.Click': [('call', 'DarkOrbit.ShopComponentSystem.Send')],
+            'DarkOrbit.ShopComponentSystem.Send': [('type', 'net.bigpoint.x.BuyRequest')],
+        }
+        handlers = {k + 'Command': 'DarkOrbit.%sCommandHandler' % k for k in ('List', 'Buy', 'Async')}
+        t = self.w.table(uses, handlers, {'UIShop', 'UIMail', 'UIEmpty'})
+        self.assertEqual({w: (sorted(i), sorted(o)) for w, (i, o) in t.items()},
+                         {'UIShop': (['AsyncCommand', 'ListCommand'], ['BuyRequest']), 'UIMail': ([], ['MailRequest'])})
+        self.assertIn('-[EnumShop.Refresh]-> ShopRefresh.Run', t['UIShop'][0]['ListCommand'])
+        self.assertIn('| `UIShop` | Async, List | Buy |\n', self.w.markdown(t))
+
+    def test_the_document_has_a_place_for_the_table(self):
+        with open(self.w.DOC, encoding='utf8') as f:
+            before, table, after = self.w.split(f.read())
+        self.assertGreater(table.count('\n'), 50)
 
 
 if __name__ == '__main__':

@@ -134,7 +134,8 @@ with `OK`.
 `docs/reverse-engineering/` describes the client, and other agents rely on it. It is part of every bump, also when the protocol did
 not change:
 
-1. `python tools/il2cpp/docs_check.py` with `OO_CLIENT="<client folder>"` (no `-I`, needs capstone). It lists ignored messages, requests
+1. With `OO_CLIENT="<client folder>"` (no `-I`, needs capstone): `python tools/il2cpp/windows.py --write` renews the table in
+   `windows.md`, then `python tools/il2cpp/docs_check.py` lists ignored messages, requests
    that are never sent, names that are gone, and plugin targets that are now merged or not called. Correct the documents.
 2. Follow "After a client update" in `docs/reverse-engineering/README.md` for what the tool cannot see, and add what you learned in
    the steps above.

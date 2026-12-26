@@ -2,6 +2,7 @@
 
 Usage (the client folder in OO_CLIENT, as for query.py; not with -I):  python tools/il2cpp/docs_check.py
 Prints what the documents say and the client does not (or no longer), and the plugin targets that need a look:
+  windows.md      the table (renew it with windows.py --write)
   messages.md     the lists of ignored messages, and of requests that the client never creates
   every document  `Class.Member` and `...System`, `...Handler`, `...Component` names that do not exist in the client
   the plugin      targets of a patch that are missing, merged with other methods, or have no direct caller
@@ -49,11 +50,8 @@ def targets():
     return out
 
 
-def client_lists(Q):
-    """The same three lists from the client."""
-    import json
-    messages = json.loads(read(ROOT, 'server', 'data', 'protocol.json'))
-    short = {k.split('.')[-1] for k in messages}
+def handlers(Q):
+    """{message: class of the handler that the client registers for it}."""
     handler, registered = None, {}
     for _, (kind, text) in Q.outline(Q.S.method_addr[Q.methods('MessageDispatcherComponentHelper.InitHandlers')[0]]):
         if kind == 'type' and text.startswith('DarkOrbit.'):
@@ -61,6 +59,15 @@ def client_lists(Q):
         g = re.search(r'Register<(.+)>$', text)
         if g and handler:
             registered[g.group(1).split('.')[-1]] = handler
+    return registered
+
+
+def client_lists(Q):
+    """The same three lists from the client."""
+    import json
+    messages = json.loads(read(ROOT, 'server', 'data', 'protocol.json'))
+    short = {k.split('.')[-1] for k in messages}
+    registered = handlers(Q)
 
     def is_empty(h):
         code = [Q.pe.b[Q.pe.va2off(Q.S.method_addr[i])] for i in Q.methods(h + '.Handle')]
@@ -125,6 +132,11 @@ def main():
         wrong += len(bad)
         if bad:
             print('%s, not in the client: %s' % (os.path.basename(p), ', '.join(bad)))
+    import windows
+    now = windows.from_client(Q)
+    if windows.split(read(DOCS, 'windows.md'))[1] != windows.markdown(now):
+        wrong += 1
+        print('windows.md: the table is not of this client; renew it: windows.py --write')
     print('plugin targets to look at:')
     todo = {q: Q.methods(q) for q in targets()}
     called = {a: 0 for ms in todo.values() for a in (Q.S.method_addr.get(i) for i in ms) if a}

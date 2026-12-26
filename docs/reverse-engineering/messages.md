@@ -73,6 +73,26 @@ ones, which may be used as subclasses of a registered message.
 
 A message in these lists can still be needed inside another one: `ClanMemberListCommand` is also a field of `ApplyAcceptCommand`.
 
+### What works instead
+
+The ones that our server sends as a message of their own, with what the client does react to:
+
+| Ignored | What the client reacts to |
+|---|---|
+| `GetNamFlagCommand` | `UpdateNamFIagCommand` with `success` (`windows.md`, Auction). **Visible**: the saved "mail me" setting is not shown |
+| `ShipWarpCanceledCommand` | A log line (`0\|A\|STM\|msg_swblocked`). There is no other sign of a cancelled warp, so never send this one alone |
+| `StopCapsuleCollectCommand` | Nothing found. What ends the beam of `StartCapsuleCollectCommand` early was not followed; its `timer` is passed to the effect |
+| `ShipDesignAddedCommand` | `HangarShipsCommand` for the hangar, `0\|LM\|ST\|LOT\|...` for the log |
+| `EventQuestCompletedCommand`, `ArmoryUnlockClaimCommand` | The state of the window, sent again (`EventUnityClientRewardQuestCommand`, `ArmoryUnlockInfoCommand`) |
+| `LockAttributeItemRerollCommand` | `LockAttributeItemListCommand` and the changed item |
+| `UserMessageLootCommand` | The page of the mailbox again (`UserMessageInboxListCommand`) |
+| `ClearClanCommand`, `DelClanCommand` | `DeleteClanCommand`, `LoginInitClanCommand` without a clan, `ClanTagChangedCommand` |
+| `ClanNewsListCommand` and the other clan lists | `LoginInitClanCommand` with the whole clan. The client never asks for the lists either |
+| `JumpToServerCommand`, `AutopilotInfoSaveCommand`, `AuctionTestCommand` | Not needed: the new map comes with `ShipInitializationCommand`; the other two have no visible answer |
+
+Except for `GetNamFlagCommand` and `StopCapsuleCollectCommand`, the server already sends the working message as well (read in the server's code; one branch
+of `ship_warp.py` differs: a warp that fails because the ship cannot be activated ends without any message).
+
 ## Requests the client never sends
 
 Nothing in the client creates these (44 of 325 request classes), so a server handler for one is never called by this client:

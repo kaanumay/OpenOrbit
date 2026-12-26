@@ -51,7 +51,7 @@ EOF
 |---|---|
 | `find Auction` | Classes and methods whose name contains the text |
 | `type UIAuction` | Base class, fields with offsets, enum values, method signatures with addresses |
-| `outline UIShopSystem.ReturnPriceName` | **Read this first**: only the named calls, strings, types and numbers of the method, in order. Includes the state machine of an async method |
+| `outline UIShopSystem.ReturnPriceName` | **Read this first**: only the named calls, strings, types, numbers and events (`enum`) of the method, in order. Includes the state machine of an async method |
 | `asm UIShopSystem.ReturnPriceName` | The whole method with notes. `--from=<address> --max=N` for a part |
 | `callers UIShopSystem.ReturnPriceName` | Direct calls, and methods that take its address (delegates) |
 | `uses VersionRequest` | Methods that create a class, cast to it or read its static fields |
@@ -60,7 +60,7 @@ EOF
 
 Join questions with `+` to load the files only once: `query.py type UIAuction + callers UIAuctionSystem.StartCountdown`.
 
-`docs_check.py` compares this folder with a client (`README.md`, "After a client update"). The older tools stay useful for: `read_spec.py <protocol.json> NUL <Class>` (how the client reads one message; `/dev/null` outside
+`windows.py UIShop` shows the messages and requests of a window, with the way they take. `docs_check.py` compares this folder with a client (`README.md`, "After a client update"). The older tools stay useful for: `read_spec.py <protocol.json> NUL <Class>` (how the client reads one message; `/dev/null` outside
 Windows), `profile_report.py <profile.log> --summary` (method names for the plugin's profiler) and the protocol update.
 
 ## From a symptom to a method
