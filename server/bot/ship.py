@@ -24,6 +24,7 @@ import map_links as H
 import map_layout as ML
 import stealable_titles as ST
 import swarm as SW
+from pilot import walls as WALLS
 from legacy_protocol import legacy
 from . import catalog as K
 from . import abstract_sim as S
@@ -41,6 +42,8 @@ REGEN_RATE = 0.02                               # outside combat, the share of m
 JUMP_SEC = H.JUMP_DELAY_SEC
 TAKEOFF_SEC = 4.0                  # typical wait after arriving on a map before setting off (BotShip.takeoff's mode)
 WANDER = 3000                      # a grinding bot that has flown farther than this since it arrived can be anywhere on the map
+WAY_KEEP = 800                     # a goal that moved less than this keeps the way around the walls (only its last leg is new)
+WAY_SHARE = 4                      # after working out a way, the map's bots wait this many times its duration before the next one
 COMBAT_INTERVAL = WD.COMBAT['laser_interval_sec']
 
 
@@ -62,6 +65,7 @@ class BotShip(WD.NPC):
         self.next_think = self.spawn + random.uniform(0.3, 1.5)
         self.takeoff = random.triangular(1.5, 18, 4)     # does not set off right after spawning: so everyone does not leave in a single file at once
         self.route = None                        # (target, [waypoints]): a curved route on a long trip (_route)
+        self.way = None                          # (goal, [corners left]): the way around the map's walls (_go_to, _follow)
         self.approach_points = {}                         # portal -> docking point (around the portal, specific to the bot)
         self.next_shot = 0.0
         d = bot.value()
@@ -293,7 +297,7 @@ def gate_tick(w, now, y):
             continue
         a = random.uniform(0, 2 * math.pi)
         x, yy = int(hx + math.cos(a) * random.uniform(150, 400)), int(hy + math.sin(a) * random.uniform(150, 400))
-        x, yy = max(300, min(w.map_w - 300, x)), max(300, min(w.map_h - 300, yy))
+        x, yy = _free(w, max(300, min(w.map_w - 300, x)), max(300, min(w.map_h - 300, yy)))
         n = BotShip(b, x, yy, now)
         resume(n, now)
         w.npcs[n.id] = n
@@ -309,35 +313,66 @@ def spawn_point(w, b, now=None):
     the station, login) and is where it would be after the time since: at the arrival portal or the station just after, later on its way
     to the next portal of its route or, when grinding, anywhere on the map. Before, it was always at the station or portal as if it had just
     arrived (player reports: 2026-10-31 bots came out of the portal with the player; 2026-11-03 on 2-1 the 20-30 bots that had arrived
-    while the player was away waited at the station and all flew to the bottom-left portal at once when the player came)."""
+    while the player was away waited at the station and all flew to the bottom-left portal at once when the player came).
+    On a map without its station (5-1) a bot of unknown origin comes in at its company's portal, and one that arrives while the player is
+    already on the map appears at its arrival point: it does not pop up in the open."""
     now = now or time.time()
     arrival, b.arrival = getattr(b, 'arrival', None), None
     x, y = b.k.get('x') or 0, b.k.get('y') or 0
     if 300 < x < w.map_w - 300 and 300 < y < w.map_h - 300:
-        return int(x), int(y), now
+        return *_free(w, x, y), now
     src, since = arrival or (None, now)
     s = w.station
     if src is not None:
         (ox, oy), scatter = H.arrival(src, int(w.map_id), b.company), (80, 280)
     elif arrival is not None and s and s.get('type') == b.company:
         (ox, oy), scatter = (s['posX'], s['posY']), (250, 1300)
+    elif arrival is not None and (doors := _doors(w, b)):
+        (ox, oy), scatter = random.choice(doors), (80, 280)
     else:                                                # unknown since when (server start: in the middle of its session)
         x, y = w.random_spot()
         return x, y, since
+    if since >= getattr(w, 'entered', float('inf')):     # the player was here before it: it has not flown unseen (the ship limit, a busy lock)
+        since = now
     flown = max(0.0, now - since - TAKEOFF_SEC) * b.value()['speed'] * 0.8      # routes curve, it lingers at boxes
     a, r = random.uniform(0, 2 * math.pi), random.uniform(*scatter)
     route = b.en_route                                   # read once (the bots thread may clear it)
     g = next((g for g in H.gates(w.map_id, b.company) if g['target'] == route[0]), None) if route else None
     if g is not None:                                    # on its way to the next portal (it jumps when its abstract time comes)
         f = min(0.85, flown / max(1.0, math.hypot(g['x'] - ox, g['y'] - oy)))
-        ox, oy = ox + (g['x'] - ox) * f, oy + (g['y'] - oy) * f
+        ox, oy = _along(w, ox, oy, g['x'], g['y'], f)
     elif flown > WANDER:
         x, y = w.random_spot()
         return x, y, since
     else:
         r += flown
-    return (int(max(400, min(w.map_w - 400, ox + math.cos(a) * r))),
-            int(max(400, min(w.map_h - 400, oy + math.sin(a) * r))), since)
+    x, y = _free(w, max(400, min(w.map_w - 400, ox + math.cos(a) * r)), max(400, min(w.map_h - 400, oy + math.sin(a) * r)))
+    return x, y, since
+
+
+def _doors(w, b):
+    """Where a ship of the bot's company comes onto this map: its one-way arrival portals (5-X), otherwise its portals."""
+    own = [(x, y) for x, y, f in ML.one_way_gates(w.map_id) if f == b.company]
+    return own or [(g['x'], g['y']) for g in H.gates(w.map_id, b.company) if not g.get('fee') and g.get('only_company') in (None, b.company)]
+
+
+def _free(w, x, y):
+    """The point, or the free place nearest to it when it is inside a wall."""
+    x, y = WALLS.free(w.map_id, w.map_w, w.map_h, x, y) if WALLS.has(w.map_id) else (x, y)
+    return int(x), int(y)
+
+
+def _along(w, ax, ay, bx, by, f):
+    """The point at share f of the way a ship flies from a to b (around the walls)."""
+    pts = [(ax, ay)] + (WALLS.route(w.map_id, w.map_w, w.map_h, ax, ay, bx, by) if WALLS.has(w.map_id) else [(bx, by)])
+    legs = [math.dist(p, q) for p, q in zip(pts, pts[1:])]
+    left = f * sum(legs)
+    for p, q, d in zip(pts, pts[1:], legs):
+        if left <= d:
+            k = left / d if d else 0.0
+            return p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k
+        left -= d
+    return pts[-1]
 
 
 CARRY = ('last_damage', 'immune_until', 'leech_end', 'rocket_ready', 'salvo_ready', 'mine_ready')
@@ -416,20 +451,63 @@ def _broadcast(w, msgs, *uids):
         w.shared.mirror(w, msgs)
 
 
-def _go_to(w, n, x, y, now, threshold=80):
-    x = max(200, min(w.map_w - 200, x))
-    y = max(200, min(w.map_h - 200, y))
-    h = n.movement
-    if h is not None and math.hypot(h[0] - x, h[1] - y) < threshold and n.mover.t1 > now:
+def _way(w, n, x, y, now):
+    """The corners to fly through to (x, y), ending there or at the reachable place nearest to it; None: not now (WAY_SHARE), again at the
+    next thought. A ship is held by the walls as the player's is (the client stops it at a wall's edge); only aliens fly through them."""
+    nx, ny = n.mover.pos(now)
+    m = w.map_id
+    if not WALLS.has(m) or math.hypot(x - nx, y - ny) < 1 or WALLS.clear(m, nx, ny, x, y):
+        return [(x, y)]
+    if n.way is not None:                                # the goal moved a little (a chased ship): the same way with a new last leg
+        (gx, gy), pts = n.way
+        if len(pts) > 1 and math.hypot(gx - x, gy - y) < WAY_KEEP and WALLS.clear(m, *pts[-2], x, y) and WALLS.sees(m, nx, ny, *pts[0]):
+            return pts[:-1] + [(x, y)]
+    t = time.perf_counter()
+    if t < getattr(w, '_bot_way_t', 0.0):
+        return None
+    pts = WALLS.route(m, w.map_w, w.map_h, nx, ny, x, y)
+    if pts[-1] != (x, y) and not ML.blocked(m, x, y) and WALLS.sees(m, *pts[-1], x, y):
+        pts.append((x, y))                               # a box or ore right beside a wall
+    end = time.perf_counter()
+    w._bot_way_t = end + (end - t) * WAY_SHARE
+    return pts
+
+
+def _follow(w, n, now):
+    """Every step: at a corner of its way (or once the next one is in sight) on to the next one, without waiting for the next thought."""
+    if n.way is None or len(n.way[1]) < 2:
         return
-    v = n.speed() * n.effect.speed_factor(now)      # slowed (Mire Crate, a beacon carrier, an ability) or frozen
-    if v <= 0 and n.mover.t1 <= now:
-        return                                       # immobile (Fortify, Frozen Claw): no crawling MoveCommand
-    n.movement = (x, y)
+    pts = n.way[1]
+    if (n.mover.x1, n.mover.y1) != pts[0]:               # something else moved the ship (Sleight): the way no longer holds
+        n.way = n.movement = None
+        return
+    v = n.speed() * n.effect.speed_factor(now)
+    if v > 0 and (n.mover.t1 <= now or WALLS.clear(w.map_id, *n.mover.pos(now), *pts[1])):
+        pts.pop(0)
+        _fly(w, n, *pts[0], v, now)
+
+
+def _fly(w, n, x, y, v, now):
     ms = n.mover.go(x, y, v, now)
     from . import pet as BP
     w.send([('MoveCommand', dict(userId=n.id, x=int(x), y=int(y), timeToTarget=ms))]
            + (BP.follow(n, x, y, ms) if n.id in w.visible else []))      # its P.E.T. follows
+
+
+def _go_to(w, n, x, y, now, threshold=80):
+    x = max(200, min(w.map_w - 200, x))
+    y = max(200, min(w.map_h - 200, y))
+    h = n.movement
+    if h is not None and math.hypot(h[0] - x, h[1] - y) < threshold and (n.mover.t1 > now or n.way is not None and len(n.way[1]) > 1):
+        return
+    v = n.speed() * n.effect.speed_factor(now)      # slowed (Mire Crate, a beacon carrier, an ability) or frozen
+    if v <= 0 and n.mover.t1 <= now:
+        return                                       # immobile (Fortify, Frozen Claw): no crawling MoveCommand
+    pts = _way(w, n, x, y, now)
+    if pts is None:
+        return
+    n.movement, n.way = (x, y), ((x, y), pts)
+    _fly(w, n, *pts[0], v, now)
 
 
 def _waypoints(w, n, sx, sy, x, y):
@@ -447,6 +525,10 @@ def _waypoints(w, n, sx, sy, x, y):
         t = i / (k + 1.0) + r.uniform(-0.04, 0.04)
         s = width * math.sin(math.pi * t) + d * r.uniform(-0.025, 0.025)
         out.append((max(250, min(w.map_w - 250, sx + ux * d * t - uy * s)), max(250, min(w.map_h - 250, sy + uy * d * t + ux * s))))
+    if WALLS.has(w.map_id):                              # no arc through a wall: the way around it is the route (_go_to)
+        pts = [(sx, sy)] + out + [(x, y)]
+        if not all(WALLS.clear(w.map_id, *p, *q) for p, q in zip(pts, pts[1:])):
+            return []
     return out
 
 
@@ -1212,6 +1294,7 @@ def think(w, n, now):
         return
     b = n.bot
     fire(w, n, now)
+    _follow(w, n, now)
     AB.tick(w, n, now)                                   # running ship abilities (cheap when none runs)
     if now < n.next_think:
         return
@@ -1330,12 +1413,18 @@ def approach(w, n, pos, now):
     sk = PL.skill(n.bot, 'pvp' if pvp else 'combat')
     if dist > min(wanted + 120, LASER_RANGE) or dist < 120:
         a = math.atan2(ny - pos[1], nx - pos[0]) + random.uniform(-0.5, 0.5)
-        _go_to(w, n, pos[0] + math.cos(a) * wanted, pos[1] + math.sin(a) * wanted, now)
+        x, y = pos[0] + math.cos(a) * wanted, pos[1] + math.sin(a) * wanted
+        if dist >= 120 or WALLS.sees(w.map_id, nx, ny, x, y):      # too close: backs off, but not around a wall
+            _go_to(w, n, x, y, now)
     elif n.mover.t1 <= now and random.random() < (0.12 + 0.6 * pl['orbit']) * (0.55 + 0.9 * sk):     # skilled pilots keep moving
         # in range: circles around the target (a real player fires while circling, not standing still); the direction is fixed by the bot's temperament
         direction = n.__dict__.setdefault('orbit_direction', random.choice((-1, 1)))
         a = math.atan2(ny - pos[1], nx - pos[0]) + direction * random.uniform(0.25, 0.6)
-        _go_to(w, n, pos[0] + math.cos(a) * wanted, pos[1] + math.sin(a) * wanted, now, threshold=40)
+        x, y = pos[0] + math.cos(a) * wanted, pos[1] + math.sin(a) * wanted
+        if WALLS.sees(w.map_id, nx, ny, x, y):
+            _go_to(w, n, x, y, now, threshold=40)
+        else:
+            n.orbit_direction = -direction               # a wall on this side: circles the other way
 
 
 def pvp_target(w, n, now):
@@ -1687,7 +1776,7 @@ def go_hunt(w, n, now):
             a = math.atan2(home[1] - ny, home[0] - nx) + random.uniform(-1.2, 1.2) if math.hypot(home[0] - nx, home[1] - ny) > hi else random.uniform(0, 2 * math.pi)
         else:
             a = random.uniform(0, 2 * math.pi)
-        patrol_point = n.patrol = (max(600, min(w.map_w - 600, nx + math.cos(a) * r)), max(600, min(w.map_h - 600, ny + math.sin(a) * r)))
+        patrol_point = n.patrol = _free(w, max(600, min(w.map_w - 600, nx + math.cos(a) * r)), max(600, min(w.map_h - 600, ny + math.sin(a) * r)))
     _route(w, n, patrol_point[0], patrol_point[1], now, threshold=400)
 
 
@@ -1870,7 +1959,7 @@ def collect_box(w, n, now):
             if not decision[h]:
                 continue
         dd = math.hypot(k['x'] - nx, k['y'] - ny)
-        if dd < best_score:
+        if dd < best_score and WALLS.sees(w.map_id, nx, ny, k['x'], k['y']):      # one behind a wall is not on its route
             en, best_score = h, dd
     if en is None:
         return False
@@ -1938,12 +2027,17 @@ def collect_palladium(w, n, now):
         return False                                     # in turns with hunting (a quest's collection goes on all the time)
     nx, ny = n.mover.pos(now)
     en, best = None, 1e18
+    kept = n.__dict__.get('ore')                         # the piece it is flying to: around a wall the nearest one changes on the way
     for h, o in list(getattr(w, 'ores', {}).items()):
         if o.get('busy') or int(o.get('tip', -1)) != PD.PALLADIUM:
             continue
         d = math.hypot(o['x'] - nx, o['y'] - ny)
+        if h == kept:
+            en, best = h, d
+            break
         if d < best:
             en, best = h, d
+    n.ore = en
     if en is None:
         return False
     o = w.ores[en]
@@ -2049,7 +2143,7 @@ def park_spot(w, n, now):
             p = (g['x'] + math.cos(a) * r, g['y'] + math.sin(a) * r)
         else:
             p = (nx + random.uniform(-200, 200), ny + random.uniform(-200, 200))
-        p = (max(400, min(w.map_w - 400, p[0])), max(400, min(w.map_h - 400, p[1])))
+        p = _free(w, max(400, min(w.map_w - 400, p[0])), max(400, min(w.map_h - 400, p[1])))
         if all(math.hypot(p[0] - q[0], p[1] - q[1]) > 300 for q in full):
             return p
     return p
