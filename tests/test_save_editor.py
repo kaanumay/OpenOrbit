@@ -298,6 +298,38 @@ class SaveEditorTest(unittest.TestCase):
         self.k.editor_commit(self.base)
         self.assertTrue(self.profile()['key_bindings'])
 
+    def test_titles(self):
+        """The Titles tab: permanent titles, the one over the ship and the 18 transferable ones; every step counts as a change."""
+        gold, shown = 'title_achievement_event_solarclash-2012-completegold-3', self.k.editor_titles()
+        self.assertEqual((shown['titles'][gold]['colour'], shown['default_colour']), ('aaaa00', 'ffff00'))
+        v = self.k.editor_open(self.base)
+        self.assertEqual((v['titles']['worn'], v['titles']['owned'], len(v['titles']['stealable'])), (None, [], 18))
+        self.assertEqual({x['holder'] for x in v['titles']['stealable']}, {None})
+        for op in ({'operation': 'title', 'title': gold}, {'operation': 'title', 'title': 'title_1'}, {'operation': 'titles', 'give': ['title_1']},
+                   {'operation': 'titles', 'give': ['title_no_such']}, {'operation': 'hold_title', 'title': gold, 'hold': True}):
+            with self.subTest(op), self.assertRaises(SAV.SaveError):
+                self.k.editor_apply(self.base, [op])
+        self.assertEqual((self.edit({'operation': 'titles', 'give': [gold]})['titles']), [[gold, True]])
+        f = self.edit({'operation': 'titles', 'give': [gold]}, {'operation': 'title', 'title': gold})
+        self.assertEqual((f['fields'], f['number']), ([['title', None, gold]], 2))
+        # an event title is not in the achievement table: its id is resolved again when the save is read
+        v = self.k.editor_apply(self.base, [{'operation': 'titles', 'give': ['title_222']}, {'operation': 'title', 'title': 'title_222'}])
+        self.assertEqual((v['titles']['worn'], v['titles']['owned']), ('title_222', [gold, 'title_222']))
+        # a transferable title is put on when taken; giving it up brings the old one back
+        v = self.k.editor_apply(self.base, [{'operation': 'hold_title', 'title': 'title_5', 'hold': True}])
+        row = next(x for x in v['titles']['stealable'] if x['key'] == 'title_5')
+        self.assertEqual((v['titles']['worn'], row['holder']), ('title_5', 'me'))
+        self.assertIn(['title_5', True], v['diff']['titles'])
+        self.k.editor_commit(self.base)
+        d = self.profile()
+        self.assertEqual((d['achievements']['title'], d['stealable_titles']['5']['owner'], d['stealable_titles']['5']['host']), (5, 'player', True))
+        v = self.k.editor_apply(self.base, [{'operation': 'hold_title', 'title': 'title_5', 'hold': False}])
+        row = next(x for x in v['titles']['stealable'] if x['key'] == 'title_5')
+        self.assertEqual((v['titles']['worn'], row['holder']), ('title_222', 'npc'))
+        self.assertTrue(row['name'] and row['map'])
+        v = self.k.editor_apply(self.base, [{'operation': 'titles', 'remove': ['title_222']}])
+        self.assertEqual((v['titles']['worn'], v['titles']['owned']), (None, [gold]))
+
     def test_levels_and_undrawn_attributes_count_as_changes(self):
         gear, cannon = 'equipment_petgear_g-al1', 'equipment_weapon_cannon_c-helios'
         self.k.editor_apply(self.base, [{'operation': 'give', 'items': [[gear, 1], [cannon, 1]]}])

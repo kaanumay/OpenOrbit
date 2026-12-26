@@ -22,6 +22,7 @@ import world as WD
 import combat_items as CI
 import map_links as H
 import map_layout as ML
+import stealable_titles as ST
 import swarm as SW
 from legacy_protocol import legacy
 from . import catalog as K
@@ -552,6 +553,7 @@ def was_killed(w, n):
     import player_combat as OS
     b = n.bot
     x, y = n.mover.pos(time.time())
+    ST.bot_destroyed(b, by_player=w.p, map_id=ST.map_number(w), w=w)
     msgs = remove(w, n)
     if any(m[0] == 'ShipRemoveCommand' for m in msgs):
         msgs.insert(0, ('ShipDestroyedCommand', dict(destroyedUserId=n.id, explosionTypeId=0)))
@@ -669,6 +671,7 @@ def cover_hero(w, dmg, now=None):
 
 def bot_die(w, t, killer_bot=None, npc=None):
     b = t.bot
+    ST.bot_destroyed(b, by_bot=killer_bot, npc=npc, map_id=ST.map_number(w), w=w)
     msgs = remove(w, t)
     if any(m[0] == 'ShipRemoveCommand' for m in msgs):
         msgs.insert(0, ('ShipDestroyedCommand', dict(destroyedUserId=t.id, explosionTypeId=0)))
@@ -719,6 +722,7 @@ def kill_npc(w, m, n, now):
     # group (group.py): if the bot is in a group with the hero, the reward is shared with the hero on the map and the bots in the group, and counts for the hero's quest
     pay = [w] if w.is_group_member(n.id) and w.running and not w.hero_dead and not w.jumping else []
     bots = [n.bot] + ([o for o in group_bots(w) if o is not n.bot] if pay else [])
+    ST.bot_killed_alien(n.bot, m)                         # it wore a transferable title
     for b in bots:
         npc_reward(b, m, len(pay) + len(bots))
     for h in pay:
@@ -1048,6 +1052,7 @@ def tag_reward(w, m, uid, x, y):
     b = _bot(uid)
     if b is None or not b.online:
         return
+    ST.bot_killed_alien(b, m)
     npc_reward(b, m)
     drop_cargo(w, m, uid, x, y)
 
@@ -1065,6 +1070,7 @@ def split_reward(w, m, uid, ratio, x, y, box=False):
         return
     npc_reward(b, m, 1.0 / ratio)
     if box:
+        ST.bot_killed_alien(b, m)
         drop_cargo(w, m, uid, x, y)
 
 

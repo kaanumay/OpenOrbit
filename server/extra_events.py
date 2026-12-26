@@ -12,7 +12,7 @@ Domain / World Boss 2025 (world_boss.py), Mimesis Mutiny (mimesis.py). Those of 
 1.1.115: Kristallon Apotheosis (apotheosis.py; gate on the boss map), Recall Battle Pass (return_pass.py).
 Plutus' Experiments (plutus_experiments.py; beacon tower on maps X-1 / X-5 / 4-4, box by damage tier; Tarnom and Opitite).
 Event points, progress thresholds and end-of-event ranking/participation rewards (event_points.py: Hatching Out, Blacklight Surge, Pirate
-Raid, Europa; official Turkish forum).
+Raid, Europa; official Turkish forum). The 18 transferable titles (stealable_titles.py) run all year, not as an event.
 """
 import contextlib
 import traceback
@@ -41,6 +41,7 @@ import refraction_zone as RZ
 import spaceball as SB
 import capture_beacon as CTB
 import monthly_rankings as MR
+import stealable_titles as ST
 import event_gate as EKP
 import event_calendar as CAL
 
@@ -76,12 +77,15 @@ class ExtraEvents:
         self.spaceball = SB.Spaceball(profile, shop, log)                          # Spaceball on 4-4
         self.ctb = CTB.CaptureBeacon(profile, shop, log)                           # Capture the Beacon on the X-2 maps
         self.monthly = MR.MonthlyRankings(profile, shop, log)                     # Astral / EBL monthly ranking payouts
+        self.stealable = ST.StealableTitles(profile, log)                          # the 18 transferable titles
+        self.stealable.covered = lambda: bool(self.title.held())
         for s in (self.vortex, self.boss, self.mimesis, self.apo, self.points):
             s.titles = self.title.grant_title
         self.boss.send = lambda msgs: self.send(msgs)
         self.systems = [self.chromin, self.hitac, self.fever, self.title, self.trek, self.infiltration, self.urgent, self.end] + \
             [s for s in (self.fiesta, self.invasion) if s] + [self.vortex, self.boss, self.mimesis, self.apo, self.rbp, self.experiment,
-                                                            self.points, self.strife, self.tdm, self.sc, self.rzone, self.spaceball, self.ctb, self.monthly]
+                                                            self.points, self.strife, self.tdm, self.sc, self.rzone, self.spaceball, self.ctb, self.monthly,
+                                                            self.stealable]
         self.send = lambda msgs: None            # bound per session
         self.world = None
         self.requests = {}
@@ -164,7 +168,8 @@ class ExtraEvents:
             for name, fn in (('tdm', lambda: self.tdm.match and self.tdm.match.close('logout')),
                              ('sc', lambda: self.sc.match and self.sc.match.close('logout')),
                              ('ctb', lambda: self.ctb.end_raid(None)),
-                             ('mimesis', self.mimesis.leave_run)):
+                             ('mimesis', self.mimesis.leave_run),
+                             ('titles', self.stealable.close)):
                 try:
                     fn()
                 except Exception:

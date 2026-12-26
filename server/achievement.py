@@ -229,6 +229,12 @@ def state(p):
     return p.d.setdefault('achievements', {'score': {}, 'set': {}, 'level': {}, 'date': {}, 'titles': [], 'title': -1})
 
 
+def owned_titles(p):
+    """The titles the pilot can wear: the permanent ones, then the transferable ones held now (stealable_titles.py)."""
+    import stealable_titles as ST
+    return state(p)['titles'] + ST.held_keys(p)
+
+
 def target(c):
     return len(c['set']) if 'set' in c else c.get('value', 1)
 
@@ -407,13 +413,16 @@ class Achievements:
             if c and c['class_name'] and self.score(aid, c) > 0:
                 running.append((self.score(aid, c) / max(target(c), 1), self.info(aid, lv + 1, self.score(aid, c))))
         nxt = [x for _, x in sorted(running, key=lambda r: -r[0])[:NEXT]]
-        titles = [mod('AchievementTitleCommand', key=k, id=TITLES[k]) for k in st['titles'] if k in TITLES]
+        titles = [mod('AchievementTitleCommand', key=k, id=TITLES[k]) for k in owned_titles(self.p) if k in TITLES]
         return ('AchievementListCommand', dict(unlockAchievements2=[], nextAchievements=nxt, displayTitleId=st['title'],
                                                titleCommandList=titles, list=done, unlockAchievements1=[x for _, x in running]))
 
     def title_msgs(self):
         """The title on the ship (record: 0|n|t|<user>|<id>|<key>); empty if none."""
+        import stealable_titles as ST
         t = state(self.p)['title']
+        if t in ST.KEYS and ST.KEYS[t] not in ST.held_keys(self.p):      # lost since the last session: put right at the first tick
+            return []
         return [legacy('0|n|t|%d|%d|%s' % (self.p.user_id, t, TITLE_KEYS[t]))] if t in TITLE_KEYS else []
 
     def request(self, f):
@@ -422,7 +431,7 @@ class Achievements:
         t = int(f.get('displayTitleId') or 0)
         msgs = []
         if t and t != st['title']:
-            if t == -1 or TITLE_KEYS.get(t) in st['titles']:
+            if t == -1 or TITLE_KEYS.get(t) in owned_titles(self.p):
                 with self.p.lock:
                     st['title'] = t
                     self.p.dirty = True

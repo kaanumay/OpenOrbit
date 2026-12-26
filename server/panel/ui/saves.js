@@ -183,7 +183,7 @@ const SE_TABS = [
   ['pilot', N('Pilot'), 'user', 'pilotSheet_normal'], ['skills', N('Pilot sheet'), 'layers', null], ['hangar', N('Hangar'), 'hangar', 'hangar_normal'], ['drones', N('Drones'), 'drone', null],
   ['pet', 'P.E.T.', 'paw', 'pet_normal'], ['inventory', N('Inventory'), 'box', 'assembly_normal'], ['ammunition', N('Ammunition'), 'ammo', null],
   ['sources', N('Resources'), 'gem', 'refinement_normal'], ['boosters', N('Boosters'), 'zap', 'booster_normal'], ['maintenance', N('Maintenance'), 'wrench', 'settings_normal'],
-  ['stats', N('Statistics'), 'star', null],
+  ['titles', N('Titles'), 'crown', null], ['stats', N('Statistics'), 'star', null],
 ];
 const SE_CATEGORY = { all: N('All'), ship: N('Ships'), design: N('Ship designs'), laser: N('Lasers'), rocket_launcher: N('Rocket launchers'), generator: N('Generators'),
   extras: N('Extras and CPUs'), module: N('Modules and cores'), heavy: N('Heavy weapons'), drone: N('Drones and formations'), pet: 'P.E.T.', ammunition: N('Ammunition'),
@@ -195,7 +195,7 @@ const SE_RESET = [['hints', N('Show tips again (closed and already shown ones, e
   ['ui', N('Reset menu bars and window positions')], ['game_settings', N("Reset the game's Settings window (graphics, sound, gameplay)")],
   ['active_quests', N('Drop accepted missions (finished ones stay)')], ['history', N('Clear the logbook and account history')]];
 const SE_FIELD = { name: N('Pilot name'), company: N('Company'), level: N('Level'), ep: N('Experience (EP)'), credits: N('Credits'), uridium: N('Uridium'), honor: N('Honor'),
-  premium: 'Premium', active_ship: N('Active ship'), look: N('Look'), map: N('Map'), hp: N('Ship hit points'), shield: N('Ship shield'),
+  premium: 'Premium', active_ship: N('Active ship'), look: N('Look'), map: N('Map'), title: N('Pilot title'), hp: N('Ship hit points'), shield: N('Ship shield'),
   skill_points: N('Unspent pilot points'), log_disks: N('Log disks'), skill_resets: N('Skill resets done') };
 const SE_OTHER = { favorite: N('Favorite'), config: N('Config in use'), position: N('Position'), key_bindings: N('Key bindings'), cbs_stations: N('Clan Battle Stations reset'), ...Object.fromEntries(SE_RESET) };   // changes without a value to show (save_editor._other)
 
@@ -209,6 +209,7 @@ function seClose() { SE.slot = null; SE.v = null; renderSaves(); }
 async function renderEditor() {
   await loadGameImages();
   if (!GI.index) return seLock();
+  if (!SE.titles) SE.titles = await act(() => api('/api/editor/titles'));
   if (!SE.v) {
     const v = await act(() => api('/api/editor?id=' + encodeURIComponent(SE.slot)));
     if (!v) { SE.slot = null; return renderSaves(); }
@@ -304,6 +305,7 @@ const seTabDescription = id => T({ pilot: N('Name, company, level, experience, h
   inventory: N('Unequipped items: equip them, change their level or delete them.'), ammunition: N('Laser ammo, rockets, mines and special ammo.'),
   sources: N('Ores in the cargo and collectible resources.'), boosters: N('Timed bonuses and their remaining time.'),
   maintenance: N('Repair, home station, key bindings and state resets.'),
+  titles: N('The title over your ship.'),
   stats: N('Rank point breakdown, destroyed aliens and players, deaths, gate times.') }[id]);
 
 function seBar(v) {
@@ -338,7 +340,8 @@ function seIdentity(v) {
 
 function seMenu(v) {
   const n = { hangar: v.ships.length, drones: v.drones.length, inventory: v.inventory.filter(e => !seIsEquipped(e)).length, boosters: v.boosters.length,
-    sources: v.sources.length + v.ores.filter(c => c[2]).length, ammunition: v.ammunition.filter(c => c[1]).length };
+    sources: v.sources.length + v.ores.filter(c => c[2]).length, ammunition: v.ammunition.filter(c => c[1]).length,
+    titles: v.titles.owned.length + v.titles.stealable.filter(x => x.holder === 'me').length };
   return h('nav', { class: 'card se-menu' }, SE_TABS.map(s => h('button', { class: s[0] === SE.tab ? 'on' : '', type: 'button',
     onclick: () => { if (SE.tab !== s[0]) { SE.tab = s[0]; seSelClear(); $('#content').scrollTop = 0; seRender(); } } },
   seTabIcon(s, 20), h('span', null, T(s[1])), n[s[0]] ? h('span', { class: 'se-count' }, fmtN(n[s[0]])) : s[0] === 'pet' && !v.pet ? h('span', { class: 'se-count none' }, '—') : null)));
@@ -1214,8 +1217,49 @@ function seCbsReset(v) {
       btn(T('Reset all stations ({0})', list.length), () => reset(list, T('Reset all Clan Battle Stations?')), 'sm danger', 'trash', { disabled: ro || !list.length })));
 }
 
+// Titles (save_editor.titles, data/titles.json): the worn one on top, below it one list with a filter. A row is a button (take, add or wear);
+// the rules and where a title comes from are in tooltips. Colours: the client's own per title (yellow unless it has one)
+const SE_TITLE_FILTER = { stealable: N('Stealable'), owned: N('Owned'), coloured: N('Custom color'), all: N('All') };
+const SE_TITLE_MAX = 60;                  // rows drawn before "Show all"
+const titleName = k => { const t = SE.titles?.titles[k]; return t ? t.name[I18N.lang] || t.name.en : k; };
+const titleColor = k => '#' + (SE.titles?.titles[k]?.colour || SE.titles?.default_colour || 'ffff00');
+const seTitle = k => k ? h('span', { class: 'se-title', style: { color: titleColor(k) } }, '<' + titleName(k) + '>') : h('span', { class: 'muted' }, T('No title worn'));
+const seInfo = (...lines) => h('span', { class: 'se-info', tabindex: 0, role: 'note' }, icon('info'), h('span', { class: 'se-info-text' }, lines.map(x => h('span', null, x))));
+function seTitles(v) {
+  const ro = v.read_only, t = v.titles, all = SE.titles?.titles || {}, q = (SE.titleSearch || '').toLowerCase(), kind = SE.titleFilter || 'stealable';
+  const holders = Object.fromEntries(t.stealable.map(x => [x.key, x])), mine = new Set([...t.stealable.filter(x => x.holder === 'me').map(x => x.key), ...t.owned]);
+  const bare = name => name.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, '') || name;          // "-=[ Streuner ]=-"
+  const list = [...t.owned.filter(k => !all[k]), ...Object.keys(all)].filter(k => (kind === 'all' || (kind === 'owned' ? mine.has(k) : kind === 'coloured' ? all[k]?.colour : holders[k]))
+    && (!q || k.toLowerCase().includes(q) || titleName(k).toLowerCase().includes(q)));
+  const row = k => {
+    const x = holders[k], own = mine.has(k), worn = k === t.worn;
+    const drop = x ? { operation: 'hold_title', title: k, hold: false } : { operation: 'titles', remove: [k] };
+    const get = own ? { operation: 'title', title: k } : x ? { operation: 'hold_title', title: k, hold: true } : { operation: 'titles', give: [k] };
+    const from = x ? (!own && x.holder ? bare(x.name) + ' · ' + x.map : '') : '';
+    return h('div', { class: 'se-title-row' + (own ? ' own' : '') },
+      h('button', { type: 'button', class: 'se-title-pick', disabled: ro || worn, onclick: () => seApply(get),
+        title: x ? (own ? '' : from ? T('Held by {0} on {1}', bare(x.name), x.map) : T('On a random alien when the server starts')) : all[k]?.kind === 'achievement' ? T('Achievement title') : T('Event or ranking title') },
+      seTitle(k), from ? h('span', { class: 'se-title-from' }, from) : null,
+      h('span', { class: 'se-title-act' }, worn ? T('Worn') : ro ? '' : own ? T('Wear') : x ? T('Take') : T('Add'))),
+      own && !ro ? btn('', () => seApply(drop), 'ghost sm icon', 'x', { title: x ? T('Give up: it goes to a random alien') : T('Remove') }) : null);
+  };
+  return h('div', { class: 'card se-card' },
+    h('div', { class: 'se-title-worn' }, h('b', null, v.pilot.name), seTitle(t.worn),
+      t.worn && !ro ? btn('', () => seApply({ operation: 'title', title: '' }), 'ghost sm icon', 'x', { title: T('Take off') }) : null),
+    h('div', { class: 'row wrap', style: { gap: '10px', margin: '14px 0 12px' } },
+      h('div', { class: 'seg' }, Object.entries(SE_TITLE_FILTER).map(([k, name]) => h('button', { type: 'button', class: k === kind ? 'on info' : '',
+        title: k === 'coloured' ? T('The game sets the color of each title.') : '', onclick: () => { SE.titleFilter = k; SE.titleAll = false; seRender(); } }, T(name) + (k === 'owned' && mine.size ? ' ' + mine.size : '')))),
+      kind === 'stealable' ? seInfo(T('Destroy the holder to take a title. There is one of each.'), T('You lose it when destroyed, except in a Galaxy Gate.'),
+        T('Also lost: 48 h offline, 2 h in a safe zone or gate, or under 8 daily quests per 48 h (the first 48 h are free).')) : null,
+      h('span', { class: 'spacer' }),
+      h('input', { class: 'input game-search', placeholder: T('Search…'), value: SE.titleSearch || '', oninput: e => seSearch(e, x => { SE.titleSearch = x; }) })),
+    list.length ? h('div', { class: 'se-titles' }, (SE.titleAll ? list : list.slice(0, SE_TITLE_MAX)).map(row)) : h('div', { class: 'empty' }, T('No titles match.')),
+    list.length > SE_TITLE_MAX && !SE.titleAll ? h('div', { class: 'row', style: { justifyContent: 'center', marginTop: '10px' } },
+      btn(T('Show all ({0})', fmtN(list.length)), () => { SE.titleAll = true; seRender(); }, 'ghost sm')) : null);
+}
+
 const SE_RENDER = { pilot: sePilot, skills: seSkills, hangar: seHangar, drones: seDrones, pet: sePet, inventory: seInventory, ammunition: seAmmo, sources: seResources,
-  boosters: seBoosters, maintenance: seMaintenance, stats: seStats };
+  boosters: seBoosters, maintenance: seMaintenance, titles: seTitles, stats: seStats };
 
 // Statistics (read-only; save_editor.stats): rank points, kills, deaths, gates and their times, best results of the modes
 const SE_POINTS = [['ExperiencePoints', N('Experience (EP)')], ['honorPoints', N('Honor')], ['yourLevel', N('Level')], ['npcShotPoints', N('Alien points')],
@@ -1248,7 +1292,7 @@ function seStats(v) {
 // ---- summary of changes, save, discard
 function seChanges() {
   const f = SE.v.diff, ro = SE.v.read_only;
-  const value = (k, x) => x == null ? '—' : k === 'company' ? COMPANY_TAG[x] || x : k === 'active_ship' || k === 'look' ? itemName(x) : k === 'premium' ? (x ? T('On') : T('Off'))
+  const value = (k, x) => x == null ? '—' : k === 'company' ? COMPANY_TAG[x] || x : k === 'active_ship' || k === 'look' ? itemName(x) : k === 'title' ? seTitle(x) : k === 'premium' ? (x ? T('On') : T('Off'))
     : typeof x === 'number' ? fmtN(x) : String(x);
   const section = (title, ...contents) => contents.flat().filter(Boolean).length ? h('div', { class: 'se-diff' }, h('div', { class: 'lbl' }, title), ...contents) : null;
   const items = (o, cls) => Object.keys(o).length ? h('div', { class: 'se-diff-items' }, Object.entries(o).map(([l, n]) => h('div', { class: 'se-diff-item ' + cls },
@@ -1263,6 +1307,7 @@ function seChanges() {
       section(T('Levels'), f.levels.length ? h('div', { class: 'small' }, [...new Set(f.levels)].map(l => l === 'pet' ? 'P.E.T.' : itemName(l)).join(', ')) : null),
       section(T('Pilot sheet'), f.skills.map(([id, a, b]) => h('div', { class: 'se-diff-field' }, h('span', null, seSkillName(id)), h('s', null, a), icon('arrowR'), h('b', null, b)))),
       section(T('Equipment'), f.hardware ? h('div', { class: 'small' }, T('{0} items changed place (equipped, unequipped or moved).', f.hardware)) : null),
+      section(T('Titles'), (f.titles || []).map(([k, added]) => h('div', { class: 'se-diff-field' }, seTitle(k), h('span', { class: 'small muted' }, added ? T('Added') : T('Removed'))))),
       section(T('Other changes'), f.other.map(k => h('div', { class: 'small' }, T(SE_OTHER[k] || k)))),
       !f.number ? h('div', { class: 'empty' }, T('No changes.')) : null],
     foot: [btn(T('Close'), () => m.close(), 'ghost'), ro ? null : btn(T('Cancel'), () => { m.close(); seCancel(); }, 'danger', 'undo', { disabled: !f.number }),

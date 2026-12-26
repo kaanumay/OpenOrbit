@@ -196,14 +196,19 @@ def title(bot):
     return next((u for u, a, threshold in TITLES if st[a] >= threshold), None)
 
 
+def title_msg(n):
+    """The title over the bot's ship: a transferable one it holds (stealable_titles.py; everyone shows that off), otherwise its own, or None."""
+    import achievement as BS
+    import stealable_titles as ST
+    u = ST.bot_title(n.bot) or title(n.bot)
+    return legacy('0|n|t|%d|%d|%s' % (n.id, BS.TITLES[u], u)) if u in BS.TITLES else None
+
+
 def messages(n):
     """Title and drone messages that go out with the ship (like game.appearance)."""
-    import achievement as BS
     b = n.bot
-    out = []
-    u = title(b)
-    if u in BS.TITLES:
-        out.append(legacy('0|n|t|%d|%d|%s' % (n.id, BS.TITLES[u], u)))
+    t = title_msg(n)
+    out = [t] if t else []
     drones = drone_sequence(b)
     if drones:
         lv = drone_level(b)

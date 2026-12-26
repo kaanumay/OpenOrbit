@@ -1508,6 +1508,36 @@ class AlienTags(unittest.TestCase):
         self.assertEqual(tuple(k['owner_tag']), ('b', self.n.id))
         self.assertEqual(self.w.box_cmd(h, k)[1]['boxType'], 'FROM_SHIP_BLOCKED')
 
+    def test_a_transferable_title_follows_the_kills(self):
+        """stealable_titles.py on real ships: alien -> bot (its kill, a tagged alien the player finished) -> player and back to an alien."""
+        import community as TP
+        import stealable_titles as ST
+        now = time.time()
+        with patch.object(TP, 'GAME', NS(PROFILE=self.p, CURRENT=None)):
+            r = ST.register()
+            for t in r.titles:
+                r.titles[t] = ST.on_alien(29)                         # none on this map
+            r.titles['6'] = ST.on_alien(1, '84', now)
+            ST.put_mark(self.m, 6, now)
+            world_module.tag_alien(self.m, ('b', self.n.id), now)
+            with self.w.lock:
+                self.w.hit_npc(self.m.id, 10 ** 8, 1)
+            self.assertEqual(ST.bot_title(self.b), 'title_6')           # the player finished it, the tag was the bot's
+            self.assertIn('0|n|t|%d|6|title_6' % self.n.id, str(BG.extra_look(self.n)))
+            with self.w.lock:
+                BG.bot_die(self.w, self.n, npc=self.m)                  # by an alien
+            self.assertEqual((ST.bot_title(self.b), r.titles['6']['owner'], r.titles['6']['map']), (None, 'npc', 1))
+            m2 = world_module.NPC(91005, '84', 12300, 6000)
+            self.w.npcs[m2.id] = m2
+            ST.put_mark(m2, 6, r.titles['6']['since'])
+            self.b.dead_until = 0
+            n = self.embody(self.w, self.b, 12000, 6000)
+            with self.w.lock:
+                BG.kill_npc(self.w, m2, n, now)
+                self.assertEqual(ST.bot_title(self.b), 'title_6')
+                BG.was_killed(self.w, n)
+            self.assertEqual(ST.held_keys(self.p), ['title_6'])
+
     def test_escort_bot_shooting_the_players_target_leaves_the_tag_to_the_player(self):
         now = time.time()
         self.w.target = self.m.id

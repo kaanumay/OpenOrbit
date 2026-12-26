@@ -388,6 +388,31 @@ def skills(pr, m):
             'resets': st['resets'], 'max_resets': len(SKILL.Y['resets']), 'reset_price': SKILL.Abilities(pr, m, m.gates).reset_price()}
 
 
+def titles(pr):
+    """The pilot's titles: the one over the ship, the permanent ones, and who holds the 18 transferable ones (stealable_titles.py; the server
+    is the one this save starts). A save that has not been in the game since they exist has no holders yet (None)."""
+    import achievement as ACV
+    import map_links as H
+    import stealable_titles as ST
+    st = ACV.state(pr)
+    for k in st['titles']:
+        ACV.title_id(k)                                # an event title gets its id (achievement.Achievements does the same)
+    known = pr.d.get(ST.FIELD) or {}
+    rows = []
+    for i, key in ST.KEYS.items():
+        r = known.get(str(i))
+        rows.append({'key': key, 'holder': None if not r else 'me' if r['owner'] == 'player' and r.get('host') else r['owner'],
+                     'name': (r or {}).get('name') or '', 'map': H.name(r['map']) if r and r.get('map') else ''})
+    return {'worn': ACV.TITLE_KEYS.get(st['title']), 'owned': list(st['titles']), 'stealable': rows}
+
+
+def _held(d):
+    """The transferable titles the save's own pilot holds, the latest one last."""
+    import stealable_titles as ST
+    rows = [(r['since'], int(t)) for t, r in (d.get(ST.FIELD) or {}).items() if r['owner'] == 'player' and r.get('host')]
+    return [t for _since, t in sorted(rows)]
+
+
 def appearance(pr, m, original=None):
     import shop as SHP
     import pet as PETM
@@ -510,6 +535,7 @@ def appearance(pr, m, original=None):
         'all_ships': sorted(SHP.ITEMS['ships']),
         'stats': stats(p),
         'skills': skills(p, m),
+        'titles': titles(p),
     }
     if original:
         out['diff'] = diff(original, p.d)
@@ -629,12 +655,23 @@ def diff(a, b):
     pet_of = lambda d:{k: (d.get('pet') or {}).get(k) for k in ('name', 'level', 'ep', 'fuel', 'destroyed', 'slot')}
     if pet_of(a) != pet_of(b):
         level.append('pet')
+    import achievement as ACV
+    import stealable_titles as ST
+    titles_of = lambda d: (d.get('achievements') or {}).get('titles') or []
+    worn_a, worn_b = ((d.get('achievements') or {}).get('title', -1) for d in (a, b))
+    if worn_a != worn_b:
+        for k in titles_of(a) + titles_of(b):
+            ACV.title_id(k)
+        fields.append(['title', ACV.TITLE_KEYS.get(worn_a), ACV.TITLE_KEYS.get(worn_b)])
+    ta, tb = (set(titles_of(d)) | {ST.KEYS[t] for t in _held(d)} for d in (a, b))
+    title_changes = [[k, k in tb] for k in sorted(ta ^ tb)]            # [key, added]
     other = _other(a, b)
     layout_a, layout_b = _layout(a), _layout(b)
     hardware = len({t[-1] for t in layout_a ^ layout_b})
     return {'fields': fields, 'added': added, 'leaving': leaving, 'counts': counts, 'boosters': boost, 'levels': level,
-            'hardware': hardware, 'other': other, 'skills': skill,
-            'number': len(fields) + len(skill) + len(added) + len(leaving) + len(counts) + len(boost) + len(level) + (1 if hardware else 0) + len(other)}
+            'hardware': hardware, 'other': other, 'skills': skill, 'titles': title_changes,
+            'number': len(fields) + len(skill) + len(added) + len(leaving) + len(counts) + len(boost) + len(level) + (1 if hardware else 0) + len(other)
+            + len(title_changes)}
 
 
 # ------------------------------------------------------------------ operations
@@ -1652,6 +1689,59 @@ def op_reset(pr, m, o):
     pr.dirty = True
 
 
+def _title(key):
+    import stealable_titles as ST
+    if key not in ST.TITLES:
+        raise ValueError('Unknown title: %s', str(key))
+    return key
+
+
+def op_title(pr, m, o):
+    """The title over the ship ('' none): one of the pilot's own, like the pilot page's title picker (achievement.request)."""
+    import achievement as ACV
+    import stealable_titles as ST
+    st, key = ACV.state(pr), o.get('title') or ''
+    if key and key not in st['titles'] + [ST.KEYS[t] for t in _held(pr.d)]:
+        raise ValueError(_("The pilot doesn't have this title."))
+    st['title'] = ACV.title_id(key) if key else -1
+    pr.dirty = True
+
+
+def op_titles(pr, m, o):
+    """Permanent titles: give, remove (keys of data/titles.json; the transferable ones are op_hold_title's)."""
+    import achievement as ACV
+    import stealable_titles as ST
+    st = ACV.state(pr)
+    for key in o.get('give') or []:
+        if _title(key) in ST.IDS:
+            raise ValueError('Unknown title: %s', key)
+        if key not in st['titles']:
+            st['titles'].append(key)
+    for key in o.get('remove') or []:
+        if key in st['titles']:
+            st['titles'].remove(key)
+            if st['title'] == ACV.title_id(key):
+                st['title'] = -1
+    pr.dirty = True
+
+
+def op_hold_title(pr, m, o):
+    """A transferable title: the pilot takes it from whoever has it (as with a kill: it is put on, its first 48 h are free), or it goes
+    to a random alien."""
+    import achievement as ACV
+    import stealable_titles as ST
+    tid = ST.IDS.get(o.get('title'))
+    if tid is None:
+        raise ValueError('Unknown title: %s', str(o.get('title')))
+    held = _held(pr.d)
+    if bool(o.get('hold')) == (tid in held):
+        return
+    d = pr.d.setdefault(ST.FIELD, {})
+    d[str(tid)] = ST.on_player(pr, True, pr.d.get('position', {}).get('mapId')) if o.get('hold') else ST.on_alien()
+    ST.wear(ACV.state(pr), _held(pr.d))
+    pr.dirty = True
+
+
 def op_keybinds(pr, m, o):
     import saves as SAV
     pr.d['key_bindings'] = SAV.default_key_bindings()
@@ -1664,6 +1754,7 @@ OPS = {'pilot': op_pilot, 'give': op_give, 'carry': op_move, 'delete': op_delete
             'booster': op_booster, 'pet': op_pet, 'skills': op_skills, 'repair': op_repair, 'home_base': op_home_base, 'keybinds': op_keybinds, 'reset': op_reset,
             'rng': op_rng, 'cpu_charges': op_cpu_charges, 'duplicate': op_duplicate, 'match': op_match, 'copy_config': op_copy_config,
             'equip_many': op_equip_many, 'unequip_many': op_unequip_many, 'remove': op_remove, 'remove_cbs': op_remove_cbs, 'reset_cbs': op_reset_cbs, 'replace': op_replace, 'level_many': op_level_many,
+            'title': op_title, 'titles': op_titles, 'hold_title': op_hold_title,
             'duplicate_many': op_duplicate_many, 'trim': op_trim, 'design_all': op_design_all, 'fill_drones': op_fill_drones}
 
 

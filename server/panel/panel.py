@@ -2031,6 +2031,8 @@ def h_get(path, q):
         return SAV.editor_open(slot_arg(q))
     if path == '/api/editor/catalog':               # the character editor's item catalog
         return SAV.editor_catalog()
+    if path == '/api/editor/titles':                # every title: colour, names, kind
+        return SAV.editor_titles()
     if path == '/api/item_info':                   # values of the item tooltip (Hangar, Shop, character editor)
         return {'items': SAV.item_info()}
     if path == '/api/backups':
