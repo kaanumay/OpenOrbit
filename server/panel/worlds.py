@@ -648,7 +648,7 @@ def recipe_items():
         r = raw('recipes.json')['recipes'].values()
         parts = {l for x in r for l in x['parts']}
         result = {l for x in r for l in x['result']} | {l for l in parts if not l.startswith(('recipe_', 'currency_'))}
-        result |= {l for l in raw('client_items.json')['items'] if l.startswith(('ammunition_', 'resource_'))}
+        result |= {l for l in raw('client_items.json')['items'] if l.startswith(('ammunition_', 'resource_')) and l not in DATA.MENU_ONLY}
         _RECIPE_ITEMS['v'] = (sorted(parts), sorted(result))
     return _RECIPE_ITEMS['v']
 
@@ -1396,7 +1396,7 @@ def assembly(did):
 def item_list():
     """The item picker's list: the client's items (client_items.json) + currencies."""
     ist = raw('client_items.json')['items']
-    return sorted(set(ist) | {'currency_credits', 'currency_uridium', 'currency_honour', 'currency_experience'})
+    return sorted(set(ist) - DATA.MENU_ONLY | {'currency_credits', 'currency_uridium', 'currency_honour', 'currency_experience'})
 
 
 # ---- boxes and loot, galaxy gates, ores
