@@ -249,7 +249,8 @@ def hangar(game, q):
         for i, l in p.d['items'].items():
             place = places.get(int(i))
             # items on another ship are hidden; items in a config of this ship stay listed for the other config (as in game)
-            if (place and place[0] != sid) or l.startswith(('drone_', 'ship_')):          # drones and ships are also kept in the item record
+            if (place and place[0] != sid) or l.startswith('ship_') or (l.startswith('drone_') and l not in SHP.DESIGNS):
+                # drones and ships are also kept in the item record; drone designs stay (they are fitted via /hangar/move)
                 continue
             sale = shop.sale_value(l) if not l.startswith(SHP.QF.PREFIX) else None
             if targets(l) or (sale and not place):
