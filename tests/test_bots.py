@@ -1258,6 +1258,7 @@ class LootGatesPasses(unittest.TestCase):
     def test_battle_pass_season_pass_and_event_boxes(self):
         from bot import events as IX, passes as PASS
         b = self.bot(ambition=0.9)
+        b.hour = lambda: 1790000000.0                              # a fixed day: the season's quests of the day change with the date
         with patch.object(PASS, 'active_pass', return_value='halloween'):
             PASS.tick(b, 5)
             PASS.killed(b, '84', 2000)                             # what it does, not play time (details: server/test/test_bot_passes.py)

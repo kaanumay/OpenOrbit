@@ -185,6 +185,25 @@ class PanelChannel(unittest.TestCase):
         self.assertEqual(self.profile.ship_look(), look)
         self.assertFalse(self.call('/hangar/design', {'ship': ship, 'lootId': 'ship_x_design_y'})[1]['done'])
 
+    def test_drone_design_in_the_hangar(self):
+        self.profile.d['pilot']['credits'] = 10 ** 9
+        self.assertTrue(self.call('/shop/buy', {'lootId': 'drone_flax', 'category': 'drone', 'amount': 1})[1]['done'])
+        drone = self.profile.d['drones'][-1]
+        ship = self.profile.d['active_ship']
+        design = self.profile.new_item('drone_designs_havoc')
+        plain = [self.profile.new_item('drone_flax'), self.profile.new_item(self.profile.ship()['lootId'])]
+        inventory = {e['id']: e for e in self.call('/hangar')[1]['inventory']}
+        self.assertEqual((inventory[design]['slot'], inventory[design]['targets']), ('design', ['drone']))
+        self.assertFalse(set(plain) & set(inventory))                            # drones and ships themselves are not equipment
+        move = {'ship': ship, 'config': 1, 'item': design, 'target': 'drone', 'drone': drone['uid']}
+        out = self.call('/hangar/move', dict(move, direction='equip'))[1]
+        self.assertTrue(out['done'], out)
+        self.assertEqual(self.profile.drone_design_id(drone, 'design', 1, ship), design)
+        out = self.call('/hangar/move', dict(move, direction='kick'))[1]
+        self.assertTrue(out['done'], out)
+        self.assertFalse(self.profile.drone_design_id(drone, 'design', 1, ship))
+        self.assertIn(design, [e['id'] for e in self.call('/hangar')[1]['inventory']])
+
     def test_skylab_robot(self):
         collector = next(m for m in self.call('/skylab')[1]['modules'] if m['robot'] and m['level'] > 0)
         self.profile.d['pilot']['credits'] = 0

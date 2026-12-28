@@ -328,7 +328,7 @@ def trinity_equipment():
     t = AR.Trinity(pr)
     given = []
     t.grant = lambda loot, n: given.append(loot) or []
-    t.world = types.SimpleNamespace(send=lambda msgs: None, add_gate=lambda g: None, map_w=20800, map_h=12800)
+    t.world = types.SimpleNamespace(send=lambda msgs: None, add_gate=lambda g: None, auto_jump=lambda g, sec: None, map_w=20800, map_h=12800)
     t.run = dict(difficulty=2, arena=1)
     for i in range(20):
         t.wave_done(i, time.time())
