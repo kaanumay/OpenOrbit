@@ -658,6 +658,29 @@ def pet_drones():
     pet.tick(time.time())
     assert any(f.get('message', '').endswith('msg_pet_kamikaze-gear_cooldown_ready') for f in since(i)) and PETM.KAMIKAZE not in pet.ready
     assert [(b['effectAction'], b['effectId']) for b in since(i, 'PetBuffCommand')] == [(1, 5)]
+    # every P.E.T. activation empties the client's buff list: a cooldown still running is sent again with the seconds left, once
+    pet.ready[PETM.KAMIKAZE] = time.time() + 30
+    pet.tick(time.time())
+    pet.ready[PETM.KAMIKAZE] -= 12                                             # 12 seconds later (the same end for the client)
+    pet.buffs_sent[5] = pet.ready[PETM.KAMIKAZE]
+    i = len(SENT)
+    pet.tick(time.time())
+    assert not since(i, 'PetBuffCommand')
+    pet.repair()
+    pet.launch()
+    pet.tick(time.time())
+    pet.tick(time.time())
+    names = [x[0] for x in SENT[i:]]
+    buffs = since(i, 'PetBuffCommand')
+    assert [(b['effectAction'], b['effectId']) for b in buffs] == [(0, 5)] and 17 <= buffs[0]['addingParameters'][0] <= 18, buffs
+    assert names.index('PetHeroActivationCommand') < names.index('PetBuffCommand')
+    # one that ends between the activation and the next tick is still taken off the window
+    pet.activation_msg(0, 0)
+    pet.ready[PETM.KAMIKAZE] = time.time() - 1
+    i = len(SENT)
+    pet.tick(time.time())
+    assert [(b['effectAction'], b['effectId']) for b in since(i, 'PetBuffCommand')] == [(1, 5)]
+    pet.deactivate()
     pet.ready[PETM.KAMIKAZE] = time.time() + 30
     assert [f['active'] for f in [x[1] for x in pet.gear_msgs() if x[0] == 'PetGearActivationChangeCommand']] == [False]   # relaunch: still grey
     pet.d.update(destroyed=False, hp=pet.hp_max())
