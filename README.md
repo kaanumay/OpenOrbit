@@ -292,6 +292,11 @@ join from the panel's **Panel** page.
 language to `LANGUAGES` in `server/panel/lang.py`; `python server/panel/lang.py <code>` lists the texts still missing, with their
 English. Missing texts fall back to English, so a partial translation already works.
 
+**Reporting a problem:** *Share logs* on the **Server** page (or the **Panel** page) puts every log in one small `.zip` and
+writes a short technical summary. *Copy message* and *Copy .zip*, then Ctrl+V, post both in Discord; *Open an issue* starts a
+GitHub issue with the summary, and you drag the `.zip` into it. Your user name in paths, internet addresses, passwords, session
+keys and whispers are removed first; pilot names and room chat stay. The panel sends nothing by itself.
+
 ## Legal
 
 OpenOrbit is a fan project for personal, offline use. It is not affiliated with or endorsed by Bigpoint GmbH. DarkOrbit, the
