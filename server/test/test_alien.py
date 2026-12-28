@@ -255,7 +255,7 @@ def abilities(pr):
     assert len(w.gate.npcs) == 4 and all(w.npcs[i].gate for i in w.gate.npcs if i in w.npcs)
     w.gate = None
 
-    # Battleray: 3 Interceptors; invulnerable while alive and repairs 600 per second; rage (player + P.E.T.): x1.5, +2 summons, 30,000
+    # Battleray: 3 Interceptors; invulnerable while alive and repairs 600 per second; rage (player + P.E.T.): x1.5, 30,000
     b = npc('115')
     w.hit_npc(b.id, 100, 1)
     assert [w.npcs[k].tip for k in b.children] == ['111'] * 7          # forum 1885: 7 Interceptors per player
@@ -268,9 +268,10 @@ def abilities(pr):
     assert w.alien.laser_factor(b, time.time()) == 1.0
     w.alien.attacked(b, 999, time.time())                          # the P.E.T. attacked too
     assert w.alien.enraged(b, time.time()) and w.alien.laser_factor(b, time.time()) == 1.5
+    kill(w.npcs[next(iter(b.children))])
     b.next_summon = 0
     w.hit_npc(b.id, 100, 1)
-    assert len(b.children) == 9          # 7 + 2 from the rage
+    assert len(b.children) == 6                                   # no replacement while others live, not even in rage
     b.ab['repair'] = 0
     w.alien.summon_repair(b, time.time())
     assert b.hp == b.d['hp'] - 19400
@@ -278,6 +279,26 @@ def abilities(pr):
         kill(w.npcs[k])
     w.hit_npc(b.id, 50000, 1)
     assert b.hp < b.d['hp'] - 19400                               # the summons take damage when they die
+
+    # Destroying the Interceptors takes longer than the 15 s cooldown: the next wave comes only 15 s after the first hit without them, not
+    # with the next hit, or the Battleray could never be killed (issue 48). Uber Battleray (256) alike
+    for key, wave in (('115', 7), ('256', 2)):
+        b = npc(key)
+        w.hit_npc(b.id, 100, 1)
+        assert len(b.children) == wave
+        for k in list(b.children):
+            kill(w.npcs[k])
+        b.next_summon = time.time() - 5                           # the cooldown ran out during the fight against them
+        for _ in range(3):
+            hp0 = b.hp + b.shield
+            w.hit_npc(b.id, 1000, 1)
+            assert not b.children and b.hp + b.shield == hp0 - 1000, (key, len(b.children))
+        b.ab['vacant'] -= 15.1
+        w.alien.attacked(b, 999, time.time())
+        w.hit_npc(b.id, 1000, 1)
+        assert len(b.children) == wave + 2                        # the next wave; in rage 2 more
+        for k in list(b.children):
+            kill(w.npcs[k])
 
     # Invoke XVI: 8 Impulse II at 75% health, once
     v = npc('221', 0, 500)
