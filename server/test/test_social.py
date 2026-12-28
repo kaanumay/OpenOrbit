@@ -25,7 +25,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL           # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_hafta_sonu_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_weekend_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])
 import chat as CHT           # noqa: E402
 import mail as PS            # noqa: E402
@@ -300,7 +300,7 @@ def mail():
             o.s.social.mailer.add(PS.USER, 'konu %d' % k, 'text', sender='x')
         o.req('UserMessageInboxListRequest', startIndex=15)
         page = o.sock.last(j, 'UserMessageInboxListCommand')
-        assert page['startIndex'] == 15 and len(page['userMessageInfoCommandList']) == 7          # 22 mesaj: 15 + 7
+        assert page['startIndex'] == 15 and len(page['userMessageInfoCommandList']) == 7          # 22 messages: 15 + 7
         # attachment: the reward path
         # attachment: the reward path. The client shows attachments only in the info (70) message: a message with an attachment is added with that type; isReceived 1 = "Claim"
         extra = o.s.social.mailer.add(PS.SYSTEM, '', '', attachments=[('booster_ep-b01', 1), ('currency_uridium', 500)])

@@ -2,9 +2,9 @@
 aliens, and on seeing an enemy player they attack or flee depending on strength (ship.py's tactics), and respawn on the same map when they die.
 
 Pack settings:
-  basit_haritalar  {map class: bot count} (X-1, X-2, X-3, X-4, 4-X, X-5, X-6, X-7, X-8, 4-5, 5-X, BL): separately for each company's map
-  basit_guc        strength ratio (0.5 weak .. 2 strong): multiplier of the map's typical equipment
-  basit_dost       enemy / friendly ratio: the share of those from the map's company (0-1)
+  simple_maps      {map class: bot count} (X-1, X-2, X-3, X-4, 4-X, X-5, X-6, X-7, X-8, 4-5, 5-X, BL): separately for each company's map
+  simple_power     strength ratio (0.5 weak .. 2 strong): multiplier of the map's typical equipment
+  simple_friendly  enemy / friendly ratio: the share of those from the map's company (0-1)
 The roster is generated from these numbers when the pack is created (panel/bots.py); map assignment and equipment are here, deterministic by seed.
 """
 import random
@@ -87,7 +87,7 @@ def gear(map_id, power=1.0, r=random):
 
 
 def prepare(y, now):
-    """Simple mode loading: distributes the roster over the maps (the roster's basit_harita if it has one), sets up equipment and level; all
+    """Simple mode loading: distributes the roster over the maps (the roster's simple_map if it has one), sets up equipment and level; all
     online."""
     power = float(y.setting('simple_power', 1.0))
     places = distribute(y.setting('simple_maps') or DEFAULT_MAPS)

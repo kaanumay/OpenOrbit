@@ -19,14 +19,14 @@ class BugHunt(Base):
     def test_skylab_upgrade_finishing_with_a_quest_does_not_deadlock(self):
         skylab = SKY.Skylab(self.p, lambda *_: None)
         skylab.send = lambda msgs: None
-        skylab.quest = lambda **kw: (self.p.lock.acquire(), self.p.lock.release(), [])[2]     # gorev_takip.advance takes p.lock
+        skylab.quest = lambda **kw: (self.p.lock.acquire(), self.p.lock.release(), [])[2]     # quest_tracker.advance takes p.lock
         skylab.module('BASE_MODULE')['level'] = 5
         skylab.module('SOLAR_MODULE')['level'] = 5
         skylab.module('PROMETIUM_COLLECTOR')['upgrade'] = time.time() - 1
         t = threading.Thread(target=skylab.advance, daemon=True)
         t.start()
         t.join(3)
-        self.assertFalse(t.is_alive(), 'advance kilitlendi')
+        self.assertFalse(t.is_alive(), 'advance deadlocked')
         self.assertFalse(skylab.pending_quest)
 
     def test_alien_tick_runs_dots_and_capsules_without_bot_fights(self):

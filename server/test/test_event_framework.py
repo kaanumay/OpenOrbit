@@ -27,7 +27,7 @@ import game                   # noqa: E402
 import world as world_module                  # noqa: E402
 import map_links as H            # noqa: E402
 import event_calendar as CAL           # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_hafta_sonu_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_weekend_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
 import achievement as ACV         # noqa: E402
 import season as SZN           # noqa: E402
 import battle_pass as BPS    # noqa: E402
@@ -348,7 +348,7 @@ def daily_rewards():
     assert first(msgs, 'MiniClientRewardDayInfoCommand') == {'isClaimable': False, 'daysClaimed': 1}
     assert pr.resource('resource_collectable_golden-candy-corn') == 30
     assert first(o.mini_claim(), 'MiniClientRewardDayInfoCommand')['daysClaimed'] == 1         # received today
-    # H155: its data does not open the window, the layout opens the window at login: with --reklamsiz the data goes, the window is closed; the icon during the event
+    # H155: its data does not open the window, the layout opens the window at login: with --no-popups the data goes, the window is closed; the icon during the event
     import player_profile as PRF
     item = lambda ui: next(i for b in ui['featureBars'] for i in b['featureBarItems'] if i.get('itemId') == 'miniclient_reward')
     lay = pr.generate('@arayuz')

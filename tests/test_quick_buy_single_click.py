@@ -30,7 +30,7 @@ class QuickBuySingleClick(unittest.TestCase):
         self.shop = Shop(self.profile, copy.deepcopy(replies), lambda *args: None)
 
     def dispatch(self, fields):
-        # Mirrors the production dispatcher: unrouted requests never enter Magaza.handle.
+        # Mirrors the production dispatcher: unrouted requests never enter Shop.handle.
         return self.shop.handle('MenuActionRequest', fields) if self.shop.handles('MenuActionRequest', fields) else []
 
     def check_purchase(self, action, source, item):

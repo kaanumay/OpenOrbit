@@ -99,7 +99,7 @@ def timed(w, name, sec, value, item):
 
 
 def frost(w, item, c, now):
-    """Frost Field: the technique's effect once per second for sure_sn (technology.Technology.second: slowing and damage in the radius)."""
+    """Frost Field: the technique's effect once per second for the duration (technology.Technology.second: slowing and damage in the radius)."""
     if getattr(w, '_chest_freeze', 0) > now:
         w._chest_freeze = now + c['duration_sec']              # running: its duration is refreshed
         return []

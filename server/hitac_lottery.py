@@ -161,7 +161,7 @@ class HitacLottery:
             self.log('   Hitac ended: capsule draw (%d capsules) -> %s' % (n, ', '.join(got)))
         return msgs + (self.m.money_msgs() if got else [])
 
-    # ------------------------------------------------------------ piyango
+    # ------------------------------------------------------------ lottery
     def roll(self):
         rows = D.get('converter') or [['currency_uridium', 100, 1]]
         loot, amount, _ = random.choices(rows, [r[2] for r in rows])[0]

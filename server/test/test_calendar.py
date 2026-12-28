@@ -28,7 +28,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL           # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_hafta_sonu_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_weekend_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])
 import settings as SET             # noqa: E402
 import galaxy_gates as GT             # noqa: E402
@@ -281,7 +281,7 @@ def news():
     # login calendar: also at Prosperous (renewed per period)
     assert DRW.mini_event(ts(2026, 2, 18, 12)) == ('prosperous', 'prosperous-2026') and DRW.mini_event(ts(2026, 9, 1, 12)) == (None, None)
     # Command Center: clicks are counted in the profile, the counters of the client's news go to the info request
-    pr = Profile(game.TEMPLATE.entry.get('seed'), os.path.join(TMP, 'haber.json'))
+    pr = Profile(game.TEMPLATE.entry.get('seed'), os.path.join(TMP, 'news.json'))
     st = game.TEMPLATE.station(1)
     pr.d['position'].update(mapId=1, x=st['posX'], y=st['posY'])
     game.PROFILE = pr
@@ -364,7 +364,7 @@ def decorations():
     CAL.configure(['x'])
     SET.configure(path=False)
     on = lambda t: [(f['type'], f['active'], [a['value'] for a in f['attributes']]) for n, f in CAL.mood_cmds(CAL.active(t))]
-    assert (12, True, []) in on(ts(2026, 11, 28, 12)) and (14, True, []) in on(ts(2026, 4, 5, 12))     # Prometheus Days (PROPAGANDA_ASTEROIDS 12), Paskalya (EASTER2016 14): the client's enum ordinals
+    assert (12, True, []) in on(ts(2026, 11, 28, 12)) and (14, True, []) in on(ts(2026, 4, 5, 12))     # Prometheus Days (PROPAGANDA_ASTEROIDS 12), Easter (EASTER2016 14): the client's enum ordinals
     assert on(ts(2026, 12, 20, 12)) == [(10, True, [3]), (13, True, [])] and on(ts(2026, 10, 22, 12)) == []   # big icebergs in winter (ICEBERG 10); the December Fiesta Gate's decoration (13)
     ch = [(f['type'], f['active']) for n, f in CAL.mood_cmds(CAL.active(ts(2026, 12, 3, 12)), CAL.active(ts(2026, 12, 2, 12)))]
     assert (12, False) in ch and not any(t == 10 for t, a in ch)                                             # Prometheus ends, winter continues

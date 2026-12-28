@@ -31,7 +31,7 @@ class MultiClient:
         self.cfg, self.saves, self.direction, self.key, self.logs, self.log = cfg, saves, direction, key, logs, log
         self.lock = threading.RLock()
         self.is_open = {}                 # save -> {'proc', 'session', 'uid', 'start', 'pilot', 'daily'} ('proc' None: starting)
-        self.last = {}                  # save -> last close {'sure_sn', 'early', 'code', 'time', 'end_time'}
+        self.last = {}                  # save -> last close {'duration_sec', 'early', 'code', 'time', 'end_time'}
         self.last_backup = {}            # save -> last periodic backup
         self.on_exit = None            # the panel binds: () -> None (an extra client closed)
 
@@ -65,7 +65,7 @@ class MultiClient:
             return {e['proc'].pid for e in self.is_open.values() if e['proc'] is not None}
 
     def state(self, live=None):
-        """The panel's list: extra clients (with the server's live_status.json 'yereller': connected?, map, level)."""
+        """The panel's list: extra clients (with the server's live_status.json 'local_players': connected?, map, level)."""
         lv = {y.get('record'): y for y in ((live or {}).get('local_players') or [])}
         now = time.time()
         with self.lock:

@@ -26,7 +26,7 @@ import world                      # noqa: E402
 import event_maps as EVT     # noqa: E402
 import event_gate as EKP       # noqa: E402
 import event_calendar as CAL               # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_hafta_sonu_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_weekend_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
 
 SET.configure(path=False)
 G = EKP.GATES
@@ -450,7 +450,7 @@ def mimesis_chest():
         h = next(h for h, b in w2.boxes.items() if b['tip'] == 'MIMESIS_AI_ASSAILANT_BOX')
         old_choices, random.choices = random.choices, lambda rows, weights=None, **kw: [rows[0]]      # the effect that came out: the first (Heal)
         try:
-            with Fixed(0.0):                                            # %30'a girer
+            with Fixed(0.0):                                            # falls within the 30%
                 w2.take_box(h)
         finally:
             random.choices = old_choices
@@ -527,7 +527,7 @@ def bountiful():
     with Fixed(0.09):                                                   # 5% + 10 x 0.5% = 10%
         extra.finish('plutus')
     assert pr4.ammo(normal) == 1 and 'cpu_increase' not in extra.gate('plutus')
-    # etkinlik bitince CPU'lar silinir (wiki: "Use your Bountiful Alien CPUs before the event ends")
+    # the CPUs are deleted when the event ends (wiki: "Use your Bountiful Alien CPUs before the event ends")
     pr4.add_ammo(easy, 2)
     end = ES.EventEnd(pr4, extra.m, lambda s: None)
     end.tick(time.time())                                              # the event is running: the period is saved

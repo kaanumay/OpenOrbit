@@ -16,7 +16,7 @@ Flow (the recording has the list request and the "not enough resources" reply; t
   DispatchGetRewardPackageRequest  {dispatchId}: possible rewards (DispatchRewardModule lootId/amount/probability)
   DispatchGetGateListRequest       gates: a gate that is built and at wave 1 can be sent (1 GGEU), in progress, collectable
   DispatchSendGateRequest / DispatchCollectGateRewardRequest: gate dispatch, the gate's completion rewards when done
-In the profile: dispatch {slot, sent: {slot: {id, end_time}}, kapilar: {gate: end_time}}.
+In the profile: dispatch {slot, sent: {slot: {id, end_time}}, gates: {gate: end_time}}.
 """
 import json, os, random, time
 
@@ -36,7 +36,7 @@ AVAILABLE, IN_PROGRESS, READY = 0, 1, 2                    # StatusType (client)
 NO_RESOURCE, COLLECTED = 0, 1                             # DispatchLootMessageCommand.MessageType
 (SUCCESS_SEND_RETRIEVER, SUCCESS_SEND_GATE, SUCCESS_ADD_SLOT, ERROR_NO_GATE, ERROR_NO_SLOT, ERROR_NO_RESOURCE, ERROR_NOT_READY,
  ERROR_COLLECT, ERROR_SEND_RETRIEVER, ERROR_SEND_GATE, ERROR_INCOMPLETE_GATE, ERROR_MAX_SLOT) = range(12)   # DispatchMessageCommand
-EVENT_NONE, DISPATCH_DAY, GALAXY_GATE_DAY = 0, 1, 2          # DispatchActiveEventCommand.activeEvent (istemci enum'u)
+EVENT_NONE, DISPATCH_DAY, GALAXY_GATE_DAY = 0, 1, 2          # DispatchActiveEventCommand.activeEvent (the client's enum)
 
 
 def mod(name, **f):

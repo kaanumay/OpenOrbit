@@ -14,7 +14,7 @@ Selected aliens and boxes (2026-10-18, user report: selections reset when the ma
     "AutoAFKData", written when info arrives). When the window opens and the current map's key is missing, it replaces the dictionary
     with a new one (UIAssistantSystem.UpdateInfo): the selections of the other maps were deleted and only the new map was saved. The
     autopilot's box filter also reads the key directly (UnitComponentSystem.GetCollectables). The server keeps the selection independent
-    of the map (secim) and sends it with every map's key: boxes are the same on every map, aliens are those that appear on that map
+    of the map (selection) and sends it with every map's key: boxes are the same on every map, aliens are those that appear on that map
     (npc.json's table, those living on the map, those selected on that map). On save every key is compared with what the client holds;
     additions are selected, removals are dropped.
   - The client builds the lists on the right only from units and boxes it knows (GetNPCIDList, GetBoxList; once a second): those within

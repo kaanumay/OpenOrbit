@@ -3,14 +3,14 @@
 Server: the panel starts game.py with --multiplayer. The game (8081) and chat (7771) ports listen on all networks; the web login
 (80, 8090) stays local: each player logs in from the web.py on their own computer (a guest's points at this server with --remote). Settings
 come from an environment variable (OO_MULTIPLAYER, JSON; so they do not show on the command line): password (join password; empty: none),
-max_count (guest count), anahtar (the panel's management key), code (the panel's version: the guest's panel compares it), address (the listen
+max_count (guest count), key (the panel's management key), code (the panel's version: the guest's panel compares it), address (the listen
 address; default 0.0.0.0, 127.0.0.1 in a live test on a single computer: so the firewall prompt does not appear). Players on the same
 normal map share the aliens, boxes and ores and see each other (shared_maps.py); chat is shared.
 
 Account upload: before entering the game, the guest's panel sends its save over the game port by HTTP (game.handle hands over here if the
 first bytes are "GET "/"POST"; the game client's first packet starts with a length).
   GET  /misafir/bilgi                     the server's name, pilot, players, is a password needed, is there room
-  POST /misafir/giris {version, password, anahtar, address, profile}  -> {session, uid, version, ongoing}
+  POST /misafir/giris {version, password, key, address, profile}  -> {session, uid, version, ongoing}
        The save is kept in the server's memory, not written to disk: it does not show on the server's Saves page. The player id is
        replaced with a temporary id so that it is unique on the server (most saves start with the same id from the seed), and reverts to
        the old one when given back (in the id fields: convert_ids). Logging in again with the same key (connection lost, panel reopened)
@@ -18,9 +18,9 @@ first bytes are "GET "/"POST"; the game client's first packet starts with a leng
   address comes from it). GET  /misafir/profil?session=&key=&version=N&wait=25
        long poll: when a version newer than N of the save arrives (it saves every 10 s when the game changes; GuestProfile.save) or when
        the time is up -> {version, connected, finished, profile (if new)}. The guest's panel writes every new version to its own save slot.
-  POST /misafir/cikis {session, anahtar}   -> the final state; the session ends (the game connection closes if the game is open), the save
+  POST /misafir/cikis {session, key}   -> the final state; the session ends (the game connection closes if the game is open), the save
 is deleted shortly after Bodies are JSON; they may also be compressed with "Content-Encoding: gzip", and the response is compressed for
-whoever sends "Accept-Encoding: gzip". Management (only from 127.0.0.1, with the panel's key): POST /yonetim/kick {anahtar, session}: kick
+whoever sends "Accept-Encoding: gzip". Management (only from 127.0.0.1, with the panel's key): POST /yonetim/kick {key, session}: kick
 the guest. At login (LoginRequest) the client sends the sessionID given by the web login: for a guest it is the session key (find), for the
 server's own player it is web.py's SESSION (SETTINGS['local']: the token the panel produced for this launch; only from this computer).
 Wrong join passwords are limited per address (after ATTEMPT_LIMIT attempts a LOCK_SEC lock, 429).
@@ -28,10 +28,10 @@ When the server is shut down (the panel's "Stop") the guests' final state is pub
 
 Multi-client (clients opened with the other saves on this computer after the panel's PLAY; panel/multi_client.py): the server is opened in
 the same mode, accepts no guests (OO_MULTIPLAYER guest: false, address 127.0.0.1); on Host together with guests. Only from 127.0.0.1:
-  POST /local/add {anahtar, record, route}  -> {session, uid, ongoing}: the slot's profile.json is loaded as an extra player (LocalProfile:
+  POST /local/add {key, record, route}  -> {session, uid, ongoing}: the slot's profile.json is loaded as an extra player (LocalProfile:
        written directly to the file; if its id equals another player's on the server, a stable temporary id per save in memory).
        If the same slot is added again (the client was reopened) the session continues. The main save, the same pilot name and a full
-  server are rejected. POST /local/remove {anahtar, session}     -> if connected the game connection closes, the final state is written, the
+  server are rejected. POST /local/remove {key, session}     -> if connected the game connection closes, the final state is written, the
   slot is released GET  /local/session?session=              -> {uid, route, record}: web.py gives the extra client's login with this
 """
 import collections, gzip, hmac, json, os, random, re, secrets, socket, threading, time, zlib
@@ -51,7 +51,7 @@ END_SEC = 120                  # an ended session's final state can still be tak
 CHAT_PORT = 7771
 
 LOCAL_LOWER, LOCAL_UPPER = 2100000000, 2147000000     # temporary ids of the extra players (separate from the guests')
-LOCAL_MAX = 16               # the server's limit (the panel's own limit is smaller: coklu_en_cok)
+LOCAL_MAX = 16               # the server's limit (the panel's own limit is smaller: multi_client_max)
 
 SETTINGS = {'on': False, 'password': '', 'max_count': 4, 'key': None, 'code': '', 'address': '0.0.0.0', 'local': '', 'guest': True}
 COND = threading.Condition()
@@ -95,7 +95,7 @@ USER_ID_KEYS = {'who', 'uid', 'sender_id', 'recipient_ids', 'alici_idler', 'memb
 
 
 def convert_ids(x, old, new_):
-    """Replaces the player ids in the save (in place): pilot, clan news and message ('kim'), mail (sender_id, alici_idler),
+    """Replaces the player ids in the save (in place): pilot, clan news and message ('who'), mail (sender_id, recipient_ids),
     auction, clan account (balanceUserId). Only in fields that hold a player id: map, company, clan, quest ids and bids are not touched."""
     if isinstance(x, dict):
         for k, v in x.items():
@@ -124,7 +124,7 @@ class GuestProfile(PF.Profile):
         with self.lock:
             if not (self.dirty or force):
                 return
-            for k in range(5):                    # the session writes to the profile without a lock (like Profil.save)
+            for k in range(5):                    # the session writes to the profile without a lock (like Profile.save)
                 try:
                     text = json.dumps(self.d, ensure_ascii=False)
                     break
@@ -146,7 +146,7 @@ class Guest:
         self.session = None           # connected game session (game.Session)
         self.entry = time.time()
         self.last = time.time()        # last poll or connection
-        self.finished = False            # finished: cannot enter the game; the final state can be taken for BITIS_SN
+        self.finished = False            # finished: cannot enter the game; the final state can be taken for END_SEC
         self.end_time = 0.0
 
     def publish(self, text):
@@ -321,7 +321,7 @@ def entries():
 def tick(close_session):
     """Guest sessions that are not connected and have not been polled for a long time end, the saves of ended ones are released
     (game.autosave). Extra players too: released when the panel client closes (remove_local); if the panel closed, an extra player that
-    does not connect is released after BOSTA_SN."""
+    does not connect is released after IDLE_SEC."""
     now = time.time()
     for m in entries():
         if m.session is None and now - m.last > IDLE_SEC:
@@ -350,8 +350,8 @@ def shutdown(wait=2.0):
 
 # ------------------------------------------------------------------ multi-client: the other saves on this computer
 class LocalProfile(PF.Profile):
-    """The extra player's save: the file of its own slot (written like Profil). If its id equals another player's on the server (saves
-    start with the seed's id) it gets a stable temporary id per save in memory; it is written to the file with the real id (_metin)."""
+    """The extra player's save: the file of its own slot (written like Profile). If its id equals another player's on the server (saves
+    start with the seed's id) it gets a stable temporary id per save in memory; it is written to the file with the real id (_text)."""
 
     def __init__(self, seed, path, full, save):
         self.temporary = None
@@ -460,7 +460,7 @@ def finish_local(y, close_session, reason):
 
 
 def remove_local(b, close_session):
-    """POST /local/cikar."""
+    """POST /local/remove."""
     with COND:
         y = LOCAL_PLAYERS.get(str(b.get('session') or ''))
     if not y:
@@ -484,7 +484,7 @@ def local_players():
 # ------------------------------------------------------------------ send queue
 class SendQueue:
     """The send queue of each connection on the friend server: sending under the world lock does not wait for the network (a slow guest
-    must not stop the other players' loop). Order is kept; if the backlog exceeds SINIR the connection closes."""
+    must not stop the other players' loop). Order is kept; if the backlog exceeds LIMIT the connection closes."""
     LIMIT = 16 * 1024 * 1024
 
     def __init__(self, sock):

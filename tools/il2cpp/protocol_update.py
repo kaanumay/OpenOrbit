@@ -6,8 +6,8 @@ the differences (server/data/protocols/<version>/protocol_diff_<version>.md) and
 the active version is in server/data/protocols/version.txt, which the panel compares the client version with).
 
 Report: added / deleted messages, ones whose id changed, ones whose fields changed (added, deleted, order or type changed), ones whose
-encoding (write) and read steps (read; bit rotations) changed. Messages named in the server's source are marked "sunucuda kullanılıyor"
-(used on the server): look at those first. Fields whose name read_spec.py could not determine ('ad?') are fixed automatically if the
+encoding (write) and read steps (read; bit rotations) changed. Messages named in the server's source are marked "used by the server":
+look at those first. Fields whose name read_spec.py could not determine ('ad?') are fixed automatically if the
 field list has the same name and no conversion is needed (text, bool) (the same as what was done by hand in 1.1.114); the rest are in the report.
 Verification: run for 1.1.114 it is identical to the active protocol.json, and in protocol_read.json only the 3 fields fixed by hand differ.
 
@@ -165,7 +165,7 @@ def run(folder, do_apply=False, log=print):
     rep = os.path.join(out, 'protocol_diff_%s.md' % give)
     write_report(give, d, fixed, left, server_names(), rep)
     summary = {k: len(v) for k, v in d.items()}
-    summary.update(duzeltilen=len(fixed), ambiguous=len(left), version=give, report=rep)
+    summary.update(fixed=len(fixed), ambiguous=len(left), version=give, report=rep)
     log('   diff: %s' % json.dumps({k: v for k, v in summary.items() if k not in ('report', 'version')}, ensure_ascii=False))
     log('   report: %s' % rep)
     if do_apply:

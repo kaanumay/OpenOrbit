@@ -13,7 +13,7 @@ import time
 from . import speech as SPC
 
 TAG = 'CM'                    # the label shown for the moderator in chat and above their ship (clans cannot take it: clan.is_reserved)
-CHAT_ROLE = 'mod'              # in their own color via the client patch (panel/plugin/Yamalar.cs ModeratorRengi); the admin role would hide the label
+CHAT_ROLE = 'mod'              # in their own color via the client patch (panel/plugin/Patches.cs ModeratorColor); the admin role would hide the label
 WARNING_SEC = 1800                  # a second violation within this time after a warning mutes
 _LINK = re.compile(r'(https?://|www\.|discord\.gg|\b[\w-]+\.(com|net|org|gg|io|ru|tr|de)\b)', re.I)
 CHANNELS = ('global', 'company')

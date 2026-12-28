@@ -36,7 +36,7 @@ def storage():
                  lambda: WLD.patch(did, 'items.json', '/x', 1)):
         try:
             bad()
-            raise AssertionError('hata bekleniyordu')
+            raise AssertionError('an error was expected')
         except WLD.WorldError:
             pass
     # the standard world: a change goes to the draft, "save as a new world" carries the draft
@@ -119,7 +119,7 @@ def a3(did):
                  lambda: WLD.patch(did, 'boxes.json', '/boxes/PIRATE_BOOTY', {'reward': [['x', 1, 0]]})):
         try:
             bad()
-            raise AssertionError('hata bekleniyordu')
+            raise AssertionError('an error was expected')
         except WLD.WorldError:
             pass
     package = next(x for x in k['boxes'] if any(r[0] == 'package' for r in x['reward']))
@@ -162,7 +162,7 @@ def a3(did):
     assert WLD.ores(did, '8')['renew_sec'] == [30, 90] and any(x['id'] == '8' and x['changed'] for x in WLD.maps(did))
     try:
         WLD.patch(did, 'items.json', '/lasers/x', 1)
-        raise AssertionError('izinsiz yol')
+        raise AssertionError('path not allowed')
     except WLD.WorldError:
         pass
     assert WLD.game_map(did, '8')['ore']['special']
@@ -190,7 +190,7 @@ def a4(did):
     for bad in ({'periods': [['2026-01-01', '12-01']]}, {'periods': [['2026-02-30', '2026-03-01']]}):
         try:
             WLD.patch(did, 'events.json', '/events/halloween', bad)
-            raise AssertionError('hata bekleniyordu')
+            raise AssertionError('an error was expected')
         except WLD.WorldError:
             pass
     WLD.revert(did, 'events.json', '/events/sunburst')
@@ -205,7 +205,7 @@ def a4(did):
     for d, y, v in (('levels.json', '/levels', [0, 5, 5] + lv[3:]), ('ranks.json', '/thresholds', [1] + k['thresholds'][1:]), ('ranks.json', '/thresholds', [0, 1])):
         try:
             WLD.patch(did, d, y, v)
-            raise AssertionError('hata bekleniyordu')
+            raise AssertionError('an error was expected')
         except WLD.WorldError:
             pass
     WLD.patch(did, 'ranks.json', '/formula', dict(k['formula'], npc='2', none=5))
@@ -260,7 +260,7 @@ def quests(did):
     for bad in ([], [{'type': 'hunt', 'matches': []}], [{'type': 'uc'}]):
         try:
             WLD.new_quest(did, 'x', 1, bad, [])
-            raise AssertionError('hata bekleniyordu')
+            raise AssertionError('an error was expected')
         except WLD.WorldError:
             pass
     try:
@@ -310,10 +310,10 @@ open(sys.argv[1], 'w', encoding='utf8').write(json.dumps({
   'halloween': __import__('event_calendar').is_active('halloween'), 'agatus': __import__('event_calendar').forced('agatus'),
   'level': __import__('player_profile').level_for(10000), 'rank_npc': __import__('ranks').F['npc'],
   'gate_kind': __import__('galaxy_gates').K['gates']['alpha']['waves'][0]['alien_spawns'][0]['type'],
-  'gate': __import__('galaxy_gates').K['gates']['zeta']['part'], 'kapi_npc': world.CFG['types'].get(__import__('galaxy_gates').npc_type('zeta', 0, 0), {}).get('hp'),
+  'gate': __import__('galaxy_gates').K['gates']['zeta']['part'], 'gate_npc': world.CFG['types'].get(__import__('galaxy_gates').npc_type('zeta', 0, 0), {}).get('hp'),
 }, ensure_ascii=False))
 '''
-OUTPUT = os.path.join(TMP, 'sunucu.json')
+OUTPUT = os.path.join(TMP, 'server.json')
 
 
 def run(env, closed, new_):
@@ -378,7 +378,7 @@ def share(did):
     for bad in ('merhaba', WLD.CODE_PREFIX + 'bozuk!!'):
         try:
             WLD.from_code(bad)
-            raise AssertionError('hata bekleniyordu')
+            raise AssertionError('an error was expected')
         except WLD.WorldError:
             pass
     v['data']['npc.json'] = 'old'

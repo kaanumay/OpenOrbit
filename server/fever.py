@@ -34,7 +34,7 @@ def _hm(s):
 
 
 def cfg(now=None):
-    """The current set: the running date-ranged set ('setler'; repeats every 52 weeks) or the default set (D)."""
+    """The current set: the running date-ranged set ('sets'; repeats every 52 weeks) or the default set (D)."""
     d = datetime.date.fromtimestamp(time.time() if now is None else now)
     for s in D.get('sets', []):
         a, b = datetime.date.fromisoformat(s['start']), datetime.date.fromisoformat(s['bit'])

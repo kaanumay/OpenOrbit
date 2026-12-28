@@ -5,7 +5,7 @@ Hooks into the session: requests (REQUESTS), the profile's values in place of th
 roster, Evocation Chip count, energy in the indicator; login_msgs: QFC list), the shop's reward path (reward: N.O.V.A. and QFC items),
 the profile's bonuses (mods: equipped N.O.V.A.), the world (attach: at the station?, laser range).
 Stage 9b: Synthesis window (synthesis.py), cannon/breaker/drive/lens rewards and moving from storage, re-rolling the sub-attributes of
-drives/lenses (LockAttributeItemRerollRequest; particle.py). The in-flight shot is in the world's own module (parcacik.Atis).
+drives/lenses (LockAttributeItemRerollRequest; particle.py). The in-flight shot is in the world's own module (particle.Shot).
 """
 import armory as AU
 import nova as NV
@@ -15,7 +15,7 @@ import qfc as QF
 import resonator as RS
 import synthesis as SY
 
-LOCK_REQUESTS = {'LockAttributeItemRerollRequest'}            # sub-attributes of the drive/lens (parcacik.py)
+LOCK_REQUESTS = {'LockAttributeItemRerollRequest'}            # sub-attributes of the drive/lens (particle.py)
 REQUESTS = AU.REQUESTS | NV.REQUESTS | OP.REQUESTS | QF.REQUESTS | SY.REQUESTS | LOCK_REQUESTS | RS.Xeno.REQUESTS
 
 
@@ -42,7 +42,7 @@ class NewSystems:
     def attach(self, world):
         self.world = world
         self.nova.at_station = world.in_station
-        # bot range: a share of the real laser range (menzil_orani), so it does not fight at the very edge
+        # bot range: a share of the real laser range (range_ratio), so it does not fight at the very edge
         self.autopilot.laser_range = lambda: world.laser_range() * OP.D['range_ratio']
         self.autopilot.maps = world.omega_maps                   # selection lists: map -> the aliens that appear there
 

@@ -30,7 +30,7 @@ import panel_channel
 
 
 class FakeSession:
-    """Mirrors game.Session's shop and Skylab routing: on_packet -> Magaza.handle / Skylab.handle -> send."""
+    """Mirrors game.Session's shop and Skylab routing: on_packet -> Shop.handle / Skylab.handle -> send."""
 
     def __init__(self, profile, shop):
         self.profile, self.shop = profile, shop
@@ -49,7 +49,7 @@ class FakeSession:
     def on_packet(self, name, mid, fields, err):
         if self.shop.handles(name, fields):
             self.send(self.shop.handle(name, fields) or [])
-        elif name == 'HangarShipChangeShipModelRequest':                   # game.Session routes these outside Magaza.handle
+        elif name == 'HangarShipChangeShipModelRequest':                   # game.Session routes these outside Shop.handle
             self.send(self.shop.change_model(fields)[0])
         elif name == 'HangarShipAutoBuyCpuAmmoRequest':
             self.send(self.shop.auto_buy_ammo(fields))

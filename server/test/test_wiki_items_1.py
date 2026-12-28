@@ -24,7 +24,7 @@ sys.argv = ['game.py', TMP]
 import protocol as P          # noqa: E402
 import game                   # noqa: E402
 import event_calendar as CAL          # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_hafta_sonu_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_weekend_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])     # yearly events off (tests are date-independent)
 import world                  # noqa: E402
 import ship_module as GM       # noqa: E402
@@ -253,7 +253,7 @@ def premium():
 # ------------------------------------------------------------------ event designs
 def event_designs():
     """DRON_PET-16 / ETKINLIKLER-30: the Apocalypse designs give a temporary NPC laser damage per fitted piece while the event runs; the Goal Rush one
-    (Champion, Eostra) is deliberately absent (events.json goal_rush._kaynak)."""
+    (Champion, Eostra) is deliberately absent (events.json goal_rush._source)."""
     D = E['drone_designs']
     pre = 'drone_designs_'
     ads = [k for k, v in D.items() if 'per_event' in v]
@@ -343,7 +343,7 @@ def abilities():
     assert SA.ABILITIES['ability_aegis_repair-pod']['effect']['hp_repair'] == 180000            # Aegis itself does not change
 
     seed = game.TEMPLATE.entry.get('seed')
-    pr = Profile(seed, os.path.join(TMP, 'yetenek.json'))
+    pr = Profile(seed, os.path.join(TMP, 'skill.json'))
     pr.d['position'].update(mapId=5, x=STATION[0], y=STATION[1])
     pr.d['pilot'].update(credits=10 ** 7, uridium=10 ** 6)
     game.PROFILE = pr

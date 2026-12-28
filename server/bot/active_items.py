@@ -93,7 +93,7 @@ def battle_repair(w, n, now, hp):
 
 
 def energy_leech(w, n, now):
-    """Activated in a hard fight (tough alien or PvP); for the duration 10% of laser damage goes to HP (leech_payi)."""
+    """Activated in a hard fight (tough alien or PvP); for the duration 10% of laser damage goes to HP (leech share)."""
     from . import technology as TECH
     v = TECH_DATA['tech_energy-leech']
     if now < n.__dict__.get('leech_end', 0) or not ready(n, 'ela', now) or not TECH.use(n.bot, 'tech_energy-leech'):

@@ -1,6 +1,6 @@
 """Extras and CPUs: repair robots, R0K-T01, cargo CPU, HM-7, jump, cloak, Insta-Shield, Smart Bomb, extra slot.
 
-What is installed is bot.k['gear']['ekstra'] {loot: remaining uses (if it has uses) or 1}; the slot count is the ship's (items.json ships.extra) +
+What is installed is bot.k['gear']['extras'] {loot: remaining uses (if it has uses) or 1}; the slot count is the ship's (items.json ships.extra) +
 the extra_slot of the SLE CPUs. Shopping candidates (shopping.candidates): each extra's benefit to the bot as a share of its power score,
 by personality, level and permissions (a real player's priority order: repair robot first, then the CPUs that are useful to it).
 Effects: ship (repair), weapons (rocket cooldown), catalog (cargo), targets/selling (HM-7), abstract_sim (jump, cloak, PvP).

@@ -340,15 +340,15 @@ class Updater:
         staged = []                                       # (rel, temporary file, target)
         try:
             for rel, info in sorted(files.items(), key=lambda x: (x[0] == VERSION_FILE.replace(os.sep, '/'), x[0])):
-                new = z.read(info)                        # CRC zipfile'da denetlenir
+                new = z.read(info)                        # zipfile checks the CRC
                 dest = os.path.join(self.root, *rel.split('/'))
                 if os.path.isfile(dest):
                     with open(dest, 'rb') as fh:
                         if fh.read() == new:
                             continue
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
-                staged.append((rel, dest + '.guncelleme', dest))
-                with open(dest + '.guncelleme', 'wb') as fh:
+                staged.append((rel, dest + '.update', dest))
+                with open(dest + '.update', 'wb') as fh:
                     fh.write(new)
         except Exception:
             self._undo(staged, [], [], backup)

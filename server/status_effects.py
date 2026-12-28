@@ -105,7 +105,7 @@ class Effects:
         return hits
 
     def mods(self, now=None):
-        """The player's effects into the profile bonuses (player_profile.mods): slowness hiz, immobility sabit_hiz 0, accuracy drop."""
+        """The player's effects into the profile bonuses (player_profile.mods): slowness speed, immobility fixed_speed 0, accuracy drop."""
         out = {}
         if self.get('infection', now):
             out.update(laser=0.1, rocket=0.1, hp_multiplier=0.85)

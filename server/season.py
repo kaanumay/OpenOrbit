@@ -403,7 +403,7 @@ class Season:
             return 4 if done else 1
         return 5 if done else 2
 
-    # ------------------------------------------------------------ mesajlar
+    # ------------------------------------------------------------ messages
     def status_cmd(self, now=None, tips=False):
         st = self.st
         return ('SeasonPassStatusCommand', dict(pointsCost=list(COST), uridiumCost=list(UCOST), goldPass=bool(st.get('gold')),

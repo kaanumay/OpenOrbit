@@ -51,8 +51,8 @@ body[data-page=saves] .content > * { max-width: 1400px; }
     radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--company-color, var(--accent)) 12%, transparent), transparent 70%), var(--se-hangar);
   border-right: 1px solid var(--line); }
 .se-scene-ship > .sprite { position: relative; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .7)) drop-shadow(0 0 22px color-mix(in srgb, var(--company-color, var(--accent)) 25%, transparent));
-  animation: ke-suzul 7s ease-in-out infinite; }
-@keyframes ke-suzul { 50% { transform: translateY(-7px); } }
+  animation: ke-float 7s ease-in-out infinite; }
+@keyframes ke-float { 50% { transform: translateY(-7px); } }
 @media (prefers-reduced-motion: reduce) { .se-scene-ship > .sprite, .se-identity-scene > .sprite, .se-ship-scene > .sprite, .se-pet-scene > .sprite { animation: none; } }
 .se-scene-ship-name { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 600 12px var(--display); letter-spacing: .16em; text-transform: uppercase;
   color: var(--steel); text-shadow: 0 1px 8px #000; }
@@ -120,7 +120,7 @@ body.se-busy .se-main { opacity: .75; transition: opacity .2s .15s; pointer-even
   background: linear-gradient(180deg, transparent 55%, rgba(4, 9, 18, .7)),
     radial-gradient(80% 80% at 50% 55%, color-mix(in srgb, var(--company-color, var(--accent)) 16%, transparent), transparent 70%), var(--se-space);
   border-bottom: 1px solid var(--line); }
-.se-identity-scene > .sprite { position: relative; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .7)); animation: ke-suzul 7s ease-in-out infinite; }
+.se-identity-scene > .sprite { position: relative; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .7)); animation: ke-float 7s ease-in-out infinite; }
 .se-identity-head { display: flex; align-items: center; gap: 10px; margin-top: -30px; position: relative; min-width: 0; }
 .se-identity-name { font: 600 17px/1.2 var(--display); letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 22px; }
 .se-wallet { display: grid; gap: 4px; }
@@ -217,7 +217,7 @@ body.se-busy .se-main { opacity: .75; transition: opacity .2s .15s; pointer-even
 .se-ship-card { display: grid; grid-template-columns: minmax(240px, 34%) minmax(0, 1fr); padding: 0; overflow: hidden; }
 .se-ship-scene { position: relative; display: grid; place-items: center; min-height: 290px; overflow: hidden; border-right: 1px solid var(--line);
   background: radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--company-color, var(--accent)) 12%, transparent), transparent 70%), var(--se-hangar); }
-.se-ship-scene > .sprite { position: relative; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .7)); animation: ke-suzul 7s ease-in-out infinite; }
+.se-ship-scene > .sprite { position: relative; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .7)); animation: ke-float 7s ease-in-out infinite; }
 .se-ship-info { display: grid; gap: 14px; padding: 18px 20px; align-content: start; min-width: 0; }
 .se-ship-info > .seg { justify-self: start; }
 .card .se-ship-title { margin: 0; font: 600 22px/1.15 var(--display); letter-spacing: .04em; text-transform: none; }
@@ -264,7 +264,7 @@ body.se-busy .se-main { opacity: .75; transition: opacity .2s .15s; pointer-even
 .se-pet-scene { position: relative; display: grid; place-items: center; min-height: 280px; border-right: 1px solid var(--line); overflow: hidden;
   background: radial-gradient(80% 70% at 50% 55%, rgba(255, 185, 77, .12), transparent 70%), var(--se-space);
   --company-color: var(--amber); }
-.se-pet-scene > .sprite { position: relative; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .7)); animation: ke-suzul 6s ease-in-out infinite; }
+.se-pet-scene > .sprite { position: relative; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .7)); animation: ke-float 6s ease-in-out infinite; }
 .se-pet-body { padding: 18px 20px; }
 .se-pet-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .se-pet-slot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm);
@@ -382,7 +382,7 @@ body.se-busy .se-main { opacity: .75; transition: opacity .2s .15s; pointer-even
   .se-catalog { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .se-cat-list { grid-auto-flow: column; overflow-x: auto; }
 }
-/* Statistics tab (keIstatistik) */
+/* Statistics tab (seStats) */
 .se-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 24px; margin-bottom: 10px; }
 .se-stats .row { gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.06)); }
 

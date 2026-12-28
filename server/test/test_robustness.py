@@ -71,7 +71,7 @@ class FakeSock:
 def session(pr):
     # a request's error does not drop the session: the next request is processed, the stack trace goes to gs.log; a connection dropped by the client is not an "error"
     frame = lambda name: P.frame(P.encode_message(name, {}))
-    sock = FakeSock([frame('ReadyRequest') + frame('ReadyRequest'), ConnectionResetError(10054, 'koptu')])
+    sock = FakeSock([frame('ReadyRequest') + frame('ReadyRequest'), ConnectionResetError(10054, 'connection lost')])
     s = game.Session(sock, ('test', 0))
     seen = []
 
@@ -232,9 +232,9 @@ def mailer(pr):
     po = ML.Mail(pr)
     po.add(ML.INFO, 'attached', 'x', attachments=[('currency_credits', 5)])
     for k in range(ML.BOX_LIMIT + 20):
-        po.add(ML.USER, 'konu %d' % k, 'x')
+        po.add(ML.USER, 'subject %d' % k, 'x')
     incoming = pr.d['mailer']['incoming']
-    assert len(incoming) == ML.BOX_LIMIT + 1 and incoming[-1]['subject'] == 'attached' and incoming[0]['subject'] == 'konu %d' % (ML.BOX_LIMIT + 19)
+    assert len(incoming) == ML.BOX_LIMIT + 1 and incoming[-1]['subject'] == 'attached' and incoming[0]['subject'] == 'subject %d' % (ML.BOX_LIMIT + 19)
 
 
 def web():
@@ -290,7 +290,7 @@ def web():
         srv.server_close()
     assert '/unityApi/missing.php' in open(os.path.join(web_tmp, 'unknown.log'), encoding='utf8').read()
     try:
-        raise ConnectionResetError(10054, 'koptu')
+        raise ConnectionResetError(10054, 'connection lost')
     except ConnectionResetError:
         srv.handle_error(None, ('127.0.0.1', 5))
     assert 'ConnectionResetError' in open(os.path.join(web_tmp, 'errors.log'), encoding='utf8').read()

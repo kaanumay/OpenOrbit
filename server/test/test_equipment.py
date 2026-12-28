@@ -559,7 +559,7 @@ def pet_checks():
     assert hm and hm['heatLevel'] == 2 and hm['heatState'] == PETM.HEATING
     on = pr.mods()
     assert abs(on.get('npc', 0) - off.get('npc', 0) - 0.10) < 1e-9 and on.get('hp', 0) == off.get('hp', 0)
-    assert pr.d['ship']['hitMax'] == hp0 and pet.hp_max() > pm0                               # can bonusu P.E.T.'e (E5)
+    assert pr.d['ship']['hitMax'] == hp0 and pet.hp_max() > pm0                               # the HP bonus goes to the P.E.T. (E5)
     assert first(w.out, 'PetHitpointsUpdateCommand')['hitpointsMax'] == pet.hp_max()
     # G-HR1: when selected, 4 s of HEAT -7/s, P.E.T. health -3,750/s, 13,000/s to aliens in range (250)
     pet.config()['gears'].append(ghr[0])
@@ -637,7 +637,7 @@ def session():
 
 
 def drone_info():
-    """The hangar's drone info (CreateItemInfo: "Effect: weaponEffect%/shieldEffect%", ...Bouns > 0 mavi): level + design, as in combat."""
+    """The hangar's drone info (CreateItemInfo: "Effect: weaponEffect%/shieldEffect%", ...Bouns > 0 blue): level + design, as in combat."""
     pr = new_profile('drone_info')
     m = shop(pr)
     pr.d['drones'] = [dict(uid=k, lootId='drone_iris', level=6, points=0) for k in (1, 2)]

@@ -10,7 +10,7 @@ Client (menu item space_search, window 134, UISpaceSearchSystem; quests and rewa
     [PlanetCommand {planetId, planetPct, increase}]}; 2 reward tab -> SpaceSearchSectorRewardsCommand {rewards
     [SpaceSearchSectorRewards {unlock, count, range, received}]}; 3 claim reward (count = from; id 0); 4 quests -> SpaceSearchMissionListCommand
     {missions [EventQuestDefinitionModule {module, completed, claimed}]}. UpdateSpaceSearchKeyCommand {quantity} key count.
-Rules (official SSS, darkorbitwiki): 40 planets (8 regions); each exploration costs 1 FTL Key (resource_ftl-key); event Simple 50% (+3%), Moderate 30%
+Rules (official FAQ, darkorbitwiki): 40 planets (8 regions); each exploration costs 1 FTL Key (resource_ftl-key); event Simple 50% (+3%), Moderate 30%
 (+5%), Difficult 20% (+9%) and the reward package of its type (fixed + sub-package draw); when a planet reaches 100% the next one opens; 13 reward tiers
 by number of completed planets (titles at 16 and 36); 10 quests a day (1 fixed login, 9 random) give FTL Keys; when the event ends the
 keys are deleted.
@@ -117,7 +117,7 @@ class GalaxyTrek:
             st.update(day=day, quests=pick, value={}, finished=[])
             self.p.dirty = True
 
-    # ------------------------------------------------------------ komutlar
+    # ------------------------------------------------------------ commands
     def info_cmd(self):
         st = self.st
         return ('SpaceSearchInfoCommand', dict(planetIndex=min(st['planet'], PLANETS), planetPct=int(st['percent']), quantity=self.keys(),

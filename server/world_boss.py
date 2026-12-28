@@ -286,7 +286,7 @@ class WorldBoss:
             if row.get('title') and self.titles:
                 msgs += self.titles(row['title'])
             msgs += legacy_line('log_msg_worldboss_tier_increase', BOSSNAME='Dreadfyre Fortress', TIER=k)
-            self.log('   World Boss kademe %d' % k)
+            self.log('   World Boss tier %d' % k)
         return msgs
 
     def tick(self, now):
@@ -336,7 +336,7 @@ def scale(p, w, target=None):
 
 
 class WbRun:
-    """The battle in Treacherous Domain (the world's 'kapi')."""
+    """The battle in Treacherous Domain (the world's gate)."""
     key = 'world_boss'
 
     def __init__(self, mode, world, start, end, restore=None):
@@ -519,7 +519,7 @@ class WbRun:
                 self.phase = 2
                 self.next['revive'] = time.time() + 30
                 self.w.send([GALAXY.screen('The Fortress is vulnerable!', big=True)])
-                self.w.log('   World Boss: evre 2')
+                self.w.log('   World Boss: phase 2')
 
     def revive_guardians(self, count):
         down = [g for g in self.guardians if g.alive and g.downed]
@@ -554,7 +554,7 @@ class WbRun:
             self.phase = 3
             self.next['laser'] = time.time() + 5
             msgs.append(legacy('0|A|STM|log_msg_worldboss_half_health|%%BOSSNAME%%|Dreadfyre Fortress'))
-            self.w.log('   World Boss: evre 3')
+            self.w.log('   World Boss: phase 3')
         elif self.phase == 3 and left <= 0.1:
             self.phase = 4
             for g in self.guardians:
@@ -562,7 +562,7 @@ class WbRun:
             self.revive_guardians(4)
             self.next['radiation'] = time.time() + 10
             msgs.append(GALAXY.screen('The Guardians have returned for the last time!', big=True))
-            self.w.log('   World Boss: evre 4')
+            self.w.log('   World Boss: phase 4')
         for th in D['mine_thresholds']:
             if th not in self.mines_done and left <= th and self.phase in (2, 3, 4):
                 self.mines_done.add(th)
@@ -766,7 +766,7 @@ class WbRun:
             msgs.append(GALAXY.screen('key:log_msg_gg_completed_world_boss', big=True))
             msgs += self.rank_rewards(1.0)
             self.clear_adds()
-            w.log('   World Boss: Fortress yenildi')
+            w.log('   World Boss: Fortress defeated')
         return msgs
 
     def rank_rewards(self, share):

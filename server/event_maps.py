@@ -3,7 +3,7 @@
 If the map section of an event that is active on the calendar covers this map's class (X-2 … X-8, 4-4 …):
   - the event aliens are added to the map ('alien_spawns': type and count; "{x}" is the map class's version: event_curcubitor_x5); they respawn
     when killed, and do not spawn once the event ends
-  - summoning quota ('quota'): when this many event aliens are killed the bosses ('boss': kinds, count, sure_sn; 'in_order': types in turn)
+  - summoning quota ('quota'): when this many event aliens are killed the bosses ('boss': kinds, count, duration_sec; 'in_order': types in turn)
     spawn; if not killed in time they flee (the client's text: msg_curcubitor_ran_away / npc_event_boss_ran_away)
   - indicator ('info'): NpcEventInfoCommand / AgatusEventInfoCommand {textKey (the client's texts: curcubitor, agatusbreach,
     npc_valentine, npc_chaos-protegit), npcID, bossInfo {bossCount, leftToKill}, timeInfo {timeToNextSpawn, timeToEndSpawn s}}
@@ -18,9 +18,9 @@ If the map section of an event that is active on the calendar covers this map's 
   -> Icy)
   - hunt boxes ('boxes': the client's box type, count, contents, respawn) and boxes dropped by aliens ('box_drop': type ->
     {box type, probability, contents}; event types and the map's ordinary aliens, e.g. Luminium in Empyrian); no key needed, the P.E.T. also
-    collects them; when the contents open: all 'guaranteed' rows, from 'contents' either 'one_of' one reward by weight or 'hepsi' each with its own
+    collects them; when the contents open: all 'guaranteed' rows, from 'contents' either 'one_of' one reward by weight or 'all' each with its own
     probability ([lootId, count or [min, max], probability %]); also the NPC type's own 'box' (event gates)
-  - roaming alien (the event's 'rover', single or a list: Hitac 2.5 and from E8 Hitac 2.0): stays sure_sn in turn on the maps of the route,
+  - roaming alien (the event's 'rover', single or a list: Hitac 2.5 and from E8 Hitac 2.0): stays duration_sec in turn on the maps of the route,
     appears if the player is on that map, moves on to the next map when its time is up; when killed, after cooldown_sec it restarts from the
     start of the route (during the session)
   - group ('group': {kinds [[type, count]], interval_sec}): a group spawning together at a random place on the map; the next group only after
@@ -317,7 +317,7 @@ class MapEvents:
             if at == name and not alive and g['type'] in w.CFG_TYPES:
                 # darkorbitwiki (Hitac Mothership): "flies in a straight line between the ports and jumps to another map": it enters from
                 # the previous map's portal and flies straight to the next one's portal (player report 2026-10-30: it spawned at a random
-                # place and vanished when its time was up). Arrival: the end of its time on this map (sure_sn, adaptation)
+                # place and vanished when its time was up). Arrival: the end of its time on this map (duration_sec, adaptation)
                 prev, nxt, until = route_leg(rocket, g, now)
                 x, y = gate_to(w, prev) or w.random_spot()
                 n = w.spawn_npc_at(g['type'], x, y)

@@ -96,7 +96,7 @@ class TitleHunt:
     def faction(self):
         return self.p.d['pilot'].get('factionId', 2)
 
-    # ------------------------------------------------------------ komutlar
+    # ------------------------------------------------------------ commands
     def owner_cmds(self):
         out = []
         for tid in range(1, COUNT + 1):

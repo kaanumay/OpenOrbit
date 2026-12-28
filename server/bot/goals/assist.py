@@ -1,5 +1,5 @@
 """Assist: on a help call in chat (or a request by whisper), go to that map and attack the enemies. Who goes is decided by
-yonetici (helpfulness, company, strength, relationship; in Advanced mode the LLM); this is chosen as a goal intent (beyin.zorla).
+manager.py (helpfulness, company, strength, relationship; in Advanced mode the LLM); this is chosen as a goal intent (brain.py).
 A clan station's builder (clan_stations.go_to_station) uses it too: plan 'station' with the asteroid's point, where the ship flies and stays."""
 import math
 
@@ -34,7 +34,7 @@ class Helping(Goal):
             S.farm(bot, dt * 0.5, y)
 
     def concrete(self, bot, g, w, now):
-        """If the one asking for help is this world's hero, go to them (fighting the enemy is in govde's PvP logic: as if hunting). A station
+        """If the one asking for help is this world's hero, go to them (fighting the enemy is in ship.py's PvP logic: as if hunting). A station
         builder flies to the asteroid and stays within its range (cbs.json range)."""
         if g.target is None and bot.plan.get('station') and 'x' in bot.plan:
             import cbs as CB

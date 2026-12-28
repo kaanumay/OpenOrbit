@@ -13,7 +13,7 @@ import map_links as H
 from player_profile import Profile
 
 MAP_1_5, MAP_BL_1 = 17, 306
-GIVER = (19000, 11100)          # corner of 1-5 far from every portal (harita.structure picks such a corner)
+GIVER = (19000, 11100)          # corner of 1-5 far from every portal (map_links.structure picks such a corner)
 
 
 class QuestGiverDmz(unittest.TestCase):

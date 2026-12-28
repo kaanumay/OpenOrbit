@@ -133,7 +133,7 @@ def save():
     assert m and m.profile.user_id == out['uid'] and m.profile.user_id != host.user_id
     t = m.profile.d['test_ids']
     assert t['who'] == t['sender_id'] == out['uid'] and t['recipient_ids'] == [out['uid'], 7]
-    assert t['credits'] == original and t['flag'] is True                 # kimlik olmayan alanlara dokunulmaz
+    assert t['credits'] == original and t['flag'] is True                 # fields that are not ids are left alone
     back = m.export()
     assert back['pilot']['userId'] == original and back['test_ids']['recipient_ids'] == [original, 7]
     # the same key: the same session continues
@@ -167,7 +167,7 @@ def save():
     print('guest registration: ok')
 
 
-# ------------------------------------------------------------------ oyun portunda HTTP
+# ------------------------------------------------------------------ HTTP on the game port
 def http_path():
     srv = socket.socket()
     srv.bind(('127.0.0.1', 0))

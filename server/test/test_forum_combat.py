@@ -53,7 +53,7 @@ def jump():
 
 
 def warp():
-    """Ship Warp 200 U (Premium -%5), 10 sn; hareket iptal eder."""
+    """Ship Warp 200 U (Premium -5%), 10 s; moving cancels it."""
     assert IS.URIDIUM == 200 and IS.COUNTDOWN == 10
     pr = T.new_profile('fs_warp')
     W = IS.Warp(pr, lambda s: None)

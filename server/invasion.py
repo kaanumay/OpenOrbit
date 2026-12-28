@@ -1,4 +1,4 @@
-"""The old Invasion: a company race (roadmap Ö3; data data/extra_events.json 'istila').
+"""The old Invasion: a company race (roadmap Ö3; data data/extra_events.json 'invasion').
 
 Client: the menu item invasion (window 68) shows InvasionEventInitCommand {score_MMO, score_EIC, score_VRU, waveCount}; texts
 title_invasion, atk_wave_started (%COUNT%). Maps maps-config 61-69 (MMO / EIC / VRU Invasion).

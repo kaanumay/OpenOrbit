@@ -21,7 +21,7 @@ import upgrades as UPG
 
 D = PC.D['synthesis']
 RECIPES = {(r['target'], r['star']): r for r in D['recipes']}
-# Ö6: recipes that cannot be shown in Assembly (the client reads a recipe from its own data) -> the "title_assembly" tab (tools/esyalar_o6.py)
+# Ö6: recipes that cannot be shown in Assembly (the client reads a recipe from its own data) -> the "title_assembly" tab (tools/items_o6.py)
 EXTRA_D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'items_o6.json'),
                          encoding='utf8'))['extra_recipes']
 EXTRA = {(r['target'], r['star']): r for r in EXTRA_D['recipes']}

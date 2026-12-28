@@ -15,11 +15,11 @@ galaxy_gates.Run's (the wave format is gates.json's). Rules ('rule'):
   random          each map's waves in random order among themselves (a 'fixed' wave, Plutus, last; Gauntlet of Plutus)
   portals         this many portals on a map transition (all to a map in random order) and a return to base on the left; the maps are shuffled too,
                   the last map last (Trial of Terrors 3)
-  sure            the finishing time is measured (dead time included); best times in the profile (Gauntlet of Plutus's personal record)
+  duration        the finishing time is measured (dead time included); best times in the profile (Gauntlet of Plutus's personal record)
 From the waves in an 'option' group (Vortex's "or" waves) one is chosen on entry. A wave alien's 'box' drops when it dies
 (event_maps.py: Plutus Box, Demon Drone Box ...); 'extra_kinds' are non-wave kinds (Plutus's Warheads).
 Rewards ('reward'): EP, honor, credits, uridium and items (through the shop's reward function).
-In the profile: event_gates {gate: {ready, wave, can, order, start, done, last_day, last_year, last_end, best_sec, durations}}.
+In the profile: event_gates {gate: {ready, wave, hp, order, start, done, last_day, last_year, last_end, best_sec, durations}}.
 The Gauntlet of Plutus indicator uses the client's PlutusInfoCommand / PlutusStatusCommand (lives, mode, time left, best times).
 Gates with no calendar (no 'event'): Quarantine Zone and Compromising Invasion (roadmap stage 8), Permafrost Fissure (opened with the Subglacial CPU,
 45 waves, drops UFO and the Ufonit Proxium box: event_maps.roll) and Devolarium Attack (starter gate, with a quest).
@@ -473,7 +473,7 @@ class Run(GALAXY.Run):
         self.w.log('   %s: daily reset inside the gate, back to %s' % (self.g['name'], H.name(out['target'])))
 
     def radio_tick(self, now):
-        """When the permanent boss's (the npc type's 'radioactive'; Plutus) shield runs out, a radioactive field: after the warning, for sure_sn every
+        """When the permanent boss's (the npc type's 'radioactive'; Plutus) shield runs out, a radioactive field: after the warning, for duration_sec every
         second a player outside the green circles takes damage (no more than max_ratio of max HP), one inside heals; when the field
         ends, after cooldown_sec (if the shield is still 0) a new one (darkorbitwiki "Space Uncertainty", fandom)."""
         w, r = self.w, self.rad

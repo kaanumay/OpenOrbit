@@ -8,7 +8,7 @@ Flows in the record:
                                 and the next condition active. When "Return to the quest giver" becomes active a mark on the minimap (CreateMinimapMark)
   QuestGiverApproachedRequest -> return condition + QuestCompletedCommand + RemoveMinimapMark + rewards + QuestListCommand
   QuestCancelRequest         -> RemoveMinimapMark + QuestCancelledCommand + QuestListCommand
-Time-limited quest ("sure_sn"; a HASTE condition in the definition, its value the elapsed ms): if time runs out or the restriction is broken ("basarisiz": death,
+Time-limited quest ("duration_sec"; a HASTE condition in the definition, its value the elapsed ms): if time runs out or the restriction is broken ("failed": death,
 shooting a player of a company) QuestFailedCommand {id} (the client removes the quest with the "q2_failed_quest" message) + QuestListCommand; the quest
 can be accepted again. Time runs in real time (also after leaving the game).
 List states (the client's AcceptabilityType): 0 cannot be accepted (missing level/previous quest), 1 can be accepted, 2 in progress, 3 completed.
@@ -45,10 +45,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = GD.load('quests.json')
 QUESTS = {int(k): v for k, v in DATA['quests'].items()}
 MAX_QUESTS = DATA.get('max_quests', 5)      # the game's limit (the largest maxQuests in the record); in the game the panel setting applies
-EX = GD.load('quest_extras.json')       # E6 (tools/gorev_ekleri.py)
+EX = GD.load('quest_extras.json')       # E6 (tools/quest_extras.py)
 QUESTS.update({int(k): v for k, v in EX['quests'].items()})
 MAX_EVENT_QUESTS = EX['max_event_quests']
-POOLS = {}                                    # ('gunluk' | 'haftalik', difficulty) -> quests
+POOLS = {}                                    # ('daily' | 'weekly', difficulty) -> quests
 LEVEL_POOLS = {}                              # level (3 | 10 | 15 | 17) -> daily quests (offers one each day)
 for _q, _v in sorted(QUESTS.items()):
     if _v.get('pool'):
@@ -71,7 +71,7 @@ AVOID_DAMAGE = 8             # damage limit display (its value is the damage tak
 # ("all damage is recorded", target-less display) counts the damage taken. VISIT_MAP's COORDINATES sub-condition (match [x*100, y*100,
 # radius], client: CoordinatesCondition) completes on entering the radius of that point on the map. The id of the MISCELLANEOUS sub-condition
 # (client: GameDefineSystem.InitMiscellaneousConditionTypes) -> (session state, expected value): 3 visible, 4 hidden, 5 in a radiation
-# zone, 7 HP below one tenth (the session provides the state: Gorevler.state).
+# zone, 7 HP below one tenth (the session provides the state: Quests.state).
 ENDURANCE, DAMAGE, COORDINATES, MISCELLANEOUS = 3, 7, 11, 19
 MISC_STATE = {3: ('hidden', False), 4: ('hidden', True), 5: ('radiation', True), 7: ('low_hp', True)}
 START = '_bas'               # start time in the active quest's values (timed quests and challenges)
@@ -81,7 +81,7 @@ NOT_ACCEPTABLE, NOT_STARTED, RUNNING, COMPLETED = 0, 1, 2, 3
 REQ_LEVEL, REQ_PRE_QUEST, REQ_EXCLUSIVE_POOL = 0, 3, 6      # QuestRequirementType (6: EXCLUSIVE_POOL_QUEST_RUNNING)
 MARK_GIVER, MARK_TRADE = 1, 2            # mark id quest_<quest>_<n> (record: 1 on return)
 CAMPAIGN_SEC = 30 * 86400                 # starter campaign ("Level N" 502001-502006; ~1 month at a new server launch): the profile's
-                                          # 'kampanya' (the moment of opening when chosen in a new save) is visible for this long
+                                          # 'campaign' (the moment of opening when chosen in a new save) is visible for this long
 
 
 def mod(name, **f):
@@ -395,7 +395,7 @@ class Quests:
         with self.p.lock:
             self.st['active'][str(qid)] = vals
             self.p.dirty = True
-        self.log('   quest accepted: %d %s%s' % (qid, q['name'], ' (%d sn)' % q['duration_sec'] if q.get('duration_sec') else ''))
+        self.log('   quest accepted: %d %s%s' % (qid, q['name'], ' (%d s)' % q['duration_sec'] if q.get('duration_sec') else ''))
         msgs = [('QuestInitializationCommand', {'quest': self.definition(qid)}), self.list_cmd()] + self.mark_msgs(qid)
         msgs += self.event('level', value=self.p.d['pilot'].get('level', 1))        # "Level N": the current level
         return msgs + self.event('map', map=self.map_id) if self.map_id is not None else msgs

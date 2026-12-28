@@ -612,14 +612,14 @@ class MineReplay(unittest.TestCase):
         expiry = self.owner.p._infection_effect['end_time']
         self.owner_sent.clear()
         with patch('time.time', return_value=expiry - 600):
-            messages = self.owner.gorunum_msgs(time.time())
+            messages = self.owner.appearance_msgs(time.time())
         plague = [v for name, v in messages if name == 'VisualModifierCommand' and v['modifier'] == 57]
         self.assertEqual(len(plague), 1)
         self.assertTrue(plague[0]['activated'])
         self.assertEqual(plague[0]['additionalAttribute'], '600')
         self.assertFalse(self.owner_sent)
         with patch('time.time', return_value=expiry + 1):
-            self.assertFalse([v for name, v in self.owner.gorunum_msgs(time.time()) if name == 'VisualModifierCommand'])
+            self.assertFalse([v for name, v in self.owner.appearance_msgs(time.time()) if name == 'VisualModifierCommand'])
             self.owner.effects_tick(time.time())
         stops = [v for name, v in self.owner_sent if name == 'VisualModifierCommand' and v['modifier'] == 57]
         self.assertEqual([v['activated'] for v in stops], [False])

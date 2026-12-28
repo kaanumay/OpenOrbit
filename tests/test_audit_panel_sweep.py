@@ -98,7 +98,7 @@ class Infrastructure(unittest.TestCase):
         for rel, data in old.items():
             self.assertEqual(open(os.path.join(root, rel), 'rb').read(), data, rel)
         self.assertFalse(os.path.exists(os.path.join(root, 'server', 'b.py')))
-        left = [f for dp, dn, fn in os.walk(root) for f in fn if f.endswith('.guncelleme')]
+        left = [f for dp, dn, fn in os.walk(root) for f in fn if f.endswith('.update')]
         self.assertEqual(left, [])
 
     @unittest.skipUnless(os.name == 'nt', 'Windows named pipe')

@@ -25,7 +25,7 @@ def seconds_left(now=None):
 
 
 class Pass:
-    """data: {levels: [threshold points …] (total points for level i+1), ucretsiz: [[level, lootId, count]], vip: [[…]],
+    """data: {levels: [threshold points …] (total points for level i+1), free: [[level, lootId, count]], vip: [[…]],
     vip_points: ratio, vip_params: [...]}."""
 
     def __init__(self, profile, name, data, badge=None):

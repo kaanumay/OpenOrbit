@@ -255,7 +255,7 @@ class Chat:
         self.rooms = {}                  # private room name ('private_<name>') -> {'creator': id, 'members': set, 'invited': set}
         self.report_path = REPORT_PATH
 
-    # -------------------------------------------------------- dinleme
+    # -------------------------------------------------------- listening
     def start(self):
         """Starts listening -> the real port (the one the operating system picks if port 0 is given); None if the port is taken."""
         s = socket.socket()
@@ -297,7 +297,7 @@ class Chat:
                 break
             with self.lock:
                 self.seq += 1
-                ep = 'yerel_sohbet_%d_%d' % (int(time.time()) % 100000, self.seq)
+                ep = 'local_chat_%d_%d' % (int(time.time()) % 100000, self.seq)
                 c = Connection(self, sock, ep)
                 self.conns[ep] = c
             self.log('chat: connection %s' % ep)

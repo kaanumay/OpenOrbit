@@ -7,7 +7,7 @@ Rules (official FAQ 2013, fandom): a hidden commando team appears on a random co
 otherwise it escapes. The commandos do not shoot, a yellow dot on the minimap; when hit (or by EMP) they become visible; they give more reward than
 a normal alien (2x; sources say 2x/4x). In the evening hours (19-22) rounds follow one another; Thanksgiving week.
 Single-player adaptation: the team is on one of the player's company's X-2..X-8 maps; if the player is on that map (or arrives later)
-the remaining commandos spawn at a random place on the map. Team size, time between rounds and alien types are in the data (_uyarlama); with the
+the remaining commandos spawn at a random place on the map. Team size, time between rounds and alien types are in the data (_adaptation); with the
 'hidden_boss' probability of the round one of the commandos is a hidden Boss Kristallon (the loot of the Uber Kristallon; fandom Infiltration).
 Company ranking (official Turkish forum Infiltration FAQ: "will appear in the sidebar"; the company that destroys the team gets points): UpdateEventSummaryScoreCommand
 {scoreCommandList: [EventSummaryScoreCommand {score, factionModule}], eventEnd, eventType 'Infiltration'} (the client's UIScoreSystem

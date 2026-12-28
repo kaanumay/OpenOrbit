@@ -12,7 +12,7 @@ import protocol as P          # noqa: E402
 from player_profile import Profile     # noqa: E402
 import world                  # noqa: E402
 import event_calendar as CAL        # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_hafta_sonu_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are independent of the date: --event=none does not close day-bound weeklies (gg_weekend_* ...); for the current moment only force-opened, yearly and every-day events are open (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])     # yearly events are closed (tests are independent of the date)
 
 SENT = []
@@ -51,7 +51,7 @@ def main():
     gp = (__import__('paths').template('login.json') or '')
     entry = json.load(open(gp, encoding='utf8')) if os.path.exists(gp) else {}
     seed = entry.get('seed')
-    path = os.path.join(tempfile.gettempdir(), 'do_test_dunya_profil.json')
+    path = os.path.join(tempfile.gettempdir(), 'do_test_world_profile.json')
     if os.path.exists(path):
         os.remove(path)
     pr = Profile(seed, path)

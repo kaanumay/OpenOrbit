@@ -4,7 +4,7 @@ World: the change layer created in the panel's World Editor (save/worlds/<id>.js
 variable (panel/processes.py); if missing, the standard world (data/ as it is). Format:
   {"name": …, "patches": {"npc.json": {"/types/84": {...}, "/maps/5/npc": [...]}, "shop": {"/products/<lootId>": {...}}}}
 Patch: JSON Pointer (RFC 6901) -> full value (replacement at the entity level); {"$delete": true} deletes. A path without a parent is skipped.
-Virtual files (SANAL): content with no counterpart in data/, defined only by the world (the price and sale of shop products).
+Virtual files (VIRTUAL): content with no counterpart in data/, defined only by the world (the price and sale of shop products).
 Modules call load() on import: the world is chosen when the game starts. While the game is running only changes to LIVE files are applied
 (refresh: re-read when the file changes; game.watch_world refreshes the shop and the auction); the others when the server restarts.
 Standard library only (the panel uses it too).

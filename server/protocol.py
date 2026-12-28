@@ -410,14 +410,14 @@ def redact(fields, values=()):
     """Hides the secret fields and every text where these values appear (nested structures included).
     Note: the old text protocol also carries the session key (e.g. the client's "S|CFG|2|<user>|<sessionID>")."""
     if isinstance(fields, dict):
-        return {k: ('<gizlendi>' if any(s in k.lower() for s in SECRET_FIELDS) and isinstance(v, str) and v else redact(v, values))
+        return {k: ('<hidden>' if any(s in k.lower() for s in SECRET_FIELDS) and isinstance(v, str) and v else redact(v, values))
                 for k, v in fields.items()}
     if isinstance(fields, list):
         return [redact(v, values) for v in fields]
     if isinstance(fields, str):
         for s in values:
             if s in fields:
-                fields = fields.replace(s, '<gizlendi>')
+                fields = fields.replace(s, '<hidden>')
     return fields
 
 
@@ -450,7 +450,7 @@ def lz4_block(src, raw_len):
         for k in range(ml):
             out.append(out[start + k])
     if len(out) != raw_len:
-        raise DecodeError('LZ4: uzunluk tutmuyor (%d != %d)' % (len(out), raw_len))
+        raise DecodeError('LZ4: length mismatch (%d != %d)' % (len(out), raw_len))
     return bytes(out)
 
 

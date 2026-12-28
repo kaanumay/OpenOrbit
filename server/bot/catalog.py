@@ -2,7 +2,7 @@
 the ship's power values, the difficulty and expected income of maps, the portal network.
 
 Everything is generated from data: when a new ship, laser or alien is added (including through the World Editor) the bots recognize it
-on their own. A bot's equipment is a plain dictionary (gear): {'ship': loot, 'laser': {loot: count}, 'kalkan': {loot: count}, 'speed': {loot: count},
+on their own. A bot's equipment is a plain dictionary (gear): {'ship': loot, 'laser': {loot: count}, 'shield': {loot: count}, 'speed': {loot: count},
 'drone': {loot: count}, 'ammunition': loot}. outfit() places the items at hand into the slots in the best way.
 """
 import functools, json, math, os
@@ -106,7 +106,7 @@ def new_gear():
 
 # ------------------------------------------------------------------------------------------------------------ power
 def outfit(gear, shield_share=0.6):
-    """Placement of the items at hand into the slots -> {'laser': [damage...], 'kalkan': [(shield, absorption)...], 'speed': [speed...], ...}.
+    """Placement of the items at hand into the slots -> {'laser': [damage...], 'shield': [(shield, absorption)...], 'speed': [speed...], ...}.
     Laser slots: ship + drones (Flax 1, Iris 2); generator slots are the ship's, shield_share of them go to the shield (by personality)."""
     g = ITEMS['ships'].get(gear['ship']) or ITEMS['ships']['ship_phoenix']
     drone_slots = sum(ITEMS['drones'].get(d, {}).get('slot', 1) * n for d, n in gear.get('drone', {}).items())

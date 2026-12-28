@@ -149,7 +149,7 @@ def main():
     assert s2c == exp_s, s2c
     assert all(not r['err'] and not r['left'] for r in recs), [r for r in recs if r['err'] or r['left']]
     login = next(r for r in recs if r['name'] == 'LoginRequest')
-    assert login['fields']['sessionID'] == '<gizlendi>', login
+    assert login['fields']['sessionID'] == '<hidden>', login
     mv = [r['fields'] for r in recs if r['name'] == 'MoveCommand']
     assert mv[0] == {'userId': 1, 'x': 2241, 'y': 2010, 'timeToTarget': 903}, mv[0]
     assert mv[-1] == {'userId': 1, 'x': 7, 'y': 8, 'timeToTarget': 9}, mv[-1]

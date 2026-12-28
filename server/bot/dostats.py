@@ -1,7 +1,7 @@
 """Real player names: dostats.info (player request 2026-10-31). When the name source "DOStats" is chosen in the panel, the roster names
 are taken from players on real servers (from the language's servers: tr -> Turkey 3/4/5 ...); the [CLAN] tags at the end of names become
 the bots' clan tag pool. The pages are tables rendered on the server side: /rank-changes, /hall-of-fame, /hall-of-gates
-(?server=<code>&gate=<gate>); a player link is <a href="/player/<id>">name</a>. Cache: save/botlar/_dostats.json (7 days).
+(?server=<code>&gate=<gate>); a player link is <a href="/player/<id>">name</a>. Cache: save/bots/_dostats.json (7 days).
 """
 import html
 import json

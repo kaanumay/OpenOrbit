@@ -69,7 +69,7 @@ class Selling(Goal):
 
     def concrete(self, bot, g, w, now):
         if bot.en_route or bot.game_map != bot.plan.get('map') or danger(bot, g, w, now):
-            return False                                  # flies to the portal or responds to a player/danger (govde)
+            return False                                  # flies to the portal or responds to a player/danger (ship.py)
         from .. import ship as BG
         s = w.station
         if not s:

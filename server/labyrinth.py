@@ -5,13 +5,13 @@ scaleFactor 2 on the client), each with four walled regions (TL 0, TR 1, BL 2, B
 of another map (costs one Labyrinth Key; wiki), and in the middle is the return to X-1 (free). The gate table is the fandom's 2019 table: corner ->
 [target map, target region, arrival corner]. The walls belong to the client; the server uses the region for spawn points.
   - The region population (Frozen Icy, Kristallin, Kristallon, bosses, meteoroids) comes from 'population'; when killed it respawns in the same region.
-  - Labyrinth Key: the alien's 'anahtar' [probability, count] (wiki: Icy 5% ... Super Meteoroid 80% and 2); a counter in the profile, to the client
+  - Labyrinth Key: the alien's 'key' [probability, count] (wiki: Icy 5% ... Super Meteoroid 80% and 2); a counter in the profile, to the client
     FrozenLabyrinthKeyInfoCommand. When the event ends the remaining keys are deleted (wiki). The Ice Box (ICY_BOX, events.json labyrinth
     map_extra) gives 1 key per box: world.grant_loot -> add_keys.
   - Skoll: appears (by chance) at intervals on the map where one is, announced to the labyrinth; when killed, 3 keys, Indoctrine Oil and Accelerator.
   - Synk: one in the whole labyrinth; spawns in a random map and region, does not attack, flees; when killed a reward box, counts as a Synk hunt
     (FrozenLabyrinthSynkInfoCommand: map, region, time left to respawn; FrozenLabyrinthInfoCommand: hunts, keys, times).
-In the profile: labyrinth {anahtar, synk: {map, region, spawn}, hunts, last_hunt}.
+In the profile: labyrinth {key, synk: {map, region, spawn}, hunts, last_hunt}.
   - Iceterion (forum 158403): cannot be killed or targeted, drops IceMines (ammunition_mine_ice-01, the client's mine_21 ICE MINE; wiki: 95%
     of the hitpoints; items.json combat_items.mines) near the player, not near portals; its other values are adaptation (event_gates.json).
 """
@@ -30,7 +30,7 @@ NAMES = {v['name']: k for k, v in MAPS.items()}
 ZONES = ['TL', 'TR', 'BL', 'BR']
 PORTAL_BASE = 152900000               # + map * 100 + region * 10 + corner (0-3), center + 4
 INSET = 1800                          # distance of the corner portals from the region edge
-FLB_KEY = 'resource_key_access-flb'   # key id of the Pass quests (the key is the count state['anahtar'] in the profile)
+FLB_KEY = 'resource_key_access-flb'   # key id of the Pass quests (the key is the count state['key'] in the profile)
 SKOLL, SYNK, ICETERION = 'lab_skoll', 'lab_synk', 'lab_iceterion'
 
 

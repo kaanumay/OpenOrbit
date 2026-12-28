@@ -6,7 +6,7 @@ The state is read from the game server's live status file (live_status.py); the 
 (config.py rp_* keys). The images are the app's Rich Presence assets in the Developer Portal (Orders.md OP-018; the names are
 those of the delivered files); the panel's preview uses the same names with ui/images/discord/*.webp.
 
-Discord limits activity updates to 5 per 20 seconds: it is sent only on change and at most once per ARALIK_SN.
+Discord limits activity updates to 5 per 20 seconds: it is sent only on change and at most once per INTERVAL_SEC.
 """
 import json, os, socket, struct, threading, time, uuid
 

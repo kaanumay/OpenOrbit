@@ -9,7 +9,7 @@ data/gates.json).
             aliens' kill rewards; on failure the gate (with its parts) is lost. The Kronos part comes from the other gates.
   calendar  the player's gate days (event_calendar.py): weekend energy -15%, double Kronos parts on Saturday, GG Double Rewards on Sunday, the
             events' own gate rewards (LF-4 day ...). Rich bots spin more on the cheap days, patient ones keep a built gate for the double day
-State bot.k['kapi'] = {'parca': {gate: count}, 'kurulu': [gate ...], 'carpan': n, 'kronos': count}.
+State bot.k['gate'] = {'part': {gate: count}, 'built': [gate ...], 'multiplier': n, 'kronos': count}.
 """
 import random
 
@@ -179,7 +179,7 @@ def target_gate(bot):
 
 
 def generator(bot):
-    """At decision time: spins if it has energy; a quester and a rich bot also with uridium (permission 'kapi', from level 10)."""
+    """At decision time: spins if it has energy; a quester and a rich bot also with uridium (permission 'gate', from level 10)."""
     if not bot.permission.get('gate', True) or bot.level < 10:
         return 0
     k = target_gate(bot)

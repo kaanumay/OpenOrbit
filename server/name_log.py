@@ -3,7 +3,7 @@
 A bot's name is held by name in many places in the game: the clan's members, leader, applications (clan.py), the player's clan copy (profile
 'clan'), contact lists (profile 'contacts': friend, request, blocked), the memory and contacts of the other bots. When the panel renames a bot,
 regenerates the roster, reduces the bot count or deletes the package, it appends ordered events here:
-  {'n': seq, 't': time, 'type': 'name', 'eski': name, 'new': name}   name changed
+  {'n': seq, 't': time, 'type': 'name', 'old': name, 'new': name}   name changed
   {'n', 't', 'type': 'delete', 'name': name}                        the bot no longer exists (removed from everywhere)
   {'n', 't', 'type': 'clan_leave', 'name': name}                    its progress was reset: leaves the clans, its acquaintances remain
 Every consumer stores the last sequence it applied (profile 'bot_name_log', clan file 'bot_name_log', package state.json) and applies only the

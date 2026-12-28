@@ -109,7 +109,7 @@ def conds(bp, q):
     return list(GR.conditions(bp['quests'][q]['rootCase']))
 
 
-# ------------------------------------------------------------------ passler: wiki hedefleri
+# ------------------------------------------------------------------ passes: wiki targets
 PASS = {'galactic_strife': (26, 176), 'plutus': (27, 167), 'hitac': (26, 171), 'immortal_union': (26, 176), 'mimesis_mutiny': (27, 159),
         'protegit': (25, 157), 'labyrinth': (33, 184), 'world_boss': (22, 147), 'astral_ascension': (26, 170), 'spacecup': (26, 176)}
 
@@ -177,7 +177,7 @@ def passes():
         assert pk == set(qs), (k, pk)
     assert [l for l, a in BPS.PASSES['astral_ascension']['rewards'][500659]['reward']] == ['resource_extra-energy', 'resource_collectable_polychromium']
     # goal rewards: module and key (MODULLER-9..17, EKIPMAN-9): mission -> (module, key)
-    modul = {'hitac': {500586: ('hp-xof01', 15), 500349: ('shd-xof01', 10), 500687: ('dmg-xof01', 15), 500362: ('spc-xof01', 15)},
+    modules = {'hitac': {500586: ('hp-xof01', 15), 500349: ('shd-xof01', 10), 500687: ('dmg-xof01', 15), 500362: ('spc-xof01', 15)},
              'protegit': {500604: ('hp-zpve', 15), 500426: ('shd-zpve', 7), 500605: ('dmg-zpve', 15), 500430: ('spc-zpve', 15)},
              'mimesis_mutiny': {500469: ('hp-zpve', 7), 500703: ('shd-zpve', 7), 500460: ('spc-zpve', 12), 500704: ('dmg-zpve', 15)},
              'plutus': {500640: ('hp-xu01', 7), 500631: ('dmg-xt10', 15), 500574: ('dmg-xhd01', 15), 500547: ('spc-xhd01', 15)},
@@ -186,7 +186,7 @@ def passes():
              'galactic_strife': {500319: ('hp-zpvp', 10), 500339: ('shd-zpvp02', 15), 500323: ('dmg-zpvp', 10), 500338: ('hp-zpvp02', 15),
                                  500336: ('spc-zpvp', 15)},
              'astral_ascension': {500661: ('hp-xa01', 10), 500671: ('spc-xa01', 7), 500674: ('shd-xa01', 7), 500675: ('dmg-xa01', 1)}}
-    for k, rows in modul.items():
+    for k, rows in modules.items():
         for q, (mod_, keys) in rows.items():
             r = BPS.PASSES[k]['rewards'][q]
             assert r['key'] == keys and r['reward'][0][0] == 'equipment_shipupgrade_' + mod_ and r['reward'][0][1] == 1, (k, q, r)

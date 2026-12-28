@@ -9,7 +9,7 @@ extAttributes ('baseDamage'), attributes modifiers ("value,name;…"), the UL ca
 Reroll: cannons and breakers in the Assembly's Restabilize tab (CannonUnstableModuleModule; OptiGrad Chip, 80% of the chip and
 upgrade material on recycling; UL is not recycled), drives and lenses in the Singularity Drive window (LockAttributeItem*:
 Horizon Shard, lock Containment Node).
-In flight (Atis, in the world's loop):
+In flight (Shot, in the world's loop):
   slug (shortcut bar 'cannons'): selected and fired at the target (if a cannon of the same type is equipped; one shared 4 s cooldown for all
       cannons, range 600); with RG-SL on, the selected slug fires on its own on a laser attack. CannonAttackCommand {cannonType, hit,
       attackerId, attackedId} + AttackHitCommand (attackType CANNON 21, cannonType, strike). Helios: 40% chance to jump to 5 targets

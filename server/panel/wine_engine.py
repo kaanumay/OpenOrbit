@@ -227,7 +227,7 @@ class WineEngine:
             raise DownloadError(_("The %s archive isn't the expected file (SHA-256 mismatch): try again.", part['name']))
 
     def _run(self):
-        temporary = os.path.join(self.root, '.kuruluyor')
+        temporary = os.path.join(self.root, '.installing')
         try:
             if os.path.isdir(temporary):
                 shutil.rmtree(temporary)

@@ -19,7 +19,7 @@ TMP = tempfile.mkdtemp(prefix='do_quest_e6_')
 sys.argv = ['game.py', TMP]
 import game                   # noqa: E402
 import event_calendar as CAL          # noqa: E402
-CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_hafta_sonu_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
+CAL._on = (lambda _o: lambda k, now=None: _o(k, now) and (now is not None and abs(now - __import__('time').time()) > 60 or CAL.forced(k) or 'periods' in CAL.EVENTS[k] or CAL.EVENTS[k].get('days') == list(range(7)) and not {'week_cycle', 'hours'} & set(CAL.EVENTS[k])))(CAL._on)   # tests are date-independent: --event=none does not turn off weekly events tied to a day (gg_weekend_* ...); for the current moment only forced, yearly and every-day-open ones are on (queries with an explicit date follow the calendar)
 CAL.configure(['x', '--event=none'])
 import quest as G             # noqa: E402
 import quest_tracker as GT      # noqa: E402
@@ -28,7 +28,7 @@ from player_profile import Profile     # noqa: E402
 from test_quest import FakeSock      # noqa: E402
 
 PROVEN = {2, 3, 6, 8, 9, 10, 12, 13, 28, 29, 30, 34, 51, 53, 55, 62, 67, 77, 80, 85}
-# darkorbitwiki quests: condition types not seen in the record, read from the client's ParseMatches (header of gorev_ekleri.py)
+# darkorbitwiki quests: condition types not seen in the record, read from the client's ParseMatches (header of tools/quest_extras.py)
 FROM_CLIENT = {7, 11, 19, 21, 22, 23, 24, 27, 35, 40, 52, 63, 72, 75, 89}
 
 
