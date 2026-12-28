@@ -1533,8 +1533,9 @@ class Pet:
         self.next_shot = now + ITEMS['laser_ammo'].get(ammo, {}).get('interval_sec', COMBAT['laser_interval_sec'])
         self.last_fight = now                  # not w.last_combat: the pilot is not in combat, repair and shield regeneration keep running
         w.send(w.ammo_msgs(ammo) + [('AttackLaserRunCommand', dict(attackerId=self.pid, targetId=uid,
-                                                                   laserColor=ITEMS['laser_colors']['ammunition'].get(ammo, 0),
+                                                                   laserColor=w.laser_color(ammo),      # the ship's color, with every ammo
                                                                    isDiminishedBySkillShield=False, skilledLaser=False, visualType=0))])
+        w.rapid_volleys(ammo, uid, pet=self)   # RSB-75: the rest of the salvo, visual only
         if random.random() < SET.chance('player_hit_chance', COMBAT['laser_hit_chance'] * (1 + self.proto('hit'))):
             base = self.laser_damage(n, pvp=bool(asset))
             base *= 1 + self.row()['damage'] + self.proto('laser') + (self.proto('alien') if n else 0)

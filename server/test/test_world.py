@@ -74,8 +74,8 @@ def main():
     assert pr.d['equipment']['laser'] == ['equipment_weapon_laser_lf-1'] and 49 <= min(dmgs) and max(dmgs) <= 65, (min(dmgs), max(dmgs))
     assert all(60 * 3 * 0.75 <= w0.laser_damage('ammunition_laser_mcb-50')[0] <= 195 for _ in range(50))
     assert w0.laser_damage('ammunition_laser_sab-50')[0] == 0 and w0.laser_damage('ammunition_laser_sab-50')[1] > 0
-    # laser appearance (AttackLaserRunCommand.laserColor = the client's laser kind): x1-x3 red; if all the ship's laser slots are LF-3
-    # and above (mixed too) then x1/x2 blue, x3 green; x4 white, SAB blue absorber, RSB "pommes" with every set
+    # laser appearance (AttackLaserRunCommand.laserColor = the client's laser kind): x1 red, blue if all the ship's laser slots are
+    # LF-3 and above (mixed too); x2 blue, x3 green, x4 white, SAB blue absorber, RSB "pommes" with every set
     cap = world.ITEMS['ships'][pr.ship()['lootId']]['laser']
     lf = lambda name, n: ['equipment_weapon_laser_' + name] * n
 
@@ -84,13 +84,14 @@ def main():
         return w0.laser_color('ammunition_laser_' + ammo)
     assert [color(lf('lf-4', cap), a) for a in ('lcb-10', 'mcb-25', 'mcb-50', 'ucb-100')] == [1, 1, 2, 3]
     assert [color(lf('lf-3', cap), a) for a in ('lcb-10', 'mcb-25', 'mcb-50', 'ucb-100', 'rsb-75', 'sab-50')] == [1, 1, 2, 3, 6, 4]
+    assert [color(lf('lf-1', 1), a) for a in ('lcb-10', 'mcb-25', 'mcb-50', 'ucb-100')] == [0, 1, 2, 3]      # any laser: MCB-25 blue, MCB-50 green
     if cap > 1:
-        assert color(lf('lf-3', cap - 1) + lf('lf-4', 1), 'mcb-50') == 2              # adding LF-4 to the LF-3 set stays green
+        assert color(lf('lf-3', cap - 1) + lf('lf-4', 1), 'lcb-10') == 1              # adding LF-4 to the LF-3 set stays blue
         assert color(lf('pr-l', cap - 1) + lf('lf-5', 1), 'lcb-10') == 1
-    assert color(lf('lf-3', cap - 1) + lf('sll-03', 1), 'mcb-50') == 0                # SLL below LF-3: red
+    assert color(lf('lf-3', cap - 1) + lf('sll-03', 1), 'lcb-10') == 0                # SLL below LF-3: red
     assert color(lf('lf-3', cap - 1) + lf('lf-2', 1), 'lcb-10') == 0                  # one slot another laser: red
     if cap > 1:
-        assert color(lf('lf-3', cap - 1), 'mcb-50') == 0                                  # with an empty slot it does not count as a set
+        assert color(lf('lf-3', cap - 1), 'lcb-10') == 0                                  # with an empty slot it does not count as a set
     pr.d['equipment']['laser'] = lf('lf-1', 1)
     # on X-1 at a high level the NPC cargo decreases (fandom Hall of Fame: L7 50%, L8 25%, L9 13%, L10+ none); not on X-2
     st = w0.spawn_npc('84', announce=False)
