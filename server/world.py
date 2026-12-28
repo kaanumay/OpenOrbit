@@ -40,6 +40,7 @@ import event_calendar as CAL          # noqa: E402
 import loot as LOOT
 import settings as SET
 import admin_mode as YM
+import death_loss as DL
 import upgrades as UPG
 import tips as IP
 import shared_maps as OH
@@ -500,6 +501,7 @@ class World:
         self.quick_buy = None          # when money changes, the state of the quick-buy items in the shortcut bar (shop.py)
         self.map_msgs = None           # the map's objects on entry (station, turrets): sent again on reload
         self.event_resend = None       # the events' map objects (zones, beacons, doors) again on reload (extra_events.ExtraEvents.resend_msgs)
+        self.death_loss = None         # the hero respawns (repaired: at a portal or on the spot) -> messages: ship, items, level lost (death_loss.py)
         self.on_home = None            # repair at the station on a map without one: the session takes the player to the company's home map
         self.money_msgs = None         # UI update when money changes (shop.py)
         self.death_pos = None          # place of death (the nearest portal for repair on the spot, repair at the portal)
@@ -4203,6 +4205,8 @@ class World:
             if self.raid_gate():
                 offers[REPAIR_RAID_GATE] = 0    # Hades: free on the gate map (client: ttip_killscreen_repair_hadesgate)
             return offers                       # at a gate: free repair at the top (client: galaxygates_pvemap_leave_on_kill_p)
+        if not SET.get('paid_repair') or DL.stranded(self.p, self.map_id):
+            return offers                       # panel: only at the station; or the level lost with this death is too low to leave this map
         voucher = self.vouchers() > 0 or bool(self.rules.get('free_repair')) or self.free_repair()      # Cubikon Graveyard: repairs are free (npc.json)
         k = SET.multiplier('repair_cost')                                   # the panel's repair price multiplier
         if self.gates:
@@ -4269,10 +4273,13 @@ class World:
                     self.p.d['gates']['voucher'] -= 1          # repair coupon used (client: repair_voucher_used)
                     self.p.dirty = True
                 self.log('   repair coupon used (left %d)' % self.vouchers())
+            away = kind == REPAIR_BASE and (not self.home_station() or DL.stranded(self.p, self.map_id))
+            if self.death_loss:
+                msgs += self.death_loss(repaired=kind in (REPAIR_GATE, REPAIR_LOCATION))
             g = self.p.d['ship']
             hp, shield = g.get('hitMax', 1), g.get('shieldMax', 0)
             x, y = self.death_pos or self.hero_pos()
-            if kind == REPAIR_BASE and not self.home_station() and self.on_home:
+            if away and self.on_home:
                 self.p.set_hull(hp=hp, shield=shield)
                 self.hero_dead = False
                 self.send(msgs)

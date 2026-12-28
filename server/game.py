@@ -85,6 +85,7 @@ import pilot as PILOT  # noqa: E402  (Auto Mode)
 import cbs as CBS
 import stores as STO
 import inventory as INV
+import death_loss as DL
 import multiplayer as CO
 import community as TP
 import clan as KL
@@ -760,6 +761,8 @@ class Session:
         self.world.drone_msgs = self.shop.drone_msgs
         self.world.drone_item = self.shop.drone_item
         self.world.death_hooks.append(self.shop.drones_worn)       # drone damage on death (setting drone_damage)
+        self.world.death_hooks.append(self.shop.death_cost)        # ship, items, level lost on death (death_loss.py)
+        self.world.death_loss = lambda repaired: DL.settle(self.shop, repaired)
         self.world.unit_msgs = lambda: (self.achievement.title_msgs() + self.shop.drone_msgs()
                                         + [self.shop.module_update(), self.profile.generate('@formasyon')])
         self.world.quest_event = self.quest_event
@@ -990,12 +993,16 @@ class Session:
     def revive_on_login(self):
         """If the player left the game while the ship was destroyed: free repair at the station (in the real game after leaving the repair at the portal
         and on the spot options are gone, the client's ttip_killscreen_logout_1 text)."""
-        g = self.profile.d['ship']
-        if g.get('hitPoints', 1) > 0:
-            return
         k = self.profile.d['position']
+        stranded = DL.stranded(self.profile, k['mapId'])
+        dead = self.profile.d['ship'].get('hitPoints', 1) <= 0
+        if DL.KEY in self.profile.d:
+            DL.settle(self.shop)                         # ship, items, level lost with that death
+        g = self.profile.d['ship']
+        if not dead:
+            return
         st = TEMPLATE.station(k['mapId'])
-        if not st or st.get('type') != self.profile.d['pilot'].get('factionId'):        # no repair at the enemy base: its own home map
+        if not st or st.get('type') != self.profile.d['pilot'].get('factionId') or stranded:        # no repair at the enemy base: its own home map
             pl = self.profile.d['pilot']
             k['mapId'] = H.x8_home(pl.get('factionId'), pl.get('level', 1), k['mapId']) or HOME_MAP.get(pl.get('factionId'), 5)
             st = TEMPLATE.station(k['mapId'])

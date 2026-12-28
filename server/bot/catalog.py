@@ -126,6 +126,25 @@ def outfit(gear, shield_share=0.6):
             'laser_slots': g['laser'] + drone_slots, 'gen_slot': slot}
 
 
+def strip(gear, shield_share=0.6):
+    """Takes everything fitted (outfit's choice: the best items in the slots) out of the gear, with the extras, the launcher and the drone
+    designs. The ship, the drones, the P.E.T. and the spare items stay."""
+    y = outfit(gear, shield_share)
+    lasers = {k: (v['damage'], v.get('alien_extra', 0)) for k, v in ITEMS['lasers'].items() if not v.get('pet_only')}
+    shields = {k: (v['shield'], v['absorb']) for k, v in ITEMS['shield_generators'].items() if not v.get('pet_only')}
+    speeds = {k: v['speed'] for k, v in ITEMS['speed_generators'].items()}
+    for slot, value in (('laser', lasers), ('shield', shields), ('speed', speeds)):
+        have, n = gear.get(slot, {}), len(y[slot])
+        for loot in sorted((l for l in have if l in value), key=value.get, reverse=True):
+            taken = min(n, have[loot])
+            n -= taken
+            have[loot] -= taken
+            if have[loot] <= 0:
+                del have[loot]
+    for k in ('extras', 'launcher', 'drone_design'):
+        gear.pop(k, None)
+
+
 def drone_set(gear):
     """Team bonus if all drones share the same bonus design (Havoc, Hercules ...) (same rule as player_profile.design_mods), otherwise {}."""
     n = sum(gear.get('drone', {}).values())

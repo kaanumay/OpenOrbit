@@ -242,6 +242,26 @@ class Bot:
         self.loadout_changed()
         return True
 
+    def lose(self, repaired=False):
+        """The ship was destroyed: the panel's death settings (death_loss.py, the same rules as the player's). A bot owns one ship, the next one is
+        a Phoenix; repaired: at a portal or on the spot, which saves the ship."""
+        import death_loss as DL
+        lost = DL.rules() - ({'ship'} if repaired else set())
+        if not lost:
+            return
+        k, e = self.k, self.k['gear']
+        if 'items' in lost:
+            K.strip(e, self.shield_share())
+        if 'ship' in lost:
+            e['ship'] = DL.PHOENIX
+            e.pop('design', None)
+        if not e['laser']:
+            e['laser'][DL.LF1] = 1                       # as a new pilot: without a laser it could not earn the next one
+        if 'level' in lost:
+            k.update(ep=0, level=1, honor=min(0, k['honor']), quest=None, rank_history={})
+            k['stats'].update(npc_points=0, player_points=0, quest=0, death=0)
+        self.loadout_changed()
+
     # ------------------------------------------------------------ cargo
     def cargo_fill(self):
         """Cargo fullness (0..1): ores that take space / the ship's cargo area."""

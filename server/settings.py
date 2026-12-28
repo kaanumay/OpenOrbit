@@ -201,6 +201,15 @@ SCHEMA = [
                                                       "can be bought again (content you already own is skipped).", default=True),
     _b('portal_hangar', 'Hangar at portals', 'world', "You can also open the hangar and change equipment in the safe zone of portals (convenience; in the "
                                                       "real game only at the station). When off, only at the station.", default=True),
+    _b('death_ship_loss', 'Ship lost on death', 'world', 'When a ship is destroyed, you or the bot loses it. You go on with another ship from your hangar, or '
+                                                         'with a new Phoenix if you have none. Repairing at a portal or on the spot saves the ship.'),
+    _b('death_item_loss', 'Equipment lost on death', 'world', 'When a ship is destroyed, everything fitted on it is lost: ship slots in both configurations, '
+                                                              'drones and P.E.T. The drones and the P.E.T. stay. Counts for you and the bots, also after a '
+                                                              'paid repair.'),
+    _b('death_level_loss', 'Level and rank lost on death', 'world', 'When a ship is destroyed, its pilot (you or a bot) starts again at level 1 with no experience, '
+                                                                    'honor or rank points. Also after a paid repair.'),
+    _b('paid_repair', 'Repair at portals and on the spot', 'world', 'After your ship is destroyed you can repair it at a portal or on the spot, with uridium or repair '
+                                                                    'coupons (as in the game). When off, you and the bots can only return to the station.', default=True),
     _b('drone_damage', 'Drone damage on death', 'world', 'Each time your ship is destroyed, its drones take 3% damage. At 100% a drone is lost and its '
                                                          'items return to your inventory.'),
     dict(_n('drone_repair_price', 'Drone repair price', 'world', 'Uridium to repair one drone, which also loses one level. A Drone Repair CPU repairs for '
