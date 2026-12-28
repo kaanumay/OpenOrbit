@@ -7,7 +7,7 @@ description: Update OpenOrbit to a new DarkOrbit Unity client version (1.1.119 -
 
 A new client usually reshuffles the protocol (message ids, field order, obfuscated enum names). With a stale protocol table
 the client still logs in but the game does not respond. The fix is to regenerate the protocol tables from the new client's
-code, rebuild the BepInEx plugin against it, and bump the version strings. Past bumps to copy from: `git log --grep "Client 1.1."`
+code, rebuild the BepInEx plugin against it, bump the version strings, and update `docs/reverse-engineering/`. Past bumps to copy from: `git log --grep "Client 1.1."`
 (1.1.117 = rename only, 1.1.119 and 1.1.120 = new protocol).
 
 Write `X` for the old version and `Y` for the new one below.
@@ -129,13 +129,25 @@ live-test helpers. Find them with `git grep -n "1\.1\.X" server/test tests` and 
 version (not history notes). Then run the full suite from the repository root: `python tests/run_tests.py`. It must end
 with `OK`.
 
-## 6. New content in the client
+## 6. Update the reverse-engineering documentation (required)
+
+`docs/reverse-engineering/` describes the client, and other agents rely on it. It is part of every bump, also when the protocol did
+not change:
+
+1. With `OO_CLIENT="<client folder>"` (no `-I`, needs capstone): `python tools/il2cpp/windows.py --write` renews the table in
+   `windows.md`, then `python tools/il2cpp/docs_check.py` lists ignored messages, requests
+   that are never sent, names that are gone, and plugin targets that are now merged or not called. Correct the documents.
+2. Follow "After a client update" in `docs/reverse-engineering/README.md` for what the tool cannot see, and add what you learned in
+   the steps above.
+3. Set `Y` in the "Checked against client" lines, only after the check. `tests/test_reverse_engineering_docs.py` fails until then.
+
+## 7. New content in the client
 
 A new client usually brings new items, ships, designs, aliens or settings. List them (compare the client's item and
 language data of `X` and `Y`) and note them in the PR as follow-up work, or add them in their own PRs with tests. Don't mix
 new content into the protocol bump.
 
-## 7. Check and ship
+## 8. Check and ship
 
 - `python -I -m py_compile` on the edited Python files. Load the spec: `cd server && python -c "import protocol; protocol.Spec()"`.
 - Live test: the user plays from the panel. Or, with their OK, start the servers (`launcher.start_servers([], <profile>)`) and
@@ -147,4 +159,4 @@ new content into the protocol bump.
   maintainer rebuilds it against the new client when merging. Commit the plugin sources (renamed closures etc.).
 - Commit and PR title as in `CONTRIBUTORS.md`: `Client 1.1.Y: new protocol and plugin targets`. The body says that clients 1.1.X
   and older no longer connect (if the ids changed), what changed in the protocol, which fields were fixed by hand, which
-  plugin targets were renamed, the full-suite summary line, and the new content left for follow-up PRs.
+  plugin targets were renamed, what changed in `docs/reverse-engineering/`, the full-suite summary line, and the new content left for follow-up PRs.
