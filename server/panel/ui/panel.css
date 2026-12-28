@@ -455,7 +455,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rg
 .alert.info svg { color: var(--accent); }
 .alert > div { flex: 1; min-width: 0; }      /* buttons gather on the right (with two buttons one should not be left in the middle) */
 .empty { text-align: center; padding: 34px 20px; color: var(--muted); }
-.empty svg { width: 40px; height: 40px; color: var(--dim); margin-bottom: 8px; }
+.empty svg:not(.btn svg) { width: 40px; height: 40px; color: var(--dim); margin-bottom: 8px; }
 .empty .art { width: 112px; height: 112px; display: block; margin: 0 auto 6px; filter: drop-shadow(0 8px 24px rgba(64, 223, 255, .2)); }
 .empty h3 { color: var(--text); margin: 4px 0 6px; font: 600 18px var(--display); letter-spacing: .06em; text-transform: uppercase; }
 
