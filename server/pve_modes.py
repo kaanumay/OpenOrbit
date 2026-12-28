@@ -42,7 +42,7 @@ class PveModes:
         self.change_map = None                 # the session binds it: (target, portal, position)
         self.world = None
         self.extra_windows = {}                # window portals of other modules: type -> (portal, world, go)
-        self.last_where = 'X-1'                # the map of the last opened gate window (daily entry counter)
+        self.last_where = 'X-1'                # the map of the last opened gate window (Voyagers' daily entry counter)
         self.maps = {self.voyagers.D['map']: self.voyagers}
         for ids in self.trinity.D['maps'].values():
             self.maps.update({m: self.trinity for m in ids})
@@ -56,6 +56,11 @@ class PveModes:
         got = {g for g, n in (self.m.contents(loot, amount) or [])}
         return [a.reward_pass.cmd(cmd) for a, cmd in ((self.voyagers, 'VoyagersPassCommand'), (self.trinity, 'TrinityTrialsPassCommand'))
                 if a.D.get('vip') in got]
+
+    def mods(self, map_id):
+        """The bonuses of the mode whose map this is (into profile.mods): Eternal Black Light's boosters, Trinity's VIP damage."""
+        mode = self.maps.get(int(map_id))
+        return mode.mods(map_id) if mode is not None and mode in (self.ebl, self.trinity) else {}
 
     # ------------------------------------------------------------ world
     def portals(self, map_id, station):
@@ -129,7 +134,7 @@ class PveModes:
         if kind in ('voyagers', 'trinity'):
             self.last_where = g.get('entry', 'X-1')
             a = self.voyagers if kind == 'voyagers' else self.trinity
-            w.send([a.window(self.last_where)])
+            w.send([a.window(self.last_where) if a is self.voyagers else a.window()])
         elif kind == 'astral':
             dest, msgs = self.astral.gate_jump()
             w.send(msgs)
@@ -168,7 +173,7 @@ class PveModes:
         if name == 'TrinityTrialsDropLevelOptionalRequest':
             return t.drop_level_optional(f)
         if name == 'TrinityTrialsGateEnterRequest':
-            dest, msgs = t.enter(f, self.last_where)
+            dest, msgs = t.enter(f)
             return self.jump(dest) if dest else msgs
         if name == 'RogueLiteSelectShipRequest':
             dest = a.select_ship(f)
