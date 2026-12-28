@@ -107,9 +107,15 @@ def group():
         k = len(b.sock.msgs)
         invite(b, 'Ucuncu')
         assert b.sock.all(k, 'InvitationErrorCommand')[-1]['error'] == GR.BOSS_ONLY
-        b.req('InvitationModeRequest', mode={'_': 'InvitationModeModule', 'mode': GR.MODE_LEADER})     # not the leader: no change
-        a.req('InvitationModeRequest', mode={'_': 'InvitationModeModule', 'mode': GR.MODE_EVERYONE})
+        mode = lambda m: {'_': 'InvitationModeModule', 'mode': m}    # the client sends the group's current mode; the server switches it
+        b.req('InvitationModeRequest', mode=mode(GR.MODE_LEADER))    # not the leader: no change
+        a.req('InvitationModeRequest', mode=mode(GR.MODE_LEADER))
         assert [f['mode'] for f in b.sock.all(k, 'InvitationModeModule')] == [GR.MODE_EVERYONE]
+        a.req('InvitationModeRequest', mode=mode(GR.MODE_EVERYONE))   # back to the leader only, and to everyone again
+        invite(b, 'Ucuncu')
+        assert b.sock.all(k, 'InvitationErrorCommand')[-1]['error'] == GR.BOSS_ONLY
+        a.req('InvitationModeRequest', mode=mode(GR.MODE_LEADER))
+        assert [f['mode'] for f in b.sock.all(k, 'InvitationModeModule')] == [GR.MODE_EVERYONE, GR.MODE_LEADER, GR.MODE_EVERYONE]
         # invitation by id (contacts), third-party info to the leader's client; reject
         i, k, n = len(a.sock.msgs), len(b.sock.msgs), len(c.sock.msgs)
         b.req('GroupInvitationRequest', candidateId=hc)
