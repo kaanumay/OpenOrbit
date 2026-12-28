@@ -204,7 +204,8 @@ def resonators():
     out = rts(x.handle('XenoResonatorUpgradeRequest', {'mainItemId': leg[0], 'materialItemIds': leg[1:]}))
     assert out[0][1]['status'] == RS.FAILED and pr.d['items'][str(leg[0])] == 'equipment_xenoresonator_leg-aegis-resonator'
     assert all(str(i) not in pr.d['items'] for i in leg[1:])
-    # effects only on the max level: Activation Chip -> random attribute tier 1, Calibration +1, the attribute item replaces
+    # effects only on the max level: Activation Chip -> random attribute, random tier; Calibration +1; the attribute item replaces (a new
+    # random tier). FAQ 130532: "values are randomized"
     ul = pr.new_item('equipment_xenoresonator_ul-strike-resonator')
     effect = lambda iid, op, mat='': rts(x.handle('XenoResonatorEffectRequest', {'itemId': iid, 'operation': op, 'materialLootId': mat}))
     assert effect(cs[0], RS.ACTIVATE)[0][1]['status'] == RS.E_NOT_MAX
@@ -212,6 +213,7 @@ def resonators():
     pr.add_resource('resource_resonance-activation-chip', 1)
     pr.add_resource('resource_resonance-calibration-chip', 2)
     pr.add_resource('resource_attack-aftershock', 1)
+    x.rng.randrange = lambda a, b: 1
     out = effect(ul, RS.ACTIVATE)
     e1 = dict(RS.state(pr, ul))
     assert out[0][1]['status'] == RS.E_OK and e1['effect'] in E['strike'] and e1['tier'] == 1
@@ -219,10 +221,23 @@ def resonators():
     effect(ul, RS.CALIBRATE)
     assert RS.state(pr, ul)['tier'] == 2 and pr.resource('resource_resonance-calibration-chip') == 1
     assert effect(ul, RS.SELECT, 'resource_defensive-detachment')[0][1]['status'] == RS.E_INVALID_EFFECT     # an Aegis attribute on a Strike
+    x.rng.randrange = lambda a, b: 2
     out = effect(ul, RS.SELECT, 'resource_attack-aftershock')
     assert out[0][1]['status'] == RS.E_OK and RS.state(pr, ul) == dict(e1, effect=4, tier=2)
     ext = {e['param0']: e['param1'] for e in m.hangar_item(ul, pr.d['items'][str(ul)], 1)['extAttributes']}
     assert ext['xenoEffectId'] == '4' and ext['xenoEffectLevel'] == '2'
+    x.rng = random.Random(1)
+    for op, chip in ((RS.ACTIVATE, 'resource_resonance-activation-chip'), (RS.SELECT, 'resource_defensive-detachment')):
+        tiers = set()
+        for _ in range(200):
+            i = pr.new_item('equipment_xenoresonator_ul-aegis-resonator')
+            pr.add_resource(chip, 1)
+            effect(i, op, chip)
+            st = RS.state(pr, i)
+            assert 1 <= st['tier'] <= E['aegis'][st['effect']]['max_level']
+            tiers.add(st['tier'])
+            pr.d['items'].pop(str(i))
+        assert tiers >= set(range(1, 11)) and (op != RS.SELECT or tiers == set(range(1, 12))), tiers       # Detachment has 11 tiers
     # the Singularity field with the fitted UL-Strike (Aftershock tier 2 = 12%; level +14%)
     move(ul, 'inventory', 'ship')
     a = RS.strike_mods(pr)
@@ -324,6 +339,10 @@ def shop_test():
     assert 'booster_qr-01' in BOOSTER.active(pr)
     out = rts(m.buy('resource_attack-expansion', 3, 'extras'))
     assert pr.d['other_items'].get('resource_attack-expansion') == 3
+    u0 = pr.d['pilot']['uridium'] = 50000                  # Calibration Chip (FAQ 130532: payment): 5,000 uridium, editable in the World Editor
+    m.buy('resource_resonance-calibration-chip', 2, 'extras')
+    assert m.price('resource_resonance-calibration-chip') == ('uridium', 5000.0)
+    assert pr.resource('resource_resonance-calibration-chip') == 2 and u0 - pr.d['pilot']['uridium'] == 9500       # Premium pays 5% less
     # UL-Indra ship cannon: 4 LEG-Indra + Energy-Indra-<ship> + 10,000 U
     r = SY.RECIPES[('equipment_weapon_cannon_ul-indra-hyperion', 0)]
     assert r['count'] == 4 and r['charge'] == {'currency_uridium': 10000, 'resource_collectable_energy-indra-hyperion': 1}

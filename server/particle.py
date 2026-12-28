@@ -21,7 +21,9 @@ In flight (Atis, in the world's loop):
       once a second for 8 s (AttackHitCommand DRIVE 22; visual DA_SHOT 17-19, field DA_OUTER_FRIENDLY 152/154/156). Apex and Prime set
       multiplier (3-10 drives), after 6 Apex/Prime the field is 900 (the client's package descriptions). With AGS-X on, it fires on its
       own on a laser attack.
-The breakers' and lenses' defense is against player weapons (with bot players, Stage 11).
+      On a shared map the drive also hits other players (the rules of player_combat.attack_error; not bystanders of the own company), whose
+      Aegis Resonator reduces it (resonator.damage_taken).
+The breakers' and lenses' defense is against player weapons and not applied: no source gives the formula.
 """
 import json, math, os, random, time
 
@@ -359,9 +361,9 @@ def lock_reroll(p, iid, locks, rng=random):
 
 
 # ---------------------------------------------------------------- flight
-def drive_power(p, ids):
-    """Total damage of the equipped drives (level, sub-attribute, set multiplier), field radius (Apex and Prime set) and the best drive's
-    visual tier."""
+def drive_power(p, ids, bonus=('drive_damage_npc',)):
+    """Total damage of the equipped drives (level, sub-attributes: drive_damage and the target's, set multiplier), field radius (Apex and
+    Prime set) and the best drive's visual tier."""
     rows = [(i, p.d['items'][str(i)]) for i in ids]
     big = [l for i, l in rows if DRIVES[l]['shot'] >= 2]
     mult, area = 1.0, DR['area']
@@ -371,9 +373,18 @@ def drive_power(p, ids):
     total = 0.0
     for i, l in rows:
         a = attrs(p, i)
-        d = DRIVES[l]['damage'] * (1 + 0.005 * (level(p, i) - 1)) * (1 + (a.get('drive_damage', 0) + a.get('drive_damage_npc', 0)) / 100.0)
+        d = DRIVES[l]['damage'] * (1 + 0.005 * (level(p, i) - 1)) * (1 + sum(a.get(k, 0) for k in ('drive_damage',) + tuple(bonus)) / 100.0)
         total += d * (mult if DRIVES[l]['shot'] >= 2 else 1.0)
     return total, area, max((DRIVES[l]['shot'] for i, l in rows), default=1)
+
+
+def is_player(t):
+    """The target is another player's world (shared map), not an alien or a bot ship."""
+    return hasattr(t, 'hid')
+
+
+def target_pos(t, now):
+    return t.hero_pos(now) if is_player(t) else t.mover.pos(now)
 
 
 class Shot:
@@ -418,20 +429,23 @@ class Shot:
         if act == 0:
             return  # Category SELECT chooses ammo without firing a cannon/drive.
         n = self.w.npcs.get(self.w.target)
+        o = self.w.player(self.w.target) if n is None and kind == 'gsp' and self.w.target is not None else None
+        if o:
+            self.fire_drive(o, now, item)
         if n and n.alive:
             (self.fire_cannon if kind == 'slug' else self.fire_drive)(n, now, item)
 
     def auto(self, n, now):
         """On a laser attack: RG-SL fires the selected slug, AGS-X fires the selected GSP on its own."""
         import combat_items as CIT
-        if CIT.toggled(self.p, CPU_CANNON) and self.ready(COOLDOWN_CANNON, now):
+        if not is_player(n) and CIT.toggled(self.p, CPU_CANNON) and self.ready(COOLDOWN_CANNON, now):
             self.fire_cannon(n, now, self.p.d['selected'].get('slug'), auto=True)
         if CIT.toggled(self.p, CPU_DRIVE) and self.ready(COOLDOWN_DRIVE, now):
             self.fire_drive(n, now, self.p.d['selected'].get('gsp'), auto=True)
 
     def in_range(self, n, now, rng):
         hx, hy = self.w.hero_pos(now)
-        nx, ny = n.mover.pos(now)
+        nx, ny = target_pos(n, now)
         return math.hypot(nx - hx, ny - hy) <= rng
 
     def others(self, x, y, radius, skip, now):
@@ -546,7 +560,9 @@ class Shot:
 
     # ------------------------------------------------------------ drive
     def fire_drive(self, n, now, gsp, auto=False):
+        """n: an alien, a bot ship or another player's world (shared map)."""
         w, p = self.w, self.p
+        foe, uid = is_player(n), n.hid if is_player(n) else n.id
         if not gsp or gsp not in GSP or w.hero_dead or w.jumping:
             return False
         ids = equipped(p, 'drive')
@@ -566,19 +582,35 @@ class Shot:
             if not auto:
                 w.log('   drive not fired (%s): %s' % (gsp, why))
             return False
+        if foe:
+            import player_combat as PVP
+            err = PVP.attack_error(w, n, now)
+            if err:
+                if not auto:
+                    w.send(err)
+                return False
+            w.end_invuln(force=True)
+            w.abilities.reveal()
+            w.items.reveal()
         p.use_ammo(gsp, len(ids))
         self.cool(COOLDOWN_DRIVE, DR['cooldown_sec'], now)
         w.last_combat = now
         w.attacked(now, DR['cooldown_sec'])                      # a miss too (world.attacked)
         shot, vm = DR['effect'][str(best)]
-        x, y = n.mover.pos(now)
+        x, y = target_pos(n, now)
         import ship_ability as SA
         bonus = SA.take(p, 'next_gsp')                 # Hyperion Quantum Amplifier: +10% on this shot
-        zone = self.resonate({'x': x, 'y': y, 'end_time': now + DR['duration_sec'], 'next': now, 'damage': power * GSP[gsp] * (1 + bonus), 'target': n.id,
+        zone = self.resonate({'x': x, 'y': y, 'end_time': now + DR['duration_sec'], 'next': now, 'damage': power * GSP[gsp] * (1 + bonus), 'target': uid,
                               'vm': vm, 'area': area}, now)
+        # the PvP and faction sub-attributes against a player, as a ratio to the damage to aliens: (own company, another company)
+        zone['pvp'] = tuple(drive_power(p, ids, k)[0] / power for k in (('drive_damage_pvp',), ('drive_damage_pvp', 'drive_damage_factions')))
+        if foe and zone.get('follow'):
+            import resonator as RS
+            if random.random() * 100 < RS.aegis_mods(n.p).get('detachment', 0):
+                del zone['follow']                     # Detachment: the field stays where it opened
         self.zones.append(zone)
-        w.send(w.ammo_msgs(gsp) + [('PlayVisualEffectCommand', dict(activatorId=w.hid, targetIds=[n.id], visualEffect=shot)),
-                                   ('VisualModifierCommand', dict(userId=n.id, modifier=vm, attribute=0, additionalAttribute='', count=0,
+        w.send(w.ammo_msgs(gsp) + [('PlayVisualEffectCommand', dict(activatorId=w.hid, targetIds=[uid], visualEffect=shot)),
+                                   ('VisualModifierCommand', dict(userId=uid, modifier=vm, attribute=0, additionalAttribute='', count=0,
                                                                   activated=True))])
         p.ach('shot', weapon='DRIVE')
         self.zone_tick(zone, now)
@@ -614,21 +646,107 @@ class Shot:
             z['damage'] = z['damage'] * (1 - a['adhesion'] / 100.0)
         return z
 
+    def zone_track(self, z, now):
+        """Every step: Adhesion moves the field with the main target; who is inside is kept for the Aegis attributes (players: first and last
+        entry) and Stagnation's slow is lifted from those who left."""
+        w = self.w
+        if z.get('follow', 0) > now:
+            t = w.npcs.get(z['target'])
+            t = t if t is not None and t.alive else w.player(z['target'])
+            if t is not None and not getattr(t, 'hero_dead', False):
+                z['x'], z['y'] = target_pos(t, now)
+        inside, first = z.setdefault('inside', {}), z.setdefault('first', {})
+        near = {o.hid for o in self.players(z['x'], z['y'], z['area'], now)}
+        for uid in near:
+            first.setdefault(uid, now)
+            inside.setdefault(uid, now)
+        for uid in set(inside) - near:
+            del inside[uid]
+        for uid, t in list(z.get('slowed', {}).items()):
+            x, y = target_pos(t, now)
+            if math.hypot(x - z['x'], y - z['y']) > z['area']:
+                self.slow_end(z, uid, now)
+
+    def players(self, x, y, radius, now):
+        """The other players of the shared map within the radius (whether they may be attacked: attack_error)."""
+        w = self.w
+        return [o for o in (w.shared.members if w.shared else []) if o is not w and o.running and not o.hero_dead
+                and math.hypot(o.hero_pos(now)[0] - x, o.hero_pos(now)[1] - y) <= radius]
+
+    def foes(self, z, x, y, radius, now):
+        """The players the field may hit now. One of the own company is only hit as the main target (or at clan war): no friendly fire
+        penalty for a bystander."""
+        import player_combat as PVP
+        w, out = self.w, []
+        mine = w.p.d['pilot'].get('factionId')
+        for o in self.players(x, y, radius, now):
+            if (o.p.d['pilot'].get('factionId') == mine and o.hid != z['target']
+                    and 3 not in (PVP.KL.relation(w.p, o.p), PVP.KL.relation(o.p, w.p))):
+                continue
+            if not PVP.attack_error(w, o, now):
+                out.append(o)
+        return out
+
+    def slow(self, z, t, now):
+        """Stagnation: slowed while in the field (zone_track lifts it on leaving, zone_close at the end)."""
+        slowed = z.setdefault('slowed', {})
+        uid = t.hid if is_player(t) else t.id
+        if uid in slowed:
+            return
+        slowed[uid] = t
+        src, sec = 'resonator_%d' % id(z), z['end_time'] - now
+        if is_player(t):
+            import resonator as RS
+            t.hero_effect('slow', sec, z['slow'] * (1 - RS.aegis_mods(t.p).get('slowing_resistance', 0) / 100.0), src)
+        else:
+            self.w.npc_effect(t, 'slow', sec, z['slow'], source=src)
+
+    def slow_end(self, z, uid, now):
+        t, src = z['slowed'].pop(uid), 'resonator_%d' % id(z)
+        if is_player(t):
+            t.hero_effects.remove('slow', src)
+            if t.running and t.stats_msgs:
+                t.send(t.effect_stats_msgs(now))
+        else:
+            self.w.npc_effect_end(t, 'slow', src, now)
+
+    def zone_close(self, z, now):
+        for uid in list(z.get('slowed', {})):
+            self.slow_end(z, uid, now)
+
+    def hit_player(self, z, o, dmg, now, dot=True):
+        """A hit of the field on another player: the PvP sub-attributes, then the target's Aegis Resonator."""
+        import player_combat as PVP
+        import resonator as RS
+        w = self.w
+        w.last_pvp = o.last_pvp = now
+        other = o.p.d['pilot'].get('factionId') != w.p.d['pilot'].get('factionId')
+        dmg *= z.get('pvp', (1.0, 1.0))[1 if other else 0]
+        dmg *= RS.damage_taken(RS.aegis_mods(o.p), now - z.get('first', {}).get(o.hid, now), now - z.get('inside', {}).get(o.hid, now), dot)
+        PVP._hit(w, o, now, int(dmg), atype=DRIVE_ATTACK)
+
     def zone_tick(self, z, now):
-        if now < z['next'] or self.w.hero_dead:
+        if self.w.hero_dead:
+            return
+        self.zone_track(z, now)
+        if now < z['next']:
             return
         zones = self.zones
         z['next'] = now + 1.0
-        t = self.w.npcs.get(z['target'])
-        if z.get('follow', 0) > now and t is not None and t.alive:       # Adhesion: the field moves with the main target
-            z['x'], z['y'] = t.mover.pos(now)
         for m in self.others(z['x'], z['y'], z.get('area', DR['area']), set(), now):
             if self.w.hero_dead or self.zones is not zones:
-                break                                   # a hit can kill the hero or stop the world and clear all zones
-            if z.get('slow'):                                          # Stagnation: slow while in the field (ends 1.2 s after leaving)
-                self.w.npc_effect(m, 'slow', 1.2, z['slow'], source='resonator')
+                return                                  # a hit can kill the hero or stop the world and clear all zones
+            if z.get('slow'):
+                self.slow(z, m, now)
             if random.random() < DR['hit']:
                 self.w.hit_npc(m.id, int(z['damage']), DRIVE_ATTACK)
+        for o in self.foes(z, z['x'], z['y'], z['area'], now):
+            if self.w.hero_dead or self.zones is not zones:
+                return
+            if z.get('slow'):
+                self.slow(z, o, now)
+            if random.random() < DR['hit']:
+                self.hit_player(z, o, z['damage'], now)
 
     @staticmethod
     def zone_end(z):
@@ -640,6 +758,9 @@ class Shot:
         # Replacing the list also invalidates a damage iteration running inside a hit callback.
         zones, self.zones = self.zones, []
         if zones:
+            now = time.time()
+            for z in zones:
+                self.zone_close(z, now)
             self.w.send([self.zone_end(z) for z in zones])
 
     def tick(self, now):
@@ -655,11 +776,17 @@ class Shot:
                     # The client can cancel an effect by unit ID after that unit was removed. Before the explosion: a kill in it can stop
                     # the world (the last alien of a gate), and a stopped world sends nothing more
                     self.w.send([self.zone_end(z)])
+                    self.zone_track(z, now)
+                    self.zone_close(z, now)
                     if z.get('aftershock_dmg'):                                  # Aftershock: the remaining 25% explodes at the end
                         for m in self.others(z['x'], z['y'], z['aftershock_area'], set(), now):
                             if self.w.hero_dead or self.zones is not zones:
                                 break
                             self.w.hit_npc(m.id, int(z['aftershock_dmg']), DRIVE_ATTACK)
+                        for o in self.foes(z, z['x'], z['y'], z['aftershock_area'], now):
+                            if self.w.hero_dead or self.zones is not zones:
+                                break
+                            self.hit_player(z, o, z['aftershock_dmg'], now, dot=False)
                 else:
                     self.zone_tick(z, now)
         for uid, (end, immune) in list(self.held.items()):
