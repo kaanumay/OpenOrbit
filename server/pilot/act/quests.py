@@ -5,7 +5,8 @@ quest.maps_for, kept when the ship can reach them (bot/catalog.route).
 What the bot plays (a condition -> a goal kind; anything else, or a condition with a state sub-condition such as "cloaked" or "in the
 radiation zone", cannot be played):
   kill    destroy / damage these aliens (KILL_NPC, KILL_NPCS, DAMAGE_NPCS), on their maps
-  grind   any alien counts (a kill / damage condition with no alien, take damage, fire laser ammo, collect cargo boxes, reach a level)
+  grind   any alien counts (a kill / damage condition with no alien, take damage, fire laser ammo, collect cargo boxes: the quickest to
+          destroy, reach a level)
   visit   enter a map                      point   reach a coordinate on a map (VISIT_MAP with COORDINATES; the per-second 'pos' event)
   travel  fly a distance (on a map)        stay    spend a time (on a map; the per-second 'pos' event)
   boxes   collect bonus boxes (on a map)   ore     harvest an ore (COLLECT_LOOT of a raw ore that spawns on a map)

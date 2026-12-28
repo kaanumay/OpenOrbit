@@ -12,6 +12,7 @@ import math, time
 
 import autopilot as AP
 import combat_items as CIT
+import event_maps as EVT
 import map_layout as ML
 import map_links as H
 import settings as SET
@@ -107,9 +108,16 @@ class Base:
         ores = [dict(hash=h, tip=o['tip'], x=o['x'], y=o['y']) for h, o in w.ores.items()
                 if not o.get('busy') and not WALLS.in_zone(o['x'], o['y'], mines)]
         return dict(hero=(hx, hy), R=w.laser_range(), speed=g.get('speed', 300), hp=g.get('hitPoints', 0), hp_max=g.get('hitMax', 0), shield=g.get('shield', 0),
+                    dps=self.laser_dps(ammo),
                     shield_max=g.get('shieldMax', 0), bounds=(w.map_w, w.map_h), map=int(w.map_id),
                     in_peace=w.in_peace(hx, hy), npcs=npcs, boxes=boxes, safe=safe, ores=ores,
                     **self.wall_view(hx, hy, now, npcs, cfg, mines))
+
+    def laser_dps(self, ammo):
+        """The ship's rough laser damage per second (ship and drone lasers x ammo, no bonuses), to compare how long aliens take to destroy."""
+        base = sum(W.ITEMS['lasers'][x].get('damage', 0) for x in self.w.lasers() + self.w.drone_lasers())
+        mult = W.ITEMS['laser_ammo'].get(ammo, {}).get('multiplier', 1)
+        return base * mult * W.COMBAT['laser_hit_chance'] / W.COMBAT['laser_interval_sec']
 
     @staticmethod
     def npc_dps(n, dmg):
@@ -162,9 +170,16 @@ class Base:
     def hunted(self, cfg):
         """-> whether an alien is a target of the hunt (cfg: Pilot.hunt_cfg): the mode hunts, the map's list (empty: all; in a galaxy
         gate every wave alien), never one an active quest forbids."""
+        cargo = cfg.get('cargo_hunt')            # a quest's cargo boxes: only aliens that leave one
         gate, aliens, forbid = bool(self.w.gate) or bool(getattr(self.w, 'low', None)), cfg['aliens'], cfg.get('forbid') or ()     # LoW too
         hunting = cfg.get('hunting', True) and cfg.get('pvp') is None            # a PvP quest hunts pilots, not aliens
-        return lambda n: hunting and (not aliens or n.tip in aliens or gate) and n.tip not in forbid
+        return lambda n: (hunting and (not aliens or n.tip in aliens or gate) and n.tip not in forbid
+                          and (not cargo or gate or self.leaves_cargo(n)))
+
+    def leaves_cargo(self, n):
+        """Its destruction drops a cargo box: ore, or Assembly materials without a box of their own (World.kill's cargo_drop)."""
+        return (not EVT.no_cargo(n) and bool(self.w.cargo_of(n))
+                or any(k.startswith(MATERIAL) and k not in W.RESOURCE_BOXES for k in n.d.get('extra_reward') or ()))
 
     @staticmethod
     def visible_alien(n):

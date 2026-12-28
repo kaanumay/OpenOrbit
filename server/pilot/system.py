@@ -352,6 +352,9 @@ class Pilot:
                 out.update(flee_hp=max(out['flee_hp'], QUEST_FLEE_HP), resume_hp=max(out['resume_hp'], QUEST_RESUME_HP))
             if g['box']:
                 out['boxes'] = dict(out['boxes'], **{'cargo' if g['box'] == 'steal' else g['box']: True})     # stolen boxes are cargo boxes
+            if g['kind'] == 'grind' and g['box'] == 'cargo':      # any alien's cargo box: the quickest ones to destroy, no detour
+                out['cargo_hunt'] = True                          # to bonus boxes, which would go before the next alien
+                out['boxes']['bonus'] = False
             if g['kind'] in ('travel', 'boxes', 'ore', 'pvp'):
                 out['roam'] = True                  # a distance to fly, boxes, ore or pilots to find: the patrol is the work
             if g['kind'] == 'pvp':
