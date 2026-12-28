@@ -25,7 +25,7 @@ const BT_MODES = {
 const BT_ARCHETYPE = { grinder: N('PvE grinder'), hunter: N('PvP hunter'), social: N('Social'), trader: N('Trader'), quester: N('Quester'), casual: N('Relaxed'), leader: N('Leader') };
 const BT_TARGET = { grinding: N('Farming aliens'), quest: N('Doing quests'), pvp: N('Hunting PvP'), shopping: N('Shopping'), resting: N('Resting'),
   exploring: N('Exploring'), group: N('In a group'), assist: N('Going to help'), simple: N('Farming aliens'), selling: N('Selling cargo'),
-  mod: N('In a mode'), gate: N('In a galaxy gate'), duel: N('Dueling') };
+  mod: N('In a mode'), gate: N('In a galaxy gate'), duel: N('Dueling'), pass: N('Doing pass quests') };
 const BT_PERMS = {
   shop: [N('Shop'), N('They buy ships, lasers, generators and drones with credits and uridium.')],
   quest: [N('Quests'), N('They complete the quest chain.')],
@@ -764,7 +764,8 @@ const BT_STATS = { npc: N('Aliens killed'), player: N('Players killed'), death: 
   skylab_upgrade: N('Skylab upgrades'), skylab_transport: N('Skylab transports'), technology: N('Tech items built'), assembly: N('Assembly crafting'),
   mode_run: N('Mode runs'), gate_done: N('Galaxy gates finished'), gate_lost: N('Galaxy gates lost'), gate_draw: N('Gate spins'),
   event_npc: N('Event alien'), event_box: N('Event box'), event_drop: N('Event loot'), pass_quest: N('Battle Pass tasks'),
-  battle_pass: N('Battle Pass'), season_level: N('Season Pass levels'), dispatch: N('Dispatch'), galaxy_trek: N('Galaxy Trek'), mine: N('Mines'),
+  battle_pass: N('Battle Pass'), season_quest: N('Season Pass quests'), season_level: N('Season Pass levels'), gold_pass: N('Gold Pass bought'),
+  dispatch: N('Dispatch'), galaxy_trek: N('Galaxy Trek'), mine: N('Mines'),
   smart_bomb: N('Smart Bomb'), emp: N('EMP'), salvo: N('Rocket salvos'), hidden: N('Cloaking'), jump_cpu: N("Jump CPU") };
 const BT_STATS_FEATURED = ['npc', 'player', 'death', 'quest', 'gate_done', 'duration_sec'];          // the big boxes of the Statistics section
 const BT_WARNING = { chat: N('chat'), pvp: N('PvP'), box: N('cargo box') };

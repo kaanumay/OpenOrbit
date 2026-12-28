@@ -99,7 +99,7 @@ def company_of(y, name):
 def doing(b):
     """What the bot is doing now, as an act suffix of doing_<goal>."""
     t = b.target.name if b.target is not None else 'resting'
-    return {'grinding': 'grinding', 'quest': 'quest', 'pvp': 'pvp', 'shopping': 'shopping', 'selling': 'selling', 'gate': 'gate',
+    return {'grinding': 'grinding', 'quest': 'quest', 'pass': 'quest', 'pvp': 'pvp', 'shopping': 'shopping', 'selling': 'selling', 'gate': 'gate',
             'group': 'grinding', 'assist': 'pvp', 'duel': 'pvp', 'exploring': 'exploring', 'resting': 'resting', 'mod': 'gate', 'spaceball': 'pvp',
             'simple': 'grinding'}.get(t, 'grinding')
 

@@ -44,6 +44,8 @@ def use(bot, loot):
     if t.get(loot, 0) <= 0:
         return False
     t[loot] -= 1
+    from . import passes as PASS
+    PASS.note(bot, 'spend', 1, loot=loot)
     if t[loot] <= 0 and 'right' in (EXTRAS.get(loot) or {}):
         del t[loot]
         bot.loadout_changed()

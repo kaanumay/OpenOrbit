@@ -17,6 +17,7 @@ from . import playstyle as PL
 from .state import Bot
 from . import speech as SPC
 from . import game_settings as GS
+from . import passes as PASS
 from .chat_engine import ChatEngine
 from .goals import quest as QU
 from .goals import shopping as SHOP
@@ -400,9 +401,7 @@ class Manager(ChatEngine):
             # gets tired as the session drags on (devoted ones late)
             b.mood.it(fatigue=dt / (3600.0 * (1.5 + 3 * (b.k['personality']['habit'] == 'devoted'))))
             b.ist('duration_sec', int(dt))
-            from . import events as EV
-            EV.battle_pass(b, min(dt, 60.0))             # pass quests and Season Pass progress as they play (limited after sleep)
-            EV.season_pass(b, min(dt, 60.0))
+            PASS.tick(b, min(dt, 60.0))                  # Season Pass and Battle Pass quests (limited after sleep)
             if b.body is None and b.target is not None:
                 b.target.abstract(b, min(dt, 60.0), self)
             if b.target is not None and not b.en_route:
@@ -474,6 +473,7 @@ class Manager(ChatEngine):
             b.plan = {}
         b.arrival = None if silent else (None, now)        # if its position is unknown it logs in at its station (silent: server start, mid-session)
         b.online = True
+        PASS.note(b, 'login')
         PL.on_login(b, now)                                # session theme, the day's form, wallet top-up
         b.session_end = PL.cap_session(b, now, now + PS.session_min(b.k['personality'], b.r) * 60 * PL.session_factor(b)
                                        * math.exp(b.r.gauss(0, 0.3)))
@@ -530,6 +530,7 @@ class Manager(ChatEngine):
         uid = K.NPC['types'].get(tip, {}).get('npc_id')
         if uid is not None and b.k.get('quest'):
             QU.advance(b, QU.KILL_NPC, n=n, npc_id=uid, game_map=b.game_map, y=self)
+        PASS.killed(b, tip, n)
 
     def bot_died(self, b, killer):
         pass
@@ -642,7 +643,9 @@ class Manager(ChatEngine):
         for b in bots:
             hour = b.r.lognormvariate(math.log(avg) - 0.5, 1.0) * float(fg[b.company - 1]) * (0.6 + 0.8 * b.o('ambition'))
             hour = min(hour, avg * 8)
+            b._past = True                             # the passes start with the pack, not in its simulated history
             self.fast(b, hour * 3600, now, step=max(1800.0, hour * 3600 / 60))
+            b._past = False
             PL.topup(b, now, cap=None)                 # the packs of its whole simulated history (on_login's one-week cap is for time away)
         self.log('   bots: jumpstart %d bots, %.1f s' % (len(bots), time.time() - t0))
 

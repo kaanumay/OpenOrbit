@@ -561,7 +561,7 @@ class ChatEngine:
             elif b.r.random() > 0.35 * (0.5 + b.o('sociability')):
                 last[a] = now - 360                           # does not write this time (checks again after half an interval)
                 continue
-            elif self.permission('group') and b.target is not None and b.target.name in ('grinding', 'quest') and b.r.random() < 0.6:
+            elif self.permission('group') and b.target is not None and b.target.name in ('grinding', 'quest', 'pass') and b.r.random() < 0.6:
                 purpose = 'private_group'
             else:
                 purpose = 'private_chat'

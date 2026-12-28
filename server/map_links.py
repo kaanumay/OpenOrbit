@@ -292,12 +292,17 @@ def gates(map_id, faction=None):
     """faction: the player's company (on the friend server each player's own; PLAYER_FACTION if not given): their own company's portals first."""
     fac = faction if faction is not None else PLAYER_FACTION
     # another company's portal is invisible but works (player report 2026-10-27: in the real game all of them can be jumped on the pirate maps);
-    # one's own company's comes first: arrival() takes the return portal from the first match
-    return sorted(GATES.get(int(map_id), []), key=lambda g: bool(g.get('only_company')) and fac not in (None, g['only_company']))
+    # one's own company's comes first (on 4-5 too, the three portals to 5-1): arrival() takes the first match
+    return sorted(GATES.get(int(map_id), []), key=lambda g: fac is not None and (g.get('only_company') or g.get('company') or fac) != fac)
 
 
 def arrival(src_map, dst_map, faction=None):
-    """In the target map, the position of the portal that leads back to the source map (the ship lands there). faction: the player's company (gates)."""
+    """Where a ship jumping from the source map lands on the target map. faction: the player's company (gates). A portal with its own arrival
+    point (map_layout.json: the one-way portals 4-5 -> 5-1 -> 5-2 -> 5-3 -> 4-4) lands there, as in game.change_map; otherwise next to the
+    portal that leads back to the source map."""
+    own = next((g['arrival'] for g in gates(src_map, faction) if g['target'] == int(dst_map) and g.get('arrival')), None)
+    if own:
+        return random_arrival(dst_map) if own == 'random' else tuple(own)
     back = next((g for g in gates(dst_map, faction) if g['target'] == int(src_map)), None)
     if back:
         return back['x'], back['y']

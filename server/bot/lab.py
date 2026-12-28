@@ -75,6 +75,10 @@ def load(bot, part, ore, count):
     v = y.get(str(part))
     y[str(part)] = [ore, (v[1] if v and int(v[0]) == ore else 0) + duration]
     bot.ist('lab_load', count)
+    if part in (LASER, ROCKET):
+        from . import passes as PASS
+        import quest_tracker as QT
+        PASS.note(bot, 'ore_update', count, type='LASER' if part == LASER else 'ROCKET', ore=QT.ORE_LOOT[int(ore)])
     return count
 
 

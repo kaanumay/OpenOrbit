@@ -269,7 +269,7 @@ def handshake(y, b, now):
     over time. Before, relationships arose only from chat and help: in 44 minutes 423 of 499 pilots had met nobody."""
     from . import playstyle as PL
     if b.r.random() > 0.3 * (0.3 + b.o('sociability')) * min(1.3, PL.like(b, 'social')) or b.target is None \
-            or b.target.name not in ('grinding', 'quest'):
+            or b.target.name not in ('grinding', 'quest', 'pass'):
         return
     nearby = [o for o in y.on_map.get(b.game_map, ()) if o is not b and (o.company == b.company or same_clan(b, o)) and o.online
               and o.dead_until <= now]
@@ -343,7 +343,7 @@ def party(y, b, now):
         return
     if now < b.__dict__.get('party_cd', 0):
         return
-    if b.target is None or b.target.name not in ('grinding', 'quest', 'resting', 'exploring'):
+    if b.target is None or b.target.name not in ('grinding', 'quest', 'pass', 'resting', 'exploring'):
         return
     if b.r.random() > 0.004 * b.o('sociability') * PL.like(b, 'social') ** 2:
         return
