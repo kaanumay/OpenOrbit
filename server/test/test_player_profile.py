@@ -109,6 +109,29 @@ def bar_layout(path, seed):
     os.remove(path)
 
 
+def button_order(path, seed):
+    """The second row's fixed order (player_profile.second_row): event and match windows behind the buttons that are always there, so none of
+    these moves when an event starts or a match ends; the same whatever order an older save has them in."""
+    pr = Profile(seed, path)
+    import player_profile as PP
+    row = lambda: next(b for b in pr.generate('@arayuz')[1]['featureBars'] if b['featureBarType'] == 3)['featureBarItems']
+    off = {k: (lambda: False) for k in PP.EVENT_WINDOWS}
+    pr.window_hooks.update(off)
+    ids = [it['itemId'] for it in row()]
+    always = [it['itemId'] for it in row() if it['visible']]
+    assert always[-len(PP.MODE_WINDOWS):] == list(PP.MODE_WINDOWS) and {'synthesis', 'logbook', 'new_shop'} < set(always), always
+    assert ids[-len(PP.MATCH_WINDOWS):] == list(PP.MATCH_WINDOWS), ids
+    for k in set(ids) & set(PP.EVENT_WINDOWS):                # one window comes: the others keep their places in front of it
+        pr.window_hooks.update(dict(off, **{k: lambda: True}))
+        assert [it['itemId'] for it in row() if it['visible']] == always + [k], k
+    for bar in pr.d['ui']['featureBars']:                      # an older save's order of the mode and event windows
+        moved = [it for it in bar['featureBarItems'] if it['itemId'] in PP.EVENT_WINDOWS or it['itemId'] in PP.MODE_WINDOWS]
+        bar['featureBarItems'] = [it for it in bar['featureBarItems'] if it not in moved] + moved[::-1]
+    assert [it['itemId'] for it in row()] == ids
+    if os.path.exists(path):
+        os.remove(path)
+
+
 def hidden_buttons(path, seed):
     """Menu buttons hidden on the panel (settings.hidden_buttons): invisible and closed in the login's UILayoutCommand and in every
     WindowItemCommand the server sends (player_profile.hide_buttons); shown again, a button gets its own visibility back."""
@@ -297,6 +320,7 @@ def main():
     os.remove(path)
     bar_layout(path, seed)
     settings_tab(seed)
+    button_order(path, seed)
     hidden_buttons(path, seed)
     if os.path.exists(path + '.tmp'):
         os.remove(path + '.tmp')

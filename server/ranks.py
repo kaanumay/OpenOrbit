@@ -32,6 +32,7 @@ R = DATA.load('ranks.json')            # World Editor: formula and thresholds
 F = R['formula']
 LOG_LIMIT = 500
 LOGBOOK_PAGE = 12                  # the client's page size
+LOGBOOK_MERGE_SEC = 600            # collected ammo, resources and gate energy: the same one again within this time adds to its row (note)
 ACCOUNT_PAGE = 50                   # official server record (2026-10-25): 50 rows per page
 NPC_PAGE = 250                    # npcPointsDetails pages in the save
 TOP = {'exp': (4, 5, 6, 7), 'honor': (8, 9, 10, 11), 'points': (0, 1, 2, 3, 16), 'clan': (12, 13, 14, 15, 19)}
@@ -512,9 +513,18 @@ def hof_events(p, f):
 
 # ------------------------------------------------------------ logbook
 def note(p, info_text, info='', count=0, args='{}', quest=0, done=0, t=None):
-    """A record in the logbook (newest on top)."""
+    """A record in the logbook (newest on top). Collected ammo, resources and gate energy add up in one row, which moves to the top: every box
+    wrote a row per resource and pushed the kills and quests out of the list (player report 2026-12-26)."""
     with p.lock:
         lst = p.d.setdefault('logbook', [])
+        if info_text == 'gg_extra_energy_got' or info_text == 'received_item' and info.startswith(('ammunition_', 'resource_')):
+            since = stamp((time.time() if t is None else t) - LOGBOOK_MERGE_SEC)
+            for k, e in enumerate(lst):
+                if e.get('insertDate', '') < since:
+                    break
+                if (e.get('infoText'), e.get('info'), e.get('args')) == (info_text, info, args):
+                    count += lst.pop(k).get('count', 0)
+                    break
         lst.insert(0, dict(quest=quest, info=info, args=args, count=int(count), insertDate=stamp(t), questDone=done, infoText=info_text))
         del lst[LOG_LIMIT:]
         p.dirty = True
