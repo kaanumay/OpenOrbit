@@ -71,6 +71,25 @@ class CbsBonuses(unittest.TestCase):
             self.assertEqual(self.c.booster_pct(aid, 'damage', self.now + 36000), middle)
             self.assertEqual(self.c.booster_pct(aid, 'damage', self.now + 72000), top)
 
+    def test_clan_module_bonus_setting_scales_every_booster_and_the_cap(self):
+        """The panel's clan_module_bonus (adaptation): the percentages, the station window's numbers and the 50% cap."""
+        for aid in self.aids:
+            self.install(aid, 'module_xpm-1')
+        aid = self.aids[0]
+        self.install(aid, 'module_dmgm-1')
+        self.p.d['position']['mapId'] = cbs.ASTEROIDS[aid]['map']
+        real = cbs.SET.multiplier
+        for factor, damage, ep in ((1, .1, .5), (3, .3, 1.5), (.5, .05, .25), (0, None, None)):
+            with patch.object(cbs.SET, 'multiplier', lambda key, *a: factor if key == 'clan_module_bonus' else real(key, *a)):
+                mods, window = self.c.mods(), self.c.status_cmd(aid)
+            if damage is None:
+                self.assertEqual(mods, {})
+                continue
+            self.assertAlmostEqual(mods['laser'], damage)
+            self.assertAlmostEqual(mods['rocket'], damage)
+            self.assertAlmostEqual(mods['ep'], ep)
+            self.assertEqual(window['damageBoosterRating'], round(damage * 100))
+
     def test_damage_bonus_affects_real_laser_damage_only_on_station_map(self):
         aid = self.aids[0]
         self.install(aid, 'module_dmgm-1')

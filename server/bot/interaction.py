@@ -265,7 +265,7 @@ def _clan(y, b, name, who, text, now):
         if bot_clan is not None:
             return _result('clan', False, 'You are already in the clan [%s] %s and stay loyal: decline in your own words.' % (
                 bot_clan['tag'], bot_clan['name']), ('clan_member', {'tag': bot_clan['tag'], 'leader': bot_clan['leader']}))
-        if not y.permission('clan') or society.clan_company(ok) not in (0, b.company):
+        if not y.permission('clan') or society.clan_company(ok) not in (0, b.company) or KL.is_full(ok):
             return _result('clan', False, 'You decided NOT to join his clan. Say it in your own words.', ('reply_no', {}))
         p = 0.15 + 0.4 * b.o('sociability') + 0.7 * b.memory.relation(name, now) - 0.03 * max(0, b.level - int(
             o.profile.d['pilot'].get('level', 1)) - 4)
@@ -275,6 +275,9 @@ def _clan(y, b, name, who, text, now):
                       % ok['tag'], ('applied_to_clan', {}), ('apply_to_clan', {'clan': ok['tag']}))
     if bot_clan is None:
         return _result('clan', None, 'You are not in any clan yourself: say so (maybe you are looking too).', ('no_clan', {}))
+    if KL.is_full(bot_clan):
+        return _result('clan', False, 'Your clan [%s] %s has no free place: say so in your own words.' % (bot_clan['tag'], bot_clan['name']),
+                       ('reply_no', {}))
     if bot_clan['leader'] == b.name.lower():
         make_promise(b, 'clan', name, now)                       # if it applies, accepts
         return _result('clan', True, 'You LEAD the clan [%s] %s and you are recruiting: tell him to apply, you will accept him.' % (

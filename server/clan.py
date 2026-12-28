@@ -30,12 +30,18 @@ X1 = {1: 1, 2: 5, 3: 9}       # company -> X-1 map
 RIGHTS = ['hiremember', 'firemember', 'editranks', 'news', 'roundmail', 'tax', 'payout', 'diplo_start', 'diplo_end',
           'diplo_war', 'battle_station_replace_module', 'battle_station_deflector', 'battle_station_build']      # + Ö5 (CBS)
 MAX_TAX = 5               # official forum 127471, 127585: clan tax 0-5%
-MAX_MEMBERS = 50                # official forum 127471, 127585 (11.2): at most 50 players per clan (client err_clan_full)
+MAX_MEMBERS = 50                # official forum 127471, 127585 (11.2): at most 50 players per clan (client err_clan_full); the setting's default
+
+
+def max_members():
+    """The panel's member limit (clan_max_members) or None: no limit with the clan_unlimited setting (fork)."""
+    return None if SET.get('clan_unlimited') else SET.get('clan_max_members')
 
 
 def is_full(k, margin=0):
-    """Whether clan k has no room left (margin: that many places before the limit). No limit with the panel's clan_unlimited setting (fork)."""
-    return not SET.get('clan_unlimited') and len(k['members']) >= MAX_MEMBERS - margin
+    """Whether clan k has no room left (margin: that many places before the limit, at most a tenth of it: a small clan is not full early)."""
+    limit = max_members()
+    return limit is not None and len(k['members']) >= limit - min(margin, limit // 10)
 APPLICATION_FEE = 1500         # application to a clan (forum 127471, 127585 11.4; darkorbitwiki guides/clan): does not go to the treasury; not returned
 #                               on acceptance, refunded on rejection or withdrawal
 PAYOUT_FIRST, PAYOUT_INCREASE, PAYOUT_CAP = 5000000, 10000000, 250000000      # weekly limit from the treasury to a member (forum 127471): the week they joined

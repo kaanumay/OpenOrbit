@@ -468,7 +468,8 @@ def clan_actions(y, b, now):
         # O(pack^2) under the bot lock (1500 bots: 9.7 M generator steps in 20 min, ~5% of the lock time)
         if (y.permission('clan_found') and leader_like and b.level >= 5 and b.k['credits'] >= KL.FOUNDING_COST * 1.3
                 and sum(1 for c in KL.CLANS.values() if c['leader'] in y.name_index)
-                < max(1, sum(x.saved for x in y.bots) // int(y.setting('bots_per_clan', 12) or 12)) and b.r.random() < 0.3):
+                < max(1, sum(x.saved for x in y.bots) // min(int(y.setting('bots_per_clan', 12) or 12), KL.max_members() or 1000))
+                and b.r.random() < 0.3):                 # a low member limit: more clans, so that every bot finds a place
             r = random.Random('%s|klan|%d' % (b.name, len(KL.CLANS)))
             kl = KL.Clan(p, log=y.log)
             for _ in range(6):
@@ -500,7 +501,7 @@ def clan_actions(y, b, now):
         for bs in list(k.get('applications', [])):
             if not application_decision(y, b, k, bs, now):
                 continue
-            accept = application_decision(y, b, k, bs, now, final=True)
+            accept = not KL.is_full(k) and application_decision(y, b, k, bs, now, final=True)
             kl.handle('ApplyAcceptRequest' if accept else 'ApplyDeclineRequest', {'applyId': bs['id']})
             b.event('application_accept' if accept else 'application_refuse', now, name=bs.get('name'))
             if accept and str(bs.get('name', '')).lower() not in y.name_index:
@@ -655,6 +656,7 @@ def _clan_relation(y, b, c, now):
 def pick_clan(y, b, clans):
     """The clan that best fits the bot's personality: same company, close to its members' average level, PvP/PvE description, member count
     (a crowd attracts but it is not full). A bot with a pending or rejected application does not apply again."""
+    import clan as KL
     candidates = []
     for c in clans:
         if any(str(x.get('name', '')).lower() == b.name.lower() for x in c.get('applications', [])):
@@ -662,7 +664,7 @@ def pick_clan(y, b, clans):
         if c.get('company') and c['company'] != b.company or b.name.lower() in [str(r).lower() for r in c.get('rejected', [])]:
             continue
         uy = list(c['members'].values())
-        if len(uy) >= 50:
+        if KL.is_full(c):
             continue
         avg = sum(int(u.get('level', 1)) for u in uy) / max(1, len(uy))
         pvp = 'pvp' in str(c.get('description', '')).lower()
