@@ -108,6 +108,12 @@ public class Plugin : BasePlugin
             EngineSound.Apply(h, Config);
             AddComponent<EngineLoop>();
         });
+        Apply("engine flames", () =>
+        {
+            EngineFlames.Log = Log;
+            EngineFlames.Apply(h);
+            AddComponent<EngineFlameLoop>();
+        });
         Apply("memory watch", () =>
         {
             MemoryGuard.Log = Log;
