@@ -91,6 +91,12 @@ public class Plugin : BasePlugin
             GmConsole.Apply(h);
             AddComponent<GmWatcher>();
         });
+        Apply("window drag", () =>
+        {
+            WindowDrag.Log = Log;
+            WindowDrag.Apply(h);
+            AddComponent<WindowDragWatcher>();
+        });
         Apply("click target", () =>
         {
             ClickTarget.Log = Log;
