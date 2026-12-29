@@ -133,6 +133,7 @@ desktop shortcut.
 | **Character editor** | Edit everything in a save with the game's own images: pilot, company, level, honor and wallet; ships, designs and both configs; drones, P.E.T., inventory, ammunition, ores, resources, boosters and titles. Equip by clicking a slot or fill every empty drone slot with one laser or shield generator, hover any item for its description and values, and edit upgrade levels, unstable-module and particle-weapon attributes, Quantum Fluid Cores and CPU charges. Changes follow the game's own hangar rules and stay in a draft until you save; the previous state is backed up |
 | **Game Settings** | Multipliers and rules (damage, rewards, drop chances, alien and box counts, prices, cooldowns …), presets such as Relaxed, Fast progress and Hard, your own templates, and settings per save |
 | **World Editor** | Build your own worlds on top of the standard game: aliens (stats, rewards, new variants), maps, quests (targets, rewards, prerequisites, new quests in a few clicks), shop prices, boxes and loot, Galaxy Gate waves, events and economy. Each save picks its world, and worlds can be shared as a file or a code |
+| **Mods** | Install textures, sounds, balance changes and new game modes from GitHub, switch them on and off, and update them with one click. [How to make one](docs/modding/README.md) |
 | **Bots** (beta) | Create a bot pack (Simple, Normal or Advanced mode with a local or online language model), tune its size, companies and permissions, and assign it to a world |
 | **Events** and **Event Calendar** | Each event by calendar or on / off by hand, and every session laid out over time |
 | **In-game pages** | While you play: Shop, Hangar, Skylab, Auction and Quests (search, filter, accept, cancel) right in the panel, applied to the running game at once; upgrade several items at once from the Hangar |
@@ -272,6 +273,7 @@ off or check by hand.
 | --- | --- |
 | `server/save/slots/<save>/` | A save slot: `profile.json`, its settings and its backups (`backups/`) |
 | `server/save/worlds/` | Your worlds from the World Editor |
+| `server/save/mods/` | Your installed mods |
 | `server/save/panel.json` | Panel settings (language, game folder, display, backups) |
 | `server/logs/` | Server, client and panel logs |
 | `DarkOrbit_Version1.1.121/` | The game client, if the panel downloaded it |
