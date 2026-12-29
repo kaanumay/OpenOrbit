@@ -245,7 +245,7 @@ const PAGES = [
   { id: 'settings', name: N('Game Settings'), ic: 'sliders', sub: N('Multipliers and rules. Saved automatically; most apply instantly while the game is running.') },
   { id: 'world', name: N('World Editor'), ic: 'globe', sub: N('Change the maps, aliens, quests, shop and auction; create your own worlds.') },
   { id: 'bots', name: N('Bots'), ic: 'bot', beta: true, sub: N('Bots that develop, talk and found clans like real players: create a pack and assign it to a world.') },
-  { id: 'mods', name: N('Mods'), ic: 'puzzle', beta: true, sub: N('Change the game with mods: textures, sounds, balance, new game modes. Install them from GitHub.') },
+  { id: 'mods', name: N('Mods'), ic: 'puzzle', beta: true, sub: N('Textures, sounds, balance and game modes made by players.') },
   { id: 'events', name: N('Events'), ic: 'calendar', sub: N('Each event by calendar, or switched on / off by hand.') },
   { id: 'calendar', name: N('Event Calendar'), ic: 'agenda', sub: N('Events and their sessions in hourly, daily, weekly and monthly views (local time).') },
   { id: 'client', name: N('Client'), ic: 'monitor', sub: N('Game folder, version check and display options.') },

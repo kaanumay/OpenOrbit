@@ -1,5 +1,6 @@
-/* Mods page: installed mods (on / off, order, settings, approval of code, updates), installing from GitHub or a file (mod_store.py). Loaded after panel.js. */
-const MD = { data: null, found: null, sig: '' };
+/* Mods page: one card with the install bar and the mods (on / off, order, settings, approval of code, updates); mod_store.py. Explanations are in
+   tooltips (title), only what needs the player is written out. Loaded after panel.js. */
+const MD = { data: null, sig: '' };
 const modAct = (what, body, ok) => act(() => api('/api/mods/' + what, body || {}), ok).then(r => { if (r) modDraw(r); return r; });
 const modBusy = j => j.state === 'downloading' || j.state === 'installing';
 
@@ -8,9 +9,15 @@ async function renderMods() {
   S.timers.forEach(clearInterval);
   S.timers = [setInterval(modTick, 1000)];
   MD.sig = '';
-  $('#content').replaceChildren(h('div', { class: 'stack' }, h('div', { id: 'mod-job' }), h('div', { class: 'card', id: 'mod-list' }), modAdd(), h('div', { id: 'mod-found' })));
+  const repo = h('input', { class: 'input', id: 'mod-repo', placeholder: 'github.com/owner/name', spellcheck: false, 'aria-label': T('GitHub repository'), onkeydown: e => { if (e.key === 'Enter') modInstall(); } });
+  $('#content').replaceChildren(h('div', { class: 'card' }, h('div', { class: 'mod-bar' }, repo, h('div', { id: 'mod-actions' })), h('div', { id: 'mod-job' }), h('div', { id: 'mod-list' })));
   modDraw(r);
-  modFoundDraw();
+}
+
+async function modInstall() {
+  const box = $('#mod-repo');
+  if (!box.value.trim()) return box.focus();
+  if (await modAct('install', { repo: box.value })) box.value = '';
 }
 
 async function modTick() {
@@ -21,51 +28,59 @@ async function modTick() {
   if (was && was !== r.job.state && r.job.state === 'done') toast(T('Installed: {0}', r.mods.find(m => m.id === r.job.id)?.name || r.job.name), 'ok');
 }
 
+const modLock = r => r.in_use ? T('Close the game and stop the servers first.') : '';
+
 function modDraw(r) {
   MD.data = r;
-  const job = $('#mod-job'), list = $('#mod-list'); if (!list) return;
-  job.replaceChildren(...[modJob(r.job), r.restart ? h('div', { class: 'alert info' }, icon('refresh'), h('div', null, T('The changes apply when the server restarts.'))) : null].filter(Boolean));
-  const sig = JSON.stringify([r.mods, r.in_use, modBusy(r.job)]);
-  if (sig === MD.sig || list.contains(document.activeElement) && document.activeElement.matches('input:not([type=checkbox])')) return;   // not under the user's typing
+  const list = $('#mod-list'); if (!list) return;
+  $('#mod-job').replaceChildren(...[modJob(r.job)].filter(Boolean));
+  const sig = JSON.stringify([r.mods, r.in_use, r.restart, modBusy(r.job)]);
+  if (sig === MD.sig) return;
   MD.sig = sig;
-  list.replaceChildren(h('div', { class: 'row between wrap' }, h('h2', null, icon('puzzle'), T('Installed mods')),
-    h('div', { class: 'row wrap' }, btn(T('Check for updates'), () => modAct('check', {}, T('Updated.')), 'ghost sm', 'refresh', { disabled: !r.mods.some(m => m.repo) }),
-      btn(T('Folder'), () => modAct('folder'), 'ghost sm', 'folder'))),
-  h('p', { class: 'desc' }, T('They apply from top to bottom: if two mods change the same thing, the lower one wins.')),
-  ...(r.mods.length ? r.mods.map((m, i) => modRow(m, i, r)) : [h('p', { class: 'muted' }, T('No mods yet. Install one from GitHub below.'))]));
+  const off = r.in_use || modBusy(r.job), why = modLock(r);
+  $('#mod-actions').replaceChildren(...[
+    btn(T('Install'), modInstall, 'primary', 'download', { disabled: off, title: why || T('Installs the latest release') }),
+    btn('', () => modAct('file'), 'ghost icon', 'upload', { disabled: off, title: why || T('Install from a .zip file') }),
+    btn('', modDiscover, 'ghost icon', 'search', { title: T('Find mods on GitHub') }),
+    btn('', modCheck, 'ghost icon', 'refresh', { disabled: !r.mods.some(m => m.repo), title: T('Check for updates') }),
+    btn('', () => modAct('folder'), 'ghost icon', 'folder', { title: T('Open folder') }),
+    r.restart ? h('span', { class: 'badge info', title: T('The changes apply when the server restarts.') }, T('Restart needed')) : null].filter(Boolean));
+  list.replaceChildren(...(r.mods.length ? r.mods.map((m, i) => modRow(m, i, r))
+    : [h('div', { class: 'empty' }, icon('puzzle'), h('div', null, T('No mods yet')))]));
 }
 
 function modJob(j) {
-  if (j.state === 'error') return h('div', { class: 'alert error' }, icon('alert'), h('div', null, T('{0} could not be installed: {1}', j.name, j.error)));
+  if (j.state === 'error') return h('div', { class: 'alert error mod-job' }, icon('alert'), h('div', null, h('b', null, j.name), ' · ' + j.error));
   if (!modBusy(j)) return null;
-  const pct = j.total ? Math.floor(100 * j.done / j.total) : 0;
-  return h('div', { class: 'card compact' }, h('div', { class: 'row between' }, h('div', null, j.state === 'downloading'
-    ? T('Downloading {0}: {1}', j.name, j.total ? pct + '% (' + fmtBytes(j.done) + ' / ' + fmtBytes(j.total) + ')' : fmtBytes(j.done)) : T('Installing {0}: {1}', j.name, fmtBytes(j.done))),
-  btn(T('Cancel'), () => modAct('cancel'), 'ghost sm', 'x')), j.total ? h('div', { class: 'meter' }, h('div', { class: 'meter-bar' }, h('span', { style: { width: pct + '%' } }))) : null);
+  const pct = j.total ? Math.floor(100 * j.done / j.total) : null;
+  return h('div', { class: 'mod-job' }, h('div', { class: 'row between' },
+    h('div', { class: 'small' }, h('b', null, j.name), h('span', { class: 'muted' }, ' · ' + (pct == null ? fmtBytes(j.done) : pct + '%'))),
+    btn('', () => modAct('cancel'), 'ghost sm icon', 'x', { title: T('Cancel') })),
+  pct == null ? null : h('div', { class: 'meter' }, h('div', { class: 'meter-bar' }, h('span', { style: { width: pct + '%' } }))));
 }
 
 function modRow(m, i, r) {
-  const lock = r.in_use || modBusy(r.job), hint = r.in_use ? T('Close the game and stop the servers first.') : '';
-  const notes = [];
-  if (m.error) notes.push(['error', m.error]);
-  if (m.on && m.missing.length) notes.push(['warning', T('Off until these mods are installed and on: {0}', m.missing.join(', '))]);
-  if (m.on && (m.code === 'new' || m.code === 'changed')) notes.push(['warning', m.code === 'new' ? T('This mod contains code. The code does not run until you allow it.')
-    : T('The code of this mod changed. It does not run until you allow it again.'), btn(T('Allow…'), () => modApprove(m), 'sm', 'shield')]);
-  return h('div', { class: 'mod-row' },
-    h('label', { class: 'switch', title: m.on ? T('On') : T('Off') }, h('input', { type: 'checkbox', checked: m.on, disabled: !!m.error && !m.on, 'aria-label': m.name, onchange: e => modToggle(m, e.target) }), h('span')),
+  const off = r.in_use || modBusy(r.job), why = modLock(r), ask = m.on && (m.code === 'new' || m.code === 'changed');
+  const move = (label, down, end) => h('button', { type: 'button', class: down ? 'down' : '', disabled: end, title: T(label) + ' — ' + T('the lower mod wins'), 'aria-label': T(label), onclick: () => modAct('move', { id: m.id, down }) }, icon('chevR'));
+  return h('div', { class: 'mod-row' + (m.on ? '' : ' off') },
+    r.mods.length > 1 ? h('div', { class: 'mod-order' }, move(N('Move up'), false, i === 0), move(N('Move down'), true, i === r.mods.length - 1)) : null,
+    h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: m.on, disabled: !!m.error && !m.on, 'aria-label': m.name, onchange: e => modToggle(m, e.target) }), h('span')),
     h('div', { class: 'mod-main' },
-      h('div', { class: 'mod-title' }, h('b', null, m.name), m.version ? badge(m.version) : null, m.author ? h('span', { class: 'muted small' }, m.author) : null,
-        m.code === 'none' ? null : badge(T('Code'), m.code === 'approved' ? 'ok' : 'warn'), m.update ? badge(T('Update: {0}', m.latest), 'info') : null),
-      m.description ? h('div', { class: 'mod-text small muted' }, m.description) : null,
-      notes.map(([cls, text, b]) => h('div', { class: 'alert mod-note ' + cls }, icon('alert'), h('div', null, text), b || null))),
+      h('div', { class: 'mod-title' }, h('b', null, m.name), h('span', { class: 'muted small' }, [m.version, m.author].filter(Boolean).join(' · '))),
+      m.error ? h('div', { class: 'mod-text small mod-error' }, m.error) : m.description ? h('div', { class: 'mod-text small muted', title: m.description }, m.description) : null),
     h('div', { class: 'mod-tools' },
-      m.update ? btn(T('Update'), () => modAct('install', { repo: m.repo }), 'primary sm', 'download', { disabled: lock, title: hint }) : null,
-      Object.keys(m.settings).length ? btn(T('Settings'), () => modSettings(m), 'sm', 'sliders') : null,
-      btn('↑', () => modAct('move', { id: m.id }), 'ghost sm icon', null, { disabled: i === 0, title: T('Move up') }),
-      btn('↓', () => modAct('move', { id: m.id, down: true }), 'ghost sm icon', null, { disabled: i === r.mods.length - 1, title: T('Move down') }),
+      m.on && m.missing.length ? h('span', { class: 'badge warn', title: T('This mod stays off until they are installed and on.') }, T('Requires {0}', m.missing.join(', '))) : null,
+      ask ? btn(T('Allow code'), () => modApprove(m), 'sm mod-ask', 'shield', { title: m.code === 'new' ? T('The code does not run until you allow it.') : T('The code changed: it does not run until you allow it again.') }) : null,
+      m.update ? btn(m.latest, () => modAct('install', { repo: m.repo }), 'primary sm', 'download', { disabled: off, title: why || T('Update') }) : null,
+      Object.keys(m.settings).length ? btn('', () => modSettings(m), 'ghost sm icon', 'sliders', { title: T('Settings') }) : null,
       btn('', e => popMenu(e.currentTarget, [
-        { label: T('Folder'), ic: 'folder', fn: () => modAct('folder', { id: m.id }) },
-        { label: T('Remove'), ic: 'trash', danger: true, disabled: lock, fn: () => modRemove(m) }]), 'ghost sm icon', 'more', { title: T('More') })));
+        { label: T('Open folder'), ic: 'folder', fn: () => modAct('folder', { id: m.id }) },
+        { label: T('Remove'), ic: 'trash', danger: true, disabled: off, fn: () => modRemove(m) }]), 'ghost sm icon', 'more', { title: T('More') })));
+}
+
+async function modCheck() {
+  const r = await modAct('check');
+  if (r && !r.mods.some(m => m.update)) toast(T('Everything is up to date.'), 'ok');
 }
 
 async function modToggle(m, box) {
@@ -74,13 +89,13 @@ async function modToggle(m, box) {
 }
 
 async function modApprove(m) {
-  const ok = await confirmBox(T('Allow the code of {0}?', m.name), T('This mod runs its own programs on your computer, with the same rights as you: they can read and change your files. OpenOrbit does not check them. Allow it only if you trust the author.'),
-    { ok: T('Allow'), danger: true, detail: m.repo ? 'github.com/' + m.repo + (m.tag ? ' · ' + m.tag : '') : T('Installed from a file') });
+  const ok = await confirmBox(T('Allow the code of {0}?', m.name), T('It can read and change the files on your computer. Allow it only if you trust the author.'),
+    { ok: T('Allow'), danger: true, detail: m.repo ? h('div', { class: 'muted small' }, 'github.com/' + m.repo) : null });
   return !!(ok && await modAct('approve', { id: m.id, digest: m.digest }));
 }
 
 async function modRemove(m) {
-  if (await confirmBox(T('Remove {0}?', m.name), T('Its files and settings are deleted. What it stored in your saves stays.'), { ok: T('Remove'), danger: true })) modAct('remove', { id: m.id }, T('Removed.'));
+  if (await confirmBox(T('Remove {0}?', m.name), T('Your saves are kept.'), { ok: T('Remove'), danger: true })) modAct('remove', { id: m.id }, T('Removed.'));
 }
 
 function modSettings(m) {
@@ -97,34 +112,17 @@ function modSettings(m) {
     w.close();
     toast(T('Saved.'), 'ok');
   };
-  const w = modal({ title: T('Settings: {0}', m.name), foot: [btn(T('Cancel'), () => w.close(), 'ghost'), btn(T('Save'), save, 'primary')],
+  const w = modal({ title: m.name, foot: [btn(T('Cancel'), () => w.close(), 'ghost'), btn(T('Save'), save, 'primary')],
     body: h('div', null, Object.entries(m.settings).map(([k, s]) => h('div', { class: 'set-row' },
       h('div', null, h('div', { class: 'name' }, s.name), s.help ? h('div', { class: 'help' }, s.help) : null), h('div', { class: 'ctl' }, control(k, s))))) });
 }
 
-// ------------------------------------------------------------------ installing
-function modAdd() {
-  const box = h('input', { class: 'input', style: { flex: 1, minWidth: '220px' }, placeholder: 'owner/name', 'aria-label': T('GitHub repository'), onkeydown: e => { if (e.key === 'Enter') go_(); } });
-  const go_ = async () => { if (box.value.trim() && await modAct('install', { repo: box.value })) box.value = ''; };
-  return h('div', { class: 'card' }, h('h2', null, icon('download'), T('Install a mod')),
-    h('p', { class: 'desc' }, T('Enter the GitHub repository of the mod: its latest release is installed. The game and the servers must be closed.')),
-    h('div', { class: 'row wrap' }, box, btn(T('Install'), go_, 'primary', 'download'), btn(T('From a file…'), () => modAct('file'), 'ghost', 'folder'),
-      btn(T('Find mods on GitHub'), modDiscover, 'ghost', 'search')));
-}
-
 async function modDiscover() {
   const r = await act(() => api('/api/mods/discover')); if (!r) return;
-  MD.found = r.entries;
-  modFoundDraw();
-}
-
-function modFoundDraw() {
-  const box = $('#mod-found'); if (!box || !MD.found) return;
-  box.replaceChildren(h('div', { class: 'card' }, h('h2', null, icon('search'), T('Mods on GitHub')),
-    h('p', { class: 'desc' }, T('Public repositories with the topic openorbit-mod. Anyone can publish one: OpenOrbit does not check them.')),
-    MD.found.length ? MD.found.map(x => h('div', { class: 'mod-row' },
-      h('div', { class: 'mod-main' }, h('div', { class: 'mod-title' }, h('b', null, x.repo), h('span', { class: 'muted small' }, '★ ' + fmtN(x.stars) + ' · ' + x.updated)),
-        x.description ? h('div', { class: 'mod-text small muted' }, x.description) : null),
-      h('div', { class: 'mod-tools' }, x.installed ? badge(T('Installed'), 'ok') : btn(T('Install'), () => modAct('install', { repo: x.repo }), 'sm', 'download'))))
-      : h('p', { class: 'muted' }, T('Nothing published yet.'))));
+  const off = MD.data.in_use || modBusy(MD.data.job), why = modLock(MD.data);
+  const w = modal({ title: T('Mods on GitHub'), wide: true, body: r.entries.length ? h('div', { title: T('Anyone can publish a mod: OpenOrbit does not check them.') }, r.entries.map(x => h('div', { class: 'mod-row' },
+    h('div', { class: 'mod-main' }, h('div', { class: 'mod-title' }, h('b', null, x.repo), h('span', { class: 'muted small' }, '★ ' + fmtN(x.stars))),
+      x.description ? h('div', { class: 'mod-text small muted', title: x.description }, x.description) : null),
+    x.installed ? badge(T('Installed'), 'ok') : btn(T('Install'), () => { w.close(); modAct('install', { repo: x.repo }); }, 'sm', 'download', { disabled: off, title: why }))))
+    : h('div', { class: 'empty' }, icon('search'), h('div', null, T('Nothing published yet.'))) });
 }

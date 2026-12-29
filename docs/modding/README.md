@@ -47,7 +47,7 @@ assets/             images and sounds
 - `requires`: ids of mods that must be on. They are applied before this one.
 - `settings`: types `bool`, `number` (`min`, `max`), `text` and `choice` (`choices`). A change applies when the server and the client restart.
 
-While you write a mod, put its folder into `server/save/mods/<id>/` (**Mods → Folder**). It appears on the page at once.
+While you write a mod, put its folder into `server/save/mods/<id>/` (the folder button on the **Mods** page). It appears there at once.
 
 Order: the game's data, then the mods from top to bottom of the page (the lower one wins), then the world of the World Editor, then the game settings.
 
