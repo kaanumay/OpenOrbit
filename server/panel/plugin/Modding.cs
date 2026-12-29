@@ -1,12 +1,13 @@
 // Mods in the client: the API for a mod's DLL and its loader (guide: docs/modding/README.md; the server's part: server/mods.py).
 // On PLAY the panel writes BepInEx/openorbit/mods.json: {"mods": [{"id", "folder", "dlls", "settings"}]}, the mods that are on in the order they
-// apply. "dlls" has only files whose code the player approved (panel/mod_store.py). A DLL's classes with IClientMod are created once at the start.
+// apply. "dlls" ([{"file", "sha256"}]) has only files whose code the player approved (panel/mod_store.py); one that changed since is not loaded. A DLL's classes with IClientMod are created once at the start.
 // The mod's server part and the DLL talk over the old text protocol: 0|OOM|<mod id>|<text> to the client, OOM|<mod id>|<text> to the server.
 // An error in a mod's function goes to BepInEx/LogOutput.log with the mod's name; the client goes on.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using BepInEx;
 using BepInEx.Logging;
@@ -164,8 +165,15 @@ static class Mods
                 var m = new ModContext(id, folder, x.GetProperty("settings").Clone(), plugin, Log);
                 int n = ModAssets.Add(folder);
                 all.Add(m);
+                var own = new List<(ModContext, string)>();
                 foreach (var f in x.GetProperty("dlls").EnumerateArray())
-                    dlls.Add((m, Path.Combine(folder, f.GetString().Replace('/', Path.DirectorySeparatorChar))));
+                {
+                    string file = Path.Combine(folder, f.GetProperty("file").GetString().Replace('/', Path.DirectorySeparatorChar));
+                    if (!Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))).Equals(f.GetProperty("sha256").GetString(), StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException(f.GetProperty("file").GetString() + " changed after it was approved: start the game from the panel");
+                    own.Add((m, file));
+                }
+                dlls.AddRange(own);                                    // all of a mod's DLLs or none
                 Log.LogInfo($"mod {id}: {n} images and sounds");
             }
             catch (Exception e)

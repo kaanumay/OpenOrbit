@@ -3,7 +3,7 @@ import pve_common
 
 from mods import Mode
 
-MAP = 81
+MAP = 474                                               # Deep Space Echoes 1: in the client, but no mode of the game uses it
 WAVES = [[['example_guard', 2]],
          [['example_guard', 3], ['84', 5]],
          [['example_guard', 6]]]

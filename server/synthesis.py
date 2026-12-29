@@ -13,7 +13,7 @@ Client (UISynthesisSystem; requests from the client's code; the list never came 
       ("The selected weapon material has been reinforced ..."). Star Up: two of the same UL cannon -> one star more, attributes
       are drawn again.
 """
-import json, os
+import game_data as DATA
 import particle as PC
 import inventory as INV
 import resonator as RS
@@ -22,8 +22,7 @@ import upgrades as UPG
 D = PC.D['synthesis']
 RECIPES = {(r['target'], r['star']): r for r in D['recipes']}
 # Ö6: recipes that cannot be shown in Assembly (the client reads a recipe from its own data) -> the "title_assembly" tab (tools/items_o6.py)
-EXTRA_D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'items_o6.json'),
-                         encoding='utf8'))['extra_recipes']
+EXTRA_D = DATA.raw('items_o6.json')['extra_recipes']
 EXTRA = {(r['target'], r['star']): r for r in EXTRA_D['recipes']}
 INSTANCE = ('equipment_', 'drone_', 'pet_')                # input is an item instance: the selected slot (certain)
 EXTRA_COUNT = 'extra_recipe_counter'                             # profile: recipe -> how many times (USABLE_ONCE / en_cok)

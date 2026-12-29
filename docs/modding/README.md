@@ -65,7 +65,8 @@ assets/do_img/global/...                    images the client gets from the web 
 ```
 
 - **Addresses:** 3D models use `Texture/<model>_<diffuse|glow|normal|specular|alpha>_<128|256|512>.png`; the number is the player's texture quality. The
-  list of all addresses is the client's own Addressables catalog (`DarkOrbit_Data/StreamingAssets/aa/catalog.json`, `m_InternalIds`). The extension of your file does not matter,
+  list of all addresses is in the client's own Addressables catalog (`DarkOrbit_Data/StreamingAssets/aa/catalog.json`: the texts in `m_KeyDataString`,
+  which is base64; `m_InternalIds` are the paths inside the bundles, not the addresses). The extension of your file does not matter,
   nor does upper or lower case.
 - **Without a size** in the name, one file serves every quality setting. This is what an HD pack wants: the largest texture, whatever the setting.
 - **Use DDS for 3D textures.** BC7 (or BC1, BC3, BC4, BC5) with mip levels takes 4 to 8 times less memory than PNG and loads without a pause. Unity
@@ -86,10 +87,12 @@ assets/do_img/global/...                    images the client gets from the web 
 ```json
 {
   "/types/84/hp": 1200,
-  "/types/my_alien": {"name": "My Alien", "npc_id": 1, "hp": 4000, "...": "..."},
+  "/types/my_alien": {"name": "My Alien", "model": "84", "npc_id": 1, "hp": 4000, "...": "..."},
   "/types/71/cargo": {"$delete": true}
 }
 ```
+
+A new alien needs `model`: the type of an alien or ship that the client has (it cannot draw a type it does not know).
 
 A path that does not exist is skipped and named in `gs.log`. The protocol tables cannot be patched.
 
@@ -160,6 +163,8 @@ Good to know:
 - The functions run on the server's threads. Do not wait or download in them; use `player.after(...)` for later.
 - An error in your function goes to `gs.log` with the mod's name, and the game goes on. If a patch fails, the original function runs.
 - `mod.patch` and everything reached through `world` and `session` are the server's insides, not part of the API. They can change with any update.
+- The maps of the game's own modes send a player without a match home (81 and 82, for example, are Team Deathmatch). For a mode of your own take a
+  map that nothing uses, such as 474.
 - A patch does not reach a module that already copied the function (`from x import f`): patch it there (`that_module.f`).
 - Only the Python standard library is available. Other files of the mod are imported with `from . import name`.
 
@@ -201,5 +206,5 @@ Texture files do not belong in the repository's history: attach them only to the
 ## Safety
 
 Python files and DLLs run with the player's own rights; nothing limits them. The panel therefore asks the player once before a mod's code runs, and
-again when an update changes any `.py`, `.dll` or other program file. Data and assets are never asked about. On a friend's server the Host's
+again when an update changes any `.py`, `.dll` or other program file. The client loads a DLL only if it is still the approved one. Data and assets are never asked about. On a friend's server the Host's
 `data` and `server.py` count, and every player uses their own `assets` and `client`; nothing is sent from one to the other.

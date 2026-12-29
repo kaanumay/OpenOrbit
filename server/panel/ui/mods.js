@@ -121,7 +121,7 @@ function modSettings(m) {
 async function modDiscover() {
   const r = await act(() => api('/api/mods/discover')); if (!r) return;
   const off = MD.data.in_use || modBusy(MD.data.job), why = modLock(MD.data);
-  const w = modal({ title: T('Mods on GitHub'), wide: true, body: r.entries.length ? h('div', { title: T('Anyone can publish a mod: OpenOrbit does not check them.') }, r.entries.map(x => h('div', { class: 'mod-row' },
+  const w = modal({ title: T('Mods on GitHub'), wide: true, body: r.entries.length ? h('div', null, h('div', { class: 'alert warning' }, icon('alert'), h('div', null, T('Anyone can publish a mod: OpenOrbit does not check them.'))), r.entries.map(x => h('div', { class: 'mod-row' },
     h('div', { class: 'mod-main' }, h('div', { class: 'mod-title' }, h('b', null, x.repo), h('span', { class: 'muted small' }, '★ ' + fmtN(x.stars))),
       x.description ? h('div', { class: 'mod-text small muted', title: x.description }, x.description) : null),
     x.installed ? badge(T('Installed'), 'ok') : btn(T('Install'), () => { w.close(); modAct('install', { repo: x.repo }); }, 'sm', 'download', { disabled: off, title: why }))))

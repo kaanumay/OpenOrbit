@@ -405,7 +405,8 @@ class Mode(Player):
         """About once a second."""
 
     def on_kill(self, npc):
-        """The player destroyed an alien (npc.tip: its type in npc.json, npc.d: its values, npc.x, npc.y)."""
+        """The player destroyed an alien (npc.tip: its type in npc.json, npc.d: its values,
+        npc.mover.pos(time.time()): where it was)."""
 
     def on_hit(self, damage, killer, player_id):
         """The player's ship takes damage from an alien (killer) or a player."""

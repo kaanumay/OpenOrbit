@@ -1,5 +1,5 @@
 {
-  "/types/example_guard": {"name": "Arena Guard", "npc_id": 1, "hp": 4000, "shield": 1000, "damage": 40, "speed": 260, "spread": 1, "aggressive": true,
+  "/types/example_guard": {"name": "Arena Guard", "model": "84", "npc_id": 1, "hp": 4000, "shield": 1000, "damage": 40, "speed": 260, "spread": 1, "aggressive": true,
     "reward": {"ep": 1200, "honor": 6, "credits": 2000, "uridium": 4}, "cargo": {}},
   "/types/84/hp": 1200
 }

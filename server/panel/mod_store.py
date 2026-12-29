@@ -321,14 +321,21 @@ class Store:
             out.append((m['id'], m['code'], json.dumps(m['settings'], sort_keys=True), st))
         return out
 
+    @staticmethod
+    def _sha256(folder, name):
+        with open(os.path.join(folder, *name.split('/')), 'rb') as fh:
+            return hashlib.sha256(fh.read()).hexdigest()
+
     def write_client(self, client, win_path):
-        """PLAY: the list the plugin reads in the client folder; the files stay where they are."""
+        """PLAY: the list the plugin reads in the client folder; the files stay where they are. The plugin loads a DLL only with the fingerprint
+        written here: an old list (the client opened without the panel) must not load code that changed since the player approved it."""
         if not client or not os.path.isdir(os.path.join(client, 'BepInEx')):
             return
         out = []
         for m in self.active():
             names = [f for f in files(m['path']) if f.startswith('client/') and f.count('/') == 1 and f.lower().endswith('.dll')] if m['code'] else []
-            out.append({'id': m['id'], 'folder': win_path(m['path']), 'dlls': names, 'settings': m['settings']})
+            out.append({'id': m['id'], 'folder': win_path(m['path']), 'dlls': [{'file': f, 'sha256': self._sha256(m['path'], f)} for f in names],
+                        'settings': m['settings']})
         p = os.path.join(client, CLIENT_FILE)
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, 'w', encoding='utf8') as fh:

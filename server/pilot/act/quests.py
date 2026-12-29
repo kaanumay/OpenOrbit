@@ -18,6 +18,7 @@ import math
 import time
 
 import galaxy_gates as GG
+import game_data as DATA
 import map_links as H
 import quest as QU
 import quest_tracker as GT
@@ -62,12 +63,8 @@ LOW_MAP, HIDDEN = 200, '4'
 
 def _low_tips():
     """The alien types LoW spawns (data/low.json: its waves, escort and boss)."""
-    import json, os
-    try:
-        with open(os.path.join(os.path.dirname(QU.__file__), 'data', 'low.json'), encoding='utf8') as fh:
-            text = json.dumps(json.load(fh))
-    except (OSError, ValueError):
-        return set()
+    import json
+    text = json.dumps(DATA.raw('low.json'))
     return {t for t in K.NPC['types'] if '"%s"' % t in text}
 
 

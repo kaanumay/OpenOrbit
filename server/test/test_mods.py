@@ -119,7 +119,7 @@ def about():
 def data():
     assert bank.B['maximum'] == 77777                         # read at import with raw(); the later mod wins
     types = GD.shared('npc.json')['types']
-    assert types['84']['hp'] == 1300 and types['84']['shield'] == 11 and types['example_guard']['name'] == 'Arena Guard'
+    assert types['84']['hp'] == 1300 and types['84']['shield'] == 11 and types['example_guard']['name'] == 'Arena Guard' and types['example_guard']['model'] in types
     assert types['71']['hp'] == 5 and GD.load('npc.json')['types']['71']['hp'] == 6
     assert M.patches('protocol.json') == []
     assert len(GD.raw('low.json')) > 1         # data.py failed half way: the data as before it
@@ -143,7 +143,9 @@ def session():
     assert any(f.get('gateId') == g['gateId'] for t, n, f in s.sock.msgs if n == 'JumpgateCreateCommand')
     s.s.change_map(g['target'], g)
     s.ready()
-    assert T.wait_for(lambda: s.w and s.w.running and int(s.w.map_id) == 81) and s.w.gate
+    assert T.wait_for(lambda: s.w and s.w.running and int(s.w.map_id) == 474) and s.w.gate
+    T.time.sleep(4)                                       # a map of one of the game's own modes sends a player without a match home after 2 s
+    assert s.w and int(s.w.map_id) == 474
     ep, end = s.pr.d['pilot'].get('ep', 0), T.time.time() + 60
     while arena.store.get('won') != 1 and T.time.time() < end:
         w = s.w
@@ -190,7 +192,7 @@ def interfaces():
         s.w.hurt_hero(50, a[0])
     assert ('hit', 50) in m.exports['calls'], m.exports['calls'][-3:]
     assert M.chat(s.s, '/arena go') and not M.chat(s.s, '/unknown') and not M.chat(s.s, 'arena')
-    assert T.wait_for(lambda: p.map_id == 81, 5)
+    assert T.wait_for(lambda: p.map_id == 474, 5)
     s.s.extra.close()
     assert next(x.player for x in s.s.extra.mods if type(x.player).__name__ == 'Faulty').events[-1] == 'leave'
     print('ok  events, requests, messages, commands, patches, other mods')

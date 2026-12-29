@@ -10,11 +10,11 @@ State bot.k['skylab'] = {'mod': {module: level}, 'storage': {ore: count}, 'last'
               the ship (valuable first) and is sold or goes to the lab (lab.py)
 The upgrade order is the real player's order: collectors, solar if energy is short, storage when it fills, then refineries and Xeno.
 """
-import json, os
+import game_data as DATA
 
 from . import catalog as K
 
-S = json.load(open(os.path.join(K.HERE, 'data', 'skylab.json'), encoding='utf8'))
+S = DATA.raw('skylab.json')
 ROW = S['levels']
 MOD = S['modules']
 COSTS = S['costs']

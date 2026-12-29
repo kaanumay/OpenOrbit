@@ -194,7 +194,7 @@ class Code(StoreCase):
                 return json.load(fh)['mods']
         self.assertEqual(got(), [{'id': 'hd', 'folder': 'Z:' + self.s.folder('hd'), 'dlls': [], 'settings': {'q': 'a'}}])
         self.s.approve('hd', self.row()['digest'])
-        self.assertEqual(got()[0]['dlls'], ['client/hd.dll'])
+        self.assertEqual(got()[0]['dlls'], [{'file': 'client/hd.dll', 'sha256': hashlib.sha256(b'dll').hexdigest()}])
         self.s.set_on('hd', False)
         self.assertEqual(got(), [])
 

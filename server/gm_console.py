@@ -26,12 +26,14 @@ In the client (Ghidra: UnitFactory.InitMyUnit, GmComponentSystem, GmComponentSys
   - The console's Ship Check, Switch Ship, Effects (playing effects and VisualModifiers), Show Assets pages have no server side.
 When the panel's "GM console" setting (gm_console, developer) is on, dailyRank 6000 is sent (the rank icon may appear blank) and the commands work.
 """
-import json, math, os, random, time
+import math, random, time
+
+import game_data as DATA
 
 
 REQUESTS = ('CCInitRequest', 'CCommandRequest')
 ADMIN_RANK = 6000
-GM_NPC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'gm_npc.json'), encoding='utf8'))['npc']
+GM_NPC = DATA.raw('gm_npc.json')['npc']
 DERIVED = ('gg_', 'event_', 'pm_', 'apo_', 'experiment_')      # gate, event, mode copies: the original type first for the same npc_id
 STAND_IN = '79'                                          # values of an NPC that has no counterpart on the server (Kristallon)
 BOOK_MAX = 100                                           # most single items per "book" (the console's own box amount range: init_cmd)

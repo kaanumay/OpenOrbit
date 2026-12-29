@@ -26,8 +26,9 @@ Members on the same shared map (shared_maps.py; gate and mode maps are everyone'
     mission"): main, daily and weekly quests, Season/Battle Pass, event quests and Urgent Missions. Someone else's kill does not break
     the "kill this" restriction; achievements, rank, kill streak, drone EP and the event hooks (title, Hitac ...) belong to the killer.
 """
-import json, os, threading, time
+import threading, time
 import community as TP
+import game_data as DATA
 import map_links as H
 from cbs import stm
 
@@ -89,8 +90,7 @@ def icon(loot):
     """The ship's lootId (ship_goliath, ship_g-champion, ship_a-elite) -> ShipIcon value (unknown: DEFAULT)."""
     global _icon
     if _icon is None:
-        _icon = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'ship_icons.json'),
-                                encoding='utf8'))['icons']
+        _icon = DATA.raw('ship_icons.json')['icons']
     name = str(loot or '')[5:] if str(loot or '').startswith('ship_') else str(loot or '')
     on, _, last = name.partition('-')
     base = {'a': 'AEGIS', 'c': 'CITADEL', 's': 'SPEARHEAD', 'n': 'NOSTROMO', 'g': 'GOLIATH', 'v': 'VENGEANCE', 'bb': 'BIGBOY',
