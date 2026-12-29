@@ -1,0 +1,8 @@
+/* Mods page (mods.js) */
+.mod-row { display: flex; gap: 16px; align-items: flex-start; }
+.mod-row + .mod-row { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.mod-main { flex: 1; min-width: 0; }
+.mod-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mod-text { overflow-wrap: anywhere; margin-top: 4px; }
+.mod-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+.mod-note { margin-top: 8px; }
