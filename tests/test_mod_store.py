@@ -115,6 +115,34 @@ class Installing(StoreCase):
             z.writestr(i, '/etc/passwd')
         self.assertEqual(self.file(link.getvalue())['state'], 'error')
 
+    def test_a_folder_of_this_computer(self):
+        src = os.path.join(self.dir, 'work', 'my-mod')
+        def put(name, text='x'):
+            p = os.path.join(src, *name.split('/'))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w') as fh:
+                fh.write(text)
+        put('data/bank.json', '{}')
+        folder = lambda p=src: self.s.install(file=p, wait=True)
+        self.assertIn('mod.json', folder()['error'])
+        put('mod.json', '{"id": "hd", "api": 1}')
+        for name in ('.git/config', '__pycache__/server.pyc', 'server.py'):
+            put(name)
+        r = folder(src + os.sep)                               # macOS gives the path with a / at the end
+        self.assertEqual((r['state'], r['id'], r['name']), ('done', 'hd', 'my-mod'), r)
+        self.assertEqual(sorted(M.files(self.s.folder('hd'))), ['data/bank.json', 'mod.json', 'server.py'])
+        self.assertEqual((self.row()['code'], self.row()['repo'], self.row()['on']), ('new', None, False))
+        self.s.set_on('hd', True)
+        put('data/npc.json', '{}')                              # changed and imported again: replaced, the switch stays
+        os.remove(os.path.join(src, 'data', 'bank.json'))
+        self.assertEqual(folder(os.path.dirname(src))['state'], 'done')                       # the folder around it
+        self.assertEqual(sorted(M.files(self.s.folder('hd'))), ['data/npc.json', 'mod.json', 'server.py'])
+        self.assertTrue(self.row()['on'])
+        self.assertEqual(folder(self.s.folder('hd'))['state'], 'done')                        # the installed one itself: no harm
+        self.assertTrue(os.path.isfile(os.path.join(src, 'mod.json')))
+        shutil.copytree(src, src + '-2')
+        self.assertIn('more than one', folder(os.path.dirname(src))['error'])
+
     def test_names(self):
         self.assertEqual(M.repo_name(' https://github.com/a/b.git '), 'a/b')
         for bad in ('', 'a', 'a/b/c', 'https://example.com/a/b', 'a/..', 'a/b?x'):

@@ -3955,7 +3955,6 @@
 "Allow code": "Koda izin ver",
 "Anyone can publish a mod: OpenOrbit does not check them.": "Herkes mod yayımlayabilir: OpenOrbit bunları denetlemez.",
 "Everything is up to date.": "Her şey güncel.",
-"Install from a .zip file": ".zip dosyasından kur",
 "Installs the latest release": "En son sürümü kurar",
 "It can read and change the files on your computer. Allow it only if you trust the author.": "Bilgisayarındaki dosyaları okuyup değiştirebilir. Yalnızca yazarına güveniyorsan izin ver.",
 "No mods yet": "Henüz mod yok",
@@ -3966,5 +3965,10 @@
 "The code does not run until you allow it.": "İzin verene kadar kod çalışmaz.",
 "This mod stays off until they are installed and on.": "Bunlar kurulup açılana kadar bu mod kapalı kalır.",
 "Your saves are kept.": "Kayıtların korunur.",
-"the lower mod wins": "alttaki mod geçerli olur"
+"the lower mod wins": "alttaki mod geçerli olur",
+"There is no mod.json in the folder: this is not an OpenOrbit mod.": "Klasörde mod.json yok: bu bir OpenOrbit modu değil.",
+"The folder contains more than one mod.": "Klasörde birden fazla mod var.",
+"Choose the mod's folder": "Modun klasörünü seç",
+".zip file": ".zip dosyası",
+"Import from this computer": "Bu bilgisayardan içe aktar"
 }

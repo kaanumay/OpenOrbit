@@ -2183,6 +2183,10 @@ def mods_post(path, b):
         p = dialog('open', title=_('Install a mod from a file'), filetypes=[(_('Mod'), '*.zip'), (_('All files'), '*.*')])
         if p:
             MODS.install(file=p)
+    elif what == 'import':
+        p = dialog('folder', title=_("Choose the mod's folder"))
+        if p:
+            MODS.install(file=p)
     elif what == 'cancel':
         MODS.stop.set()
     elif what == 'check':

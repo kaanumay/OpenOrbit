@@ -1,4 +1,4 @@
-"""The mods on this computer (Mods page): install from GitHub or a file, update, switch on and off, approve code, remove. What a mod is and how the
+"""The mods on this computer (Mods page): install from GitHub, a .zip or a folder, update, switch on and off, approve code, remove. What a mod is and how the
 game uses it: ../mods.py; guide for mod authors: docs/modding/README.md.
 
 save/mods/<id>/ is an installed mod, save/mods.json keeps the order they apply in and what the panel knows about each: on, repo, tag, the approved code, the values of its settings.
@@ -82,6 +82,37 @@ def safe_name(name):
             p == '..' or re.search(r'[<>:"|?*\x00-\x1f]', p) or p != p.rstrip('. ') or RESERVED.match(p) for p in parts):
         raise StoreError(_('Invalid path in the archive: %s', name[:120]))
     return parts
+
+
+def copy_folder(path, dest, tick=lambda n: None):
+    """The mod in a folder on this computer -> dest (new); like an archive, mod.json may be up to two folders down. Left out: links, __pycache__ (see
+    unpack) and names with a leading dot (.git, .vs)."""
+    level = [path]
+    for depth in range(3):
+        found = [d for d in level if os.path.isfile(os.path.join(d, 'mod.json'))]
+        if found or depth == 2:
+            break
+        level = [e.path for d in level for e in _entries(d) if not e.name.startswith('.') and e.is_dir(follow_symlinks=False)]
+    if not found:
+        raise StoreError(_('There is no mod.json in the folder: this is not an OpenOrbit mod.'))
+    if len(found) > 1:
+        raise StoreError(_('The folder contains more than one mod.'))
+    todo = [(f, os.path.join(found[0], *f.split('/'))) for f in files(found[0]) if not any(p.startswith('.') or p.lower() == '__pycache__' for p in f.split('/'))]
+    if sum(os.path.getsize(src) for f, src in todo) + SPARE > shutil.disk_usage(os.path.dirname(dest)).free:
+        raise StoreError(_('Not enough disk space for the mod.'))
+    for f, src in todo:
+        p = os.path.join(dest, *f.split('/'))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        shutil.copyfile(src, p)
+        tick(os.path.getsize(p))
+
+
+def _entries(folder):
+    try:
+        with os.scandir(folder) as it:
+            return list(it)
+    except OSError:                                      # a folder next to the mod that may not be read
+        return []
 
 
 def unpack(path, dest, tick=lambda n: None):
@@ -380,12 +411,12 @@ class Store:
             self.job.update(kw)
 
     def install(self, repo=None, file=None, wait=False):
-        """Installs or updates a mod from a repository's latest release or from a .zip file, in a thread (state() follows it)."""
+        """Installs or updates a mod from a repository's latest release, or from a .zip file or folder (a copy), in a thread (state() follows it)."""
         repo = repo_name(repo) if repo else None
         with self.lock:
             self._idle()
             self.stop.clear()
-            self.job = {'state': 'downloading' if repo else 'installing', 'name': repo or os.path.basename(file), 'done': 0, 'total': 0,
+            self.job = {'state': 'downloading' if repo else 'installing', 'name': repo or os.path.basename(os.path.normpath(file)) or file, 'done': 0, 'total': 0,
                         'error': None, 'id': None}
         t = threading.Thread(target=self._install, args=(repo, file), daemon=True)
         t.start()
@@ -408,14 +439,14 @@ class Store:
                 self._download(r, file)
             self._set(state='installing', done=0, total=0)
             new = os.path.join(self.stage, 'new')
-            unpack(file, new, self._tick)
+            (copy_folder if os.path.isdir(file) else unpack)(file, new, self._tick)
             try:
                 about = MODS.read(new)
             except MODS.ModError as e:
                 raise StoreError(str(e))
             self._place(new, about['id'], repo, r and r['tag'])
             self._set(state='done', id=about['id'])
-            self.log('mod installed: %s %s (%s)' % (about['id'], about['version'], repo or 'file'))
+            self.log('mod installed: %s %s (%s)' % (about['id'], about['version'], repo or 'from this computer'))
         except Cancelled:
             self._set(state='idle')
         except StoreError as e:

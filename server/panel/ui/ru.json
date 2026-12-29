@@ -3955,7 +3955,6 @@
 "Allow code": "Разрешить код",
 "Anyone can publish a mod: OpenOrbit does not check them.": "Опубликовать мод может любой: OpenOrbit их не проверяет.",
 "Everything is up to date.": "Всё обновлено.",
-"Install from a .zip file": "Установить из файла .zip",
 "Installs the latest release": "Устанавливает последний релиз",
 "It can read and change the files on your computer. Allow it only if you trust the author.": "Он может читать и изменять файлы на вашем компьютере. Разрешайте, только если доверяете автору.",
 "No mods yet": "Модов пока нет",
@@ -3966,5 +3965,10 @@
 "The code does not run until you allow it.": "Код не выполняется, пока вы его не разрешите.",
 "This mod stays off until they are installed and on.": "Мод не работает, пока они не установлены и не включены.",
 "Your saves are kept.": "Ваши сохранения останутся.",
-"the lower mod wins": "действует нижний мод"
+"the lower mod wins": "действует нижний мод",
+"There is no mod.json in the folder: this is not an OpenOrbit mod.": "В папке нет mod.json: это не мод OpenOrbit.",
+"The folder contains more than one mod.": "В папке несколько модов.",
+"Choose the mod's folder": "Выберите папку мода",
+".zip file": "Файл .zip",
+"Import from this computer": "Импорт с этого компьютера"
 }

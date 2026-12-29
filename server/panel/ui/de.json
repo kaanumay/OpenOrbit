@@ -3955,7 +3955,6 @@
 "Allow code": "Code erlauben",
 "Anyone can publish a mod: OpenOrbit does not check them.": "Jeder kann einen Mod veröffentlichen: OpenOrbit prüft sie nicht.",
 "Everything is up to date.": "Alles ist aktuell.",
-"Install from a .zip file": "Aus einer .zip-Datei installieren",
 "Installs the latest release": "Installiert die neueste Veröffentlichung",
 "It can read and change the files on your computer. Allow it only if you trust the author.": "Er kann die Dateien auf deinem Computer lesen und ändern. Erlaube es nur, wenn du dem Autor vertraust.",
 "No mods yet": "Noch keine Mods",
@@ -3966,5 +3965,10 @@
 "The code does not run until you allow it.": "Der Code läuft erst, wenn du ihn erlaubst.",
 "This mod stays off until they are installed and on.": "Dieser Mod bleibt aus, bis sie installiert und eingeschaltet sind.",
 "Your saves are kept.": "Deine Spielstände bleiben erhalten.",
-"the lower mod wins": "der untere Mod gewinnt"
+"the lower mod wins": "der untere Mod gewinnt",
+"There is no mod.json in the folder: this is not an OpenOrbit mod.": "Im Ordner ist keine mod.json: Das ist kein OpenOrbit-Mod.",
+"The folder contains more than one mod.": "Der Ordner enthält mehr als einen Mod.",
+"Choose the mod's folder": "Ordner des Mods wählen",
+".zip file": ".zip-Datei",
+"Import from this computer": "Von diesem Computer importieren"
 }

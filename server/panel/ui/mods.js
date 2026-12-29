@@ -40,7 +40,8 @@ function modDraw(r) {
   const off = r.in_use || modBusy(r.job), why = modLock(r);
   $('#mod-actions').replaceChildren(...[
     btn(T('Install'), modInstall, 'primary', 'download', { disabled: off, title: why || T('Installs the latest release') }),
-    btn('', () => modAct('file'), 'ghost icon', 'upload', { disabled: off, title: why || T('Install from a .zip file') }),
+    btn('', e => popMenu(e.currentTarget, [{ label: T('Folder'), ic: 'folder', fn: () => modAct('import') }, { label: T('.zip file'), ic: 'puzzle', fn: () => modAct('file') }]),
+      'ghost icon', 'upload', { disabled: off, title: why || T('Import from this computer') }),
     btn('', modDiscover, 'ghost icon', 'search', { title: T('Find mods on GitHub') }),
     btn('', modCheck, 'ghost icon', 'refresh', { disabled: !r.mods.some(m => m.repo), title: T('Check for updates') }),
     btn('', () => modAct('folder'), 'ghost icon', 'folder', { title: T('Open folder') }),

@@ -1,7 +1,7 @@
 # Making mods
 
 A mod changes the game without changing OpenOrbit's files: textures and sounds, balance, new aliens, new game modes, new behaviour of the client.
-Players install it on the panel's **Mods** page, from a GitHub repository or a `.zip` file, and switch it on and off there.
+Players install it on the panel's **Mods** page, from a GitHub repository, a `.zip` file or a folder, and switch it on and off there.
 
 Use the first layer that does the job. The upper ones survive updates of OpenOrbit best; the lower ones can do anything.
 
@@ -47,7 +47,9 @@ assets/             images and sounds
 - `requires`: ids of mods that must be on. They are applied before this one.
 - `settings`: types `bool`, `number` (`min`, `max`), `text` and `choice` (`choices`). A change applies when the server and the client restart.
 
-While you write a mod, put its folder into `server/save/mods/<id>/` (the folder button on the **Mods** page). It appears there at once.
+To try a mod without GitHub, import its folder with the upload button on the **Mods** page. This makes a copy: import it again after a change
+(settings and the on switch stay). Links and names with a leading dot (`.git`) are left out. To work without a copy, put the
+folder into `server/save/mods/<id>/` (the folder button on the same page); it appears there at once.
 
 Order: the game's data, then the mods from top to bottom of the page (the lower one wins), then the world of the World Editor, then the game settings.
 
