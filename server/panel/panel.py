@@ -1207,7 +1207,8 @@ def client_mods(folder):
 def idle(strict=False):
     """Can an update be installed: game, servers, launch, client download, protocol tool stopped (strict: no DarkOrbit client the panel
     did not open either; tasklist works)."""
-    busy = (MANAGER.running() or any(MANAGER.servers_alive().values()) or MANAGER.client_alive()      # a lone web server counts too or STATE['play']['running'] or DL.running() or ADAPTER.state()['running']
+    busy = (MANAGER.running() or any(MANAGER.servers_alive().values()) or MANAGER.client_alive()      # a lone web server counts too
+            or STATE['play']['running'] or DL.running() or ADAPTER.state()['running']
             or MODS.state()['state'] in ('downloading', 'installing') or FRD.active() or MULTI.live() or ENG.running() or PATCHER.running() or LLM.running())
     return not busy and not (strict and IST.running_clients())
 
