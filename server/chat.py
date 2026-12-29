@@ -251,6 +251,7 @@ class Chat:
         self.trace = None                    # live test trace: iz(direction, type, payload) (game.py --control hooks it up)
         self.bot_hook = None             # (path, message, sender) -> None: bots read room messages (bot/society.register)
         self.bot_whisper_hook = None           # (recipient's name, message, sender) -> was the recipient a bot
+        self.command_hook = None         # (sender, message) -> True if it was a mod's command: not shown in the room (mods.chat)
         self.block_hook = None           # (sender, room path, language) -> notice or None: a muted player (bot/moderation.py)
         self.rooms = {}                  # private room name ('private_<name>') -> {'creator': id, 'members': set, 'invited': set}
         self.report_path = REPORT_PATH
@@ -490,6 +491,8 @@ class Chat:
                 self.log('chat: muted, dropped %s: %s' % (c.user.get('userId'), msg[:60]))
                 self.announcement(notification, path.split('/')[2], who=c.user.get('id'))
                 return
+        if self.command_hook is not None and msg.startswith('/') and self.command_hook(dict(c.user), msg):
+            return                                          # a mod's command (mods.chat)
         self.log('chat: %s: %s' % (path, msg))
         self.broadcast(path, msg, c.ep, c.user)
         if self.bot_hook is not None:

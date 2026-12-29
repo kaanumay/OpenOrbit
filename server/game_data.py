@@ -1,4 +1,4 @@
-"""Game data and worlds (World Editor): data/<file> + the selected world's patches to that file.
+"""Game data, mods and worlds (World Editor): data/<file> + the mods' patches (mods.py) + the selected world's patches to that file.
 
 World: the change layer created in the panel's World Editor (save/worlds/<id>.json). Servers take it from the OO_WORLD environment
 variable (panel/processes.py); if missing, the standard world (data/ as it is). Format:
@@ -10,6 +10,8 @@ Modules call load() on import: the world is chosen when the game starts. While t
 Standard library only (the panel uses it too).
 """
 import copy, json, os, time
+
+import mods
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
@@ -123,11 +125,13 @@ def apply(data, patches, file=''):
 
 
 def raw(file):
-    """Its state in the standard world (without patches)."""
+    """Its state in the standard world: the game's data with the mods that are on, without the world's patches."""
     if file in VIRTUAL:
-        return copy.deepcopy(VIRTUAL[file])
-    with open(os.path.join(DATA, file), encoding='utf8') as fh:
-        return json.load(fh)
+        d = copy.deepcopy(VIRTUAL[file])
+    else:
+        with open(os.path.join(DATA, file), encoding='utf8') as fh:
+            d = json.load(fh)
+    return mods.change(file, d)
 
 
 def shared(file):
@@ -150,6 +154,6 @@ def summary():
     """Log line: the selected world's name, the patch count and the skipped ones."""
     w = world()
     if not w:
-        return 'world: standard' + (' (the world file could not be read: %s)' % _ERROR if _ERROR else '')
+        return 'world: standard' + (' (skipped: %s)' % _SKIPPED if _SKIPPED else '') + (' (the world file could not be read: %s)' % _ERROR if _ERROR else '')
     n = sum(len(v or {}) for v in (w.get('patches') or {}).values())
     return 'world: %s (%d changes%s)' % (w.get('name') or '?', n, ', skipped: %s' % _SKIPPED if _SKIPPED else '')

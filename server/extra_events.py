@@ -86,6 +86,7 @@ class ExtraEvents:
             [s for s in (self.fiesta, self.invasion) if s] + [self.vortex, self.boss, self.mimesis, self.apo, self.rbp, self.experiment,
                                                             self.points, self.strife, self.tdm, self.sc, self.rzone, self.spaceball, self.ctb, self.monthly,
                                                             self.stealable]
+        self.mods = []                           # the mods' game modes (mods.systems; the session adds them)
         self.send = lambda msgs: None            # bound per session
         self.world = None
         self.requests = {}
@@ -169,7 +170,8 @@ class ExtraEvents:
                              ('sc', lambda: self.sc.match and self.sc.match.close('logout')),
                              ('ctb', lambda: self.ctb.end_raid(None)),
                              ('mimesis', self.mimesis.leave_run),
-                             ('titles', self.stealable.close)):
+                             ('titles', self.stealable.close),
+                             ('mods', lambda: [s.close() for s in self.mods])):
                 try:
                     fn()
                 except Exception:
