@@ -35,6 +35,7 @@ import protocol as P       # noqa: E402
 import names as NAMES       # noqa: E402
 import paths as PTH       # noqa: E402
 import game_data as GD         # noqa: E402
+import mods as MODS         # noqa: E402
 from player_profile import Profile  # noqa: E402
 import player_profile as PP  # noqa: E402
 from world import World    # noqa: E402
@@ -121,6 +122,12 @@ def encode(msgs):
         except Exception as e:
             log('   could not encode, not sent: %s: %r' % (n, e))
     return b''.join(out)
+
+
+def mod_command(user, text):
+    """A chat line starting with "/": a mod's command of that player (mods.chat) -> whether it was one."""
+    s = next((s for s in list(SESSIONS) if s.profile is not None and s.profile.user_id == user.get('id')), None)
+    return s is not None and MODS.chat(s, text)
 
 
 def save_profile(profile=None):
@@ -468,6 +475,9 @@ class Session:
         self.store = STO.Stores(self.profile, self.shop, log)              # Ö7: shop windows that run on uridium
         self.extra.add(self.store)
         self.extra.add(PILOT.Pilot(self, log))                # Auto Mode (pilot/): the server flies the ship; local feature
+        self.extra.mods = MODS.systems(self, log)              # game modes of the mods
+        for s in self.extra.mods:
+            self.extra.add(s)
         self.profile.window_hooks['returnee_login'] = self.store.returnee_active
         self.profile.window_hooks['battle_pass'] = lambda: self.ticket.ensure() is not None
         self.extra.rbp.hero = lambda: bool(self.store.rh().get('connected'))           # Recall Battle Pass: the state in Return of Hero
@@ -722,6 +732,7 @@ class Session:
                 for n, f in msgs:
                     log('-> %s %s' % (n, P.fmt(f, 160)))
             return
+        msgs = MODS.outgoing(self, msgs)
         data = encode(msgs)
         with self.send_lock:
             if self.queue:
@@ -1279,6 +1290,8 @@ class Session:
                 with self.profile.lock:                 # (the client's own box sends nothing)
                     self.profile.d['auto_equip'] = parts[1] == '1'
                     self.profile.dirty = True
+            elif key == 'OOM':                        # a mod's client part (plugin/Modding.cs)
+                MODS.from_client(self, parts)
             elif key in ('LF', 'JCPU'):
                 pass                                  # LF|c, JCPU|GET at every login; the real server does not reply either (record)
             else:
@@ -1467,6 +1480,8 @@ class Session:
                         log('<- %s(%s) %s [ERROR %s]: not handled' % (name, mid, P.fmt(P.redact(f, self.secrets), 300), err))
                         continue                  # half-read fields (a damaged packet) must not drive a purchase, a jump ...
                     with self.packet_lock:
+                        if not MODS.request(self, name, f):
+                            continue
                         try:                      # one request's error must not bring down the session: the stack trace to the log, the client stays connected
                             self.on_packet(name, mid, f, err)
                         except ConnectionError:
@@ -1704,12 +1719,15 @@ def main():
     SET.configure()              # game settings (panel): --settings=<path> or save/settings.json; re-read by itself when changed
     log('settings: %s | %s' % (SET._state['route'], ', '.join('%s %s' % x for x in SET.summary()) or 'default'))
     log(GD.summary())             # the World Editor's world (OO_WORLD; data.py)
+    MODS.load(log)
+    log(MODS.summary())           # OO_MODS
     address = '127.0.0.1'
     if '--multiplayer' in sys.argv:  # friend server: game and chat from all networks (multiplayer.py); settings in the environment variable
         CO.configure(os.environ.get('OO_MULTIPLAYER'), log)
         address = CO.SETTINGS['address']
         KL.configure(os.path.join(PTH.SAVE, 'clans.json'))     # shared clans: what happened to an offline member applies at the next login
     CHAT = CHT.Chat(log, address=address)
+    CHAT.command_hook = mod_command
     CHAT.start()                # local chat (7771); the client connects here with ChatParamCommand at login
     if os.environ.get('OO_BOT'):
         BOT.server(os.environ['OO_BOT'], log)     # the Bots page's pack (assigned to the world)

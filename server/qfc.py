@@ -14,14 +14,14 @@ at most one attack (AX) and one defense (DF) QFC per ship. Client (HyperforgeVie
 Effect: the attributes of the QFCs fitted on the active ship (profile.ship_mods; keys ship_module.ATTR_KEYS).
 In the profile: qfc {itemId: {ship, level, attributes: [[name, value (%)]]}}.
 """
-import json, os, random
+import os, random
 
 import game_data as DATA
 import inventory as INV
 from ship_module import ATTR_KEYS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'new_systems.json'), encoding='utf8'))['qfc']
+D = DATA.raw('new_systems.json')['qfc']
 ITEMS = DATA.shared('client_items.json')['items']
 TYPES = D['kinds']
 LUMI = D['luminaflux']

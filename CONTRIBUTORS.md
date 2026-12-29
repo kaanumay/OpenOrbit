@@ -32,6 +32,7 @@ through a BepInEx plugin.
 | `server/panel/ui/<lang>.json` | Panel translations (8 languages) |
 | `server/panel/plugin/` | BepInEx client plugin (C#). Its `OpenOrbitPatch.dll` is built by the maintainer |
 | `server/test/` | Script tests: one file per system, plain `assert`s |
+| `docs/modding/` | Guide for mod authors and the example mod that the tests run (`server/mods.py`, `server/panel/mod_store.py`, `plugin/Modding.cs`) |
 | `tests/` | unittest tests and the test runner `run_tests.py` |
 | `tools/il2cpp/` | Reads the client's `GameAssembly.dll`: protocol extraction, symbols, disassembly helpers |
 | `server/save/`, `server/logs/` | The player's saves and logs: git-ignored, never commit, edit or delete them |

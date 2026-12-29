@@ -19,12 +19,12 @@ Client requests (window xeno_resonator 153, and the Synthesis window's group "xe
   DisassemblyRequest {disassemble_disassemble-xenoresonator}: recycle -> Xeno-Tech Fragments (upgrades.py, the client's table)
 C resonators come from Assembly (10 fragments, the client's recipes); the higher ones from the Vortex of Greed (boss drops, shops).
 """
-import json, os, random
+import os, random
 
 import game_data as DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'items_o6.json'), encoding='utf8'))['resonator']
+D = DATA.raw('items_o6.json')['resonator']
 ITEMS, KINDS, LEVELS = D['items'], D['kinds'], {r['level']: r for r in D['levels']}
 EFFECTS = {k: {e['effect']: e for e in rows} for k, rows in D['effects'].items()}
 BY_MATERIAL = {e['material']: (k, e) for k, rows in D['effects'].items() for e in rows}

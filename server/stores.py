@@ -21,7 +21,9 @@ In the profile 'stores': mileage {period, discount {package: step}, claimed []},
   welcome, day, last_day, off, last_campaign}, pre_bf {period, claimed []}, rehero {period, first_login, connected, veteran, code, value,
   done, claimed, day_number, exchange}, one_time [package].
 """
-import datetime, json, os, random, time
+import datetime, os, random, time
+
+import game_data as DATA
 
 import inventory as INV
 import quest_tracker as GT
@@ -29,9 +31,9 @@ import payment as PAY
 import event_calendar as CAL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'stores.json'), encoding='utf8'))
+D = DATA.raw('stores.json')
 MM, VIP, RL, PB, CT, SP = D['mileage'], D['vip'], D['returnee'], D['pre_bf'], D['rehero'], D['stellar']
-_PRICE = json.load(open(os.path.join(HERE, 'data', 'prices.json'), encoding='utf8'))['prices']     # market balance
+_PRICE = DATA.raw('prices.json')['prices']     # market balance
 for _r in MM['discount_packages']:                 # the discount packages are only in the window: their prices from the balance
     if _PRICE.get(_r['lootId'], {}).get('currency') == 'U':
         _r['uridium'] = _PRICE[_r['lootId']]['price']

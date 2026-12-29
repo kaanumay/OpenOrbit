@@ -1,0 +1,23 @@
+/* Mods page (mods.js) */
+.mod-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mod-bar .input { flex: 1; min-width: 220px; }
+#mod-actions { display: flex; gap: 4px; align-items: center; }
+#mod-actions .btn.primary { margin-right: 6px; }
+.mod-job { margin-top: 12px; }
+#mod-list { margin-top: 14px; border-top: 1px solid var(--line); }
+.mod-row { display: flex; gap: 14px; align-items: center; padding: 12px 0; }
+.mod-row + .mod-row { border-top: 1px solid var(--line); }
+#mod-list .mod-row:last-child { padding-bottom: 0; }
+.mod-row.off .mod-main { opacity: .55; }
+.mod-main { flex: 1; min-width: 0; }
+.mod-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.mod-text { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mod-error { color: var(--err); white-space: normal; overflow-wrap: anywhere; }
+.mod-tools { display: flex; gap: 6px; align-items: center; }
+.mod-ask { color: var(--warn); }
+.mod-order { display: grid; }
+.mod-order button { border: 0; padding: 1px 3px; background: none; color: var(--muted); cursor: pointer; line-height: 0; }
+.mod-order button:hover:not(:disabled) { color: var(--accent); }
+.mod-order button:disabled { opacity: .25; cursor: default; }
+.mod-order svg { width: 13px; height: 13px; transform: rotate(-90deg); }
+.mod-order .down svg { transform: rotate(90deg); }

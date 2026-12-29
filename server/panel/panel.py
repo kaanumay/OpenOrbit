@@ -53,6 +53,7 @@ import log_report as LR       # noqa: E402  (the logs as one .zip for Discord an
 from friends import Friend, FriendError  # noqa: E402
 from multi_client import MultiClient, MultiClientError  # noqa: E402
 import worlds as WLD          # noqa: E402
+import mod_store as MST       # noqa: E402  (Mods page)
 import bots as BT            # noqa: E402  (Bots page: bot packs)
 import llm_setup as LLMS     # noqa: E402  (language model of the Advanced bot mode)
 import discord_rp as DRP       # noqa: E402  (Discord Rich Presence)
@@ -164,6 +165,7 @@ MULTI = MultiClient(CFG, SAV, MANAGER, lambda: FRD.key, PTH.LOGS, log)  # multi-
 SAV.in_use = lambda slot: (MANAGER.running() and MANAGER.slot == slot) or FRD.in_use(slot) or MULTI.in_use(slot)
 ADAPTER = Adapter(ROOT, PR.python_exe(), log, PR.NO_WINDOW)    # protocol adaptation to a new client (protocol_builds.py)
 UPD = Updater(ROOT, PTH.SAVE, log)                          # update from GitHub (updater.py)
+MODS = MANAGER.mods = MST.Store(PTH.SAVE, log)                 # the installed mods (mod_store.py)
 ENG = RUN.engine()                                                # macOS: the Wine + DXMT the panel installs (wine_engine.py)
 ENG.log = log
 PATCHER = PATCH.Patcher(log)                                           # BepInEx, which loads the client's fixes (client_patch.py)
@@ -1033,6 +1035,7 @@ def launch(server_only=False, friend=False):
             except OSError as e:
                 log('quest texts could not be written: %s' % e)
             write_legacy_upgrade(folder, slot)
+            client_mods(folder)
             MANAGER.start_client(folder, cmd, env)
             if MANAGER.multi or MANAGER.friend:              # there can be several clients: windows are told apart by the pilot's name
                 PR.window_title(MANAGER.client.pid, 'DarkOrbit — %s' % SAV.summary(slot).get('pilot', slot))
@@ -1168,6 +1171,7 @@ def join_friend(b):
     cmd, env = IST.command(CFG, folder, os.path.join(PTH.LOGS, 'client.log'))
 
     def open_client():
+        client_mods(folder)
         MANAGER.start_client(folder, cmd, env)
         m = SAV.meta(slot)
         SAV.set_meta(slot, last_played=time.strftime('%Y-%m-%d %H:%M:%S'), play_count=int(m.get('play_count') or 0) + 1)
@@ -1185,11 +1189,26 @@ def on_client_exit(early):
 MANAGER.on_client_exit = on_client_exit
 
 
+def mods_in_use():
+    return MANAGER.client_alive() or any(MANAGER.servers_alive().values()) or MULTI.live() or FRD.active() or STATE['play']['running']
+
+
+MODS.in_use = mods_in_use
+
+
+def client_mods(folder):
+    """The mods the client plugin loads, before a client opens."""
+    try:
+        MODS.write_client(folder, RUN.win_path)
+    except OSError as e:
+        log('mod list could not be written: %s' % e)
+
+
 def idle(strict=False):
     """Can an update be installed: game, servers, launch, client download, protocol tool stopped (strict: no DarkOrbit client the panel
     did not open either; tasklist works)."""
     busy = (MANAGER.running() or any(MANAGER.servers_alive().values()) or MANAGER.client_alive()      # a lone web server counts too or STATE['play']['running'] or DL.running() or ADAPTER.state()['running']
-            or FRD.active() or MULTI.live() or ENG.running() or PATCHER.running() or LLM.running())
+            or MODS.state()['state'] in ('downloading', 'installing') or FRD.active() or MULTI.live() or ENG.running() or PATCHER.running() or LLM.running())
     return not busy and not (strict and IST.running_clients())
 
 
@@ -1235,6 +1254,8 @@ def ticker():
         time.sleep(5)
         try:
             update_tick(time.time())
+            if CFG.get('update') != 'off' and time.time() >= MODS.next_check:
+                MODS.check()                         # new releases of the installed mods: shown on the Mods page, installed by the player
             iv = CFG.get('backup_interval_min')
             if MANAGER.client_alive() and MANAGER.slot and iv and time.time() - STATE['last_backup'] >= iv * 60:
                 SAV.backup(MANAGER.slot, 'auto', _('During the game'))
@@ -2101,6 +2122,10 @@ def h_get(path, q):
                 'lines': PR.tail(p, n), 'entries': [{'name': g, 'size': os.path.getsize(log_path(g))
                                                        if os.path.isfile(log_path(g)) else None}
                                                       for g in LOGS + extra_logs()]}
+    if path == '/api/mods':                          # Mods page (mod_store.py)
+        return {'mods': MODS.rows(), 'job': MODS.state(), 'in_use': bool(mods_in_use()), 'restart': MANAGER.running() and MANAGER.mods_open != MODS.signature()}
+    if path == '/api/mods/discover':
+        return {'entries': MODS.discover()}
     if path == '/api/client/download_status':              # state of the client download (client_download.py)
         return DL.state()
     if path == '/api/engine':                        # macOS: the panel's Wine and Rosetta (wine_engine.py)
@@ -2150,6 +2175,42 @@ def h_get(path, q):
     raise Error(_('Unknown request: %s', path))
 
 
+def mods_post(path, b):
+    mid, what = str(b.get('id') or ''), path[len('/api/mods/'):]
+    if what == 'install':
+        MODS.install(repo=str(b.get('repo') or ''))
+    elif what == 'file':
+        p = dialog('open', title=_('Install a mod from a file'), filetypes=[(_('Mod'), '*.zip'), (_('All files'), '*.*')])
+        if p:
+            MODS.install(file=p)
+    elif what == 'import':
+        p = dialog('folder', title=_("Choose the mod's folder"))
+        if p:
+            MODS.install(file=p)
+    elif what == 'cancel':
+        MODS.stop.set()
+    elif what == 'check':
+        error = MODS.check()
+        if error:
+            raise Error(error)
+    elif what == 'set':
+        MODS.set_on(mid, bool(b.get('on')))
+    elif what == 'setting':
+        MODS.set_value(mid, str(b.get('key')), b.get('value'))
+    elif what == 'move':
+        MODS.move(mid, 1 if b.get('down') else -1)
+    elif what == 'approve':
+        MODS.approve(mid, str(b.get('digest') or ''))
+    elif what == 'remove':
+        MODS.remove(mid)
+    elif what == 'folder':
+        os.makedirs(MODS.dir, exist_ok=True)
+        open_folder(MODS.folder(mid) if mid else MODS.dir)
+    else:
+        raise Error(_('Unknown request: %s', path))
+    return h_get('/api/mods', {})
+
+
 def h_post(path, b):
     if migration_error() and path not in ('/api/close', '/api/update/check', '/api/update/install'):
         raise Error(migration_error())              # saves could not be migrated: no new save, setting ... is written (so it does not conflict on retry)
@@ -2157,6 +2218,8 @@ def h_post(path, b):
         return PP.post(path, b)
     if path.startswith('/api/bot/'):                # Bots (bots.py)
         return bot_post(path, b)
+    if path.startswith('/api/mods/'):               # Mods page (mod_store.py)
+        return mods_post(path, b)
     if path.startswith('/api/world') or path == '/api/saves/world':      # World Editor (worlds.py)
         try:
             return world_post(path, b)
@@ -2629,7 +2692,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {'error': _('Invalid token: reopen the panel.')})
         try:
             out = json.dumps(fn(urlparse(self.path).path, arg), ensure_ascii=False).encode('utf8')   # inside: a value that does not
-        except (Error, SaveError, FriendError, MultiClientError, RuntimeError, ValueError) as e:        # serialize is a logged 500, not a dropped reply
+        except (Error, SaveError, FriendError, MultiClientError, MST.StoreError, RuntimeError, ValueError) as e:        # serialize is a logged 500, not a dropped reply
             return self._send(400, {'error': str(e)})
         except Exception as e:
             log('API error %s: %s' % (self.path, traceback.format_exc()))

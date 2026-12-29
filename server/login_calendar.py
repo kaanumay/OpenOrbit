@@ -8,12 +8,14 @@ Rule: one reward per real day (the next day of that month), when the month chang
 real lists change months every year (reward_renewal.login_set: the client shows the list of the `month` the server sends). nextMonthSeconds: 2,678,400 in the save
 (31 days, on the 15th of the month): here the time left until the start of the next month (adaptation).
 """
-import datetime, json, os
+import datetime, os
+
+import game_data as GD
 
 import reward_renewal as RR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = json.load(open(os.path.join(HERE, 'data', 'daily_login.json'), encoding='utf8'))
+DATA = GD.raw('daily_login.json')
 DAYS = 25
 
 

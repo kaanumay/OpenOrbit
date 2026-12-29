@@ -331,11 +331,10 @@ def display_name(map_id):
     if m in NAMES:
         return NAMES[m]
     if not _GATE_MAPS:
-        import json
+        import game_data
         for f in ('gates.json', 'event_gates.json'):
             try:
-                with open(os.path.join(HERE, 'data', f), encoding='utf8') as fh:
-                    gates = json.load(fh).get('gates') or {}
+                gates = game_data.raw(f).get('gates') or {}
             except (OSError, ValueError):
                 gates = {}
             for g in gates.values():

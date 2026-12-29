@@ -90,6 +90,7 @@ const ICONS = {
   arrowL: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
   arrowR: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
+  puzzle: '<path d="M10 4a2 2 0 0 1 4 0v2h5v5h-1.5a2.2 2.2 0 0 0 0 4.4H19V21h-5.2v-1.3a2.2 2.2 0 0 0-4.4 0V21H4v-5.5h1.3a2.2 2.2 0 0 0 0-4.4H4V6h6z"/>',
   chevR: '<polyline points="9 18 15 12 9 6"/>',
   agenda: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="7" y1="14" x2="13" y2="14"/><line x1="10" y1="18" x2="17" y2="18"/>',
 };
@@ -244,6 +245,7 @@ const PAGES = [
   { id: 'settings', name: N('Game Settings'), ic: 'sliders', sub: N('Multipliers and rules. Saved automatically; most apply instantly while the game is running.') },
   { id: 'world', name: N('World Editor'), ic: 'globe', sub: N('Change the maps, aliens, quests, shop and auction; create your own worlds.') },
   { id: 'bots', name: N('Bots'), ic: 'bot', beta: true, sub: N('Bots that develop, talk and found clans like real players: create a pack and assign it to a world.') },
+  { id: 'mods', name: N('Mods'), ic: 'puzzle', beta: true, sub: N('Textures, sounds, balance and game modes made by players.') },
   { id: 'events', name: N('Events'), ic: 'calendar', sub: N('Each event by calendar, or switched on / off by hand.') },
   { id: 'calendar', name: N('Event Calendar'), ic: 'agenda', sub: N('Events and their sessions in hourly, daily, weekly and monthly views (local time).') },
   { id: 'client', name: N('Client'), ic: 'monitor', sub: N('Game folder, version check and display options.') },
@@ -3314,7 +3316,7 @@ async function questDo(q, operation, b) {
 }
 
 const RENDER = { play: renderPlay, friend: renderFriends, saves: () => renderSaves(), settings: renderSettings, events: () => renderEvents(), client: () => renderClient(),
-  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction, quests: renderQuests };
+  calendar: enterCalendar, server: renderServer, panel: renderPanel, world: () => renderWorld(), bots: () => renderBots(), mods: () => renderMods(), shop: renderShop, hangar: renderHangar, skylab: renderSkylab, auction: renderAuction, quests: renderQuests };
 
 // ------------------------------------------------------------------ startup
 async function boot() {

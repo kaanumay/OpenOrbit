@@ -10,12 +10,14 @@ while online (the client's FAQ booster_main_p: "Time will only be deducted on th
 when you are logged out"; player report 2026-11-02: a 10-hour shop booster was gone after a night offline). Boosters of the same type are summed, with a per-type cap (damage 35%, HP 30%, shield 80% …). When
 several of the same booster are obtained, their durations add up.
 """
-import json, os, random, time
+import os, random, time
+
+import game_data as DATA
 import settings as SET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-B = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))['boosters']
-O6 = json.load(open(os.path.join(HERE, 'data', 'items_o6.json'), encoding='utf8'))['boosters']     # Ö6 (tools/items_o6.py)
+B = DATA.raw('items.json')['boosters']
+O6 = DATA.raw('items_o6.json')['boosters']     # Ö6 (tools/items_o6.py)
 for _loot, _effect in O6['kinds'].items():           # bb-01 bonus box, qr-01 quest reward, prm-b01 amount of Hybrid Alloy/Indoctrine Oil …
     B['kinds'].setdefault(_loot, _effect)
 ALIAS = O6['alias']                              # boosters the client does not know -> [[equivalent, hours]] (MAX-BP01, NBX, NQR, PCOMB …)

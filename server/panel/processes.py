@@ -426,6 +426,8 @@ class Manager:
         self.client_started = None
         self.last_client = None             # {'duration_sec', 'early', 'code'}
         self.on_client_exit = None          # the panel binds: (early) -> None
+        self.mods = None                    # the panel binds: mod_store.Store, the mods that are on (OO_MODS)
+        self.mods_open = None               # the mods of the open servers (Store.signature)
 
     # ------------------------------------------------------------ servers
     def servers_alive(self):
@@ -456,10 +458,11 @@ class Manager:
 
     def needs_restart(self, profile, friend=None, multi=None, world=None, bot=None):
         """Whether the open servers must restart with this save and mode (another save, Host or multi-client mode, another world or the world
-        changed after opening, another bot package or the package changed)."""
+        changed after opening, another bot package or the package changed, other mods)."""
         return self.running() and ((self.profile and os.path.normcase(self.profile) != os.path.normcase(profile))
                                    or self.friend != bool(friend) or (not friend and self.multi != bool(multi))
-                                   or self.world != world_signature(world) or getattr(self, 'bot', None) != bot_signature(bot))
+                                   or self.world != world_signature(world) or getattr(self, 'bot', None) != bot_signature(bot)
+                                   or (self.mods is not None and self.mods_open != self.mods.signature()))
 
     def start_servers(self, profile, settings, control=False, slot=None, friend=None, multi=None, world=None, bot=None):
         """Web and game server (if not open) -> names of those started. RuntimeError if the port is in use or a server does not open.
@@ -473,6 +476,7 @@ class Manager:
             if self.needs_restart(profile, friend, multi, world, bot) or (not self.running() and any(s.alive for s in self.servers.values())):
                 self.stop_servers()                               # another save or mode, or one left alone (the other crashed): restart
             started = []
+            mods, signature = (self.mods.env(), self.mods.signature()) if self.mods else (None, None)
             py = python_exe()
             for name in ('web', 'game'):
                 s = self.servers.get(name)
@@ -487,6 +491,8 @@ class Manager:
                 cmd = [py, '-I', os.path.join(SERVER, SCRIPTS[name]), self.logs, '--profile=%s' % profile]
                 stop_file = None
                 env = {'OO_WORLD': world} if world else None
+                if mods:
+                    env = dict(env or {}, OO_MODS=mods)
                 if name == 'web' and env_json:       # the session of the server's own player (multiplayer SETTINGS['local'])
                     cmd.append('--session=%s' % json.loads(env_json)['local'])
                 if name == 'game':
@@ -502,6 +508,7 @@ class Manager:
             self.profile, self.slot, self.friend, self.multi = profile, slot, bool(friend), bool(multi and not friend)
             self.world = world_signature(world)
             self.bot = bot_signature(bot)
+            self.mods_open = signature
             deadline = time.time() + 20
             while time.time() < deadline:
                 if all(listening(PORTS[name][0]) for name in ('web', 'game')):
@@ -535,7 +542,8 @@ class Manager:
                 raise RuntimeError(_('Port %s (%s) is held by another process. Close it on the Server page or quit that program.',
                                      '/'.join(map(str, busy)), _(PORT_NAMES[busy[0]])))
             cmd = [python_exe(), '-I', os.path.join(SERVER, SCRIPTS['web']), self.logs, '--profile=%s' % profile] + list(args)
-            self.servers['web'] = s = Process('web', cmd, os.path.join(self.logs, 'web_console.log')).start()
+            mods = self.mods.env(code=False) if self.mods else None          # the guest's own image mods; the game runs on the Host
+            self.servers['web'] = s = Process('web', cmd, os.path.join(self.logs, 'web_console.log'), env={'OO_MODS': mods} if mods else None).start()
             self.profile, self.slot, self.guest = profile, slot, True
             deadline = time.time() + 15
             while not listening(PORTS['web'][0]):

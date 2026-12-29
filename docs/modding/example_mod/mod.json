@@ -1,0 +1,18 @@
+{
+  "id": "example-arena",
+  "name": "Example Arena",
+  "version": "1.0.0",
+  "api": 1,
+  "author": "OpenOrbit",
+  "description": "A small wave mode behind a portal at the home station, with its own alien and a larger bank.",
+  "settings": {
+    "strength": {
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 10,
+      "name": "Alien strength",
+      "help": "Multiplies the hit points of the arena's aliens."
+    }
+  }
+}

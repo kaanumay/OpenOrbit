@@ -18,14 +18,16 @@ Flow (the recording has the list request and the "not enough resources" reply; t
   DispatchSendGateRequest / DispatchCollectGateRewardRequest: gate dispatch, the gate's completion rewards when done
 In the profile: dispatch {slot, sent: {slot: {id, end_time}}, gates: {gate: end_time}}.
 """
-import json, os, random, time
+import os, random, time
+
+import game_data as DATA
 
 import inventory as INV
 import settings as SET
 import galaxy_gates as GALAXY
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'dispatch.json'), encoding='utf8'))
+D = DATA.raw('dispatch.json')
 R = D['collectors']
 # Dispatch's own gate ids (the client's DispatchGateDefinition table, keys of _defaultList: same as its machine code). They differ from
 # the Galaxy Gate ids from Delta on (Delta 5, Epsilon 8, Zeta 9, Kappa 10, Lambda 11); with GALAXY's uid the client threw KeyNotFound

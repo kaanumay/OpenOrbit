@@ -26,7 +26,9 @@ Gates with no calendar (no 'event'): Quarantine Zone and Compromising Invasion (
 The Breach (Cold Wave 2014, Easy 77 / Hard 78) is tied to the winter event ('kis').
 Frozen Labyrinth is separate (labyrinth.py); its entry portal on X-1 is here.
 """
-import datetime, json, math, os, random, time
+import datetime, math, os, random, time
+
+import game_data as DATA
 
 import map_links as H
 import galaxy_gates as GALAXY
@@ -35,7 +37,7 @@ import event_calendar as CAL
 import settings as SET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'event_gates.json'), encoding='utf8'))
+D = DATA.raw('event_gates.json')
 GATES = D['gates']
 DARK_MAPS = {int(m) for g in GATES.values() if g.get('dark') for m in g['maps']}      # flashlight (world.map_effect_msgs)
 BY_MAP = {m: k for k, g in GATES.items() for m in g['maps']}

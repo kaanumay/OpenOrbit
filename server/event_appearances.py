@@ -9,12 +9,14 @@ appear in the shop and are not sold (shop.gate_ok). The ways are always open reg
   map      calendar: into the contents of the event's map box (apply)
   season   season: the season designs in the reward tracks, in the season's order (season_track)
 """
-import json, os, re
+import os, re
+
+import game_data as DATA
 
 import settings as SET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'event_appearances.json'), encoding='utf8'))
+D = DATA.raw('event_appearances.json')
 ITEMS = D['looks']
 SEASONS = D['seasons']
 # the season recorded on the official server: its designs are in the reward tracks of data/tickets.json (newer seasons swap theirs in)

@@ -65,7 +65,7 @@ import player_profile as PP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ITEMS = DATA.shared('items.json')
-_F = json.load(open(os.path.join(HERE, 'data', 'prices.json'), encoding='utf8'))
+_F = DATA.raw('prices.json')
 PRICE, EXCHANGE_RATE = _F['prices'], _F['exchange_rate']        # market balance (tools/market_balance.py); EXCHANGE_RATE: how many credits 1 U is
 WORLD_SHOP = DATA.load('shop')['products']    # World Editor: lootId -> {price, currency ('C' | 'U'), on_sale}; refreshed with refresh() while the game is open
 
@@ -144,7 +144,7 @@ def keyed(key, **wild):
             baseKeyType=mod('ReplacementTypeModule', typeValue=5), textStyle=0)])
 
 
-BASEKEY = json.load(open(os.path.join(HERE, 'data', 'message_keys.json'), encoding='utf8'))['keys']
+BASEKEY = DATA.raw('message_keys.json')['keys']
 
 
 # placeholders in the text (the client's ArgKey enum): if the name is "_X_" it is %X% in the text, otherwise the name itself (XXX, YYY, DATETIME)

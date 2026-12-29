@@ -118,6 +118,7 @@ All direct targets were checked in 1.1.121: none shares its address with another
 |---|---|
 | `UIComponentSystem.IsAdminToolsDisabled` | **No direct call left**, inlined into its callers: the patch on it does nothing. The console opens because `GmConsole.cs` calls `ReadyToShowBaseWindow` and `RealShowWindow` itself |
 | `WindowItemCommandHandler.Handle`, `PetPetIsDestroyed.Run`, `BattleStationBattleView.ItemRenderInventory`, `ItemItemChangeUpdate.Run`, `UpgradeViewSystem.ShowBuild`, `UIMissionSystem.OnGetItemByIndex`, `QuestLocale.GetDescriptionEx` | No direct caller. The first six are handlers, which are called through a delegate or a table; the last was not followed further |
+| `ResourcesComponentSystem.LoadTexture`, `LoadSprite`, `LoadAudioClip` | Every load by address: 3D model textures (`Texture/<model>_<map>_<128\|256\|512>.png`, the number is the quality setting), rockets, lasers, minimaps, sounds. Not the textures inside prefabs and scenes, nor the atlases (`ModAssets.cs`) |
 | Closures (`__c__DisplayClass...`) | Their numbers change with the client version: check these first when a patch stops loading |
 
 ## Add to this map

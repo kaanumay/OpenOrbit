@@ -119,9 +119,9 @@ the session after an error (`FrameWatch.cs`).
 
 | Direction | How | Example |
 |---|---|---|
-| Server → plugin | A line of the old text protocol, `0\|OO?\|...`, sent with `legacy(...)`. The plugin takes it in a prefix on `NetConnectionHelper.OnData` and returns `false`; other lines return `true` | `ShipStats.cs` (`OOS`), `Recipes.cs` (`OOR`), `UpgradeLevels.cs` (`OOU`) |
+| Server → plugin | A line of the old text protocol, `0\|OO?\|...`, sent with `legacy(...)`. The plugin takes it in a prefix on `NetConnectionHelper.OnData` and returns `false`; other lines return `true` | `ShipStats.cs` (`OOS`), `Recipes.cs` (`OOR`), `UpgradeLevels.cs` (`OOU`), `Modding.cs` (`OOM`, the mods' own texts) |
 | Plugin → server | `NetConnectionHelper.SendLegacyModule(parts)`, handled at `LegacyModule` in `server/game.py` | `AutoEquip` (`AEQ`) |
-| Panel → plugin | A JSON file in `<client>/BepInEx/openorbit/`, checked once a second | `QuestTexts.cs`, `LegacyUpgrade.cs` |
+| Panel → plugin | A JSON file in `<client>/BepInEx/openorbit/`, checked once a second (`mods.json`: only at the start) | `QuestTexts.cs`, `LegacyUpgrade.cs`, `Modding.cs` |
 | Player's settings | `Config.Bind(...)` → `BepInEx/config/openorbit.patch.cfg` | `MemoryGuard.cs` |
 
 - Values changed for one world need a `reset` line that puts the client's own values back: the same client may play another world next.

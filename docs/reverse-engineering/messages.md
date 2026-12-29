@@ -114,7 +114,7 @@ Which method sends a request: `query.py uses FooRequest`.
 
 Still in full use, for what the lists above leave out. A `LegacyModule` message carries a line `0|<key>|<values>`; the server sends it with
 `legacy(...)`, the client splits it in `NetConnectionHelper.OnData`. An unknown key only gives an error line in the
-client's log ("unsupported Command"), so the plugin's own keys (`OOS`, `OOR`, `OOU`) do no harm to a client without the plugin.
+client's log ("unsupported Command"), so the plugin's own keys (`OOS`, `OOR`, `OOU`, `OOM`) do no harm to a client without the plugin.
 
 | Line | Meaning | Handled by |
 |---|---|---|

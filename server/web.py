@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)              # with -I the script's folder is not on the path
 import platform_compat as CP                         # noqa: E402
+import mods as MODS                                  # noqa: E402
 CP.certificates()                         # macOS: root certificates for CDN images (HTTPS)
 log_dir = [a for a in sys.argv[1:] if not a.startswith('--')][0]
 
@@ -82,8 +83,8 @@ def ship_model(loot):
     """The launcher's ship model id (client_items.json 'model'; the recording: Goliath 10, Sentinel Carbonite 424)."""
     if not _MODELS:
         try:
-            with open(os.path.join(HERE, 'data', 'client_items.json'), encoding='utf8') as fh:
-                _MODELS.update({k: v['model'] for k, v in json.load(fh)['items'].items() if isinstance(v, dict) and 'model' in v})
+            import game_data as DATA
+            _MODELS.update({k: v['model'] for k, v in DATA.raw('client_items.json')['items'].items() if isinstance(v, dict) and 'model' in v})
         except (OSError, ValueError, KeyError):
             _MODELS[''] = 10
     return _MODELS.get(loot, 10)
@@ -392,6 +393,9 @@ def cdn_file(base):
         rel = rel.replace('//', '/')
     if not rel or '..' in rel.split('/'):
         return None
+    mod = MODS.web_file(rel)                    # a mod's image instead of the game's
+    if mod:
+        return CDN_TYPES.get(os.path.splitext(mod)[1].lower(), 'application/octet-stream'), open(mod, 'rb').read()
     p = os.path.join(CDN_DIR, *rel.split('/'))
     root = os.path.normcase(os.path.realpath(CDN_DIR))     # Windows: a drive part ('/C:../C:../save/...', '/D:/x') leaves the folder in join
     try:

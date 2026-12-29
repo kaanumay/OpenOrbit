@@ -156,6 +156,15 @@ public class Plugin : BasePlugin
             if (ShipModelDump.Wanted)
                 AddComponent<ShipModelDump>();
         });
+        Apply("mods", () =>                      // last: a mod can build on the patches above
+        {
+            Mods.Log = Log;
+            if (!Mods.Read(this))
+                return;
+            Mods.Apply(h);
+            ModAssets.Apply(h, Config);
+            AddComponent<ModLoop>();
+        });
     }
 
     void Apply(string name, Action patch)
