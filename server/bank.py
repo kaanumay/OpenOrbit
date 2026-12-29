@@ -7,12 +7,14 @@ the panel's 'uridium_bank_price' credits (0: free), once at least en_az uridium 
   UridiumBankClaimRequest                      if credits suffice the accumulation turns into uridium and the bank empties
   the panel's 'auto_uridium_bank' setting      a full bank is bought the same way without a click (game.Session.tick)
 """
-import json, os
+import os
+
+import game_data as DATA
 
 import settings as SET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-B = json.load(open(os.path.join(HERE, 'data', 'bank.json'), encoding='utf8'))
+B = DATA.raw('bank.json')
 SKIP = ('title_uridium_bank', 'sell')           # earnings that do not count towards the bank (the bank itself, selling)
 
 

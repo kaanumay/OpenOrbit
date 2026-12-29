@@ -14,12 +14,14 @@ between Helios and Nidhogg from period to period.
 No draw is allowed while a tier that reached 1,200 draws has an unclaimed reward ("Claim your Cumulative Rewards first!").
 In the profile: armory {lock: {ship, top, spin, claimed: [index]} | None, lucky: total, mega: total}.
 """
-import json, os, random, time
+import os, random, time
+
+import game_data as DATA
 
 import inventory as INV
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'new_systems.json'), encoding='utf8'))['armory']
+D = DATA.raw('new_systems.json')['armory']
 TOKEN, MEGA = D['token'], D['mega_token']
 LUCKY, SPECIAL = 1, 2
 PERIOD = D['period_days'] * 86400

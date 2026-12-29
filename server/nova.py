@@ -22,14 +22,16 @@ if the energy is less than the cost the perks do not work. A resting (unequipped
 gate maps (those with A/B/G on Alpha, Beta, Gamma).
 In the profile: nova {roster: [{id, section, family, name, energy, t, skills: [{id, type, base, level}]}], active, next}.
 """
-import json, os, random, threading, time
+import os, random, threading, time
+
+import game_data as DATA
 
 import inventory as INV
 import galaxy_gates as GALAXY
 from legacy_protocol import legacy, stm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'new_systems.json'), encoding='utf8'))['nova']
+D = DATA.raw('new_systems.json')['nova']
 PERKS = D['skills']
 CHIP, CALLING = D['chip'], D['calling_chip']
 MAX_E, REGEN = D['max_energy'], D['rest_sec']

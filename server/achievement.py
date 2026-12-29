@@ -14,10 +14,12 @@ EggTriggerRequest), wb_heal / wb_damage (HP repaired and damage taken in the Wor
 achievements: in the single-player ranking the personal record is first place). Conditions with no counterpart (PvP, player conversion with WIZ-X, clan,
 Skylab, champions of dead mods ...) stay in the data and do not progress.
 """
-import json, os, time, zlib
+import os, time, zlib
+
+import game_data as DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'achievements.json'), encoding='utf8'))
+D = DATA.raw('achievements.json')
 ACH = D['achievements']
 TITLES = D['titles']
 TITLE_KEYS = {v: k for k, v in TITLES.items()}

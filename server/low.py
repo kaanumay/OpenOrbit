@@ -12,7 +12,9 @@ Progress is in the profile (low: stage, wave = number of waves spawned, role = n
 the player returns through the portal on X-3 within return_sec, it continues from the stage reached (the wave's aliens come again), otherwise from the start. In LoW repair
 only at the station (X-1); the jump CPU does not work.
 """
-import json, math, os, random, time
+import math, os, random, time
+
+import game_data as DATA
 
 import map_links as H
 import alien as ALN
@@ -20,7 +22,7 @@ from legacy_protocol import legacy
 from galaxy_gates import mod, screen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-L = json.load(open(os.path.join(HERE, 'data', 'low.json'), encoding='utf8'))
+L = DATA.raw('low.json')
 MAP = L['map']
 RELAY_STATION = 31                  # AssetTypeModule.AssetType (client)
 RELAY_BASE = 152100000

@@ -28,10 +28,10 @@ import skill_tree as SKL
 from legacy_protocol import legacy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_E = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
+_E = DATA.raw('items.json')
 _N = DATA.load('npc.json')
 S = _E['combat_items']
-O6 = json.load(open(os.path.join(HERE, 'data', 'items_o6.json'), encoding='utf8'))       # Ö6: expressions (tools/items_o6.py)
+O6 = DATA.raw('items_o6.json')       # Ö6: expressions (tools/items_o6.py)
 EMOTE_PREFIX = 'ammunition_specialammo_emote_'
 ROCKETS = _E['rockets']
 MINES = S['mines']
@@ -52,7 +52,7 @@ LAUNCHER_COLOR = {'ammunition_rocketlauncher_eco-10': 4, 'ammunition_rocketlaunc
 DRONE_REPAIR = 'equipment_extra_cpu_dr'       # the client's own "Drone repairs" item (login.json; shop.repair_menu)
 TOGGLES = S['on_off']                      # menu item -> extra's property (aim, auto_rocket, auto_launcher)
 ALIEN_CPUS = S['alien_cpu']                  # Chaos Alien CPUs, Cubi Portal -> map classes, spawned types
-ALIEN_CPUS.update(json.load(open(os.path.join(HERE, 'data', 'event_gates.json'), encoding='utf8')).get('cpu', {}))   # Bountiful (Gauntlet of Plutus; tools/event_gates.py)
+ALIEN_CPUS.update(DATA.raw('event_gates.json').get('cpu', {}))   # Bountiful (Gauntlet of Plutus; tools/event_gates.py)
 FORMATIONS = _E['formations']               # drone formation menu items: one shared wait between two changes (S['formation'])
 TOGGLE_DEFAULT = {'aim': False}             # spends Xenomit: does not turn on by itself; the others are on when fitted
 XENOMIT = 3

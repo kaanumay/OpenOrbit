@@ -15,14 +15,16 @@ Rules (wiki): the cooldown starts when the effect ends; a CD booster shortens th
 Boost toggles on/off (10 s between two presses). Cloaking ends on attacking, collecting a box, jumping. Ongoing effects end on death.
 Cooldowns stay in the profile (map change, re-login); effects bound to a target (Venom, Diminisher, marker) stay on the map.
 """
-import json, math, os, random, time
+import math, os, random, time
+
+import game_data as DATA
 
 from legacy_protocol import legacy, stm
 import settings as SET
 import map_links as H
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'ship_abilities.json'), encoding='utf8'))
+D = DATA.raw('ship_abilities.json')
 ABILITIES = D['skills']
 SHIPS = D['ships']
 READY, ACTIVE, COOLING = 0, 1, 2           # the client's TimerState

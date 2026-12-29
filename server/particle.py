@@ -25,14 +25,14 @@ In flight (Shot, in the world's loop):
       Aegis Resonator reduces it (resonator.damage_taken).
 The breakers' and lenses' defense is against player weapons and not applied: no source gives the formula.
 """
-import json, math, os, random, time
+import math, os, random, time
 
 import game_data as DATA
 import settings as SET
 import inventory as INV
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'particle.json'), encoding='utf8'))
+D = DATA.raw('particle.json')
 ITEMS = DATA.shared('client_items.json')['items']
 CANNONS, SHIELDS, DRIVES, LENSES = D['cannons'], D['breakers'], D['drives'], D['lenses']
 SLUGS, GSP = D['slugs'], D['gsp']

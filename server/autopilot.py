@@ -23,8 +23,10 @@ Selected aliens and boxes (2026-10-18, user report: selections reset when the ma
 """
 import json, os, time
 
+import game_data as DATA
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'new_systems.json'), encoding='utf8'))['autopilot']
+D = DATA.raw('new_systems.json')['autopilot']
 START, STOP = 0, 1
 REQUESTS = {'AutopilotInfoRequest', 'AutopilotInfoSaveRequest', 'AutopilotStatus'}
 NPC_LIST, BOX_LIST = 'NPCSelectedList', 'CollectSelectedList'     # AssistantData: map -> NpcData {Name, NpcID, NpcType} / "box_<type>"

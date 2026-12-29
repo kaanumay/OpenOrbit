@@ -21,13 +21,15 @@ instant send / finish uses the transportPrice in the recording (1,250 U). Normal
 In the profile: skylab {modules: {type: {level, 'enabled' (active), upgrade: end | None}}, storage: {ore id: amount}, robots: {type: [[type,
 end]]}, backup: {type: [type]}, transport: {end_time, cargo} | None, last}.
 """
-import json, math, os, time
+import math, os, time
+
+import game_data as DATA
 
 import inventory as INV
 import settings as SET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-S = json.load(open(os.path.join(HERE, 'data', 'skylab.json'), encoding='utf8'))
+S = DATA.raw('skylab.json')
 LEVELS, COSTS, MODULES, ORES = S['levels'], S['costs'], S['modules'], S['ores']
 COLLECTORS, REFINERIES, XENO = S['collectors'], S['refineries'], S['xeno']
 ROBOTS, TRANSPORT = S['robots'], S['transport']

@@ -31,7 +31,9 @@ Abilities (the data fields are in alien_abilities.json's description):
   low HP (low_hp; stray map aliens)                 below 20% it flees to the edge point opposite the player (fires if
                                                        in range), stops there and regenerates, does not retaliate when hit (fandom Low health, Parking)
 """
-import json, math, os, random, time
+import math, os, random, time
+
+import game_data as DATA
 
 import settings as SET
 import map_links as H
@@ -39,7 +41,7 @@ import map_layout as ML
 from legacy_protocol import legacy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-Y = json.load(open(os.path.join(HERE, 'data', 'alien_abilities.json'), encoding='utf8'))
+Y = DATA.raw('alien_abilities.json')
 ABILITIES = {int(k): v for k, v in Y['skills'].items()}
 LOW = Y['low_hp']               # fleeing and parking at low HP (fandom Low health, Parking)
 CAPSULES = Y['capsule_types']

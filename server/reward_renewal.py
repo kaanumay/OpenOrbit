@@ -20,12 +20,12 @@ The algorithm (all deterministic: the same month / event year always gives the s
      14, 15): the Halloween currency becomes the event's currency at the same value (or a same-value generic reward if it has none), the
      generic days are drawn again each year; an event with a real list keeps it in its recorded year and varies the same way later.
 """
-import json, math, os, random, statistics, zlib
+import math, os, random, statistics, zlib
 
 import game_data as DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_load = lambda n: json.load(open(os.path.join(HERE, 'data', n), encoding='utf8'))
+_load = lambda n: DATA.raw(n)
 LOGIN = _load('daily_login.json')['months']
 TICKETS = DATA.shared('tickets.json')
 BASE_YEAR = 2026                       # the year of the client's rewards.xml lists

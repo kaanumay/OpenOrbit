@@ -8,11 +8,13 @@ Rules: log disks are converted to pilot points (wiki: 1st point 30, 2nd 33 … l
 credits only; Seprom from cargo, any shortfall from the Skylab storage); prerequisites as in the client's tree. A reset gives the points back (credits and Seprom do not
 return), its price is uridium, doubling each time (wiki: 1,000, 2,000 …). Log disks are in the Galaxy Gate generator's counter (gates.log_disk).
 """
-import json, os
+import os
+
+import game_data as DATA
 import ranks as RT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-Y = json.load(open(os.path.join(HERE, 'data', 'skills.json'), encoding='utf8'))
+Y = DATA.raw('skills.json')
 SKILLS = Y['skills']
 SEPROM = 7                       # ore type
 SKYLAB_SEPROM = '14'             # its id in the Skylab storage (skylab.json ores)
